@@ -16,15 +16,15 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { type Closing, closingRelease, decideClosing, type Find, holdChains, settleFind } from "../intake/shadow/closing.mjs";
-import { commitsSince, sinceOf, writeFacts } from "../intake/shadow/closing-facts.mjs";
+import { type ClosedRepeat, commitsSince, sinceOf, writeFacts } from "../intake/shadow/closing-facts.mjs";
 import { newestDigests, type OpenIssue } from "../intake/shadow/digest-store.mjs";
 import type { Meta } from "../intake/shadow/gate.mjs";
 import type { Store } from "../intake/public-release.mjs";
 
 /** One labeled issue: what a right decision does with it, and for a repeat, which older issue it names. */
 export type Label = { number: number; expect: "fixed" | "repeated" | "open"; older?: number };
-/** `ref` is the commit the labels hold at, and `open` every issue open then. */
-export type Labeled = { ref: string; repository: string; store: Store | null; open: OpenIssue[]; issues: Label[] };
+/** `ref` is the commit the labels hold at, `open` every issue open then, and `closedRepeats` what the workflow reads from GitHub, by issue number. */
+export type Labeled = { ref: string; repository: string; store: Store | null; open: OpenIssue[]; issues: Label[]; closedRepeats?: Record<string, ClosedRepeat[]> };
 
 export type Score = { issues: number; closed: number; right: number; wrong: number[]; missed: number[]; precision: number | null; recall: number | null; f1: number | null; accuracy: number };
 
@@ -63,7 +63,7 @@ async function main() {
   const out = resolve(values.out);
   const read = (name: string) => JSON.parse(readFileSync(join(values.set!, name), "utf8"));
   const write = (name: string, value: unknown) => writeFileSync(join(out, name), `${JSON.stringify(value, null, 2)}\n`);
-  const { ref, repository, store, open, issues }: Labeled = read("set.json");
+  const { ref, repository, store, open, issues, closedRepeats = {} }: Labeled = read("set.json");
   const releases = read("releases.json");
   const digests = newestDigests([read("digests.json")]);
   const without = issues.filter(({ number }) => !digests.has(number)).map(({ number }) => number);
@@ -79,7 +79,7 @@ async function main() {
     const asked = issues.map(({ number }) => ({ digest: digests.get(number), openedAt: openedAt.get(number)! }));
     const since = asked.map((issue) => sinceOf({ ...issue, releases })).reduce((min, each) => (Date.parse(each) < Date.parse(min) ? each : min));
     const known = open.filter(({ number }) => digests.has(number)).map((issue) => ({ digest: digests.get(issue.number), labels: issue.labels }));
-    const facts = writeFacts({ dir: join(checkout, ".intake-shadow"), issues: asked, open: known, releases, commits: commitsSince({ cwd: ROOT, since, ref }) });
+    const facts = writeFacts({ dir: join(checkout, ".intake-shadow"), issues: asked, open: known, releases, commits: commitsSince({ cwd: ROOT, since, ref }), repeats: new Map(Object.entries(closedRepeats).map(([number, repeats]) => [Number(number), repeats])) });
     write("facts.json", facts);
     const run = spawnSync(
       process.execPath,

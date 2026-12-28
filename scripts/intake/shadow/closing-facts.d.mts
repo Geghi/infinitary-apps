@@ -1,11 +1,15 @@
 import type { Json } from "./gate.mjs";
+import type { GitHubReader } from "./github.mjs";
 export type Commit = { commit: string; at: string; subject: string; files: string[] };
 export type Release = { tag: string; publishedAt: string; prerelease?: boolean; url?: string };
-export type Facts = { commits: { commit: string; at: string }[]; open: number[]; issues: { number: number; since: string; digest: Json }[] };
+export type ClosedRepeat = { closed: number; older: number };
+export type Facts = { commits: { commit: string; at: string }[]; open: number[]; issues: { number: number; since: string; nearest: number[]; closedRepeats: ClosedRepeat[]; digest: Json }[] };
 export const ISSUES_PER_CLOSER: number;
 export function reportedTag(digest: Json): string | null;
 export function sinceOf(input: { digest: Json; openedAt: string; releases: Release[] }): string;
 export function commitsSince(input: { cwd: string; since: string; ref?: string }): Commit[];
 export function digestLines(digest: Json): string[];
-export function writeFacts(input: { dir: string; issues: { digest: Json; openedAt: string }[]; open: { digest: Json; labels: string[] }[]; releases: Release[]; commits: Commit[] }): Facts;
+export function writeFacts(input: { dir: string; issues: { digest: Json; openedAt: string }[]; open: { digest: Json; labels: string[] }[]; releases: Release[]; commits: Commit[]; repeats?: Map<number, ClosedRepeat[]> }): Facts;
 export function groupDigests(facts: Facts, numbers: number[]): { issues: Json[] };
+export function nearestOlder(issues: Json[], open: Json[]): Map<number, number[]>;
+export function closedRepeats(gh: Pick<GitHubReader, "read" | "readAll">, issues: Json[], open: number[]): Promise<Map<number, ClosedRepeat[]>>;

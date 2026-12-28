@@ -3404,7 +3404,25 @@ Every other welcomed issue stays open, however old it is.
   read the code the issue's steps reach.
 - **Repeated**:
   an older open issue covers it,
-  so that one fix settles all of both.
+  so that one fix settles all of both:
+  with everything the older one asks done,
+  nothing of this one is left.
+  The older one may ask for more,
+  or reach the same fault by other steps.
+  Take it as done in full,
+  never as the narrowest fix that would answer it:
+  where both come from the same lines of code,
+  those lines are repaired for both,
+  and what it leaves open can go this one's way,
+  so only what it rules out counts against.
+  An answer it would also accept, such as "or at least", is a narrower fix.
+  When the project closed an issue as a repeat of it,
+  it covers the fault that issue reported,
+  for every later report of that fault too.
+  Judge by what this one's reporter would still meet or lack.
+  Where this one offers several ways out,
+  one of them done is enough,
+  and neither a cause that no longer troubles them nor a detail of how to do it is a part left.
   The same screen,
   a shared theme or a neighboring fault is no repeat,
   and neither is the same sign with another cause.
@@ -3470,7 +3488,9 @@ For a repeat:
 the commits on `main` since the version it reports or since it opened,
 whichever is earlier,
 with the files each changed,
-and every open issue's digest.
+every open issue's digest,
+the older ones that share the most words with the issue,
+and each closed issue its digest names that the crew closed as a repeat of one still open.
 No file holds an issue's own words.
 A closer has Read, Glob and Grep inside the checkout, like the judge.
 

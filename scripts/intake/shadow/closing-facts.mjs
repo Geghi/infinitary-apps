@@ -10,6 +10,9 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { readMark } from "../../triage-mark.mjs";
+import { readMethodTemplates } from "../draft-check.mjs";
+import { isBotCrewReply, loginOf, mayWrite, WRITES } from "../outside.mjs";
 import { INPUT_DIR } from "./agent.mjs";
 import { newestDigests, readDigestFiles, readOpenIssues } from "./digest-store.mjs";
 import { gitHubReader } from "./github.mjs";
@@ -18,6 +21,10 @@ import { gitHubReader } from "./github.mjs";
 export const ISSUES_PER_CLOSER = 4;
 /** Letters of a commit id the closers copy; main holds a few thousand commits, so none is ambiguous. */
 const COMMIT = 12;
+/** Older issues each closer is handed: a right one came first of up to 1,274 in all five repeats of the sampled issues. */
+const NEAREST = 5;
+/** Closed issues looked up for one issue, so a digest that lists dozens cannot spend the token's calls. */
+const LOOKED_UP = 5;
 /** Under the 500 characters above which Claude Code's search leaves a line out. */
 const LINE = 400;
 
@@ -69,15 +76,102 @@ export function digestLines(digest) {
   return lines;
 }
 
-/** The digest fields a closer judges by; an author, a time or GitHub's labels say nothing of the code. */
-const judged = ({ number, reading, problem, version, platform, steps, seen, expected, errors, measurements }, since) => ({ number, since: since.slice(0, 10), reading, problem, version, platform, steps, seen, expected, errors, measurements });
+/** How often each word stands in what a digest says of the issue, its endings cut so that wait and waiting meet. */
+const wordsOf = ({ problem, steps, seen, expected, errors }) => {
+  const words = new Map();
+  for (const [word] of [problem, ...(steps ?? []), seen, expected, ...(errors ?? [])].join(" ").toLowerCase().matchAll(/[a-z][a-z-]{2,}/g)) {
+    const stem = word.replace(/(ing|ed|es|s)$/, "");
+    words.set(stem, (words.get(stem) ?? 0) + 1);
+  }
+  return words;
+};
 
 /**
- * Writes the closers' files into `dir` and returns what the decision needs of the same facts, which
- * no closer sees: each issue's `since` and the commits and older issues it was offered.
- * `issues` are `{digest, openedAt}` and `open` the open issues with a digest, `{digest, labels}`.
+ * The open issues older than each of `issues` whose digests share the most words with it, nearest
+ * first; a word counts for more the fewer digests hold it. A closer that searched alone missed the
+ * older issue when the two name the same fault in different words. Returns number to numbers.
  */
-export function writeFacts({ dir, issues, open, releases, commits }) {
+export function nearestOlder(issues, open) {
+  const words = new Map([...open, ...issues].map((digest) => [digest.number, wordsOf(digest)]));
+  const holding = new Map();
+  for (const each of words.values()) for (const word of each.keys()) holding.set(word, (holding.get(word) ?? 0) + 1);
+  const weights = new Map(
+    [...words].map(([number, each]) => {
+      const raw = [...each].map(([word, times]) => [word, (1 + Math.log(times)) * Math.log(words.size / holding.get(word))]);
+      const length = Math.hypot(...raw.map(([, weight]) => weight)) || 1;
+      return [number, new Map(raw.map(([word, weight]) => [word, weight / length]))];
+    }),
+  );
+  const alike = (a, b) => [...weights.get(a)].reduce((sum, [word, weight]) => sum + weight * (weights.get(b).get(word) ?? 0), 0);
+  return new Map(
+    issues.map(({ number }) => [
+      number,
+      open
+        .filter((older) => older.number < number)
+        .map((older) => ({ number: older.number, alike: alike(number, older.number) }))
+        .filter((older) => older.alike > 0)
+        .sort((a, b) => b.alike - a.alike || a.number - b.number)
+        .slice(0, NEAREST)
+        .map((older) => older.number),
+    ]),
+  );
+}
+
+const NAMED = /(?<![\w/&])#(\d+)\b/g;
+const namedIn = (text) => [...new Set([...String(text ?? "").matchAll(NAMED)].map((match) => Number(match[1])))];
+
+/**
+ * The closed issues each digest names that the crew closed as a repeat of one still open, as
+ * `{closed, older}` by the issue's number. Only a reply by someone who can write here, or GitHub's
+ * own, counts, since anyone can write the mark; a reply that names two open issues does not say which.
+ */
+export async function closedRepeats(gh, issues, open) {
+  const still = new Set(open);
+  const { crewmateLine } = readMethodTemplates();
+  const permissions = new Map();
+  const canWrite = async (comment) => {
+    const login = loginOf(comment);
+    if (!mayWrite(comment)) return false;
+    if (!permissions.has(login)) permissions.set(login, WRITES.has((await gh.read(`/{repo}/collaborators/${encodeURIComponent(login)}/permission`)).permission));
+    return permissions.get(login);
+  };
+  const looked = new Map();
+  const olderOf = async (closed) => {
+    const comments = await gh.readAll(`/{repo}/issues/${closed}/comments?per_page=100`, { maxPages: 3 });
+    for (const comment of comments.toReversed()) {
+      if (readMark(comment.body) !== "duplicate" || !(isBotCrewReply(comment, crewmateLine) || (await canWrite(comment)))) continue;
+      const named = namedIn(comment.body).filter((number) => number < closed && still.has(number));
+      return named.length === 1 ? named[0] : null;
+    }
+    return null;
+  };
+  const found = new Map();
+  for (const digest of issues) {
+    const { number, problem, steps, seen, expected } = digest;
+    const closed = namedIn([problem, ...(steps ?? []), seen, expected].join(" ")).filter((each) => each !== number && !still.has(each)).slice(0, LOOKED_UP);
+    const repeats = [];
+    for (const each of closed) {
+      // A number a stranger wrote may name nothing; that leaves the closer one fact less.
+      if (!looked.has(each)) looked.set(each, await olderOf(each).catch(() => null));
+      const older = looked.get(each);
+      if (older && older < number) repeats.push({ closed: each, older });
+    }
+    if (repeats.length) found.set(number, repeats);
+  }
+  return found;
+}
+
+/** The digest fields a closer judges by; an author, a time or GitHub's labels say nothing of the code. */
+const judged = ({ number, reading, problem, version, platform, steps, seen, expected, errors, measurements }, { since, nearest, closedRepeats: repeats }) => ({ number, since: since.slice(0, 10), nearest, closedRepeats: repeats, reading, problem, version, platform, steps, seen, expected, errors, measurements });
+
+/**
+ * Writes the closers' files into `dir` and returns what the decision needs of the same facts, of which
+ * a closer sees only its own issues' part: each issue's `since`, nearest older issues and named closed
+ * repeats, and the commits and older issues it was offered.
+ * `issues` are `{digest, openedAt}` and `open` the open issues with a digest, `{digest, labels}`;
+ * `repeats` is `closedRepeats`'s answer.
+ */
+export function writeFacts({ dir, issues, open, releases, commits, repeats = new Map() }) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(join(dir, "older"), { recursive: true });
   const write = (name, lines) => writeFileSync(join(dir, name), lines.map((line) => `${line}\n`).join(""));
@@ -85,15 +179,16 @@ export function writeFacts({ dir, issues, open, releases, commits }) {
   write("files.tsv", commits.flatMap(({ commit, files }) => files.map((file) => `${file}\t${commit.slice(0, COMMIT)}`)));
   write("older.tsv", open.map(({ digest, labels }) => `#${digest.number}\t${labels.join(",")}\t${oneLine(digest.problem)}`.slice(0, LINE)));
   for (const { digest } of open) write(join("older", `${digest.number}.md`), digestLines(digest));
+  const nearest = nearestOlder(issues.map(({ digest }) => digest), open.map(({ digest }) => digest));
   return {
     commits: commits.map(({ commit, at }) => ({ commit, at })),
     open: open.map(({ digest }) => digest.number),
-    issues: issues.map(({ digest, openedAt }) => ({ number: digest.number, since: sinceOf({ digest, openedAt, releases }), digest })),
+    issues: issues.map(({ digest, openedAt }) => ({ number: digest.number, since: sinceOf({ digest, openedAt, releases }), nearest: nearest.get(digest.number), closedRepeats: repeats.get(digest.number) ?? [], digest })),
   };
 }
 
 /** What a closer's own digests file holds for one group, from the facts `writeFacts` returned. */
-export const groupDigests = (facts, numbers) => ({ issues: facts.issues.filter((issue) => numbers.includes(issue.number)).map(({ digest, since }) => judged(digest, since)) });
+export const groupDigests = (facts, numbers) => ({ issues: facts.issues.filter((issue) => numbers.includes(issue.number)).map(({ digest, ...given }) => judged(digest, given)) });
 
 async function main() {
   const { values } = parseArgs({ options: { issues: { type: "string" }, picked: { type: "string" }, digests: { type: "string", multiple: true, default: [] }, releases: { type: "string" }, cwd: { type: "string" }, out: { type: "string" } } });
@@ -101,7 +196,8 @@ async function main() {
     console.error("Usage: closing-facts.mjs (--issues 12,34 | --picked FILE) --digests FILE [--digests FILE ...] --releases FILE --cwd CHECKOUT --out FILE");
     process.exit(2);
   }
-  const listed = await readOpenIssues(gitHubReader({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN }));
+  const gh = gitHubReader({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN });
+  const listed = await readOpenIssues(gh);
   const picked = values.picked ? readDigestFiles([values.picked]) : [];
   const digests = newestDigests([...readDigestFiles(values.digests), ...picked]);
   const releases = JSON.parse(readFileSync(values.releases, "utf8"));
@@ -109,7 +205,8 @@ async function main() {
   const known = listed.filter((issue) => digests.has(issue.number)).map((issue) => ({ ...issue, digest: digests.get(issue.number) }));
   const issues = known.filter((issue) => wanted.has(issue.number)).map(({ digest, createdAt }) => ({ digest, openedAt: createdAt }));
   const since = issues.map((issue) => sinceOf({ ...issue, releases })).reduce((min, each) => (Date.parse(each) < Date.parse(min) ? each : min), new Date().toISOString());
-  const facts = writeFacts({ dir: join(values.cwd, INPUT_DIR), issues, open: known, releases, commits: issues.length ? commitsSince({ cwd: values.cwd, since }) : [] });
+  const repeats = await closedRepeats(gh, issues.map(({ digest }) => digest), listed.map(({ number }) => number));
+  const facts = writeFacts({ dir: join(values.cwd, INPUT_DIR), issues, open: known, releases, repeats, commits: issues.length ? commitsSince({ cwd: values.cwd, since }) : [] });
   writeFileSync(values.out, `${JSON.stringify(facts)}\n`);
   console.log(`Facts for ${issues.length} of ${wanted.size} issues: ${facts.commits.length} commits since ${since.slice(0, 10)}, ${facts.open.length} of ${listed.length} open issues with a digest.`);
 }

@@ -13,7 +13,14 @@ import { scoreClosing } from "../scripts/evals/intake-closing";
 import { checkDraft, renderClosing } from "../scripts/intake/draft-check.mjs";
 import { GITHUB_CLOSES, readClosesSetting, SETTING_FILE } from "../scripts/intake/sending.mjs";
 import { readStream } from "../scripts/intake/shadow/agent.mjs";
-import { type Release, sinceOf, writeFacts } from "../scripts/intake/shadow/closing-facts.mjs";
+import {
+  closedRepeats,
+  groupDigests,
+  nearestOlder,
+  type Release,
+  sinceOf,
+  writeFacts,
+} from "../scripts/intake/shadow/closing-facts.mjs";
 import {
   newestStable,
   nextState,
@@ -24,7 +31,7 @@ import {
 import { keepDigests, readOpenIssues } from "../scripts/intake/shadow/digest-store.mjs";
 import { actionFor, gateBatch } from "../scripts/intake/shadow/gate.mjs";
 import { NEEDS_MAINTAINER, PR_WELCOME } from "../scripts/intake-labels.mjs";
-import { FILED, fitsOf, HOUR, iso, judgedAs, KINDS, STRATEGY } from "./helpers/intakeGitHub";
+import { FILED, fitsOf, iso, judgedAs, KINDS, STRATEGY } from "./helpers/intakeGitHub";
 import { scratchDir } from "./helpers/scratchDirs";
 
 const REPO = "https://github.com/infinitary-labs/infinitary-apps";
@@ -108,6 +115,78 @@ describe("what a closer reads", () => {
       "src/core/turns.ts\tbdd943b1152d\ntests/turns.test.ts\tbdd943b1152d\n",
     );
     expect(facts.issues[0]!.since).toBe("2026-12-20T22:46:30Z");
+  });
+
+  // The older issue of a repeat can use other words for the same fault, and closers left to search missed it.
+  it("holds the older open issues nearest to the issue's own words, nearest first, and no newer one", () => {
+    const rails = {
+      ...TIMEOUT,
+      number: 495,
+      problem: "The side rails cannot be dragged wider.",
+      steps: ["Drag the inner edge of a rail"],
+      seen: "Nothing moves.",
+      expected: "Each rail keeps the width it was dragged to.",
+      errors: [],
+    };
+    const sleeping = {
+      ...rails,
+      number: 1921,
+      problem: "A Mac that sleeps shows no window after its lid opens.",
+      steps: ["Close the lid", "Open it"],
+    };
+    const newer = { ...SLEEP, number: 3300 };
+    expect(nearestOlder([SLEEP], [rails, newer, sleeping, TIMEOUT, SLEEP]).get(3260)).toEqual([
+      700, 1921, 495,
+    ]);
+  });
+
+  describe("of a closed issue the digest names", () => {
+    const reply = (more = {}) => ({
+      user: { login: "octo-maintainer", type: "User" },
+      author_association: "MEMBER",
+      body: "It is the same stop as #700, so this issue closes as its duplicate.\n\n<!-- infinitary-triage v1 disposition=duplicate -->",
+      ...more,
+    });
+    const repeats = (comment: object, permission = "write") =>
+      closedRepeats(
+        {
+          readAll: async (path) => (path.includes("/issues/3004/comments") ? [comment] : []),
+          read: async () => ({ permission }),
+        },
+        [SLEEP],
+        [495, 700, 3260],
+      );
+
+    it("holds the open issue the crew closed it as a repeat of", async () => {
+      const facts = writeFacts({
+        dir: join(scratchDir("intake-closing-"), ".intake-shadow"),
+        issues: [{ digest: SLEEP, openedAt: SLEEP.actAt }],
+        open: [{ digest: TIMEOUT, labels: TIMEOUT.labels }],
+        releases: [],
+        commits: [],
+        repeats: await repeats(reply()),
+      });
+      expect(groupDigests(facts, [3260]).issues).toEqual([
+        expect.objectContaining({ closedRepeats: [{ closed: 3004, older: 700 }], nearest: [700] }),
+      ]);
+    });
+
+    it.each([
+      ["a stranger wrote the mark", reply({ author_association: "NONE" }), "write"],
+      ["its author cannot write here", reply({ author_association: "CONTRIBUTOR" }), "read"],
+      [
+        "the reply closed it for another reason",
+        reply({ body: "Declined, unlike #700." }),
+        "write",
+      ],
+      [
+        "the reply names two open issues",
+        reply({ body: `${reply().body}`.replace("#700", "#700 or #495") }),
+        "write",
+      ],
+    ])("holds nothing when %s", async (_why, comment, permission) => {
+      expect((await repeats(comment, permission)).size).toBe(0);
+    });
   });
 
   it("starts an issue's commits at the release it reports, or when it was opened if that came first or it names none", () => {
