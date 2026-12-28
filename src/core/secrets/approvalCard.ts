@@ -454,7 +454,6 @@ export function secretAskOf(
   return {
     task,
     ...(asker ? { asker } : {}),
-    ...(broker?.asks ? { why: broker.asks.why } : {}),
     operation: broker?.operation ?? "",
     run: {
       kind: "service",
