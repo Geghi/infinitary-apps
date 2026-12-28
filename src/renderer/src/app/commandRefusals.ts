@@ -132,7 +132,7 @@ export type WindowFacts = {
   taskMove?: boolean;
   /** The shown task record's Model value opens its model menu. */
   taskSwitchModel?: boolean;
-  /** The shown card's Critique, Advise or Review carefully draws its model menu's chevron. */
+  /** The shown card's button has a menu: a review's models or an Allow's yeses. */
   cardsReviewModel?: boolean;
   /** The shown card holds picks brought over from an ended card, with their Clear. */
   cardsBroughtOver?: boolean;
