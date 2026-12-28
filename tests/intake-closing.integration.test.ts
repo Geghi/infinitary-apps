@@ -1,15 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { closingRelease } from "../scripts/intake/shadow/closing.mjs";
-import { commitsSince } from "../scripts/intake/shadow/closing-facts.mjs";
+import { commitsSince, cutIn, sinceOf } from "../scripts/intake/shadow/closing-facts.mjs";
 import { scratchDir } from "./helpers/scratchDirs";
 
 /**
  * What GitHub's look for fixed and repeated issues reads from git (docs/outside-intake.md, "Closed on
  * GitHub"), from the approved plan's closing part (INF-20515, INF-20605): the commits since an issue
- * opened with their files, and the first published release that holds all of a fix, a phone fix only
+ * opened with their files, what a start by hand leaves for the next run, and the first published release that holds all of a fix, a phone fix only
  * once its store offers it.
  */
 
@@ -64,6 +65,96 @@ describe("the commits a closer is given", () => {
       { commit: second, subject: "test: the wait", files: ["tests/turns.test.ts"] },
       { commit: first, subject: "fix: count awake time", files },
     ]);
+  });
+});
+
+describe("a fix that landed while a release was being published", () => {
+  // A release is published hours after its cut, and a batch can bring a commit older than the cut.
+  it("is offered for an issue reported on that release, dated when main took it, and what the release holds is not", () => {
+    const { cwd, git, commit } = project();
+    git(["checkout", "--quiet", "-b", "work"]);
+    const made = commit("fix: count awake time", ["src/core/turns.ts"], "2026-12-23T10:00:00Z");
+    git(["checkout", "--quiet", "main"]);
+    commit("fix: the window", ["src/core/window.ts"], "2026-12-24T10:00:00Z");
+    git(["tag", "v0.8.22"]);
+    git(["merge", "--quiet", "--no-ff", "-m", "merge: the batch", "work"], "2026-12-25T16:00:00Z");
+    const later = commit("fix: the wait", ["src/core/wait.ts"], "2026-12-25T17:00:00Z");
+    const since = sinceOf({
+      digest: { version: "0.8.22", platform: "mac" },
+      openedAt: "2026-12-28T11:03:34Z",
+      cutOf: cutIn(cwd),
+    });
+    const offered = commitsSince({ cwd, since });
+    expect(offered.find(({ commit }) => commit === made)?.at).toBe("2026-12-25T16:00:00.000Z");
+    expect(offered[0]!.commit).toBe(later);
+    // The cut itself is in the list; the release that holds it rules it out as a fix.
+    expect(offered.map(({ subject }) => subject)).toEqual([
+      "fix: the wait",
+      "merge: the batch",
+      "fix: count awake time",
+      "fix: the window",
+    ]);
+    expect(cutIn(cwd)("v0.8.99")).toBeNull();
+  });
+});
+
+describe("a start by hand", () => {
+  const api = "/repos/infinitary-labs/infinitary-apps";
+  // GitHub's answers, as `fetch` gives them to the two scripts the workflow runs.
+  const STUB = `
+    const answers = ${JSON.stringify({
+      [`${api}/issues`]: [
+        {
+          number: 416,
+          created_at: "2026-12-10T10:00:00Z",
+          labels: [{ name: "pr-welcome" }],
+        },
+      ],
+      [`${api}/releases`]: [
+        {
+          tag_name: "v0.8.22",
+          name: "v0.8.22",
+          published_at: "2026-12-25T18:00:00Z",
+          html_url: listed("v0.8.22", "").url,
+        },
+      ],
+    })};
+    globalThis.fetch = async (url) => {
+      const { pathname } = new URL(url);
+      if (pathname in answers) return Response.json(answers[pathname]);
+      return pathname.endsWith("/runs") ? Response.json({ total_count: 0, workflow_runs: [] }) : Response.json({ message: "Not Found" }, { status: 404 });
+    };`;
+
+  // The trial reads every welcomed issue by hand, and the hourly run read them all again after it.
+  it("is remembered at the newest stable release, as the hourly run's readings are, with the digests it failed to make", () => {
+    const dir = scratchDir("intake-closing-list-");
+    const stub = join(dir, "stub.mjs");
+    writeFileSync(stub, STUB);
+    const run = (...args: string[]) =>
+      execFileSync(
+        process.execPath,
+        ["--import", pathToFileURL(stub).href, "scripts/intake/shadow/closing-list.mjs", ...args],
+        {
+          encoding: "utf8",
+          env: { PATH: process.env.PATH, GITHUB_REPOSITORY: repository, GITHUB_TOKEN: "token" },
+        },
+      );
+    run("--issues", "416", "--out", dir);
+    writeFileSync(
+      join(dir, "finds.json"),
+      JSON.stringify({
+        finds: [{ number: 416, read: true, found: null, files: ["src/main/updater.ts"] }],
+        stopped: null,
+      }),
+    );
+    const listedFile = join(dir, "listed.json");
+    const out = join(dir, "state.json");
+    run("--keep", join(dir, "finds.json"), "--listed", listedFile, "--out", out);
+    expect(JSON.parse(readFileSync(out, "utf8"))).toMatchObject({
+      read: { 416: { at: "v0.8.22", files: ["src/main/updater.ts"] } },
+      failed: { 416: 1 },
+      digested: 0,
+    });
   });
 });
 

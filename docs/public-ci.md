@@ -378,11 +378,11 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   and each decision is a run artifact.
   While `GITHUB_CLOSES` in `scripts/intake/sending.mjs` is false,
   an hourly run only makes the digests that open issues lack,
-  at most 100 of them,
+  at most 100 of them and 600 in a day,
   and a start by hand reads the issues it names.
   Its reader and its closers alone hold the plan's token of the `intake-agents` environment,
   and it starts no work while `intake-shadow.yml` waits or runs.
-  Its state and its digests live in one artifact for 90 days,
+  Its state and its digests live in one artifact for 14 days,
   which each run renews,
   and `intake-shadow.yml` keeps the digests it makes in another.
 - **Bugs reproduced on GitHub.**

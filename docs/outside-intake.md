@@ -3446,6 +3446,7 @@ and closes none.
 all of these hold:
 
 - both closers found the same, `fixed` or `repeated`, for the whole issue, with nothing odd;
+- the reader named no odd sign in its digest, as for a reply ("On GitHub");
 - for `fixed`,
   a published release holds every commit either one named,
   each made since the issue's reported version,
@@ -3485,7 +3486,7 @@ For a repeat:
 
 **What a closer gets.**
 `closing-facts.mjs` writes the issue's digest,
-the commits on `main` since the version it reports or since it opened,
+the commits that reached `main` since the version it reports was cut or since it opened,
 whichever is earlier,
 with the files each changed,
 every open issue's digest,
@@ -3507,19 +3508,27 @@ oldest first,
 never for an alpha.
 One read before is read again only when a commit since then changed a file its last answer rests on.
 While `GITHUB_CLOSES` is off, the hourly run reads no welcomed issue:
-only a start by hand with item numbers does.
+only a start by hand with item numbers does,
+and what it reads counts as read at the newest stable release.
 It takes at most 20 issues an hour and 100 in a Pacific day,
 starts nothing while a run that answers new issues is waiting or going (`GOES_FIRST`),
 and stops when Claude Code says the plan runs short,
-until that allowance starts anew;
+until that allowance starts anew,
+or for five hours when it does not say when;
 what it left waits for a later run.
 It never buys more.
 
 **Digests** live as long as their issue is open:
 `digest-store.mjs` carries them from run to run in an artifact each workflow renews,
 and drops a closed issue's.
-The hourly run has the reader read at most 100 open issues that have none,
-or whose digest is older than their newest outside comment.
+The hourly run has the reader read the open issues that have none,
+at most 100 an hour and 600 in a Pacific day.
+A digest older than its issue's newest outside comment is made anew only where a closer is about to read it:
+for a welcomed issue that is due while `GITHUB_CLOSES` is on,
+and for one a start by hand names, which the day's count leaves out.
+One the reader could not digest is read once more by itself,
+and after a second failure waits for the next Pacific day.
+When the plan runs short, the hourly run rests as it does for the closers.
 
 A change to a closer's prompt or to "Fixed or repeated" is scored on labeled issues:
 `node scripts/evals/intake-closing.ts --set DIR --out DIR` runs the closers and the script over them and prints precision, recall, F1 and accuracy.

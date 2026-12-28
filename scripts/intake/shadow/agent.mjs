@@ -411,13 +411,21 @@ export function runClaude({ claude, args, env, cwd, input, timeoutMs = AGENT_TIM
   });
 }
 
-async function attemptOnce({ claude, args, env, cwd, input, role, timeoutMs }) {
-  const { stream, answer = null } = ROLES[role];
-  const asked = stream ? `${JSON.stringify({ type: "user", message: { role: "user", content: input } })}\n` : input;
-  const { stdout, code, stderr } = await runClaude({ claude, args, env, cwd, input: asked, timeoutMs });
-  if (!stream) return { code, stderr, read: readResult(stdout, stderr, answer) };
+/**
+ * Runs `role` once with `prepareRun`'s arguments, in the form they ask for: a streamed role refuses
+ * plain input and prints many lines. `stdout` is the result alone, `plan` what the run said of the
+ * plan's allowance.
+ */
+export async function askRole(role, { input, ...run }) {
+  if (!ROLES[role].stream) return { ...(await runClaude({ ...run, input })), plan: null };
+  const { stdout, ...ended } = await runClaude({ ...run, input: `${JSON.stringify({ type: "user", message: { role: "user", content: input } })}\n` });
   const { result, plan } = readStream(stdout);
-  return { code, stderr, read: { ...readResult(result, stderr, answer), plan } };
+  return { ...ended, stdout: result, plan };
+}
+
+async function attemptOnce({ role, ...run }) {
+  const { stdout, code, stderr, plan } = await askRole(role, run);
+  return { code, stderr, read: { ...readResult(stdout, stderr, ROLES[role].answer ?? null), plan } };
 }
 
 /** Adds one attempt's usage into `spent`; a total stays null until an attempt reports it. */

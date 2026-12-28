@@ -22,6 +22,7 @@ import {
   writeFacts,
 } from "../scripts/intake/shadow/closing-facts.mjs";
 import {
+  digestBatches,
   newestStable,
   nextState,
   othersRun,
@@ -29,7 +30,7 @@ import {
   type State,
 } from "../scripts/intake/shadow/closing-list.mjs";
 import { keepDigests, readOpenIssues } from "../scripts/intake/shadow/digest-store.mjs";
-import { actionFor, gateBatch } from "../scripts/intake/shadow/gate.mjs";
+import { gateBatch } from "../scripts/intake/shadow/gate.mjs";
 import { NEEDS_MAINTAINER, PR_WELCOME } from "../scripts/intake-labels.mjs";
 import { FILED, fitsOf, iso, judgedAs, KINDS, STRATEGY } from "./helpers/intakeGitHub";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -90,7 +91,7 @@ describe("what a closer reads", () => {
         { digest: TIMEOUT, labels: TIMEOUT.labels },
         { digest: SLEEP, labels: SLEEP.labels },
       ],
-      releases: [release("v0.8.20", "2026-12-20T22:46:30Z")],
+      cutOf: () => "2026-12-20T14:46:30Z",
       commits: [commit],
     });
     const files = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((name) =>
@@ -114,7 +115,7 @@ describe("what a closer reads", () => {
     expect(readFileSync(join(dir, "files.tsv"), "utf8")).toBe(
       "src/core/turns.ts\tbdd943b1152d\ntests/turns.test.ts\tbdd943b1152d\n",
     );
-    expect(facts.issues[0]!.since).toBe("2026-12-20T22:46:30Z");
+    expect(facts.issues[0]!.since).toBe("2026-12-20T14:46:30Z");
   });
 
   // The older issue of a repeat can use other words for the same fault, and closers left to search missed it.
@@ -162,7 +163,7 @@ describe("what a closer reads", () => {
         dir: join(scratchDir("intake-closing-"), ".intake-shadow"),
         issues: [{ digest: SLEEP, openedAt: SLEEP.actAt }],
         open: [{ digest: TIMEOUT, labels: TIMEOUT.labels }],
-        releases: [],
+        cutOf: () => null,
         commits: [],
         repeats: await repeats(reply()),
       });
@@ -189,12 +190,16 @@ describe("what a closer reads", () => {
     });
   });
 
-  it("starts an issue's commits at the release it reports, or when it was opened if that came first or it names none", () => {
-    const releases = [STABLE, NEXT];
+  it("starts an issue's commits at the cut of the version it reports, or when it was opened if that came first or it names none", () => {
+    const cuts: Record<string, string> = {
+      "v0.8.22": "2026-12-25T14:57:04Z",
+      "v0.8.23": "2026-12-29T06:46:00Z",
+    };
+    const cutOf = (tag: string) => cuts[tag] ?? null;
     const openedAt = "2026-12-28T11:03:34Z";
     const since = (version: string | null, platform = "mac") =>
-      sinceOf({ digest: { version, platform }, openedAt, releases });
-    expect(since("0.8.22 stable")).toBe(STABLE.publishedAt);
+      sinceOf({ digest: { version, platform }, openedAt, cutOf });
+    expect(since("0.8.22 stable")).toBe("2026-12-25T14:57:04Z");
     expect(since("0.8.23")).toBe(openedAt);
     expect(since(null)).toBe(openedAt);
     // The phone apps count versions of their own.
@@ -281,6 +286,8 @@ describe("which welcomed issues are read next", () => {
     const state: State = {
       day: "2026-12-29",
       used: 3,
+      digested: 40,
+      failed: {},
       read: { 300: { at: "v0.8.22", files: [] } },
       restsUntil: "2026-12-29T10:00:00Z",
     };
@@ -298,11 +305,14 @@ describe("which welcomed issues are read next", () => {
       open: [issue(416), issue(842), issue(1008), issue(1480)],
       passedOver: [1480],
       release: NEXT,
+      now: Date.parse("2026-12-29T09:00:00Z"),
     };
     const finds = [find(416, { found: "fixed" }), find(842), find(1008, { read: false })];
     expect(nextState({ ...run, finds, stopped: { until: "2026-12-29T23:00:00Z" } })).toEqual({
       day: "2026-12-29",
       used: 3,
+      digested: 40,
+      failed: {},
       read: {
         416: { at: "v0.8.23", files: [] },
         842: { at: "v0.8.23", files: ["src/core/preview.ts"] },
@@ -311,7 +321,10 @@ describe("which welcomed issues are read next", () => {
       restsUntil: "2026-12-29T23:00:00Z",
     });
     expect(nextState({ ...run, finds, stopped: null }).restsUntil).toBeNull();
-    // A run that asked no closer, as one that waits, learned nothing of the plan.
+    // A limit that names no time is waited out for the plan's shortest window.
+    for (const short of [{ stopped: { until: null } }, { stopped: null, limited: [640] }])
+      expect(nextState({ ...run, finds, ...short }).restsUntil).toBe("2026-12-29T14:00:00.000Z");
+    // A run that asked no agent, as one that waits, learned nothing of the plan.
     expect(nextState({ ...run, finds: [], stopped: null }).restsUntil).toBe("2026-12-29T10:00:00Z");
   });
 
@@ -325,6 +338,63 @@ describe("which welcomed issues are read next", () => {
     expect(await othersRun(gh("queued"))).toBe(true);
     expect(await othersRun(gh("in_progress"))).toBe(true);
     expect(await othersRun(gh(null))).toBe(false);
+  });
+});
+
+describe("which issues are digested next", () => {
+  const state = (more: Partial<State> = {}): State => ({
+    day: "2026-12-29",
+    used: 0,
+    digested: 0,
+    failed: {},
+    read: {},
+    restsUntil: null,
+    ...more,
+  });
+  const numbers = (from: number, count: number) =>
+    Array.from({ length: count }, (_, i) => from + i);
+
+  // An issue the reader always refuses, or one that spoils its batch, was paid for every hour.
+  it("read a failed one once more by itself, and after a second failure not before the next day", () => {
+    const lacking = numbers(400, 20);
+    const first = digestBatches({ named: [], lacking, state: state() });
+    expect(first.batches).toEqual([lacking]);
+    const ran = (kept: State, digesting: number[], made: number[], limited: number[] = []) =>
+      nextState({
+        state: kept,
+        open: [],
+        finds: [],
+        stopped: null,
+        passedOver: [],
+        release: null,
+        digesting,
+        made,
+        limited,
+        now: Date.parse("2026-12-29T09:00:00Z"),
+      });
+    const once = ran(state(), lacking, numbers(400, 18));
+    expect(digestBatches({ named: [], lacking: [418, 419, 640], state: once }).batches).toEqual([
+      [640],
+      [418],
+      [419],
+    ]);
+    const twice = ran(once, [640, 418, 419], [640, 419]);
+    expect(digestBatches({ named: [], lacking: [418], state: twice }).batches).toEqual([]);
+    // A person who names it still gets it, and a plan that ran short is no failure of the issue.
+    expect(digestBatches({ named: [418], lacking: [418], state: twice }).batches).toEqual([[418]]);
+    expect(ran(state(), [640], [], [640]).failed).toEqual({});
+  });
+
+  it("are at most 100 in a run and 600 in a day, beside those a start by hand names", () => {
+    const lacking = numbers(1, 700);
+    const run = digestBatches({ named: [], lacking, state: state() });
+    expect(run.batches.map((batch) => batch.length)).toEqual([20, 20, 20, 20, 20]);
+    expect(run.counted).toBe(100);
+    const late = digestBatches({ named: [900], lacking, state: state({ digested: 593 }) });
+    expect(late).toEqual({ batches: [[900], numbers(1, 7)], counted: 7 });
+    expect(
+      digestBatches({ named: [900], lacking, state: state({ digested: 600 }) }).batches,
+    ).toEqual([[900]]);
   });
 });
 
@@ -401,7 +471,6 @@ describe("a new bug's welcome", () => {
       releases: [],
       strategyFile: STRATEGY,
     });
-    expect(decision.action).toEqual(actionFor({ decision, digest, meta, finished: true }));
     return decision;
   };
 

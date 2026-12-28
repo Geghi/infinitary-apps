@@ -37,25 +37,59 @@ export const reportedTag = ({ platform, version }) => {
   return found ? `v${found}` : null;
 };
 
+const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+const isoOf = (seconds) => new Date(seconds * 1000).toISOString();
+
+/** Tells when a tag was cut, from the checkout `cwd`: its commit's own time, or null for a tag git does not hold. */
+export const cutIn = (cwd) => (tag) => {
+  try {
+    return isoOf(Number(git(cwd, ["log", "-1", "--format=%ct", `refs/tags/${tag}`, "--"])));
+  } catch {
+    return null;
+  }
+};
+
 /**
- * From when a commit can have fixed an issue: the release it reports, published before it was opened,
- * so a report from an old version finds the fix that shipped since; else when it was opened.
+ * From when a commit can have fixed an issue: the cut of the version it reports, when that came before
+ * the issue, so a report from an old version finds the fix that shipped since; else when it was
+ * opened. A release is published hours after its cut, and it lacks what reached main in between.
  */
-export function sinceOf({ digest, openedAt, releases }) {
-  const released = releases.find((release) => release.tag === reportedTag(digest))?.publishedAt;
-  return released && Date.parse(released) < Date.parse(openedAt) ? released : openedAt;
+export function sinceOf({ digest, openedAt, cutOf }) {
+  const tag = reportedTag(digest);
+  const cut = tag && cutOf(tag);
+  return cut && Date.parse(cut) < Date.parse(openedAt) ? cut : openedAt;
 }
 
-/** The commits reachable from `ref` since `since`, newest first: `{commit, at, subject, files}`. */
+/**
+ * The commits that reached `ref` since `since`, newest first: `{commit, at, subject, files}`. `at` is
+ * when the branch took the commit, which for one that came with a merge is the merge's time: its own
+ * can be days older than a release that lacks it.
+ */
 export function commitsSince({ cwd, since, ref = "HEAD" }) {
-  const log = execFileSync("git", ["log", `--since=${since}`, "--no-renames", "--name-only", "-z", "--format=%x1e%H%x1f%cI%x1f%s%x1f", ref, "--"], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
-  return log
+  const from = Math.floor(Date.parse(since) / 1000);
+  const base = git(cwd, ["rev-list", "-1", "--first-parent", `--before=${isoOf(from - 1)}`, ref, "--"]).trim();
+  const entries = git(cwd, ["log", "--no-renames", "--name-only", "-z", "--format=%x1e%H%x1f%P%x1f%ct%x1f%s%x1f", base ? `${base}..${ref}` : ref, "--"])
     .split("\x1e")
     .slice(1)
     .map((entry) => {
-      const [commit, at, subject, names] = entry.split("\x1f");
-      return { commit, at, subject, files: names.split("\0").map((name) => name.trim()).filter(Boolean) };
+      const [commit, parents, made, subject, names] = entry.split("\x1f");
+      return { commit, parents: parents.split(" "), made: Number(made), subject, files: names.split("\0").map((name) => name.trim()).filter(Boolean) };
     });
+  const by = new Map(entries.map((entry) => [entry.commit, entry]));
+  const branch = [];
+  // Git lists the tip first, and a branch's own line runs through first parents.
+  for (let entry = entries[0]; entry; entry = by.get(entry.parents[0])) branch.unshift(entry);
+  for (const taken of branch)
+    for (const waiting = [taken]; waiting.length; ) {
+      const entry = waiting.pop();
+      if (!entry || entry.landed) continue;
+      entry.landed = taken.made;
+      waiting.push(...entry.parents.map((parent) => by.get(parent)));
+    }
+  return entries
+    .filter(({ landed }) => landed >= from)
+    .sort((a, b) => b.landed - a.landed)
+    .map(({ commit, landed, subject, files }) => ({ commit, at: isoOf(landed), subject, files }));
 }
 
 const oneLine = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -171,9 +205,9 @@ const judged = ({ number, reading, problem, version, platform, steps, seen, expe
  * a closer sees only its own issues' part: each issue's `since`, nearest older issues and named closed
  * repeats, and the commits and older issues it was offered.
  * `issues` are `{digest, openedAt}` and `open` the open issues with a digest, `{digest, labels}`;
- * `repeats` is `closedRepeats`'s answer.
+ * `repeats` is `closedRepeats`'s answer, and `cutOf` tells when a tag was cut.
  */
-export function writeFacts({ dir, issues, open, releases, commits, repeats = new Map() }) {
+export function writeFacts({ dir, issues, open, cutOf, commits, repeats = new Map() }) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(join(dir, "older"), { recursive: true });
   const write = (name, lines) => writeFileSync(join(dir, name), lines.map((line) => `${line}\n`).join(""));
@@ -185,7 +219,7 @@ export function writeFacts({ dir, issues, open, releases, commits, repeats = new
   return {
     commits: commits.map(({ commit, at }) => ({ commit, at })),
     open: open.map(({ digest }) => digest.number),
-    issues: issues.map(({ digest, openedAt }) => ({ number: digest.number, since: sinceOf({ digest, openedAt, releases }), nearest: nearest.get(digest.number), closedRepeats: repeats.get(digest.number) ?? [], digest })),
+    issues: issues.map(({ digest, openedAt }) => ({ number: digest.number, since: sinceOf({ digest, openedAt, cutOf }), nearest: nearest.get(digest.number), closedRepeats: repeats.get(digest.number) ?? [], digest })),
   };
 }
 
@@ -193,22 +227,22 @@ export function writeFacts({ dir, issues, open, releases, commits, repeats = new
 export const groupDigests = (facts, numbers) => ({ issues: facts.issues.filter((issue) => numbers.includes(issue.number)).map(({ digest, ...given }) => judged(digest, given)) });
 
 async function main() {
-  const { values } = parseArgs({ options: { issues: { type: "string" }, picked: { type: "string" }, digests: { type: "string", multiple: true, default: [] }, releases: { type: "string" }, cwd: { type: "string" }, out: { type: "string" } } });
-  if (Boolean(values.issues) === Boolean(values.picked) || !values.releases || !values.cwd || !values.out) {
-    console.error("Usage: closing-facts.mjs (--issues 12,34 | --picked FILE) --digests FILE [--digests FILE ...] --releases FILE --cwd CHECKOUT --out FILE");
+  const { values } = parseArgs({ options: { issues: { type: "string" }, picked: { type: "string" }, digests: { type: "string", multiple: true, default: [] }, cwd: { type: "string" }, out: { type: "string" } } });
+  if (Boolean(values.issues) === Boolean(values.picked) || !values.cwd || !values.out) {
+    console.error("Usage: closing-facts.mjs (--issues 12,34 | --picked FILE) --digests FILE [--digests FILE ...] --cwd CHECKOUT --out FILE");
     process.exit(2);
   }
   const gh = gitHubReader({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN });
   const listed = await readOpenIssues(gh);
   const picked = values.picked ? readDigestFiles([values.picked]) : [];
   const digests = newestDigests([...readDigestFiles(values.digests), ...picked]);
-  const releases = JSON.parse(readFileSync(values.releases, "utf8"));
   const wanted = new Set(values.picked ? picked.flatMap(({ items }) => items.map((item) => item.number)) : values.issues.split(",").filter(Boolean).map(Number));
   const known = listed.filter((issue) => digests.has(issue.number)).map((issue) => ({ ...issue, digest: digests.get(issue.number) }));
   const issues = known.filter((issue) => wanted.has(issue.number)).map(({ digest, createdAt }) => ({ digest, openedAt: createdAt }));
-  const since = issues.map((issue) => sinceOf({ ...issue, releases })).reduce((min, each) => (Date.parse(each) < Date.parse(min) ? each : min), new Date().toISOString());
+  const cutOf = cutIn(values.cwd);
+  const since = issues.map((issue) => sinceOf({ ...issue, cutOf })).reduce((min, each) => (Date.parse(each) < Date.parse(min) ? each : min), new Date().toISOString());
   const repeats = await closedRepeats(gh, issues.map(({ digest }) => digest), listed.map(({ number }) => number));
-  const facts = writeFacts({ dir: join(values.cwd, INPUT_DIR), issues, open: known, releases, repeats, commits: issues.length ? commitsSince({ cwd: values.cwd, since }) : [] });
+  const facts = writeFacts({ dir: join(values.cwd, INPUT_DIR), issues, open: known, cutOf, repeats, commits: issues.length ? commitsSince({ cwd: values.cwd, since }) : [] });
   writeFileSync(values.out, `${JSON.stringify(facts)}\n`);
   console.log(`Facts for ${issues.length} of ${wanted.size} issues: ${facts.commits.length} commits since ${since.slice(0, 10)}, ${facts.open.length} of ${listed.length} open issues with a digest.`);
 }

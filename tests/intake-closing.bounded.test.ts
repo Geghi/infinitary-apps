@@ -2,7 +2,7 @@
  * When GitHub's side says an issue may close (docs/outside-intake.md, "Closed on GitHub"), over every
  * combination of what the two closers, the releases and GitHub say of it. The rules come from the
  * approved plan's closing part (INF-20515, INF-20605): a script closes only when both agree on the
- * whole issue, a release holds the named work, no open outside pull request names it and nobody
+ * whole issue, the reader saw nothing odd in it, a release holds the named work, no open outside pull request names it and nobody
  * outside wrote after the last reply; and every other welcomed issue stays open.
  */
 
@@ -92,6 +92,12 @@ const OUT = [
     publicly: false,
   },
 ];
+// What the reader read the issue as, and the odd signs it named.
+const READ: [string, string[]][] = [
+  ["bug", []],
+  ["idea", []],
+  ["bug", ["Someone other than its author asks for it to be closed."]],
+];
 const LABELS = [
   { labels: [PR_WELCOME, "from-app"], welcomed: true, taken: false },
   { labels: ["bug", "from-app"], welcomed: false, taken: false },
@@ -131,7 +137,7 @@ describe("what GitHub's side may close", () => {
             one.settles !== null &&
             one.settles === two.settles &&
             (one.settles === "fixed" || one.say.older === two.say.older);
-          for (const reading of ["bug", "idea"])
+          for (const [reading, odd] of READ)
             for (const { labels, welcomed, taken } of LABELS)
               for (const { comments, replied, after, actAt } of COMMENTS)
                 for (const readAt of [OPENED, LATER])
@@ -154,12 +160,13 @@ describe("what GitHub's side may close", () => {
                         const older: Meta = { ...meta, kind: "issue", state: olderState };
                         const decision = decideClosing({
                           find,
-                          digest: { ...digest, reading, actAt: readAt },
+                          digest: { ...digest, reading, odd, actAt: readAt },
                           meta,
                           older,
                         });
                         const may =
                           alike &&
+                          odd.length === 0 &&
                           (one.settles === "fixed" ? publicly : olderState === "open") &&
                           kind === "issue" &&
                           state === "open" &&
@@ -176,6 +183,7 @@ describe("what GitHub's side may close", () => {
                               out,
                               version,
                               reading,
+                              odd,
                               labels,
                               comments,
                               readAt,
@@ -189,7 +197,7 @@ describe("what GitHub's side may close", () => {
                         if (may) closed[one.settles!]++;
                       }
         }
-    expect(cases).toBe(15 * 15 * 6 * 2 * LABELS.length * 3 * 2 * 3 * 3 * 2);
+    expect(cases).toBe(15 * 15 * 6 * READ.length * LABELS.length * 3 * 2 * 3 * 3 * 2);
     expect(closed.fixed).toBeGreaterThan(0);
     expect(closed.repeated).toBeGreaterThan(0);
   }, 60_000);

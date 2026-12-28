@@ -16,7 +16,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { type Closing, closingRelease, decideClosing, type Find, holdChains, settleFind } from "../intake/shadow/closing.mjs";
-import { type ClosedRepeat, commitsSince, sinceOf, writeFacts } from "../intake/shadow/closing-facts.mjs";
+import { type ClosedRepeat, commitsSince, cutIn, sinceOf, writeFacts } from "../intake/shadow/closing-facts.mjs";
 import { newestDigests, type OpenIssue } from "../intake/shadow/digest-store.mjs";
 import type { Meta } from "../intake/shadow/gate.mjs";
 import type { Store } from "../intake/public-release.mjs";
@@ -77,9 +77,10 @@ async function main() {
     mkdirSync(checkout);
     execFileSync("sh", ["-c", `git -C "${ROOT}" archive "${ref}" | tar -x -C "${checkout}"`]);
     const asked = issues.map(({ number }) => ({ digest: digests.get(number), openedAt: openedAt.get(number)! }));
-    const since = asked.map((issue) => sinceOf({ ...issue, releases })).reduce((min, each) => (Date.parse(each) < Date.parse(min) ? each : min));
+    const cutOf = cutIn(ROOT);
+    const since = asked.map((issue) => sinceOf({ ...issue, cutOf })).reduce((min, each) => (Date.parse(each) < Date.parse(min) ? each : min));
     const known = open.filter(({ number }) => digests.has(number)).map((issue) => ({ digest: digests.get(issue.number), labels: issue.labels }));
-    const facts = writeFacts({ dir: join(checkout, ".intake-shadow"), issues: asked, open: known, releases, commits: commitsSince({ cwd: ROOT, since, ref }), repeats: new Map(Object.entries(closedRepeats).map(([number, repeats]) => [Number(number), repeats])) });
+    const facts = writeFacts({ dir: join(checkout, ".intake-shadow"), issues: asked, open: known, cutOf, commits: commitsSince({ cwd: ROOT, since, ref }), repeats: new Map(Object.entries(closedRepeats).map(([number, repeats]) => [Number(number), repeats])) });
     write("facts.json", facts);
     const run = spawnSync(
       process.execPath,

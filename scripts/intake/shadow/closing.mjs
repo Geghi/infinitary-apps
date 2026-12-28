@@ -74,6 +74,7 @@ export function settleFind({ issue, answers, facts, releaseOf }) {
 export function decideClosing({ find, digest, meta, older }) {
   const reasons = [...find.reasons];
   if (!find.found && !reasons.length) reasons.push("no find");
+  for (const sign of digest?.odd ?? []) reasons.push(`the reader found something odd: ${sign}`);
   if (!meta) reasons.push("GitHub's facts for this issue could not be read");
   else {
     const labels = meta.labels ?? [];

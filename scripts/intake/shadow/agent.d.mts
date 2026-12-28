@@ -38,4 +38,5 @@ export function runClaude(run: {
   input: string;
   timeoutMs?: number;
 }): Promise<{ stdout: string; stderr: string; code: number | null }>;
+export function askRole(role: string, run: Parameters<typeof runClaude>[0]): Promise<{ stdout: string; stderr: string; code: number | null; plan: { short: boolean; resetsAt: string | null } | null }>;
 export function readStream(stdout: string): { result: string; plan: { short: boolean; resetsAt: string | null } | null };

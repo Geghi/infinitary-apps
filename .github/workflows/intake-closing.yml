@@ -201,7 +201,7 @@ jobs:
           args=(--digests "$RUNNER_TEMP/intake-digests/digests.json" --digests "$RUNNER_TEMP/intake-closing-state/digests.json")
           for file in "$RUNNER_TEMP"/in/digest-*.json; do args+=(--digests "$file"); done
           node scripts/intake/shadow/closing-facts.mjs --issues "$ISSUES" "${args[@]}" \
-            --releases "$RUNNER_TEMP/releases.json" --cwd "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/facts.json"
+            --cwd "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/facts.json"
       - name: Closers, reading files in the checkout only
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -311,12 +311,13 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/kept.zip"
             unzip -q "$RUNNER_TEMP/kept.zip" -d "$RUNNER_TEMP/kept"
           fi
-          args=(--digests "$RUNNER_TEMP/kept/digests.json")
-          for file in "$RUNNER_TEMP"/in/digest-*.json; do args+=(--digests "$file"); done
-          node scripts/intake/shadow/digest-store.mjs "${args[@]}" --out "$RUNNER_TEMP/state/digests.json"
-          node scripts/intake/shadow/closing-list.mjs --keep "$RUNNER_TEMP/in/finds.json" --listed "$RUNNER_TEMP/list/listed.json" --out "$RUNNER_TEMP/state/state.json"
+          made=()
+          for file in "$RUNNER_TEMP"/in/digest-*.json; do made+=(--digests "$file"); done
+          node scripts/intake/shadow/digest-store.mjs --digests "$RUNNER_TEMP/kept/digests.json" "${made[@]}" --out "$RUNNER_TEMP/state/digests.json"
+          for file in "$RUNNER_TEMP"/in/usage-reader-*.json; do made+=(--usage "$file"); done
+          node scripts/intake/shadow/closing-list.mjs --keep "$RUNNER_TEMP/in/finds.json" --listed "$RUNNER_TEMP/list/listed.json" "${made[@]}" --out "$RUNNER_TEMP/state/state.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: intake-closing-state
           path: ${{ runner.temp }}/state
-          retention-days: 90
+          retention-days: 14

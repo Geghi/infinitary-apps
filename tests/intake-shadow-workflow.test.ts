@@ -324,13 +324,14 @@ describe("the workflow that looks at welcomed issues", () => {
   });
 
   // Any run may upload an artifact by a store's name; only the workflow that writes it is believed.
-  it("keeps the open issues' digests for 90 days, each store from the workflow that writes it", () => {
+  it("keeps the open issues' digests 14 days, each store from the workflow that writes it", () => {
     const kept = (job: Job) =>
       job.steps
-        .filter((step) => Number(step.with?.["retention-days"]) === 90)
-        .map((step) => step.with?.name);
-    expect(kept(workflow.jobs["keep-digests"]!)).toEqual(["intake-digests"]);
-    expect(kept(closing.jobs.keep!)).toEqual(["intake-closing-state"]);
+        .filter((step) => step.with?.["retention-days"])
+        .map((step) => [step.with!.name, step.with!["retention-days"]]);
+    // Each look-up reads every kept copy's entry, and all workflows share one hourly limit of calls.
+    expect(kept(workflow.jobs["keep-digests"]!)).toEqual([["intake-digests", 14]]);
+    expect(kept(closing.jobs.keep!)).toEqual([["intake-closing-state", 14]]);
     const read = (job: Job) =>
       job.steps.flatMap((step) => step.run?.match(/intake-[a-z-]+:intake-[a-z]+\.yml/g) ?? []);
     for (const job of [workflow.jobs.close!, closing.jobs.list!, closing.jobs.close!])

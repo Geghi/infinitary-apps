@@ -576,7 +576,7 @@ jobs:
           node scripts/intake/shadow/releases.mjs --pages 10 --out "$RUNNER_TEMP/releases.json"
           node scripts/intake/shadow/closing-facts.mjs --picked "$RUNNER_TEMP/in/to-judge-$INDEX.json" \
             --digests "$RUNNER_TEMP/intake-digests/digests.json" --digests "$RUNNER_TEMP/intake-closing-state/digests.json" \
-            --releases "$RUNNER_TEMP/releases.json" --cwd "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/facts.json"
+            --cwd "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/facts.json"
       - name: Closers, reading files in the checkout only
         if: ${{ steps.picked.outputs.found == 'true' }}
         env:
@@ -803,7 +803,7 @@ jobs:
         with:
           name: intake-digests
           path: ${{ runner.temp }}/digests.json
-          retention-days: 90
+          retention-days: 14
 
   keep-cursor:
     # Runs even when a batch failed or was stopped at its time cap, so the next
