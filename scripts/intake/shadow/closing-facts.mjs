@@ -1,8 +1,10 @@
 /**
  * What the closers read of each issue, written with no model (docs/outside-intake.md, "Closed on
  * GitHub"): its digest, the commits on main since the version it reports with the files each
- * changed, and the digests of every open issue. Nothing here holds an issue's own words. The files
- * are lines a search answers whole, since Claude Code's search leaves a longer one out.
+ * changed, the digests of every open issue, the older ones nearest to it in wording and the closed
+ * ones it names that the crew closed as a repeat of one still open. Nothing here holds an issue's
+ * own words. The files are lines a search answers whole, since Claude Code's search leaves a longer
+ * one out.
  */
 
 import { execFileSync } from "node:child_process";
