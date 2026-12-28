@@ -7,7 +7,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -40,8 +40,11 @@ async function main() {
   let stopped = null;
   const answers = [];
   const failed = [];
-  // Written after each closer, so a job its time cap ends keeps what was read.
-  const keep = () => writeFileSync(values.out, `${JSON.stringify({ answers: answers.toSorted((a, b) => a.number - b.number || a.reader - b.reader), stopped }, null, 2)}\n`);
+  // Written after each closer, so a job its time cap ends keeps what was read, and moved into place whole, since that end can come mid-write.
+  const keep = () => {
+    writeFileSync(`${values.out}.part`, `${JSON.stringify({ answers: answers.toSorted((a, b) => a.number - b.number || a.reader - b.reader), stopped }, null, 2)}\n`);
+    renameSync(`${values.out}.part`, values.out);
+  };
 
   /** One closer's answer on each of `numbers`; empty when it gave none. */
   async function read(numbers, reader, name) {

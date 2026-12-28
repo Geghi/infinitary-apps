@@ -34,9 +34,10 @@ function closeRead(issues: Record<number, Said>, { failsAt = 0, shortAt = 0 } = 
 let asked = "";
 for await (const chunk of process.stdin) asked += chunk;
 const { message } = JSON.parse(asked);
-const text = readFileSync(message.content.match(/\\.intake-shadow\\/\\S+\\.json/)[0], "utf8");
+const [digests, name] = message.content.match(/\\.intake-shadow\\/(\\S+\\.json)/);
+const text = readFileSync(digests, "utf8");
 const numbers = JSON.parse(text).issues.map((issue) => issue.number);
-writeFileSync(${JSON.stringify(file("asked"))} + "/" + process.hrtime.bigint() + ".json", JSON.stringify({ numbers, text: message.content + text }));
+writeFileSync(${JSON.stringify(file("asked"))} + "/" + name, JSON.stringify({ numbers, text: message.content + text }));
 if (numbers.includes(${failsAt})) process.exit(1);
 // The others answer only once the closer that heard of the plan has, so which start is certain.
 const stopped = () => JSON.parse(readFileSync(${JSON.stringify(file("answers.json"))}, "utf8")).stopped;
