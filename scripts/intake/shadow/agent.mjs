@@ -1,6 +1,6 @@
 /**
- * Runs one of GitHub's intake agents with Claude Code (docs/outside-intake.md, "On GitHub" and
- * "Reviewed on GitHub"): the reader with no tools, and every other role with file reads
+ * Runs one of GitHub's intake agents with Claude Code (docs/outside-intake.md, "On GitHub",
+ * "Closed on GitHub" and "Reviewed on GitHub"): the reader with no tools, and every other role with file reads
  * inside the checkout alone. No role has a shell, a web tool or a write tool. The answer is refused
  * before it is stored when it holds anything token-shaped, so a steered agent cannot carry the
  * plan's sign-in out through its answer.
@@ -59,6 +59,14 @@ export const ROLES = {
     answer: "second",
     timeoutMs: 40 * 60_000,
     sections: ["Which pull requests reach the review", "What is odd"],
+  },
+  // Its run is streamed, the one form in which Claude Code says how much of the plan is left.
+  closer: {
+    model: "claude-opus-5-5",
+    tools: ["Read", "Glob", "Grep"],
+    answer: "issues",
+    stream: true,
+    sections: ["Fixed or repeated"],
   },
 };
 
@@ -250,6 +258,34 @@ export function readResult(stdout, stderr = "", key = null) {
 /** The error of a run whose answer no reading below makes one JSON object; the run is asked once more. */
 export const UNREADABLE = "the answer is not one JSON object";
 
+/**
+ * What a streamed run printed: the line that holds its result, or all of it when it printed none, and
+ * `plan`, what it said of the plan's allowance: whether any window runs short, and when the last does no more.
+ */
+export function readStream(stdout) {
+  let result = stdout;
+  let plan = null;
+  for (const line of stdout.split("\n")) {
+    let message;
+    try {
+      message = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (message?.type === "result") result = line;
+    const info = message?.type === "rate_limit_event" ? message.rate_limit_info : null;
+    // Claude Code gives the reset in seconds.
+    if (!info?.status) continue;
+    // Each window of the plan reports apart, so one that is fine never hides one that runs short.
+    if (info.status === "allowed") plan ??= { short: false, resetsAt: null };
+    else {
+      const resetsAt = Number.isFinite(info.resetsAt) ? new Date(info.resetsAt * 1000).toISOString() : null;
+      plan = { short: true, resetsAt: [plan?.resetsAt, resetsAt].filter(Boolean).sort().at(-1) ?? null };
+    }
+  }
+  return { result, plan };
+}
+
 function parseAnswer(text, key) {
   const end = text.lastIndexOf("}") + 1;
   // The words before an answer can hold brackets and fenced code of their own. The key tells the
@@ -351,7 +387,7 @@ export function prepareRun(role, { cwd, home }) {
   const promptFile = join(home, `prompt-${role}.md`);
   writeFileSync(settingsFile, JSON.stringify(settingsFor(role, cwd)));
   writeFileSync(promptFile, systemPrompt(role));
-  return claudeArgs(role, { settingsFile, promptFile });
+  return claudeArgs(role, { settingsFile, promptFile, stream: Boolean(ROLES[role].stream) });
 }
 
 /** Runs Claude Code once; resolves with its stdout and stderr, neither of which a caller may print or store. */
@@ -376,8 +412,12 @@ export function runClaude({ claude, args, env, cwd, input, timeoutMs = AGENT_TIM
 }
 
 async function attemptOnce({ claude, args, env, cwd, input, role, timeoutMs }) {
-  const { stdout, code, stderr } = await runClaude({ claude, args, env, cwd, input, timeoutMs });
-  return { code, stderr, read: readResult(stdout, stderr, ROLES[role].answer ?? null) };
+  const { stream, answer = null } = ROLES[role];
+  const asked = stream ? `${JSON.stringify({ type: "user", message: { role: "user", content: input } })}\n` : input;
+  const { stdout, code, stderr } = await runClaude({ claude, args, env, cwd, input: asked, timeoutMs });
+  if (!stream) return { code, stderr, read: readResult(stdout, stderr, answer) };
+  const { result, plan } = readStream(stdout);
+  return { code, stderr, read: { ...readResult(result, stderr, answer), plan } };
 }
 
 /** Adds one attempt's usage into `spent`; a total stays null until an attempt reports it. */
@@ -407,6 +447,7 @@ function writeUsage(file, { role, batch, startedAt, attempts, code, stderr, read
     stderrBytes: Buffer.byteLength(stderr),
     ...spent,
     limited: Boolean(read.limited),
+    ...(read.plan ? { plan: read.plan } : {}),
     refused: read.refused ?? null,
     error: read.error ?? null,
   };

@@ -94,6 +94,8 @@ and `tests/intake-replay-set.test.ts` fails without one.
 | The hand-off | shared | `scripts/intake/shadow/post.mjs` | GitHub labels what the rounds then read. |
 | Reproduced on GitHub | shared | `.github/workflows/intake-lab.yml` | GitHub's machines reproduce, and the rounds' list tells what came of it. |
 | Reviewed on GitHub | GitHub only | `.github/workflows/outside-review.yml` | It describes the workflow; its two readers carry the sections above. |
+| Fixed or repeated | GitHub only | `closer` | It says when a welcomed issue or a new bug may close. |
+| Closed on GitHub | GitHub only | `scripts/intake/shadow/closing.mjs` | The rounds close no welcomed issue. |
 | Every answer that fits | GitHub only | `drafter`, `judge` | No local step names every answer. |
 | What a round never does | rounds only | | GitHub's limits are its jobs' permissions ("On GitHub"). |
 | Before a method change merges | shared | `scripts/evals/intake-shadow-replay.ts` | A change is replayed on each side that reads it. |
@@ -2934,6 +2936,7 @@ Both are on.
   It hands over every idea, every question and every reply that closes an issue, even one its gate passed.
 
 In the last two it leaves an issue labeled `pr-welcome` to the rounds with no word.
+A third setting of its own, `GITHUB_CLOSES`, is about issues a release already fixed and repeats, and is off ("Closed on GitHub").
 
 Either way, pull requests, closed items, later replies, picks, reviews and merges are the local rounds' alone,
 but for two comments that scripts with no model post on an `accepted` pull request:
@@ -3065,17 +3068,19 @@ so it hands each over with its draft and posts nothing.
    The hand-off label goes on before the comment, so a job that stops between the two leaves the issue with the local rounds; a reply GitHub refused or whose mark failed is handed over too.
    When GitHub limits a write or refuses it as forbidden, the job tries at most that issue's hand-over label, writes nothing on any later issue and fails.
 
-The four agents run Claude Code signed in by a Claude plan bought only for this,
+The agents run Claude Code signed in by a Claude plan bought only for this,
 through its token from `claude setup-token`;
 the reader and drafter use Claude Sonnet 5.5,
-the checker and the judge Claude Opus 5.5,
+the checker,
+the judge and the closer ("Closed on GitHub") Claude Opus 5.5,
 whatever models the local steps run on,
 and a request the model's checks flag ends its turn rather than going on with another model.
 The token is a secret of the `intake-agents` environment,
 which admits only `main`,
 and only the agent step of the read,
 draft,
-check and judge jobs,
+check,
+judge and close jobs,
 and of the two readers of "Reviewed on GitHub",
 names it;
 `scripts/intake/shadow/agent.mjs` hands Claude Code that token and a scratch home and nothing of the job's own variables.
@@ -3084,7 +3089,7 @@ When Claude Code gives no result, the job prints one of a few fixed reasons, nev
 An answer that is not one JSON object as written is read after a mend only when the mend changes nothing but quotation marks or one closing brace outside every string and leaves a single reading;
 otherwise the agent is asked once more within the same time cap,
 and an answer still unread fails the job with nothing stored.
-The reader has no tool; the drafter, the judge and the checker have Read, Glob and Grep, allowed only inside the checkout, and no role has a shell, a web tool or a write tool.
+The reader has no tool; the drafter, the judge, the checker and the closer have Read, Glob and Grep, allowed only inside the checkout, and no role has a shell, a web tool or a write tool.
 An agent's answer that holds anything shaped like a sign-in or key is refused before it is stored or printed (`token-shape.mjs`).
 Only the post job holds an issue write and only the job that starts the hand-off holds an Actions write; neither runs an agent or holds the plan's token.
 When the plan's limit stops an agent, its job fails, so its batch is read once more like any other that failed.
@@ -3127,7 +3132,7 @@ In the maintainer's words,
 "actually then i think the github reader is good".
 "The intake direction" says how to turn the replies off.
 
-A change to these agents,
+A change to these agents but the closer ("Closed on GitHub"),
 their prompts or the sections they read replays the replay set's GitHub fixtures through them,
 each agent on its own model and on the same plan token:
 `node scripts/evals/intake-shadow-replay.ts --out DIR` runs the workflow's own scripts against a stand-in GitHub built from each case and writes each case's digest,
@@ -3382,6 +3387,123 @@ and over sound ones;
 it reads the plan's token from `CLAUDE_CODE_OAUTH_TOKEN` and posts nothing.
 `tests/outside-review.bounded.test.ts` checks what may pass, what goes to the crew and what is written over every case up to its bounds.
 
+### Fixed or repeated
+
+An open issue labeled `pr-welcome`,
+and a new bug before that reply goes out,
+may already be settled in one of two ways.
+Every other welcomed issue stays open, however old it is.
+
+- **Fixed**:
+  the code no longer does what the issue describes,
+  or now does all it asks,
+  because of a commit on `main`.
+  An issue whose cause was removed is fixed by the commit that removed it.
+  A commit that only touches the area is no fix,
+  and neither its subject nor a release note proves one:
+  read the code the issue's steps reach.
+- **Repeated**:
+  an older open issue covers it,
+  so that one fix settles all of both.
+  The same screen,
+  a shared theme or a neighboring fault is no repeat,
+  and neither is the same sign with another cause.
+  A report that its author calls an idea can still repeat one called a bug.
+
+Either holds only for the whole issue:
+every separate fault it reports and everything it asks for.
+When a part is left,
+or it is not certain,
+the issue is open.
+
+### Closed on GitHub
+
+Two closers, neither seeing the other's answer, read an issue by "Fixed or repeated", and a script with no model decides.
+`GITHUB_CLOSES` in `scripts/intake/sending.mjs` is off:
+GitHub finds these issues,
+stores each decision with its reply as a run artifact,
+and closes none.
+
+**When the script says an issue may close** (`decideClosing` in `scripts/intake/shadow/closing.mjs`),
+all of these hold:
+
+- both closers found the same, `fixed` or `repeated`, for the whole issue, with nothing odd;
+- for `fixed`,
+  a published release holds every commit either one named,
+  each made since the issue's reported version,
+  and that version is older than the release.
+  Work that reaches people only through the iPhone app counts once the App Store offers it,
+  and work for Android waits, as for a thank-you ("Thanked on GitHub");
+- for `repeated`,
+  both named the same issue,
+  which has a lower number,
+  is still open and does not close in the same run;
+- the issue is open and labeled `pr-welcome`,
+  or is a new bug with no crew reply,
+  and carries no other label that says someone acts on it;
+- no open pull request names it, and nobody outside wrote on it after the crew's last reply or after its digest was made.
+
+**The two replies** go out word for word (`renderClosing` in `scripts/intake/draft-check.mjs`).
+Like the reply to a fix the report did not lead to,
+the first names the first stable release that holds the work,
+or while none does the first published one with the alpha sentence,
+and never says the report led to it.
+
+For a fix:
+
+> _Written by an Infinitary crewmate, an AI agent working for this project's maintainer._
+>
+> @author, thanks for writing this up. [release](release page) already covers all this issue describes, so the issue closes.[ That is an alpha release; an alpha release is usually promoted to stable within a day.] Please update, and if it still happens there or a part is missing, say so here.
+>
+> `<!-- infinitary-triage v1 disposition=answered -->`
+
+For a repeat:
+
+> _Written by an Infinitary crewmate, an AI agent working for this project's maintainer._
+>
+> @author, thanks for writing this up. An older open issue, #older, covers all this one describes, so the work goes on there and this one closes. If that issue misses a part of yours, or it still happens once that one is done, say so here.
+>
+> `<!-- infinitary-triage v1 disposition=duplicate -->`
+
+**What a closer gets.**
+`closing-facts.mjs` writes the issue's digest,
+the commits on `main` since the version it reports or since it opened,
+whichever is earlier,
+with the files each changed,
+and every open issue's digest.
+No file holds an issue's own words.
+A closer has Read, Glob and Grep inside the checkout, like the judge.
+
+**A new bug** is read in the run that would answer it (`intake-shadow.yml`), beside the judge.
+A bug both closers found fixed or repeated gets no first reply from GitHub:
+the gate hands it over with `needs maintainer`,
+whatever `GITHUB_CLOSES` says,
+since a welcome or a question would ask for work that is done or belongs on another issue.
+A closer that did not finish holds nothing back.
+
+**Welcomed issues** are read by `intake-closing.yml`, hourly and by hand.
+Its list (`closing-list.mjs`) takes the open welcomed issues no closer read since the newest stable release came out,
+oldest first,
+never for an alpha.
+One read before is read again only when a commit since then changed a file its last answer rests on.
+While `GITHUB_CLOSES` is off, the hourly run reads no welcomed issue:
+only a start by hand with item numbers does.
+It takes at most 20 issues an hour and 100 in a Pacific day,
+starts nothing while a run that answers new issues is waiting or going (`GOES_FIRST`),
+and stops when Claude Code says the plan runs short,
+until that allowance starts anew;
+what it left waits for a later run.
+It never buys more.
+
+**Digests** live as long as their issue is open:
+`digest-store.mjs` carries them from run to run in an artifact each workflow renews,
+and drops a closed issue's.
+The hourly run has the reader read at most 100 open issues that have none,
+or whose digest is older than their newest outside comment.
+
+A change to a closer's prompt or to "Fixed or repeated" is scored on labeled issues:
+`node scripts/evals/intake-closing.ts --set DIR --out DIR` runs the closers and the script over them and prints precision, recall, F1 and accuracy.
+
 ### Every answer that fits
 
 GitHub hands over an issue when two answers fit ("What is odd"), and its words rarely show the second one: the project’s own files do.
@@ -3451,5 +3573,6 @@ An issue no answer fits gets none.
 A change to this page runs the replay cases of each step it edits, on that step's usual model, before it merges (`docs/account-evaluation.md`, "Outside intake evaluations").
 Run `node scripts/intake-replay-map.ts --base main` to list the steps, evaluation modules and case ids the edited sections require,
 and, when a GitHub agent's prompt carries an edited section,
-those agents and the cases `scripts/evals/intake-shadow-replay.ts` replays through them ("On GitHub").
+those agents and the cases `scripts/evals/intake-shadow-replay.ts` replays through them ("On GitHub"),
+or for the closer its scorer ("Closed on GitHub").
 Every token-spending run goes through the account-evaluation run sheet and the captain's go: the first run shows its sheet to set the standing ceiling, and later runs within those ceilings need no card; no token-spending run starts without that go.

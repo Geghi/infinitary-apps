@@ -224,6 +224,24 @@ export function renderBugWelcome({ author, reproducedOn, seen, repo = DEFAULT_RE
 }
 
 /**
+ * The whole reply that closes an issue a release already covers, given its `release`, or one the
+ * open issue `older` covers ("Closed on GitHub"), from the page's words.
+ */
+export function renderClosing({ author, release, releaseUrl, prerelease = false, older, pagePath = DEFAULT_PAGE_PATH }) {
+  if (Boolean(release) === Boolean(older)) throw new Error("A closing reply names a release or an older issue, and never both");
+  const section = readFileSync(pagePath, "utf8").split(/^### Closed on GitHub\r?$/m)[1];
+  if (!section) throw new Error("docs/outside-intake.md has no '### Closed on GitHub' section");
+  const [line, body, mark] = extractBlockquoteAfter(section, release ? "For a fix:" : "For a repeat:");
+  const alpha = `[ ${readMethodTemplates(pagePath).alphaSentence}]`;
+  const holds = release ? ["@author", "[release](release page)", alpha] : ["@author", "#older"];
+  if (!mark || !holds.every((part) => body.includes(part))) throw new Error("Unexpected shape of a closing reply in docs/outside-intake.md");
+  const said = release
+    ? fillRelease(body.replace(alpha, () => (prerelease ? alpha.slice(1, -1) : "")), author, release, releaseUrl)
+    : body.replace("@author", () => `@${author}`).replace("#older", `#${older}`);
+  return `${line}\n\n${said}\n\n${mark.replace(/^`|`$/g, "")}`;
+}
+
+/**
  * Whether a bug with these labels may still get that reply: never one that heard it, nor one the
  * crew told its reporter it would fix.
  */
@@ -368,6 +386,8 @@ export function checkDraft({
   labels,
   maintainerNamed = false,
   stopped = false,
+  closing = false,
+  older,
   repo = DEFAULT_REPO,
   docsOrigin = DEFAULT_DOCS_ORIGIN,
   pagePath = DEFAULT_PAGE_PATH,
@@ -588,6 +608,17 @@ export function checkDraft({
     }
   }
 
+  // A closing reply goes out with no click, so its words are the page's
+  if (closing) {
+    const refuse = (message) => problems.push({ check: "closing-template", message });
+    if (itemKind !== "issue" || !author || Boolean(older) === Boolean(release && releaseUrl && typeof prerelease === "boolean")) {
+      refuse("--closing requires --item-kind issue, --author, and either --older or all of --release, --release-url and --prerelease.");
+    } else {
+      const expected = renderClosing({ author: String(author).replace(/^@/, ""), release, releaseUrl, prerelease, older, pagePath });
+      if (normalized !== expected) refuse(`A closing reply is word for word the page's. Expected: ${expected}`);
+    }
+  }
+
   // 8. A bug's pull-request-welcome reply goes out with no click, so its words are the page's and it goes out once
   if (bug && disposition === PR_WELCOME) {
     const refuse = (message) => problems.push({ check: "bug-welcome", message });
@@ -683,6 +714,8 @@ function main() {
       labels: { type: "string" },
       "maintainer-named": { type: "boolean", default: false },
       stopped: { type: "boolean", default: false },
+      closing: { type: "boolean", default: false },
+      older: { type: "string" },
       repo: { type: "string", default: DEFAULT_REPO },
       "docs-origin": { type: "string", default: DEFAULT_DOCS_ORIGIN },
       page: { type: "string", default: DEFAULT_PAGE_PATH },
@@ -701,6 +734,7 @@ function main() {
         "       [--welcome-release --item-kind issue --release TAG --release-url URL --prerelease true|false]",
         "       [--bug --labels \"needs triage,bug\" [--reproduced-on VERSION] [--allow-answer-paragraph]] for a reply to a bug",
         "       [--maintainer-named] for an idea's pr-welcome reply the maintainer's own words asked for",
+        "       [--closing --item-kind issue (--older N | --release TAG --release-url URL --prerelease true|false)] for a reply that closes a fixed or repeated issue",
         "       [--stopped] for the declined reply to work the maintainer stopped",
         "       --from-discord in place of --author for an issue from a person on Discord, whose reply mentions nobody",
         "Reads the draft from --file or stdin and prints JSON { ok, disposition, problems }. Exits 1 when any check fails.",
@@ -735,6 +769,8 @@ function main() {
     bug: values.bug,
     maintainerNamed: values["maintainer-named"],
     stopped: values.stopped,
+    closing: values.closing,
+    older: values.older === undefined ? undefined : Number(values.older),
     labels: values.labels?.split(",").map((name) => name.trim()).filter(Boolean),
     repo: values.repo,
     docsOrigin: values["docs-origin"],
