@@ -350,6 +350,7 @@
       },
       {
         "on": [
+          "ar-XB home/allow-menu",
           "ar-XB home/approval-card-five-actions",
           "ar-XB home/card-close-flash",
           "ar-XB home/card-drafts-prepared",
@@ -384,6 +385,7 @@
           "ar-XB home/stage-reveals-plain-next",
           "ar-XB home/story-layout",
           "ar-XB home/story-slider",
+          "pl home/allow-menu",
           "pl home/approval-card-five-actions",
           "pl home/card-close-flash",
           "pl home/card-drafts-prepared",
@@ -955,6 +957,7 @@
       },
       {
         "on": [
+          "en-XA home/allow-menu",
           "en-XA home/approval-card-five-actions"
         ],
         "issues": [
@@ -967,7 +970,6 @@
           "data-task-key-part text: SCR",
           "div horizontal overflow",
           "div horizontal overflow",
-          "span text: Not now",
           "span text: ⇧⌘L",
           "textarea vertical overflow"
         ]
