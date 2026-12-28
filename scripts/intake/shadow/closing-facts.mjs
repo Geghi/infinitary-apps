@@ -97,7 +97,7 @@ export function nearestOlder(issues, open) {
   for (const each of words.values()) for (const word of each.keys()) holding.set(word, (holding.get(word) ?? 0) + 1);
   const weights = new Map(
     [...words].map(([number, each]) => {
-      const raw = [...each].map(([word, times]) => [word, (1 + Math.log(times)) * Math.log(words.size / holding.get(word))]);
+      const raw = [...each].map(([word, times]) => [word, (1 + Math.log(times)) * Math.log(1 + words.size / holding.get(word))]);
       const length = Math.hypot(...raw.map(([, weight]) => weight)) || 1;
       return [number, new Map(raw.map(([word, weight]) => [word, weight / length]))];
     }),
