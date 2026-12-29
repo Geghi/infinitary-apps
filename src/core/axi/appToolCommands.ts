@@ -32,6 +32,8 @@ export type BridgeToolSpec = {
   readonly name: string;
   readonly description: string;
   readonly parameters: JsonSchema;
+  /** Fields a call may still give that help and templates no longer name (`retiredFields`). */
+  readonly retired?: Readonly<Record<string, JsonSchema>>;
 };
 
 export type AppToolOp = "app.call" | "app.home";
@@ -388,6 +390,27 @@ function flatFields(
   return flat;
 }
 
+/** The fields a tool's own check still reads and its served schema does not list, for its command. */
+export function retiredFields(tool: {
+  parameters: { properties?: Record<string, unknown> };
+  validationFields?: Record<string, unknown>;
+}): Pick<BridgeToolSpec, "retired"> {
+  const retired = Object.entries(tool.validationFields ?? {}).filter(
+    ([name]) => !Object.hasOwn(tool.parameters.properties ?? {}, name),
+  );
+  return retired.length
+    ? { retired: Object.fromEntries(retired) as Record<string, JsonSchema> }
+    : {};
+}
+
+/** Every field a call may give: the served ones, then the retired ones. */
+function readFieldDescriptors(tool: BridgeToolSpec, files: boolean): FieldDescriptor[] {
+  const { parameters, retired } = tool;
+  if (!retired) return buildFieldDescriptors(parameters, files);
+  const properties = isRecord(parameters.properties) ? parameters.properties : {};
+  return buildFieldDescriptors({ ...parameters, properties: { ...properties, ...retired } }, files);
+}
+
 function buildFieldDescriptors(parameters: JsonSchema, files = true): FieldDescriptor[] {
   const properties = isRecord(parameters.properties) ? parameters.properties : {};
   const requiredSet = new Set(
@@ -677,8 +700,8 @@ export function parseAppToolParams(
   cwd: string,
   files = true,
 ): Record<string, unknown> {
-  const fields = buildFieldDescriptors(tool.parameters, files);
-  const flagLines = verbFlagLines(fields, files);
+  const fields = readFieldDescriptors(tool, files);
+  const flagLines = verbFlagLines(buildFieldDescriptors(tool.parameters, files), files);
   const lead = positionalField(fields);
   const positional = lead && args.positional.length === 1 ? args.positional[0] : undefined;
   if (args.positional.length > 0 && positional === undefined) {
@@ -1613,9 +1636,11 @@ function buildVerbCommand(
       : "The whole call's parameters as one inline JSON object.",
   };
 
-  for (const field of fields) {
+  for (const field of readFieldDescriptors(tool, files)) {
     flags[field.flag] =
       field.kind === "boolean" ? "boolean" : field.kind === "scalar-array" ? "values" : "value";
+    // A retired field is read and never named.
+    if (!fields.some(({ name }) => name === field.name)) continue;
     if (field.description) flagHelp[field.flag] = field.description;
     if (field.noFlag) {
       flags[field.noFlag] = "switch";

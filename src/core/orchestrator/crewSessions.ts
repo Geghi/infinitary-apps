@@ -280,6 +280,7 @@ export class CrewSessions {
         this.core.options.tasks.delivery.recordChangeEvidence(task.id, {
           servedSectionAsks: sectionAsks,
         });
+      Object.assign(briefed, { procedure: { ...briefed.procedure, sectionAsks } });
     }
     const approvalMode = openUnderApproval(this.core, task, crewmate.machineId)?.mode;
     const served = approvalMode ? { ...briefed, approvalMode } : briefed;
