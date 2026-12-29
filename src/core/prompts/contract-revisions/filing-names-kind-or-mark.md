@@ -11,6 +11,7 @@ What the first mate is now told:
 - The one-call template for a plain fix or change carries `shape.kind`, so its first call passes.
   On commands the template reads as one line, its shape as `--shape '{"kind":"…"}'` (`inSeatCommands`, `src/core/axi/appToolWords.ts`).
 - The sequences guide says a parent declares its kind too.
+- The three passages that spell out a filing name its kind, so the call they describe passes: the escalation guide's retry, the stall guidance's takeover and the saved plan's build.
 
 The first mate's fixed context grows by about 25 tokens.
 No budget is raised.
@@ -26,3 +27,12 @@ Served sentences altered:
 3. Sequences guide: "Declare each task's kind on spawn or create; the classifier sorts only what you leave unsorted."
    Now: "Declare each task's kind on spawn or create, a parent's included; only read-only or operation work may leave it out."
    Mark: kept, with the second half replaced.
+4. Escalation guide: "their words verbatim as user_words, and the original goal."
+   Now: "their words verbatim as user_words, and the original goal, kind and any read-only or operation constraint or in_folder, each stated again."
+   Mark: kept, with what a retry must state added; a retry takes over the kind but not the constraint.
+5. Stall guidance: "branch_from the blocked task, original goal/user_words;"
+   Now: "branch_from the blocked task, original goal/user_words/kind/constraints;"
+   Mark: kept, with the kind and constraints added.
+6. Save and defer: "with the plan as basis, the implement constraint and"
+   Now: "with the plan as basis, kind implement, the implement constraint and"
+   Mark: kept, with the kind added.

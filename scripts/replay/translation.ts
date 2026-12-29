@@ -105,7 +105,7 @@ export function declareRecordedWork(args: JsonRecord, facts: JsonRecord): void {
     ...(args.personal_ui === true ? { kind: "personal-ui" as const } : {}),
   };
   const kind = facts.kind as WorkKind | undefined;
-  // An answer kind with no mark was refused when it was recorded too.
+  // An answer kind with no mark stays as recorded, and today's refusal answers it.
   if (!isAnswerKind(kind) && undeclaredWorkRefusal(intent, facts)) facts.kind = "implement";
 }
 

@@ -430,7 +430,7 @@ describe("FIRSTMATE_PROMPT_CORE (contract v1.4 and v1.7, host-run settle outcome
     expect(served).toContain("Set shape.premium_ask true only on the premium click");
     // What that spawn carries is said once, where the trigger is.
     expect(served).toContain(
-      "spawn_crewmate again with escalate_from naming that task, their words verbatim as user_words, and the original goal",
+      "spawn_crewmate again with escalate_from naming that task, their words verbatim as user_words, and the original goal, kind and any read-only or operation constraint or in_folder, each stated again",
     );
     expect(served.match(/effect-free "Try an on demand model" action/g)).toHaveLength(1);
   });

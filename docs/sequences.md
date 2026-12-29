@@ -18,9 +18,10 @@ The task's shape gained facts the first mate declares and the host only stores a
 A read-only answer from what the app can already read - a fact, or how or why something is so - is retrieval, with its question stated faithfully and the captain's words preserved verbatim; it is not broadened into an investigation by default.
 The goal names every source the answer needs, another computer included, because the classifier reads where the evidence lives from the words alone.
 The first mate declares the kind on spawn or create,
-and either tool refuses undeclared work with neither the read-only nor the operation constraint;
-the classifier sorts read-only work left undeclared,
-within the answer branch.
+and either tool refuses undeclared work with neither the read-only nor the operation constraint,
+unless another typed fact settles it (`docs/delivery-rigor.md`, "The deliverable axis");
+the classifier sorts what is left undeclared,
+within its answer or change branch (`docs/kind-classifier.md`).
 An answer that needs past runs compared, a computer the app does not reach, a reproduction, a measurement or the web is research or reproduce.
 When the captain chooses Look deeper on a retrieval answer's card, the first mate starts a read-only research step built on that answer, its goal naming the source the answer said was missing.
 When a retrieval crewmate reports that its sources hold no meaningful answer, the first mate starts that research step at once, with no card for the captain, and closes the retrieval as answered (INF-4344).

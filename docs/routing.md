@@ -237,8 +237,12 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
    Work `spawn_crewmate` (a review included) or `update_task start_now` started behind its answer (INF-3060), whose answer returns once the task is recorded, before any model takes it, wakes the first mate with `asked` only when it started on another model than the one named or with no model recorded; a start on the named model is no news, and the crew list in the first mate's context names each started task's `model` (INF-5123).
    `tasks.difficulty` still holds the tier, computed now - an older row (or a recorded spawn in replay) is translated by `legacyShapeFromDifficulty`.
    The first mate declares the kind,
-   which only read-only or operation work may leave out;
-   undeclared read-only work comes from a model (`docs/kind-classifier.md`;
+   which only read-only or operation work,
+   or work another typed fact settles such as an outside action or a panel,
+   may leave out;
+   the kind of undeclared work,
+   a program's parts included,
+   comes from a model (`docs/kind-classifier.md`;
    the implementation is `DecisionKindClassifier` over the decision-model class,
    and the default answerer is the question's one-shot on the session contract (`session/questionSession.ts`),
    served by `pi/session.ts` or by its Claude twin `claude/session.ts` when the walk binds a Claude model):
