@@ -1978,7 +1978,6 @@ The first mate sets it only from the captain's words, never by judging, and only
 - **Where the captain sees it.**
   The task record's Details has a read-only Runs on row once a computer that runs work is on the list (for a task with no project, only once it or its parent has its own) (`TaskDetail.runsOn`, `TaskPlacement.runsOnFact`): where it started, or where it would start now, then its source, "This task", "Parent task" or "Project setting" (design skill `components/cards/TaskRecord`).
   A window on another computer names the first mate's computer there, and in the Computer choice row, by its name (`docs/view.md`, "The first mate's own words").
-  Automatic, this computer and why Automatic chose or has not chosen yet carry facts beside their English (`labelSaid`, `reasonSaid`), so the window (`wordedRunsOn`), the iPhone, iPad and Android word them in the reader's language; a phone names the first mate's computer by its name where the row says this computer.
   A card from the task names where it runs as before ("Fix the footer · on Mac mini").
 
 ## Moving a started task
