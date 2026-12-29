@@ -241,8 +241,10 @@ test("a pushed change's one call opens its pull request, shows the card and is t
   expect(others).toEqual([]);
   expect(pull?.title).toBe(PUSHED_TITLE);
   // The description a reader of the project finds holds every part the author wrote.
+  // GitHub's Markdown shows an escaped mark as the mark itself.
+  const read = pull?.body.replace(/\\([^\w\s])/g, "$1");
   for (const words of [...STORY.why, ...STORY.before, ...STORY.after, STORY_OPEN])
-    expect(pull?.body).toContain(words);
+    expect(read).toContain(words);
 
   await decidedOn(page, PUSHED_TITLE);
   await keepPicture(page, PUSHED_TITLE, "pushed-story-card.png");

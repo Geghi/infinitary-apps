@@ -5087,7 +5087,8 @@ A base its author named stands.
 A crewmate's prompt writes the whole command out wherever the task has a change to merge, so it reads no help first (`changeStoryGuide`, `src/core/pi/piResources.ts`).
 The example holds a validation row where the task is Careful, and an entry for each card section its runbooks ask for (`docs/runbooks.md`, "Card sections").
 Raising a change to Careful after its story was saved asks only for the same story with a row for each recorded scenario.
-A crewmate on a computer whose app came before the one form (`story-base-measured`) is sent to that app's own help instead, since it refuses a story without the fields this one fills in (`CrewmateProcedureFacts.olderStory`).
+A crewmate on a computer whose app came before the one form (`story-base-measured`) is sent to that app's own help instead,
+since it refuses a story without the fields this one fills in (`CrewmateProcedureFacts.olderStory`).
 A review of an outside contributor's pull request keeps its own steps: `prepare_change`, `open_change`, then `emit_card`.
 
 Once nothing is left for the crewmate, the call records the story as its report, under the five headings (`reportFromStory`, `src/core/orchestrator/storyReport.ts`).
