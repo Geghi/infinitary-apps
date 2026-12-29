@@ -737,12 +737,8 @@ export class IntegrationsService {
           return { refused: { text: AHEAD_WORDS.askFirst, refused: "refused" } };
         const named = await this.consent.scopeWords(caller, row, spec, parsed);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
-        return {
-          call: {
-            ...this.asked(caller, row, view.name, spec, parsed, named.words),
-            ...this.consent.why(caller, row, spec, parsed),
-          },
-        };
+        const asked = this.asked(caller, row, view.name, spec, parsed, named.words);
+        return { call: { ...asked, ...this.consent.why(caller, row, spec, parsed) } };
       },
     });
   }
