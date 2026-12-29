@@ -1006,6 +1006,18 @@ export class ForgeSignIns {
     else this.options.store.write(host, next);
   }
 
+  /** Keeps who an answered health read says the account is, and answers whether its address changed. */
+  private learn(
+    host: string,
+    record: ForgeSignInRecord,
+    reading: Extract<ForgeWhoAmI, { state: "ok" }>,
+  ): boolean {
+    const { record: named, readdressed } = reread(record, reading);
+    if (reading.login !== record.login) this.identify(host, named, reading.login);
+    else if (named.user !== record.user || readdressed) this.options.store.write(host, named);
+    return readdressed;
+  }
+
   private async readHealth(host: string): Promise<void> {
     const provider = this.provider(host);
     const record = this.options.store.read(host);
@@ -1021,7 +1033,7 @@ export class ForgeSignIns {
     } else if (record.way === "cli") {
       const read = await this.readCliHealth(host, provider, record, before);
       if (!read) return;
-      ({ next, answer } = read);
+      ({ next, answer, readdressed } = read);
     } else {
       let current = record;
       let renewal: Renewal | undefined;
@@ -1058,10 +1070,7 @@ export class ForgeSignIns {
       const login = before?.login ?? latest.login;
       if (reading.state === "ok") {
         next = { state: "ok", login: reading.login };
-        const { record: named, readdressed: moved } = reread(latest, reading);
-        readdressed = moved;
-        if (reading.login !== latest.login) this.identify(host, named, reading.login);
-        else if (named.user !== latest.user || readdressed) this.options.store.write(host, named);
+        readdressed = this.learn(host, latest, reading);
       } else if (
         ("problem" in got && got.problem === "absent") ||
         (reading.state === "rejected" && renewal?.outcome !== "unavailable")
@@ -1096,7 +1105,7 @@ export class ForgeSignIns {
     provider: ForgeSignInProvider,
     record: ForgeSignInRecord,
     before: Health | undefined,
-  ): Promise<{ next: Health; answer: string } | undefined> {
+  ): Promise<{ next: Health; answer: string; readdressed: boolean } | undefined> {
     this.cliTokens.delete(host);
     const asked = await this.askCli(host, record, true);
     const latest = this.usable(host);
@@ -1110,7 +1119,7 @@ export class ForgeSignIns {
           : asked.problem === "missing"
             ? "unknown"
             : "unavailable";
-      return { next: { state, login }, answer: asked.reason };
+      return { next: { state, login }, answer: asked.reason, readdressed: false };
     }
     const reading = await whoAmI(provider, asked.token);
     const now = this.usable(host);
@@ -1118,13 +1127,14 @@ export class ForgeSignIns {
       return undefined;
     const answer = `through GitHub CLI, ${answerOf(reading)}`;
     if (reading.state === "ok") {
-      if (reading.login !== now.login) this.identify(host, now, reading.login);
-      return { next: { state: "ok", login: reading.login }, answer };
+      const readdressed = this.learn(host, now, reading);
+      return { next: { state: "ok", login: reading.login }, answer, readdressed };
     }
     this.cliTokens.delete(host);
     return {
       next: { state: reading.state === "rejected" ? "needs_reauth" : "unavailable", login },
       answer,
+      readdressed: false,
     };
   }
 

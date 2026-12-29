@@ -1341,8 +1341,7 @@ describe("a sign-in through GitHub CLI", () => {
     );
   });
 
-  // INF-23041, "A GitHub CLI sign-in keeps the private address too": before it, a commit
-  // through one carried Infinitary where nothing else named the person.
+  // INF-23041, "A GitHub CLI sign-in keeps the private address too".
   it("keeps the account's private commit address, as a sign-in in the browser does", async () => {
     const h = cliHarness({
       whoAmI: async () => ({
@@ -1360,6 +1359,53 @@ describe("a sign-in through GitHub CLI", () => {
     expect(signIns.commitNames("github.com").account).toEqual(address);
     // Read back from the file, as after a restart.
     expect(h.store.accountAddress("github.com")).toEqual(address);
+  });
+
+  // The same words, for a sign-in an earlier version made and an account switched in GitHub CLI.
+  it("learns the address of an older sign-in at a health read, and never keeps a former account's", async () => {
+    const octocat = { name: "The Octocat", email: "583231+octocat@users.noreply.github.com" };
+    const hubot = { name: "Hubot", email: "480938+hubot@users.noreply.github.com" };
+    type Answer = Extract<ForgeWhoAmI, { state: "ok" }>;
+    let account: Answer = {
+      state: "ok",
+      login: "octocat",
+      status: 200,
+      user: "583231",
+      address: octocat,
+    };
+    const h = cliHarness({ whoAmI: async () => account });
+    h.store.write("github.com", {
+      token: "",
+      scopes: [],
+      login: "octocat",
+      createdAt: 1,
+      way: "cli",
+      program: PROGRAM,
+    });
+    const signIns = h.service();
+    await signIns.checkNow("github.com");
+    expect(h.store.read("github.com")).toMatchObject({ user: "583231", address: octocat });
+
+    // Only the name on GitHub changed: the open windows hear it though the account did not change.
+    const renamed = { ...octocat, name: "Mona Octocat" };
+    account = { ...account, address: renamed };
+    const heard = h.pushed.length;
+    await signIns.checkHealth();
+    expect(h.pushed.length).toBeGreaterThan(heard);
+    expect(signIns.commitNames("github.com").account).toEqual(renamed);
+
+    account = { state: "ok", login: "hubot", status: 200, user: "480938", address: hubot };
+    await signIns.checkHealth();
+    expect(h.store.read("github.com")).toMatchObject({
+      login: "hubot",
+      user: "480938",
+      address: hubot,
+    });
+
+    // An account GitHub gives no address for has none, never the one before it.
+    account = { state: "ok", login: "octocat", status: 200, user: "583231" };
+    await signIns.checkHealth();
+    expect(h.store.accountAddress("github.com")).toBeNull();
   });
 
   it("asks GitHub CLI once a minute, and again at once after GitHub refuses a request", async () => {
