@@ -568,6 +568,7 @@ jobs:
       - if: ${{ steps.picked.outputs.found == 'true' }}
         run: bash scripts/intake/shadow/install-claude.sh "$RUNNER_TEMP/claude-code"
       - name: Write what the closers read, with no model
+        id: facts
         if: ${{ steps.picked.outputs.found == 'true' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -577,6 +578,7 @@ jobs:
           node scripts/intake/shadow/closing-facts.mjs --picked "$RUNNER_TEMP/in/to-judge-$INDEX.json" \
             --digests "$RUNNER_TEMP/intake-digests/digests.json" --digests "$RUNNER_TEMP/intake-closing-state/digests.json" \
             --cwd "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/facts.json"
+          echo "written=true" >> "$GITHUB_OUTPUT"
       - name: Closers, reading files in the checkout only
         if: ${{ steps.picked.outputs.found == 'true' }}
         env:
@@ -588,7 +590,7 @@ jobs:
             --out "$RUNNER_TEMP/out/closers-$INDEX.json" --usage "$RUNNER_TEMP/out/usage-closer-$INDEX"
       # Also after a closer failed: what the others read still counts.
       - name: Hold their answers against git and the releases, with no model
-        if: ${{ always() && hashFiles('.intake-shadow/commits.tsv') != '' }}
+        if: ${{ always() && steps.facts.outputs.written == 'true' }}
         run: |
           node scripts/intake/shadow/closing.mjs --settle --facts "$RUNNER_TEMP/facts.json" --answers "$RUNNER_TEMP/out/closers-$INDEX.json" \
             --releases "$RUNNER_TEMP/releases.json" --cwd "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/out/finds-$INDEX.json"

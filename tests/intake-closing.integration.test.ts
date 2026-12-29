@@ -1,18 +1,21 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { closingRelease } from "../scripts/intake/shadow/closing.mjs";
 import { commitsSince, cutIn, sinceOf } from "../scripts/intake/shadow/closing-facts.mjs";
+import { jobStarts, loadYamlFile } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 
 /**
  * What GitHub's look for fixed and repeated issues reads from git (docs/outside-intake.md, "Closed on
  * GitHub"), from the approved plan's closing part (INF-20515, INF-20605): the commits since an issue
  * opened with their files, what a start by hand leaves for the next run, and the first published release that holds all of a fix, a phone fix only
- * once its store offers it.
+ * once its store offers it; and that the workflows hold the closers' answers against these alone.
  */
+
+type WorkflowStep = { id?: string; if?: string; run?: string };
 
 const repository = "infinitary-labs/infinitary-apps";
 const listed = (tag: string, publishedAt: string) => ({
@@ -184,5 +187,55 @@ describe("the release that holds a fix", () => {
     expect(ask([half, rest], alphaOnly)).toBe("v0.8.23-alpha.1");
     expect(ask([phone])).toBe("the App Store, which offers 0.37.0");
     expect(ask([phone], withStable, "0.38.0")).toBe("version 0.38.0 for iPhone and iPad");
+  });
+});
+
+describe("the step that holds the closers' answers against git", () => {
+  const settles = (path: string, factsFail: boolean) => {
+    const { close } = (loadYamlFile(path) as { jobs: Record<string, { steps: WorkflowStep[] }> })
+      .jobs;
+    const running = (script: string) => close!.steps.find((step) => step.run?.includes(script))!;
+    const facts = running("closing-facts.mjs");
+    const temp = scratchDir("intake-facts-step-");
+    const output = join(temp, "output");
+    writeFileSync(output, "");
+    // Only the step's own shell is under test; the scripts it starts have tests of their own.
+    writeFileSync(
+      join(temp, "node"),
+      `#!/bin/sh\ncase "$1" in *closing-facts.mjs) exit ${factsFail ? 2 : 0};; esac\n`,
+      { mode: 0o755 },
+    );
+    // A pipe from Node is a socket, on which bash reads the person's rc file and drops this PATH.
+    const ran = spawnSync("bash", ["--norc", "-e", "-c", facts.run!], {
+      encoding: "utf8",
+      env: {
+        PATH: [temp, process.env.PATH].join(delimiter),
+        RUNNER_TEMP: temp,
+        GITHUB_WORKSPACE: temp,
+        GITHUB_OUTPUT: output,
+        INDEX: "1",
+        ISSUES: "3260",
+      },
+    });
+    expect(ran.status, ran.stderr).toBe(factsFail ? 2 : 0);
+    const outputs = Object.fromEntries(
+      readFileSync(output, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => line.split("=")),
+    );
+    // A closer that gave no answer has failed the job by now, as failed facts have.
+    const status = { success: false, failure: true, always: true, cancelled: false };
+    return jobStarts(running("--settle").if!, { steps: { [facts.id!]: { outputs } } }, status);
+  };
+
+  it("runs after a closer failed, since what the others read still counts, and never without the facts", () => {
+    for (const path of [
+      ".github/workflows/intake-shadow.yml",
+      ".github/workflows/intake-closing.yml",
+    ]) {
+      expect(settles(path, false), path).toBe(true);
+      expect(settles(path, true), path).toBe(false);
+    }
   });
 });
