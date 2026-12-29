@@ -41,10 +41,12 @@ export function SetAsideRow() {
   }, [save.value, save.refresh]);
 
   useLayoutEffect(() => {
-    if (asking !== null) {
-      if (keep.current) focusWithRing(keep.current);
-      return;
-    }
+    if (asking !== null && keep.current) focusWithRing(keep.current);
+  }, [asking]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a refused removal takes the note focus stood on away, with no question to close
+  useLayoutEffect(() => {
+    if (asking !== null) return;
     const from = askedAt.current;
     askedAt.current = null;
     // Focus the person moved elsewhere meanwhile stays there.
@@ -58,21 +60,25 @@ export function SetAsideRow() {
       note.current ??
       list.current;
     if (next) focusWithRing(next);
-  }, [asking]);
+  }, [asking, removed]);
 
   const ask = (id: string, index: number) => {
     askedAt.current = index;
     setAsking(id);
   };
-  const remove = ({ deviceId, move }: Pick<SetAsidePlace, "deviceId" | "move">) => {
-    setRemoved(false);
+  const remove = ({ deviceId, move }: Pick<SetAsidePlace, "deviceId" | "move">, index: number) => {
+    setRemoved(true);
     void save
       .save(
         () => window.infinitary.retention.removeSetAside({ deviceId, move }),
         (now) => now.filter((folder) => folderId(folder) !== folderId({ deviceId, move })),
         rowAt("", folderId({ deviceId, move })),
       )
-      .then((gone) => gone && setRemoved(true));
+      .then((gone) => {
+        // A question opened on another copy meanwhile keeps its own place.
+        if (!gone) askedAt.current ??= index;
+        setRemoved(gone);
+      });
     setAsking(null);
   };
 
@@ -173,7 +179,7 @@ export function SetAsideRow() {
                           >
                             {m.settingsGeneralSetAsideKeep()}
                           </Button>
-                          <Button variant="danger" size="sm" onClick={() => remove(folder)}>
+                          <Button variant="danger" size="sm" onClick={() => remove(folder, index)}>
                             {m.settingsGeneralSetAsideConfirm()}
                           </Button>
                         </span>
