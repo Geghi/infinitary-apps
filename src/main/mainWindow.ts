@@ -21,7 +21,7 @@ import type { RendererSourceOptions } from "./security/rendererSource";
 import type { Shell } from "./shell";
 import { showWhenReady } from "./showWhenReady";
 import { followWindowState } from "./windowControls";
-import { mainWindowMaterial, windowMaterialOptions } from "./windowMaterial";
+import { followWindowMaterial, mainWindowMaterial, windowMaterialOptions } from "./windowMaterial";
 import { followWindowSize } from "./windowSize";
 import {
   appWindows,
@@ -111,6 +111,7 @@ function createMainWindow(start: MainWindowStart): BrowserWindow {
   launchMarks.mark("windowCreated");
   followRendererRecovery(win.webContents);
   followWindowSize(win, shell.preferences);
+  if (windowMaterial.kind === "translucent") followWindowMaterial(win, shell.preferences);
   if (desktop.windowControls === "app") followWindowState(win);
   followPresence(win);
   followWindowMenu(win);
