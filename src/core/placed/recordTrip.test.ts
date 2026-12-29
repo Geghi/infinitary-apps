@@ -20,6 +20,7 @@ import {
   swapForLink,
   writeFiles,
 } from "../../../tests/helpers/folderTrip";
+import { stepsRead, writeSteps } from "../../../tests/helpers/leftDatabases";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   ANTIGRAVITY_TOKEN_FILE_NAME,
@@ -116,6 +117,18 @@ it("keeps the live Antigravity store when an earlier worker sends its own", asyn
   await copy.copyAgain();
   expect(readFileSync(join(recordDir, store), "utf8")).toBe(`content of ${store}\n`);
   expect(readFileSync(join(recordDir, "s1.jsonl"), "utf8")).toBe("returned history");
+});
+
+/** Outside issue #2400: an older database's log left beside the newer one loses its newest rows. */
+it("brings a database in the record home whole over an older one left with its log", async () => {
+  const root = scratchDir("record-return-database-");
+  const { sessions, recordDir, copy } = trip(root);
+  writeSteps(join(recordDir, "notes.db"), 1, 33, "its log");
+  writeSteps(join(sessions, "notes.db"), 1, 111, "closed");
+  await copy.copyAgain();
+  expect(stepsRead(join(recordDir, "notes.db"), root)).toBe(
+    "111 rows to step 111, 0 half made, check ok",
+  );
 });
 
 /** INF-20701: an interrupted return cannot leave an unswept second copy in a live task folder. */

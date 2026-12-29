@@ -16,6 +16,7 @@ import {
 import { dirname, join, relative, sep } from "node:path";
 import { CREW_SIGN_IN } from "../antigravity/antigravityHomes";
 import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
+import { DATABASE_SIDECARS, SQLITE_HEADER } from "../files/heldTogether";
 import { TASK_SEARCH_FILE } from "../paths";
 import { STOPS_FILE_NAME } from "../tasks/taskStops";
 
@@ -171,9 +172,6 @@ export function signInStays(path: string): boolean {
   return SIGN_IN_PLACES.test(path);
 }
 
-/** What SQLite keeps beside a database, which a database's own backup already holds. */
-export const DATABASE_SIDECARS = ["-wal", "-shm", "-journal"] as const;
-
 export type RecordEntry = {
   /** Its place in the record, written with `/`. */
   path: string;
@@ -183,8 +181,6 @@ export type RecordEntry = {
   /** A SQLite database: copied through its own backup, never byte for byte. */
   database: boolean;
 };
-
-const SQLITE_HEADER = Buffer.from("SQLite format 3\0", "latin1");
 
 export function isDatabaseFile(abs: string): boolean {
   let fd: number | undefined;

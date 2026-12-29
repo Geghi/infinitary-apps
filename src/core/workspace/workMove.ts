@@ -14,6 +14,7 @@ import {
 } from "node:fs/promises";
 import { dirname, isAbsolute, join, normalize, relative, sep } from "node:path";
 import { z } from "zod";
+import { clearOlderPieces, completeGitFolders } from "../files/heldTogether";
 import { sha256Of } from "./bundles";
 import { innerCheckouts } from "./cloneCommands";
 import { cloneAround } from "./cloneSettings";
@@ -304,8 +305,9 @@ export function readManifest(pack: string): { manifest: MoveManifest; offset: nu
  * checkout of the manifest's commit, and into the task's folders: the
  * staged patch into the index and the files, the unstaged one into the
  * files, each untracked file and folder file where it was. A folder file
- * or kept ignored file already here is replaced by the moved one; nothing
- * else here is touched.
+ * or kept ignored file already here is replaced by the moved one, with what
+ * only reads right beside it (`clearOlderPieces`); nothing else here is
+ * touched.
  * Then the index and working tree must read as the trees the packing side
  * read, or it throws.
  */
@@ -387,14 +389,30 @@ async function unpackFiles(
   start: number,
   withWork: boolean,
 ): Promise<void> {
+  const rootOf = (area: MoveEntry["area"]) => (area === "work" ? cwd : folders[area]);
+  const strayLogs = new Set<string>();
+  for (const area of ["work", ...MOVED_FOLDERS] as const) {
+    const root = rootOf(area);
+    // An untracked log a first unpack left beside a kept database is that database's own.
+    if (!root || (area === "work" && !withWork)) continue;
+    const arriving = manifest.entries
+      .filter((entry) => entry.area === area && (area !== "work" || entry.ignored))
+      .map((entry) => entry.path);
+    for (const path of arriving) refuseLinkAbove(root, inside(root, path), path);
+    const stray = await clearOlderPieces(arriving, root);
+    // A log kept in the working copy can belong to a database git tracks, which the checkout holds.
+    if (area !== "work") for (const path of stray) strayLogs.add(`${area}/${path}`);
+  }
   let position = start;
   const fd = await open(pack, "r");
   try {
     for (const entry of manifest.entries) {
       const carried = entry.link === undefined ? entry.size : 0;
-      const skip = entry.area === "work" && !entry.ignored && !withWork;
+      const skip =
+        (entry.area === "work" && !entry.ignored && !withWork) ||
+        strayLogs.has(`${entry.area}/${entry.path}`);
       if (!skip) {
-        const root = entry.area === "work" ? cwd : folders[entry.area];
+        const root = rootOf(entry.area);
         if (root) {
           const target = inside(root, entry.path);
           refuseLinkAbove(root, target, entry.path);
@@ -415,6 +433,15 @@ async function unpackFiles(
     }
   } finally {
     await fd.close();
+  }
+  for (const area of MOVED_FOLDERS) {
+    const root = rootOf(area);
+    const arrived = manifest.entries.filter((entry) => entry.area === area);
+    if (root)
+      await completeGitFolders(
+        arrived.map((entry) => entry.path),
+        root,
+      );
   }
 }
 
