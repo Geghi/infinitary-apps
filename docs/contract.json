@@ -169822,11 +169822,7 @@
                   "agent37"
                 ]
               }
-            },
-            "required": [
-              "limitUsd",
-              "leaseMinutes"
-            ]
+            }
           }
         ],
         "items": false,
