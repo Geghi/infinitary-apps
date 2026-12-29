@@ -4060,8 +4060,16 @@ saved in the same write as its push (`BatchRecord.ownBranches`, `withOwnBranch`)
 and a look reads those branches alone, by their whole names and by the same rules.
 A name leaves the list once the look removed its branch,
 or once the host has no such branch a day after it was saved, when a push cut on its way can no longer land.
+Until then the list, like the published refs (`BatchRecord.practiced`), keeps a record saved that holds nothing else (`RepoRegistry.recordBatch`).
 
-Evidence: `src/core/batches/leftovers.test.ts`, on a real bare repository: every mix of the facts a removal rests on, under each form of the name.
+Evidence:
+`src/core/batches/leftovers.test.ts`,
+on a real bare repository:
+every mix of the facts a removal rests on,
+under each form of the name;
+`neutralNames.git.test.ts`:
+a batch whose deletion the host refused,
+to the look that removes its branch.
 
 ### Infinitary's name in a project
 

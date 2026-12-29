@@ -1165,6 +1165,9 @@ export class RepoRegistry {
       !normalized.endedVersions?.length &&
       // A push under way is read back though its changes left the line meanwhile.
       !normalized.pushing &&
+      // What the app put where the project lives stays named until it is deleted there: nothing else finds it.
+      !normalized.ownBranches?.length &&
+      !normalized.practiced?.length &&
       // The captain's pause holds with nothing in line, so the next approval waits too.
       !normalized.paused;
     const json = empty ? null : JSON.stringify(batchRecordSchema.parse(normalized));

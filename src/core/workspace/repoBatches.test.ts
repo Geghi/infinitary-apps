@@ -95,6 +95,23 @@ describe("a project's saved batch record", () => {
     expect(titles(repos)).toEqual(["third"]);
   });
 
+  // Intent: INF-23041, "the leftover sweep removes only branches this home saved before pushing":
+  // the saved name is all that finds one, so it outlives the batch and the line.
+  it("keeps the names of what the app put where the project lives when nothing else is left", () => {
+    const repos = withProject(kept(freshDatabase()));
+    const none = { line: [], receipts: [], leftOut: [] };
+    const ownBranches = [
+      { branch: "merge-batch/3fa9c1d2", origin: "https://github.com/o/meter.git", at: 1 },
+    ];
+    const practiced = ["refs/merge-batch/waiting/3fa9c1d2"];
+    for (const names of [{ ownBranches }, { practiced }]) {
+      repos.recordBatch("meter", { ...none, ...names });
+      expect(repos.get("meter")?.batch).toMatchObject(names);
+    }
+    repos.recordBatch("meter", { ...none, ownBranches: [], practiced: [] });
+    expect(repos.get("meter")?.batch).toBeUndefined();
+  });
+
   it("follows a record another connection saved", () => {
     const dir = scratchDir("infinitary-batch-connections-");
     writeFileSync(join(dir, "firstmate.db"), kept(freshDatabase()).serialize());

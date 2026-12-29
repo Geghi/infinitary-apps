@@ -1555,9 +1555,13 @@ export class Batches {
     if (!this.stillAt(repo)) return record;
     // A declared fix stays declared once it joins, until a batch merges with it or its task
     // closes. Its base is the one kept above, where the batch still said which fix it awaited.
-    const withVerified = basedRecord.repairSet
-      ? { ...record, repairSet: basedRecord.repairSet }
-      : record;
+    // The branch's name was first kept there too, for the leftover look.
+    const { repairSet, ownBranches } = basedRecord;
+    const withVerified = {
+      ...record,
+      ...(repairSet ? { repairSet } : {}),
+      ...(ownBranches ? { ownBranches } : {}),
+    };
     return this.pushedBatch(
       repo,
       withVerified,

@@ -18,6 +18,7 @@ import { freshDatabase } from "../../../tests/helpers/database";
 import { RepoRegistry } from "../workspace/repoRegistry";
 import { seedProject } from "../workspace/seedProject";
 import { Batches } from "./batches";
+import { LEFTOVER_BRANCH_AGE_MS } from "./leftovers";
 import { NAMES_READ_MS, namesInFiles, ProjectNaming } from "./projectNaming";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
@@ -114,6 +115,7 @@ async function home(at: Host, clock = { now: AT }) {
     forge,
     naming,
     record: () => batches.record(REPO),
+    pass: settled,
     approve: async (...changes: BatchChange[]) => {
       for (const one of changes) {
         approved.add(`${one.taskId} ${one.head}`);
@@ -211,6 +213,37 @@ describe("a batch with Keep Infinitary's name out on", () => {
     await app.close("task-columns");
     expect(app.record().open?.branch).toMatch(/^merge-batch\/[0-9a-f]{8}$/);
     expect(published().filter((ref) => /infinitary/.test(ref))).toEqual([]);
+  });
+
+  // "under the new name the leftover sweep removes only branches this home saved before pushing".
+  it("keeps its branch's name past a refused deletion, until the look a day later removes the branch", async () => {
+    const at = host();
+    const clock = { now: AT };
+    const app = await home(at, clock);
+    app.forge.deleteBranch = async () => {
+      throw new Error("GitHub answered 502");
+    };
+    // A teammate's own branch, in the same plain words and as old.
+    run(at.bare, "branch", "merge-batch/0badcafe", "main");
+    const branches = () =>
+      run(at.bare, "for-each-ref", "--format=%(refname:short)", "refs/heads/merge-batch/")
+        .split("\n")
+        .filter(Boolean);
+    await app.approve(change(at, PARSER));
+    await app.start();
+    const branch = app.record().open?.branch as string;
+    const saved = () => app.record().ownBranches?.map((own) => own.branch);
+    expect(saved()).toEqual([branch]);
+
+    await app.withdraw(PARSER.taskId);
+    expect(app.record().open).toBeUndefined();
+    expect(branches()).toContain(branch);
+    expect(saved()).toEqual([branch]);
+
+    clock.now += LEFTOVER_BRANCH_AGE_MS + 60_000;
+    await app.pass();
+    expect(branches()).toEqual(["merge-batch/0badcafe"]);
+    expect(saved()).toBeUndefined();
   });
 
   it("keeps the old batch name where a check file on the main branch starts on it, and only that name", async () => {

@@ -294,4 +294,8 @@ export class GitBatchHost extends BatchHostForge {
     this.batchHead = await this.branchHead(input.branch);
     return super.openChange(input);
   }
+  override async close(change: ForgeChange) {
+    await super.close(change);
+    if (this.batch?.number === change.number) this.batch.state = "closed";
+  }
 }
