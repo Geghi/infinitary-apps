@@ -80,11 +80,11 @@ export class CardResolutions {
    * the row `done/answered`, unless its crewmate declared the card
    * `continues` (INF-1226), the card asks a permission (`asksPermission`) or
    * something on the task still asks (`CardService.holdingAnswer`). Explicit
-   * Done also receipts a marked saved
-   * answer. The corner never ends work: aside and saved-answer reads send
-   * no author notification. Only an ordinary read or duplicate closure
-   * reaches the live author, through the separate `tellCardClosed` path;
-   * only the ordinary read acknowledges its note.
+   * Done also receipts a marked saved answer. The corner never ends work:
+   * aside and saved-answer reads send no author notification. Only an
+   * ordinary read or duplicate closure reaches the live author, through the
+   * separate `tellCardClosed` path; only the ordinary read acknowledges its
+   * note.
    * Returns whether it closed, because the click's ordinary round-trip to a
    * still-running crewmate has nowhere to go once the task is closed, or the
    * card or message it stays open for, which that crewmate is told.
