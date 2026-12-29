@@ -127,7 +127,9 @@ When the computer refuses that key but takes a password, the phone asks for the 
 The password is never saved, shown or sent anywhere else; SwiftNIO SSH holds it as a string, so the phone cannot zero its bytes after use.
 Beside the password, **Copy this phone's key** copies the public key line, shown in full, for an account that takes no password; **Try again** signs in again once it is added.
 The link is never shown: the phone joins with it at once, trying the typed address first at the link's port, then the link's own addresses, and keeps the typed address among the saved alternatives.
-Every wait of the sign-in ends when its connection does, and a connection is closed after 60 seconds; SwiftNIO SSH itself never answers a session asked for after the connection closed during the sign-in (`SSHJoin.said`).
+Every wait of the sign-in ends when its connection does,
+and a connection is closed after 60 seconds;
+SwiftNIO SSH itself never answers a session asked for after the connection closed during the sign-in (`SSHJoin.said`).
 The join never repeats an uncertain pairing request, as above.
 Each refusal is said in plain words: the computer not reached, Remote Login off (every connection refused), the key refused, a wrong password, Infinitary not open, Infinitary there too old, and the phone too old for the home's answer.
 SwiftNIO SSH has no keyboard-interactive sign-in, so a computer that takes passwords only that way takes the copied key instead.
