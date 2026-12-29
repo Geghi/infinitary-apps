@@ -169600,21 +169600,31 @@
           },
           "keys": {
             "type": "object",
-            "propertyNames": {
-              "type": "string",
-              "enum": [
-                "e2b",
-                "boat",
-                "agent37"
-              ]
-            },
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "none",
-                "kept",
-                "refused"
-              ]
+            "properties": {
+              "e2b": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "kept",
+                  "refused"
+                ]
+              },
+              "boat": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "kept",
+                  "refused"
+                ]
+              },
+              "agent37": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "kept",
+                  "refused"
+                ]
+              }
             },
             "required": [
               "e2b",
@@ -169690,21 +169700,31 @@
           },
           "keys": {
             "type": "object",
-            "propertyNames": {
-              "type": "string",
-              "enum": [
-                "e2b",
-                "boat",
-                "agent37"
-              ]
-            },
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "none",
-                "kept",
-                "refused"
-              ]
+            "properties": {
+              "e2b": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "kept",
+                  "refused"
+                ]
+              },
+              "boat": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "kept",
+                  "refused"
+                ]
+              },
+              "agent37": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "kept",
+                  "refused"
+                ]
+              }
             },
             "required": [
               "e2b",
