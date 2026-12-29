@@ -716,6 +716,10 @@ export function startPlacedHome(options: {
           },
           placed: (record, due, files, filesOnly) =>
             placed.deleteOutside(record, due, files, filesOnly),
+          keptThere: {
+            listed: () => settings.getKeptFilesThere(),
+            clean: (deviceId, taskId, due) => placed.deleteOutsideKept(deviceId, taskId, due),
+          },
           outputs: {
             computers: () => ["", ...placed.cleaningOutputs()],
             tasks: () => tasks.list(),

@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { HANDOVER_FILE_NAME } from "@shared/work";
 import { z } from "zod";
 import { kindAt } from "../files/noFollow";
@@ -86,6 +87,11 @@ const fileSchema = z.object({
    */
   wholeReads: z.array(z.object({ at: z.number(), readers: z.array(z.string()) })).optional(),
   overflow: overflowReadSchema.optional(),
+  /**
+   * The Kept working files entries on each computer that runs work, by device
+   * id and key, that held nothing due when last read (`KeptOutsideThere`).
+   */
+  keptRead: z.record(z.string(), z.array(z.string())).default({}),
 });
 
 /** One file from outside a task's hand-over folder holds (`OutsideReads.saved`). */
@@ -263,6 +269,25 @@ export class OutsideReads {
 
   keepOverflow(read: OverflowRead): void {
     this.state.overflow = read;
+    this.write();
+  }
+
+  keptRead(deviceId: string): readonly string[] {
+    return Object.hasOwn(this.state.keptRead, deviceId)
+      ? (this.state.keptRead[deviceId] ?? [])
+      : [];
+  }
+
+  allKeptRead(): Readonly<Record<string, readonly string[]>> {
+    return this.state.keptRead;
+  }
+
+  /** Replaces the whole of it, and writes only a change: a pass a minute says it. */
+  keepKeptRead(read: Readonly<Record<string, readonly string[]>>): void {
+    if (isDeepStrictEqual(this.state.keptRead, read)) return;
+    this.state.keptRead = Object.fromEntries(
+      Object.entries(read).map(([deviceId, keys]) => [deviceId, [...keys]]),
+    );
     this.write();
   }
 

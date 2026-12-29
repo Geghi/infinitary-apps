@@ -12,6 +12,7 @@ import { type AppPaths, crewmateSessionsDir, crewmateTempDir } from "../paths";
 import type { LegacyCalls } from "../storage/outsideDataScrub";
 import type { TaskRecord } from "../storage/taskRecords";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
+import { KeptOutsideThere, type KeptOutsideThereOptions } from "./keptOutsideThere";
 import { placeFiles } from "./livePlaces";
 import {
   ClaudeFiles,
@@ -129,6 +130,8 @@ export type SavedOutsideDataOptions = {
     files: readonly string[],
     filesOnly: boolean,
   ) => Promise<PlacedOutsideVisit>;
+  /** The kept working files on computers their tasks' records do not name; absent, no computer keeps any. */
+  keptThere?: Pick<KeptOutsideThereOptions, "listed" | "clean">;
   /** The places no conversation keeps, each cleaned whatever the ledger names. */
   places: OutsidePlaces;
   /** What a conversation's commands still running here have printed; absent, none runs. */
@@ -176,7 +179,12 @@ export class SavedOutsideData {
   /** What a visit still to be finished need not read again, by conversation. */
   private readonly unfinished = new Map<string, ClearedFiles>();
 
-  constructor(private readonly options: SavedOutsideDataOptions) {}
+  private readonly keptThere: KeptOutsideThere | undefined;
+
+  constructor(private readonly options: SavedOutsideDataOptions) {
+    const { keptThere, reads, task, log } = options;
+    this.keptThere = keptThere && new KeptOutsideThere({ ...keptThere, reads, task, log });
+  }
 
   /**
    * The captain's delete: everything read so far goes from every
@@ -185,26 +193,36 @@ export class SavedOutsideData {
    * go, as when a row of that kind is removed.
    */
   async deleteNow(label?: string): Promise<OutsideDataDeleted> {
-    const { readers, visits, places } = await this.queue(async () => {
+    const { visits, places } = await this.queue(async () => {
       this.options.reads.setDeleteBefore(this.options.now(), label);
       const due = this.due();
       const places = due && this.eachPlace((place) => place.delete(due, label === undefined));
       await this.oweStores();
       // The delete reads every saved output it reaches, so the next sweep owes only what it left.
       this.oweOutputs();
+      this.keptThere?.settleList();
+      this.keptThere?.owe();
       const readers = [FIRSTMATE_READER, ...this.options.tasks().map((task) => task.id)];
       const visits = await this.visitAll(readers, { full: true });
-      return { readers, visits, places };
+      const kept = (due && (await this.keptThere?.visit(due))) ?? [];
+      return {
+        visits: [
+          ...visits.map((visit, index) => ({ reader: readers[index] ?? "", visit })),
+          ...kept,
+        ],
+        places,
+      };
     });
     const changed = new Set<string>();
     for (const readers of (await places) ?? []) for (const reader of readers) changed.add(reader);
     const later = new Map<string, Later & { conversations: number }>();
-    for (const [index, visit] of visits.entries()) {
-      const reader = readers[index] ?? "";
-      if (visit === "changed") changed.add(reader);
+    for (const { reader, visit } of visits) if (visit === "changed") changed.add(reader);
+    const waiting = new Set<string>();
+    for (const { reader, visit } of visits) {
       // It follows, so it is not counted as deleted from yet.
-      else if (visit === "waiting" || typeof visit === "object") changed.delete(reader);
-      if (typeof visit !== "object") continue;
+      if (visit === "waiting" || typeof visit === "object") changed.delete(reader);
+      if (visit === "waiting") waiting.add(reader);
+      if (typeof visit !== "object" || !("until" in visit)) continue;
       const key = `${visit.until}:${visit.computer}`;
       const counted = later.get(key) ?? { ...visit, conversations: 0 };
       counted.conversations += 1;
@@ -212,7 +230,7 @@ export class SavedOutsideData {
     }
     return {
       conversations: changed.size,
-      waiting: visits.filter((visit) => visit === "waiting").length,
+      waiting: waiting.size,
       ...(later.size > 0 ? { elsewhere: [...later.values()] } : {}),
     };
   }
@@ -230,8 +248,14 @@ export class SavedOutsideData {
         FIRSTMATE_READER,
         ...this.options.openTasks(),
       ]);
+      this.keptThere?.settleList();
       const readers = this.options.reads.due(cutoff, this.cutoffs());
+      const wordsDue = readers.filter(
+        (reader) => this.options.reads.earliestDue(reader, cutoff) !== undefined,
+      );
+      if (wordsDue.length) this.keptThere?.owe(new Set(wordsDue));
       if (readers.length) await this.visitAll(readers, { full: false });
+      if (due) await this.keptThere?.visit(due);
     });
     await places;
   }
