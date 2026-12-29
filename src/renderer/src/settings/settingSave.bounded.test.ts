@@ -236,11 +236,7 @@ class Home {
       ...(first?.change ? [{ do: "refuse" as const }] : []),
       ...this.answers.map(({ ask }) => ({ do: "answer lands" as const, ask: ask.id })),
       ...(this.drops === 0 && changing
-        ? [
-            { do: "drop" as const },
-            { do: "short drop" as const },
-            { do: "untold drop" as const },
-          ]
+        ? [{ do: "drop" as const }, { do: "short drop" as const }, { do: "untold drop" as const }]
         : []),
       ...(this.untold ? [{ do: "drop told" as const }] : []),
     ];
