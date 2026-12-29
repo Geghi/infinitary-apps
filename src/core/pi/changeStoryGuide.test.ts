@@ -76,3 +76,20 @@ it.each([
     expect(Object.keys(read.data ?? {}).sort()).toEqual([...parts].sort());
   },
 );
+
+// INF-21966's approved plan: "older homes keep working", and so do older computers, whose app
+// refuses the written-out story for the fields it leaves out.
+it("sends a crewmate on an older computer to that computer's own help, with what its task needs", () => {
+  const told = prompt({
+    delivery: "queue-pr",
+    rigor: "reviewed",
+    olderStory: true,
+    sectionAsks: [["tide-check", "tide-check-none"]],
+  });
+  expect(told).toContain("ENDING A CHANGE");
+  expect(told).toContain("infinitary-change-axi prepare --help --full");
+  expect(told).toContain("Give validationRows one row for each scenario you recorded");
+  expect(told).toContain("for tide-check or tide-check-none,");
+  expect(told).not.toContain("<<'STORY'");
+  expect(told).not.toContain("The app reads the versions");
+});

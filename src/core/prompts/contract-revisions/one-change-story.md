@@ -7,6 +7,7 @@ The first mate's own words are unchanged.
 A crewmate's prompt now writes out one command for every task with a change: `merge-card` with `--story` in the one form, its `validationRows` where the task is Careful and its `sections` where a runbook of the task asks for one.
 The app reads `base`, `head` and each picture's version where the author leaves them out, and sending the story stands for `publishable`.
 `short_story` leaves the served schema, help and templates; a conversation begun before still ends its change with it.
+A crewmate on a computer whose app came before this change is served no written-out command: its "ENDING A CHANGE" sends it to that app's own `prepare --help --full`, since that app refuses a story without the fields this one fills in.
 A field nested in a call that its object does not list is refused by name, on every client.
 
 Each rule has one home: what ends a change and what each field holds, the prompt's "ENDING A CHANGE"; every other field's rules, `prepare_change`'s story parameter.

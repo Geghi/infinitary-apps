@@ -507,9 +507,11 @@ export type ChangePresentationRecord = {
   published?: PresentationPublication;
   /**
    * The newest revision whose own words were the crewmate's report
-   * (`storyReport`), and what it left open: that revision itself may be pruned.
+   * (`storyReport`), and what it left open: that revision itself may be pruned,
+   * so `said` is the digest of its version and report. A record saved before
+   * `said` has none.
    */
-  reported?: { revision: number; open: string[] };
+  reported?: { revision: number; open: string[]; said?: string };
   /** A person reviewed this exact edit; it is an owned PR, not a confirmed generated story. */
   reconciled?: {
     number: number;

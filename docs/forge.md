@@ -5087,10 +5087,12 @@ A base its author named stands.
 A crewmate's prompt writes the whole command out wherever the task has a change to merge, so it reads no help first (`changeStoryGuide`, `src/core/pi/piResources.ts`).
 The example holds a validation row where the task is Careful, and an entry for each card section its runbooks ask for (`docs/runbooks.md`, "Card sections").
 Raising a change to Careful after its story was saved asks only for the same story with a row for each recorded scenario.
+A crewmate on a computer whose app came before the one form (`story-base-measured`) is sent to that app's own help instead, since it refuses a story without the fields this one fills in (`CrewmateProcedureFacts.olderStory`).
 A review of an outside contributor's pull request keeps its own steps: `prepare_change`, `open_change`, then `emit_card`.
 
 Once nothing is left for the crewmate, the call records the story as its report, under the five headings (`reportFromStory`, `src/core/orchestrator/storyReport.ts`).
 It does so once for the same words at the same version, so a revision the app adds, such as one with live proof accepted since, records no second report.
+The record keeps a digest of what was reported (`reported.said`), since a published story's earlier revisions are dropped.
 A step the crewmate or the app still owes records none, and neither does a stop its answer asks the crewmate to report: a sign-in, a closed pull request, a review or work the task waits on.
 A Careful change's report asking for its review and its live validation record come before the story and are its crewmate's own.
 When the command ran as a background job,
@@ -5109,9 +5111,11 @@ Work begun when a change could also end with six short fields still ends with th
 `show_merge_card` reads `short_story` (`--short-story`),
 and no prompt,
 help,
-template or served schema names it (`retiredStorySchema`,
+template,
+refusal of another field or served schema names it (`retiredStorySchema`,
 `src/shared/retiredStory.ts`;
 `BoundTool.validationFields`).
+A call that gives both forms is refused.
 Such a story is saved marked `brief`:
 it has no Before or After of its own,
 so its card and description draw only its pictures there,

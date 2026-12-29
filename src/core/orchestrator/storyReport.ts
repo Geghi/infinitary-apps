@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ChangePresentation } from "@shared/changePresentation";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
 import { appTool } from "../axi/appToolWords";
@@ -28,6 +29,12 @@ export function storyReport(story: ChangePresentation): { text: string; summary:
   const text = sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n");
   return { text, summary: first };
 }
+
+/** What a story's report says at its version, alike for each revision that reports the same. */
+const reportDigest = (story: ChangePresentation): string =>
+  createHash("sha256")
+    .update(`${story.head}\n${storyReport(story).text}`)
+    .digest("hex");
 
 /**
  * Whether a stop leaves the crewmate something to do or to tell: only a wait
@@ -67,13 +74,11 @@ export async function reportFromStory(
   const isReport = ` Story revision ${story.revision} is your report, recorded for the first mate: send no other for this change.`;
   const before = ledger?.reported;
   const { text, summary } = storyReport(story);
-  // The app adds a revision of its own, such as one with the proof accepted since.
+  const digest = reportDigest(story);
+  // A later revision can report the same words, such as one with the proof accepted since.
   const told = ledger?.revisions.find(({ revision }) => revision === before?.revision);
-  if (
-    before &&
-    (before.revision >= story.revision ||
-      (told?.head === story.head && storyReport(told).text === text))
-  )
+  const said = before?.said ?? (told && reportDigest(told));
+  if (before && (before.revision >= story.revision || said === digest))
     return { said: isReport, reported: true };
   const open = story.unfinished.filter((line) => !before?.open.includes(line));
   const key = tasks.get(taskId)?.key || taskId;
@@ -93,7 +98,7 @@ export async function reportFromStory(
     const said = ` The story could not be recorded as your report (${caught instanceof Error ? caught.message : String(caught)}): send it with ${appTool("report")}.`;
     return { said, reported: false };
   }
-  const reported = { revision: story.revision, open: story.unfinished };
+  const reported = { revision: story.revision, open: story.unfinished, said: digest };
   tasks.delivery.updateChangePresentation(
     taskId,
     (current) => ({ ...(current ?? ledger), reported }) as typeof ledger & object,

@@ -4,9 +4,13 @@ import { expect, type Page, test } from "@playwright/test";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
+import { TaskService } from "../../src/core/tasks/taskService";
+import { LIVE_VALIDATION_RESULT_WORDS } from "../../src/shared/liveValidationSummary";
+import { ACCEPTED_ROW, acceptedReading } from "../helpers/liveValidation";
 import { scratchDir } from "../helpers/scratchDirs";
 import { baseEnv } from "../helpers/standInGh";
 import { cardBody } from "./frames";
+import { type GitHubStub, hostRepo, seedGitHubSignIn, startGitHubStub } from "./githubStub";
 import { type LaunchedApp, launchApp } from "./launch";
 import { resizeWindow } from "./layout";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
@@ -15,13 +19,17 @@ import { seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
 import { providerMessages } from "./providerRequest";
 import { reportLine } from "./rails";
+import { captainWords } from "./scenarios/agentsReach";
 import {
   CAREFUL_MARKER,
+  CAREFUL_PASSED_MARKER,
   CAREFUL_TITLE,
   changeStoryCard,
   NO_RULE_REASON,
   OLD_WORDS_MARKER,
   OLD_WORDS_TITLE,
+  PUSHED_MARKER,
+  PUSHED_TITLE,
   SECTION_MARKER,
   SECTION_TITLE,
   SLIP_MARKER,
@@ -44,14 +52,34 @@ import { showCard, shownCard, stageAtRest } from "./stack";
  * Its data is a disposable local project and the scripted crewmate in scenarios/changeStoryCard.ts.
  */
 
+const ORIGIN = "https://github.com/o/meterlab.git";
+
 let launched: LaunchedApp | undefined;
+let hosted: GitHubStub | undefined;
 
 test.afterEach(async () => {
   await launched?.close();
   launched = undefined;
+  await hosted?.close();
+  hosted = undefined;
 });
 
-async function start(runbooks: Record<string, boolean> = {}): Promise<LaunchedApp> {
+async function open(userDataDir: string, env: NodeJS.ProcessEnv = {}): Promise<LaunchedApp> {
+  launched = await launchApp({
+    withMockProvider: true,
+    scenarios: [changeStoryCard],
+    userDataDir,
+    env,
+  });
+  await resizeWindow(launched.app, launched.page, { width: 1280, height: 1400 });
+  return launched;
+}
+
+/** The app over a new project, which goes through pull requests on `github` where one is given. */
+async function start(
+  runbooks: Record<string, boolean> = {},
+  github?: GitHubStub,
+): Promise<LaunchedApp> {
   const userDataDir = scratchDir("infinitary-change-story-");
   const dir = join(userDataDir, "meterlab");
   const git = (...args: string[]) =>
@@ -60,28 +88,26 @@ async function start(runbooks: Record<string, boolean> = {}): Promise<LaunchedAp
   git("-C", dir, "config", "user.name", "Test");
   git("-C", dir, "config", "user.email", "test@localhost");
   git("-C", dir, "commit", "--allow-empty", "-m", "chore: seed the meter");
+  if (github) {
+    hostRepo(github, dir, ORIGIN);
+    seedGitHubSignIn(userDataDir);
+  }
   const db = openDatabase(userDataDir);
   seedProject(db, {
     id: "repo-meterlab",
     path: dir,
     name: "meterlab",
-    setupKind: "init",
-    origin: null,
+    setupKind: github ? "clone" : "init",
+    origin: github ? ORIGIN : null,
     runsOn: null,
-    delivery: "local-only",
+    delivery: github ? "direct-pr" : "local-only",
     autonomy: false,
     rigor: "quick",
     addedAt: 1,
   });
   new SettingsStore(db).setRunbookStates(runbooks);
   db.close();
-  launched = await launchApp({
-    withMockProvider: true,
-    scenarios: [changeStoryCard],
-    userDataDir,
-  });
-  await resizeWindow(launched.app, launched.page, { width: 1280, height: 1400 });
-  return launched;
+  return open(userDataDir, github?.env);
 }
 
 async function commission(page: Page, marker: string): Promise<void> {
@@ -199,13 +225,74 @@ test("the served command carries the section the task needs", async () => {
   await expect(cardBody(app.page, SECTION_TITLE).locator("body")).toContainText(NO_RULE_REASON);
 });
 
-test("a Careful change's served command is taken as it is written", async () => {
+test("a pushed change's one call opens its pull request, shows the card and is the one report", async () => {
   test.setTimeout(3 * 60_000);
-  const app = await start();
-  await commission(app.page, CAREFUL_MARKER);
-  const shown = await answered(app, CAREFUL_MARKER, 1);
+  hosted = await startGitHubStub();
+  const passed = [{ name: "build", status: "completed", conclusion: "success" }];
+  hosted.setChecks(passed);
+  hosted.setOpenedChecks(passed);
+  const app = await start({}, hosted);
+  const { page } = app;
+  await commission(page, PUSHED_MARKER);
+  const first = await answered(app, PUSHED_MARKER, 1);
+  expect(first).toContain("Showed the merge card from story revision 1");
+  expect(first).toContain("Story revision 1 is your report");
+  const [pull, ...others] = hosted.pulls();
+  expect(others).toEqual([]);
+  expect(pull?.title).toBe(PUSHED_TITLE);
+  // The description a reader of the project finds holds every part the author wrote.
+  for (const words of [...STORY.why, ...STORY.before, ...STORY.after, STORY_OPEN])
+    expect(pull?.body).toContain(words);
+
+  await decidedOn(page, PUSHED_TITLE);
+  await keepPicture(page, PUSHED_TITLE, "pushed-story-card.png");
+  const key = (await taskKey(page, PUSHED_MARKER)) as string;
+  await expect(reportLine(page, key)).toHaveCount(1);
+});
+
+test("a Careful change's served command shows its recorded scenarios in one call", async () => {
+  test.setTimeout(4 * 60_000);
+  const before = await start();
+  await commission(before.page, CAREFUL_MARKER);
+  const committed = await answered(before, CAREFUL_MARKER, 0);
+  const head = committed.match(/\b[0-9a-f]{40}\b/g)?.at(-1);
+  if (!head) throw new Error("The Careful change has no commit.");
+  const taskId = await before.page.evaluate(
+    async (words) =>
+      (await window.infinitary.tasks.board()).tasks.find((task) => task.title.includes(words))?.id,
+    CAREFUL_MARKER,
+  );
+  if (!taskId) throw new Error("The Careful task was not recorded.");
+  const key = (await taskKey(before.page, CAREFUL_MARKER)) as string;
+  await expect(reportLine(before.page, key)).toHaveCount(1, { timeout: 30_000 });
+  const { userDataDir } = before;
+  // The app is the one writer of its record while it runs.
+  await before.close();
+  const db = openDatabase(userDataDir);
+  acceptedReading(new TaskService({ db, strict: true }), taskId, head);
+  db.close();
+
+  const app = await open(userDataDir);
+  const { page } = app;
+  const words = "tell the meter crewmate its review passed";
+  app.mockProvider?.scriptFirstmateTurn(captainWords(words), [
+    { name: "steer_crewmate", args: { task_id: taskId, message: CAREFUL_PASSED_MARKER } },
+  ]);
+  await promptInput(page).fill(words);
+  await promptInput(page).press("Enter");
+  const shown = await answered(app, CAREFUL_PASSED_MARKER, 0);
   expect(shown).toContain("Showed the merge card from story revision 1");
-  await expect(shownCard(app.page, CAREFUL_TITLE)).toBeVisible({ timeout: 30_000 });
+  expect(shown).toContain("Story revision 1 is your report");
+
+  await decidedOn(page, CAREFUL_TITLE);
+  await keepPicture(page, CAREFUL_TITLE, "careful-story-card.png");
+  const table = cardBody(page, CAREFUL_TITLE).locator("[data-live-validation]");
+  for (const part of [
+    ACCEPTED_ROW.scenario,
+    LIVE_VALIDATION_RESULT_WORDS.passedLive,
+    ACCEPTED_ROW.evidence,
+  ])
+    await expect(table).toContainText(part);
 });
 
 test("a command in the retired words still ends its change", async () => {

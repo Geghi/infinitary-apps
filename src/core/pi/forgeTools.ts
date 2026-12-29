@@ -336,6 +336,9 @@ export const SHOW_MERGE_CARD_TOOL = crewmateTool({
       ) => {
         let staged: Awaited<ReturnType<typeof stageChangePresentation>> | undefined;
         const { short_story: retired } = unserved as { short_story?: RetiredStory };
+        if (story && retired)
+          // i18n-exempt: served to a crewmate
+          throw new Error("Give story or short_story, not both. Nothing was saved.");
         if (story || retired) {
           const root = cardPictureRoot(delegate);
           if (!root) throw new Error("This task has no retained-evidence folder.");

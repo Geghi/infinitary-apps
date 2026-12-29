@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RiskDeclaration } from "@shared/cards";
@@ -9,6 +8,7 @@ import { RISK_DIMENSIONS } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
 import { AUTHOR_MEDIA } from "../../../tests/helpers/authorStory";
 import { endTurn, fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
+import { ACCEPTED_ROW, acceptedReading } from "../../../tests/helpers/liveValidation";
 import { type LocalTask, localTask } from "../../../tests/helpers/localMergeTask";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeCardStop } from "./mergeCardSteps";
@@ -87,80 +87,6 @@ const commandEnds = (lab: LocalTask, jobId = "j7", command = "infinitary-change-
     durationMs: 4_000,
     tail: "Story revision 1 is your report",
   });
-
-/** A live reading of the meter, planned, run and accepted by a reviewer at the change's head. */
-function acceptedReading(lab: LocalTask): void {
-  const { tasks } = lab.at;
-  const head = lab.oldHead;
-  const text = "It read 10 units.";
-  const reading = {
-    id: "reading",
-    description: "What the meter read",
-    digest: createHash("sha256").update(text).digest("hex"),
-    bytes: Buffer.byteLength(text),
-    file: "reading.txt",
-    text,
-  };
-  const record = (
-    value: Parameters<typeof tasks.delivery.recordLiveValidation>[1],
-    context: Partial<Parameters<typeof tasks.delivery.recordLiveValidation>[2]> = {},
-  ) => tasks.delivery.recordLiveValidation(lab.taskId, value, { head, ...context });
-  record({
-    kind: "plan",
-    previousRevision: 0,
-    reason: "The meter's reading is what people see.",
-    scenarios: [
-      {
-        id: "read-meter",
-        source: "Fix the meter reading",
-        importance: "required",
-        action: "Read the meter after using 10 units",
-        expected: "It reads 10 units.",
-        adverse: "It reads 12 units.",
-        environment: "The meter module",
-        signal: "The reading",
-        boundary: "The meter's own reading",
-      },
-    ],
-  });
-  record({
-    kind: "run",
-    id: "reading-1",
-    head,
-    scenarioRevision: 1,
-    completion: "complete",
-    verdict: "go",
-    reason: "The meter reads what was used.",
-    observations: [
-      {
-        scenario: "read-meter",
-        result: "pass",
-        live: true,
-        actual: reading.text,
-        evidence: [reading.id],
-        standIns: [],
-        unproven: [],
-        attempted: [],
-      },
-    ],
-    evidence: [reading],
-  });
-  record(
-    {
-      kind: "review",
-      head,
-      revision: 1,
-      code: "clear",
-      coverage: "complete",
-      coverageReason: "The one scenario reads the meter.",
-      effects: [],
-      omitted: [],
-      verdict: "go",
-      reason: "The reading matches what was used.",
-    },
-    { reviewer: "reviewer", assignment: { head, revision: 1, scenarioRevision: 1, effects: [] } },
-  );
-}
 
 describe("a change ended with its story", () => {
   it("shows the merge card and records the story as the report, once", async () => {
@@ -442,21 +368,37 @@ describe("a change ended with its story", () => {
     expect(answer).toContain("Story revision 1 is your report");
   });
 
+  // docs/forge.md, "The change story": one report for the same words at the same version.
+  it("records no second report when a shown story comes again with only validation rows added", async () => {
+    const lab = await localTask(false, "reviewed");
+    await lab.showMergeCard("merge-meter", await stage(lab));
+    await endTurn(lab.crewmate, lab.taskId);
+    acceptedReading(lab.at.tasks, lab.taskId, lab.oldHead);
+    const answer = await lab.showMergeCard(
+      "merge-meter",
+      await stage(lab, { validationRows: [ACCEPTED_ROW] }),
+    );
+    await endTurn(lab.crewmate, lab.taskId);
+
+    expect(answer).toContain("Story revision 2 is your report");
+    expect(ledger(lab)?.revisions.map(({ revision }) => revision)).not.toContain(1);
+    expect(reports(lab)).toHaveLength(1);
+  });
+
   it("needs only its validation rows added once ordinary work is raised to Careful", async () => {
     const lab = await localTask();
     await lab.spec.onPrepareChange?.(await stage(lab));
     const ordinary = ledger(lab)?.revisions.at(-1);
     expect(ordinary?.revision).toBe(1);
     lab.at.tasks.updateFields(lab.taskId, { policies: { rigor: "reviewed" } }, "firstmate");
-    acceptedReading(lab);
+    acceptedReading(lab.at.tasks, lab.taskId, lab.oldHead);
 
     expect(await lab.showMergeCard("merge-meter", await stage(lab))).toContain(
       "Give one public validation row for every recorded scenario",
     );
-    const rows = [{ id: "read-meter", scenario: "Read the meter", evidence: "It read 10 units." }];
     const answer = await lab.showMergeCard(
       "merge-meter",
-      await stage(lab, { validationRows: rows }),
+      await stage(lab, { validationRows: [ACCEPTED_ROW] }),
     );
 
     expect(answer).toContain("Showed the merge card from story revision 2");

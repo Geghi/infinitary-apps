@@ -745,6 +745,8 @@ export function parseAppToolParams(
       // i18n-exempt: served to the crew in English
       invalid(`${source} must be one JSON object`, shapeHelp);
     }
+    // A refusal names no retired field: what a call should give is read off the served ones.
+    const offered = buildFieldDescriptors(tool.parameters, files);
     const inputField = fields.find((entry) => entry.name === "input" && entry.kind === "json");
     const knownKey = (k: string) =>
       fields.some((entry) => entry.name === k || entry.kebab === k || entry.flag === `--${k}`);
@@ -766,7 +768,7 @@ export function parseAppToolParams(
         fields.find((entry) => entry.name === k) ??
         fields.find((entry) => entry.kebab === k || entry.flag === `--${k}`);
       if (!field) {
-        const home = nestedHome(fields, k);
+        const home = nestedHome(offered, k);
         if (home) {
           const [first = "", ...rest] = home.path;
           const flat = home.field.flat?.find((entry) => entry.name === first);
@@ -785,7 +787,7 @@ export function parseAppToolParams(
         }
         const inner = isRecord(v) ? Object.keys(v) : [];
         const atTop = inner.flatMap((name) =>
-          fields.filter((entry) => entry.name === name || entry.kebab === name),
+          offered.filter((entry) => entry.name === name || entry.kebab === name),
         );
         if (inner.length > 0 && atTop.length === inner.length)
           invalid(

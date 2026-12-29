@@ -286,6 +286,8 @@ export type CrewmateProcedureFacts = {
   rigor: Rigor | "none";
   /** The card sections its runbooks ask for, each as the ids any one of which answers it. */
   sectionAsks?: readonly (readonly string[])[];
+  /** The computer it runs on takes the story in an older form (`story-base-measured`). */
+  olderStory?: true;
 };
 
 /**
@@ -349,8 +351,11 @@ export function changeStoryGuide(
   guides = false,
 ): string {
   const careful = procedure.rigor === "reviewed";
+  const { olderStory } = procedure;
   // i18n-exempt: served only to crewmate models
-  const call = `Run it as written, with your own words and no help read first:\n\n${appTool("show_merge_card")} --id merge-change --story "$(cat <<'STORY'\n${storyExample(procedure)}\nSTORY\n)"`;
+  const call = olderStory
+    ? `Send it with ${appTool("show_merge_card")} --story. The app on this computer takes an older form of it, so first read what it requires with ${appTool("prepare_change")} --help --full, and give each.`
+    : `Run it as written, with your own words and no help read first:\n\n${appTool("show_merge_card")} --id merge-change --story "$(cat <<'STORY'\n${storyExample(procedure)}\nSTORY\n)"`;
   // A crewmate that cannot open the guides carries the card rules in this prompt.
   const pictures = guides ? `\`${crewGuideCommand("cards")}\`` : "CARD AUTHORING";
   // i18n-exempt: served only to crewmate models
@@ -358,9 +363,11 @@ export function changeStoryGuide(
     ? "Give validationRows one row for each scenario you recorded, by its id, and leave it out where none is recorded; the app adds each result. "
     : "";
   // i18n-exempt: served only to crewmate models
-  const sections = procedure.sectionAsks?.length
-    ? "Each entry of sections answers a runbook of this task: keep one of its ids and give the data that runbook's text names. "
-    : "";
+  const sections = !procedure.sectionAsks?.length
+    ? ""
+    : olderStory
+      ? `Give sections one entry, {id, data}, for ${procedure.sectionAsks.map((ids) => ids.join(" or ")).join(", and for ")}, with the data that runbook's text names. `
+      : "Each entry of sections answers a runbook of this task: keep one of its ids and give the data that runbook's text names. ";
   // i18n-exempt: served only to crewmate models
   const when = careful
     ? "Once your change passed its review and live proof and is pushed where it goes through a pull request, one change story ends it"
@@ -370,9 +377,15 @@ export function changeStoryGuide(
     ? " Your earlier reports, such as the one asking for the review, and the live validation record stay as they are."
     : "";
   // i18n-exempt: served only to crewmate models
+  const reads = olderStory ? "" : "The app reads the versions, branch and files itself. ";
+  // i18n-exempt: served only to crewmate models
+  const stranger = olderStory
+    ? "Read it once as a stranger would before you send it. "
+    : "Sending it says you read it once as a stranger would. ";
+  // i18n-exempt: served only to crewmate models
   return `ENDING A CHANGE ${when}: it is the merge card, the pull request's description and your report, in place of one under five headings.${reports} ${call}
 
-The app reads the versions, branch and files itself. Rate each risk yourself, low, medium or high, and say why (${RISK_WHY_MAX} characters). Sending it says you read it once as a stranger would. ${rows}${sections}List in unfinished what is unfinished and each finding outside your change: the first mate files them, so file and report none of those yourself. When the answer says the story is your report, send no other; when it stops at someone else's step, report that as it says. A review of an outside contributor's pull request keeps its own publishing steps. A changed screen takes views in place of noPicture: ${pictures} says how its pictures are taken, and the call's own shape names their fields. Add squash for a commit subject, body or footers of its own, and requiredActions, afterMerge, files${sections ? "" : ", sections"} or projectText only when the change needs them, by ${appTool("prepare_change")}'s story rules.`;
+${reads}Rate each risk yourself, low, medium or high, and say why (${RISK_WHY_MAX} characters). ${stranger}${rows}${sections}List in unfinished what is unfinished and each finding outside your change: the first mate files them, so file and report none of those yourself. When the answer says the story is your report, send no other; when it stops at someone else's step, report that as it says. A review of an outside contributor's pull request keeps its own publishing steps. A changed screen takes views in place of noPicture: ${pictures} says how its pictures are taken, and the call's own shape names their fields. Add squash for a commit subject, body or footers of its own, and requiredActions, afterMerge, files${sections ? "" : ", sections"} or projectText only when the change needs them, by ${appTool("prepare_change")}'s story rules.`;
 }
 
 /**

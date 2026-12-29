@@ -34,6 +34,7 @@ import {
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeAuthorization } from "../storage/taskRecords";
+import { reportFromStory } from "./storyReport";
 
 // Integration cohort (docs/test-cohorts.md): real git at the run's own
 // priority, the slowest test (a stale story merged under an override) 0.63 s
@@ -1435,6 +1436,9 @@ describe("shared story delivery boundaries", () => {
         headSha: original,
         body: region,
       };
+      const report = vi.fn(() => "");
+      const tell = () => reportFromStory(at.tasks, "ab12cd34", { branch: phone }, report);
+      await tell();
       seedDelivery(at.tasks, "ab12cd34", { liveValidation: noSurfaceProof(original) });
       const walk = await at.service.mergeCard.walk("ab12cd34");
       expect(walk.ready).toEqual({ revision: 2, title: story.title, head: original });
@@ -1448,6 +1452,11 @@ describe("shared story delivery boundaries", () => {
         liveValidation: { verdict: "no-surface" },
       });
       expect(ledger?.published?.revision).toBe(2);
+      // docs/forge.md, "The change story": one report for the same words at the same version,
+      // though the ledger keeps no copy of the revision reported once the next is published.
+      expect(ledger?.revisions.map(({ revision }) => revision)).toEqual([2]);
+      expect((await tell()).said).toContain("Story revision 2 is your report");
+      expect(report).toHaveBeenCalledTimes(1);
       expect(await at.service.mergeCard.walk("ab12cd34")).toEqual({
         branch: phone,
         did: [],

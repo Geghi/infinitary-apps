@@ -1,4 +1,5 @@
 import { RISK_DIMENSIONS } from "@shared/risk";
+import { ACCEPTED_ROW } from "../../helpers/liveValidation";
 import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import { FIX_KIND_MARKER, REVIEWED_TIER_PROMPT_MARKER, type Scenario } from "../mockProvider";
 import { servedInstructions } from "../providerRequest";
@@ -6,8 +7,8 @@ import { mergeShellCall, mergeShellTurn } from "./mergeShell";
 
 /**
  * INF-18951 and INF-21966's approved plan: a crewmate ends its change, an
- * ordinary one, one with a required section and a Careful one, with the one
- * command its instructions write out. The scripted crewmate copies that
+ * ordinary one, a pushed one, one with a required section and a Careful one,
+ * with the one command its instructions write out. The scripted crewmate copies that
  * command from the prompt the app served it, puts its own words in the
  * fields the command shows and runs it in its shell; another runs the
  * retired six-field command. It is a hermetic replay of the host's part, not
@@ -17,12 +18,16 @@ export const STORY_MARKER = "end the meter change with its story";
 export const SLIP_MARKER = "end the meter change after two slips";
 export const SECTION_MARKER = `end the meter change with its rule, ${FIX_KIND_MARKER}`;
 export const CAREFUL_MARKER = `end the meter change with care, ${REVIEWED_TIER_PROMPT_MARKER}`;
+/** Sent to the Careful crewmate once its review and live proof are accepted. */
+export const CAREFUL_PASSED_MARKER = "the meter review passed, so end its change";
+export const PUSHED_MARKER = "push the meter change and end it with its story";
 export const OLD_WORDS_MARKER = "end the meter change in the old words";
 
 export const STORY_TITLE = "fix(meter): read the true value";
 export const SLIP_TITLE = "fix(meter): read it on the second try";
 export const SECTION_TITLE = "fix(meter): keep the unit";
 export const CAREFUL_TITLE = "fix(meter): bill the true value";
+export const PUSHED_TITLE = "fix(meter): send the true value";
 export const OLD_WORDS_TITLE = "fix(meter): show the true reading";
 export const STORY_OPEN = "The gauge beside the meter still reads high.";
 export const NO_RULE_REASON =
@@ -84,7 +89,7 @@ function neededSection(body: string) {
   return { id, data: { reason: NO_RULE_REASON } };
 }
 
-const change = (body: string, title: string) =>
+const change = (body: string, title: string, after: string[] = []) =>
   mergeShellCall(
     body,
     [
@@ -92,6 +97,7 @@ const change = (body: string, title: string) =>
       "git add meter.ts",
       `git commit -q -m '${title}'`,
       "git rev-parse main HEAD",
+      ...after,
     ].join(" && "),
   );
 
@@ -116,7 +122,15 @@ export const changeStoryCard: Scenario =
         () => run(story(SECTION_TITLE)),
         () => run(story(SECTION_TITLE, { sections: [neededSection(body)] })),
       ],
-      [CAREFUL_MARKER]: [() => change(body, CAREFUL_TITLE), () => run(story(CAREFUL_TITLE))],
+      // Read before the marker its task began with, which the same conversation still holds.
+      [CAREFUL_PASSED_MARKER]: [
+        () => run(story(CAREFUL_TITLE, { validationRows: [ACCEPTED_ROW] })),
+      ],
+      [CAREFUL_MARKER]: [() => change(body, CAREFUL_TITLE)],
+      [PUSHED_MARKER]: [
+        () => change(body, PUSHED_TITLE, ["git push --quiet origin HEAD"]),
+        () => run(story(PUSHED_TITLE)),
+      ],
       [OLD_WORDS_MARKER]: [
         () => change(body, OLD_WORDS_TITLE),
         () =>
