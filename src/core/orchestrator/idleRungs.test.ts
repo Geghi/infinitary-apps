@@ -260,6 +260,9 @@ describe("the idle ladder's rungs", () => {
     const note: Card = {
       id: `card-${id}-outcome`,
       taskId: id,
+      author: "crewmate",
+      priority: 1,
+      meta: "",
       title: "The app is out",
       body: "<p>Version 1.2 is in the store.</p>",
       actions: [],
