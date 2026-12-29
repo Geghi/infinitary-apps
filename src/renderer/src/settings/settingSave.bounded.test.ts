@@ -58,6 +58,10 @@ const placeOf = (move: Move): string | undefined => {
 };
 const ADD = rowAt(ROW, "list");
 const FIRST: View = { a: false, b: false, c: false, list: 0 };
+/** As the home says a view: nothing chosen yet is nothing at all, as `getFirstmateModel` answers. */
+type Said = View | null;
+const says = (view: View): Said =>
+  Object.entries(FIRST).every(([key, was]) => view[key as keyof View] === was) ? null : view;
 const REFUSAL = "This setting is locked.";
 const OUT_OF_REACH = "The other computer is out of reach.";
 const GONE = "The connection went mid-request.";
@@ -85,7 +89,7 @@ type Pressed = {
 type Ask = {
   id: number;
   change?: { of: Pressed; make: (view: View) => View };
-  answer: (view: View) => unknown;
+  answer: (view: Said) => unknown;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
 };
@@ -129,7 +133,7 @@ class Home {
   readonly late: Pressed[] = [];
   /** The presses in the order their requests left. */
   readonly left: Pressed[] = [];
-  readonly writer: SettingSave<View>;
+  readonly writer: SettingSave<Said>;
   /** What the window says of a press once the part of Settings it was made in is gone. */
   readonly elsewhere: string[] = [];
   private asks = 0;
@@ -142,14 +146,14 @@ class Home {
   private readonly stop: () => void;
 
   constructor() {
-    this.writer = new SettingSave<View>(
-      () => this.request((has) => has) as Promise<View>,
+    this.writer = new SettingSave<Said>(
+      () => this.request((has) => has) as Promise<Said>,
       () => {},
       undefined,
       (words) => this.elsewhere.push(words),
     );
     this.stop = this.writer.follow();
-    this.writer.apply(FIRST);
+    this.writer.apply(says(FIRST));
   }
 
   private request(answer: Ask["answer"], change?: Ask["change"]): Promise<unknown> {
@@ -189,13 +193,14 @@ class Home {
           throw error;
         });
       });
-    const whole = () => send((has) => has) as Promise<View>;
+    const whole = () => send((has) => has) as Promise<Said>;
+    const draw = (said: Said) => says(make(said ?? FIRST));
     const made =
       move === "b on"
-        ? this.writer.send(() => send(() => undefined), make, at)
+        ? this.writer.send(() => send(() => undefined), draw, at)
         : move === "add"
           ? this.writer.save(whole, undefined, at)
-          : this.writer.save(whole, make, at, led?.made);
+          : this.writer.save(whole, draw, at, led?.made);
     if (CONTROL[move] === "a") this.first = { of, made };
     void made.then((ended) => {
       of.ended = ended;
@@ -226,7 +231,7 @@ class Home {
         this.has = ask.change.make(this.has);
         ask.change.of.made = true;
       }
-      this.answers.push({ ask, no: step.do === "refuse", value: ask.answer(this.has) });
+      this.answers.push({ ask, no: step.do === "refuse", value: ask.answer(says(this.has)) });
     } else if (step.do === "answer lands") {
       const at = this.answers.findIndex(({ ask }) => ask.id === step.ask);
       const [landed] = this.answers.splice(at, 1);
@@ -280,9 +285,9 @@ const field: Partial<Record<Move, "a" | "b" | "c">> = {
   "b on": "b",
   "c on after a": "c",
 };
-function shows(move: Move, shown: View | null): boolean {
+function shows(move: Move, shown: Said): boolean {
   const key = field[move];
-  return key !== undefined && shown?.[key] === (move !== "a off");
+  return key !== undefined && (shown ?? FIRST)[key] === (move !== "a off");
 }
 
 const said = (step: Step) => (step.ask === undefined ? step.do : `answer ${step.ask} lands`);
@@ -364,7 +369,7 @@ async function run(script: readonly Move[], path: readonly Step[], reached: Set<
     while (home.steps().length > 0) await home.step(home.steps()[0] as Step);
   }
   expect(writer.state.value, `${script.join(" + ")}: ${path.map(said).join(", ")}`).toEqual(
-    home.has,
+    says(home.has),
   );
   for (const [at, one] of home.pressed.entries()) {
     const words = wordsAt(one);

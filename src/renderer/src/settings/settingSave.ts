@@ -74,8 +74,8 @@ function sameView(a: unknown, b: unknown): boolean {
  */
 export class SettingSave<T> {
   state: SettingSaveState<T> = { value: null, saved: null, error: null, saving: false };
-  /** What the home last said, untouched. */
-  private home: T | null = null;
+  /** What the home last said, untouched; null until it has said anything, since what it says may be null itself. */
+  private home: { view: T } | null = null;
   private presses: readonly SettingPress<T>[] = [];
   private readonly words = new Map<string, string>();
   /** The last press at each place, whose words are the ones that count. */
@@ -115,9 +115,8 @@ export class SettingSave<T> {
       .flatMap(({ at, drawn }) => (drawn ? [] : [...placesOf(at)]))
       .filter((place) => place !== SECTION);
     this.state = {
-      value:
-        home === null ? null : this.presses.reduce((view, { draw }) => draw?.(view) ?? view, home),
-      saved: home,
+      value: home && this.presses.reduce((view, { draw }) => (draw ? draw(view) : view), home.view),
+      saved: home && home.view,
       error,
       saving: this.queued.size > 0,
       ...(errors.size > 0 ? { errors: Object.fromEntries(errors) } : {}),
@@ -135,7 +134,9 @@ export class SettingSave<T> {
       targetOf: () => SECTION,
       evidenceOf: (press) =>
         press.state === "accepted" ||
-        (readSince(press) && home !== null && sameView(press.draw?.(home) ?? home, home))
+        (readSince(press) &&
+          home !== null &&
+          (!press.draw || sameView(press.draw(home.view), home.view)))
           ? "holds"
           : "lacks",
       deniedSince: readSince,
@@ -157,7 +158,7 @@ export class SettingSave<T> {
 
   private hear(value: T) {
     if (this.home === null) this.words.delete(SECTION);
-    this.home = value;
+    this.home = { view: value };
   }
 
   private busy(): boolean {
@@ -290,7 +291,7 @@ export class SettingSave<T> {
       ++this.answers;
       this.readAgain = answer === null;
       if (answer) this.hear(answer.view);
-      else if (this.home !== null && press.draw) this.home = press.draw(this.home);
+      else if (this.home !== null && press.draw) this.home = { view: press.draw(this.home.view) };
       this.queued.delete(id);
       this.settle(id, "accepted", answer ? asked : undefined);
       this.tell();

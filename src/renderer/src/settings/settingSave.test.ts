@@ -115,6 +115,33 @@ describe("Settings save recovery", () => {
     expect(writer.state).toEqual({ value: false, saved: false, error: null, saving: false });
   });
 
+  // Intent: INF-20507's "give it the pressed value at once", for a view whose saved value is null,
+  // as the first mate's model is until one is chosen.
+  it("shows a press over a view saved as nothing, and one that saves nothing", async () => {
+    const writer = new SettingSave<string | null>(
+      async () => null,
+      () => {},
+    );
+    await writer.refresh();
+    const chosen = deferred<string | null>();
+    const choice = writer.save(
+      () => chosen.promise,
+      () => "operator-model",
+    );
+    expect(writer.state).toMatchObject({ value: "operator-model", saved: null });
+    chosen.resolve("operator-model");
+    expect(await choice).toBe(true);
+    const cleared = deferred<string | null>();
+    const clearing = writer.save(
+      () => cleared.promise,
+      () => null,
+    );
+    expect(writer.state).toMatchObject({ value: null, saved: "operator-model" });
+    cleared.resolve(null);
+    expect(await clearing).toBe(true);
+    expect(writer.state).toMatchObject({ value: null, saved: null, error: null });
+  });
+
   it("orders writes and their recovery before allowing the next write", async () => {
     const events: string[] = [];
     const recovery = deferred<number>();
