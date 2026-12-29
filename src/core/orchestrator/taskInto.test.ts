@@ -53,7 +53,7 @@ describe("checkTaskInto", () => {
     expect(answer).toEqual({ refused: expect.stringContaining('into "release" is not a branch') });
   });
 
-  it.each(["infinitary-batch/x", "merge-batch/x"])(
+  it.each(["infinitary-batch/x", "merge-batch/3fa9c1d2"])(
     "refuses a branch named as a batch's, %s, even where the project lives",
     async (into) => {
       const repo = project();
