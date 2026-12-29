@@ -823,6 +823,8 @@ async function drivePage(
     url: () => (contents.isDestroyed() ? "" : contents.getURL()),
     clipboard: systemClipboard,
     windowsReady: () => opening.allReady(),
+    // The session's own hooks ask the core about a worker's requests.
+    framesOnly: true,
   };
   const send = pageSend(shared);
   // The size it lays out at now: its own, until the core resizes it.
