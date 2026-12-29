@@ -182,6 +182,8 @@ and its height less the room the activity line and the input keep (`sceneBox` in
 never smaller than the home formation's 560 px square or than the scene reaches;
 a crewmate's name fits that width.
 The canvases lie under the rails, their panels, the cards and the message box, and nothing in the app moves or resizes for them.
+What they draw past the formation is no box's overflow (`contain: layout` around each canvas, `CrewOrbit.tsx`),
+so nothing around them can scroll to it.
 At rest the scene keeps clear of each rail that reserves room from it (below); a crewmate under a panel or a card takes no pointer and no hover, since the pointer counts only on the stage itself.
 A rail's empty space is stage: only its panels, the create-your-own-panel slot and More take the pointer (`design/styles.css`), so a crewmate under the space above collapsed headers at a rail's foot opens its summary and its task as anywhere else (`tests/browser/crew-under-rail.test.tsx`).
 No box holds a crewmate in (captain, INF-5726: "why can't we just let the crewmates render anywhere without being bounded? two computers' animations can totally overlap"): a companion's circle and a task's moons keep their formation-scaled radii wherever they ride, so they may pass beyond the window's edge, under the top bar or the input, or over another computer's cluster or the first mate, and no cluster's seat moves apart for them.

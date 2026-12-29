@@ -995,6 +995,17 @@ export function CrewOrbit({
     display: "block",
     pointerEvents: "none",
   };
+  // The canvases' size follows the crew from frame to frame. Layout
+  // containment keeps what reaches past the formation out of every box
+  // around it: it is ink there, never room to scroll to.
+  const drawingStyle: React.CSSProperties = {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    contain: "layout",
+  };
   const namedClusters = new Set(named.split(",").filter(Boolean));
   // One mounted summary, brackets and hairline move with their container.
   // Only a no-clear-placement summary uses the root beside PeekSummary.
@@ -1060,7 +1071,9 @@ export function CrewOrbit({
           } as React.CSSProperties
         }
       >
-        <canvas ref={farRef} data-crew-layer="far" style={layerStyle} />
+        <div style={drawingStyle}>
+          <canvas ref={farRef} data-crew-layer="far" style={layerStyle} />
+        </div>
         <div
           style={{
             position: "absolute",
@@ -1072,13 +1085,15 @@ export function CrewOrbit({
         >
           {children}
         </div>
-        <canvas
-          ref={nearRef}
-          data-crew-layer="near"
-          role="img"
-          aria-label={m.crewOrbitLabel({ working: formatNumber(0), idle: formatNumber(0) })}
-          style={layerStyle}
-        />
+        <div style={drawingStyle}>
+          <canvas
+            ref={nearRef}
+            data-crew-layer="near"
+            role="img"
+            aria-label={m.crewOrbitLabel({ working: formatNumber(0), idle: formatNumber(0) })}
+            style={layerStyle}
+          />
+        </div>
         <fieldset
           className="fm-crew-model-names"
           aria-label={m.crewLabels()}

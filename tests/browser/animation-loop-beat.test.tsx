@@ -16,8 +16,9 @@ import { openWindow } from "./window";
  *
  * Data: 48 idle crew seeded on this computer through the core's own task
  * store, beside one paired work computer, in the smallest window: the view
- * zooms only where the scene is larger than its window. The refreshes are this file's own once the window is at rest, 1/120
- * of a second apart, so a busy machine runs the same ones.
+ * zooms only where the scene is larger than its window. The refreshes are
+ * this file's own once the window is at rest, 1/120 of a second apart, so a
+ * busy machine runs the same ones.
  */
 
 const CREW = 48;
