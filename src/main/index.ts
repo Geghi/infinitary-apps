@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { takeUpCarriedProxy } from "../core/helper/carriedProxy";
 import { hostPlatform } from "../core/platform";
 import { computerTrustSettled, trustComputerRootsInBackground } from "../core/trustedRoots";
 import { appExecutable } from "./appExecutable";
@@ -10,7 +11,7 @@ import { hasNoScreen, NO_SCREEN_WORDS } from "./noScreen";
 import { personWordArg } from "./personWordArg";
 import { errorText, installMainProcessErrorHandlers } from "./processErrors";
 import { resetCommand } from "./reset/command";
-import { askLoginShellEarly, RUN_WORDS, runCommand } from "./runCommand";
+import { askLoginShellEarly, RUN_WORDS, runCommand, runOptions } from "./runCommand";
 import { takeRunAgentMark } from "./runEnvironment";
 import { statusCommand } from "./runStatus";
 import { helpCommand, startAtBootCommand } from "./startAtBoot";
@@ -229,6 +230,9 @@ if (word) {
   // uncaught-exception listeners, which log it (./processErrors.ts), and the run stays up saying
   // nothing. `endRun` itself lives in the app's code, which may be what failed to load.
   try {
+    // Only its own agent's run: one started by hand has its own terminal's environment.
+    if (agentMark !== undefined || runOptions(run)?.agent !== undefined)
+      takeUpCarriedProxy(await commandDataDir());
     if (await finishAskedReset(true)) {
       // Armed before the app's own code loads; a window arms its own only as it starts its own core.
       (await import("./freezeArming")).armFreezeRecorder();

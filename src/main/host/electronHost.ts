@@ -1,3 +1,4 @@
+import { holdCarriedProxy } from "@core/helper/carriedProxy";
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import { hostEnv } from "@core/hostEnv";
@@ -309,8 +310,10 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     // A Windows installer's hand-over opens the new copy: a window only quits,
     // and a command ends as its own update ends it, for its starter.
     endForInstaller: () => {
-      if (options.relaunch) options.relaunch();
-      else app.quit();
+      if (options.relaunch) {
+        holdCarriedProxy(app.getPath("userData"));
+        options.relaunch();
+      } else app.quit();
     },
     // Every notification this computer posts passes here, so its words hide what the window hides (docs/private-details.md).
     notifications: outsideNotifications({

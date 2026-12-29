@@ -1,3 +1,4 @@
+import { NO_PROXY_KEYS, setVariable, withLoopbackDirect } from "../loopbackDirect";
 import { hostPlatform } from "../platform";
 import {
   accessFlagSettings,
@@ -18,7 +19,6 @@ import type { ClaudeSessionDeps } from "./claudeQueryCore";
  */
 
 const PROXY_KEYS = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"] as const;
-const NO_PROXY_KEYS = ["NO_PROXY", "no_proxy"] as const;
 const NETWORK_KEYS: ReadonlySet<string> = new Set([
   ...PROXY_KEYS,
   ...NO_PROXY_KEYS,
@@ -42,17 +42,6 @@ export async function readClaudeNetwork(
   return network;
 }
 
-/** Servers on this computer, such as one a crewmate's command starts, are out of a proxy's reach. */
-const LOOPBACK = ["127.0.0.1", "localhost", "::1"];
-
-function withLoopback(list: string): string {
-  const entries = list.split(/[\s,]+/).filter(Boolean);
-  // A lone `*` means no proxy at all, and only when nothing stands beside it.
-  if (entries.length === 1 && entries[0] === "*") return list;
-  const missing = LOOPBACK.filter((host) => !entries.includes(host));
-  return [...entries, ...missing].join(",");
-}
-
 /**
  * The environment with the person's network keys over it, as Claude Code lays
  * its settings file over the environment it started in: an empty value there
@@ -64,30 +53,9 @@ export function withClaudeNetwork(
   platform: NodeJS.Platform = hostPlatform(),
 ): NodeJS.ProcessEnv {
   const out = { ...env };
-  const set = (key: string, value: string) => {
-    // Windows reads one variable whatever its case, and Node starts a child
-    // with only the first spelling, so an older one would win.
-    if (platform === "win32")
-      for (const name of Object.keys(out))
-        if (name.toUpperCase() === key.toUpperCase()) delete out[name];
-    out[key] = value;
-  };
-  for (const [key, value] of Object.entries(network)) set(key, value);
+  for (const [key, value] of Object.entries(network)) setVariable(out, key, value, platform);
   if (![...PROXY_KEYS, ...NO_PROXY_KEYS].some((key) => network[key] !== undefined)) return out;
-  // The client takes the first spelling that is not empty, so filling an
-  // empty one would hide the other's list.
-  const spelled = Object.keys(out).filter(
-    (key) =>
-      out[key]?.trim() &&
-      (platform === "win32"
-        ? key.toUpperCase() === "NO_PROXY"
-        : /^(?:NO_PROXY|no_proxy)$/.test(key)),
-  );
-  for (const key of spelled) out[key] = withLoopback(out[key] ?? "");
-  if (spelled.length === 0)
-    for (const key of platform === "win32" ? ["NO_PROXY"] : NO_PROXY_KEYS)
-      set(key, withLoopback(""));
-  return out;
+  return withLoopbackDirect(out, platform);
 }
 
 /**

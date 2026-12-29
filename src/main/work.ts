@@ -2,6 +2,7 @@ import { appendFileSync } from "node:fs";
 import { homedir, hostname, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { inspect } from "node:util";
+import { takeUpCarriedProxy } from "@core/helper/carriedProxy";
 import { runCli } from "@core/helper/cli";
 import { buildIdentityOf } from "@core/helper/sourceBuild";
 import { watchWorkRunStop } from "@core/helper/windowsTask";
@@ -212,6 +213,8 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
   app.commandLine.appendSwitch("in-process-gpu");
   app.commandLine.appendSwitch("enable-features", "NetworkServiceInProcess2");
   const { place, launcher, serviceManager, backgroundEnv } = workContext();
+  // Only the service it set up here: a run started by hand has its own terminal's environment.
+  if (args[0] === "run" && args.includes("--background")) takeUpCarriedProxy(place.dataDir);
   readFoldersInUtilityProcess(mainDir);
   // Chromium's own files, which Electron makes even with no window, go in
   // the work folder, never in the app's own userData: the folder the work is
