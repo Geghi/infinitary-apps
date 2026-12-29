@@ -5,6 +5,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { build, type Plugin, type Rollup, runnerImport } from "vite";
 import { ascii, asciiSourcePlugin, refuseWideScripts } from "./ascii-source";
+import { bundleCatalogFencePlugin } from "./bundle-catalog-fence";
 import { COMPILED_PATH, inlineCatalogPlugin } from "./generate-messages";
 import {
   BUILTIN_FRAME_PANELS,
@@ -93,6 +94,7 @@ export async function buildFrameLib(root: string, outDir: string): Promise<Recor
       react(),
       inlineCatalogPlugin(root),
       asciiSourcePlugin({ keep: (chunk) => holdsCatalog(root, chunk) }),
+      bundleCatalogFencePlugin(root),
     ],
     // electron-vite dev sets NODE_ENV=development before this build, and
     // Vite then compiles JSX to React's development-only `jsxDEV`, which the
@@ -170,7 +172,7 @@ async function buildFileViewer(root: string, outDir: string): Promise<Record<str
     mode: "production",
     logLevel: "warn",
     publicDir: false,
-    plugins: [asciiSourcePlugin()],
+    plugins: [asciiSourcePlugin(), bundleCatalogFencePlugin(root)],
     resolve: { alias: { "@shared": resolve(root, "src/shared") } },
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {
