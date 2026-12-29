@@ -14,6 +14,7 @@ import type { HostNotifications } from "@core/host";
 import type { Core } from "@core/index";
 import { hostPlatform } from "@core/platform";
 import { ComputerDictation } from "@core/storage/computerDictation";
+import { UnsentWords } from "@core/update/unsentWords";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { JoinOutcome, TakeOverOffer, ThisMac } from "@shared/devices";
 import { DEFAULT_DICTATION } from "@shared/dictation";
@@ -98,7 +99,7 @@ export class Shell {
   /** Whether someone is at this computer for the phone sender; none in a program with no window. */
   private attendance: Attendance | null = null;
   /** The windows that hold words not yet sent, as each last said (`windowUnsent`). */
-  private readonly unsent = new Set<number>();
+  private readonly unsent: UnsentWords;
   /**
    * The times the window on this computer had to read everything again
    * after a gap in what its first mate told it (docs/view.md, "The window
@@ -142,6 +143,7 @@ export class Shell {
   constructor(private readonly options: ShellOptions) {
     this.tailscale = new ShellTailscale(() => this.mode, options);
     this.now = options.now ?? Date.now;
+    this.unsent = options.unsentWords ?? new UnsentWords();
     this.keymap = new InstalledKeymap(this.preferences, options.keySystem ?? "mac");
     this.firstMates = new FirstMates(options.joined.folder());
     this.workGrant = new WorkGrant({
@@ -986,13 +988,15 @@ export class Shell {
   }
 
   /**
-   * A window said whether it holds words not yet sent, or closed (docs/view.md,
-   * "Following the home's version"): an app catching up with the computer it
-   * controls starts again only while none does.
+   * A window said whether it holds words not yet sent, or closed: this app's
+   * own update waits while one does (docs/alpha.md, "Words not yet sent"), a
+   * first mate a command started hears it, since its update ends this window
+   * too, and an app catching up with the computer it controls starts again
+   * only while none does (docs/view.md, "Following the home's version").
    */
   windowUnsent(windowId: number, holds: boolean): void {
-    if (holds) this.unsent.add(windowId);
-    else this.unsent.delete(windowId);
+    this.unsent.say(windowId, holds);
+    if (this.mode?.kind === "beside") this.mode.beside.unsent(this.unsent.left());
     if (!holds) this.shownView()?.view.noticed();
   }
 
@@ -1245,8 +1249,8 @@ export class Shell {
         );
         return { ok: true };
       },
-      nobodyHere: () => !this.inFront && this.unsent.size === 0,
-      wordsLeft: () => this.unsent.size > 0,
+      nobodyHere: () => !this.inFront && !this.unsent.left(),
+      wordsLeft: () => this.unsent.left(),
       phoneActed: () => this.attendance?.phoneActed(),
     });
     if (this.inFront && !background) view.front(true);

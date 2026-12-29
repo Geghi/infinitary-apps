@@ -1138,6 +1138,7 @@ export async function startApp(
       const shell: Shell = new Shell({
         keyReminders: () => keyReminders,
         chooseBrowserFiles: host.browser?.chooseFiles,
+        ...(host.unsentWords ? { unsentWords: host.unsentWords } : {}),
         keySystem: desktop.keys,
         speech: {
           userData: dataDir,
@@ -1395,6 +1396,8 @@ export async function startApp(
                 work: crewWorkHeldThere((step) => shell.dispatch("inf:update:hold", [step])),
               }
             : {}),
+          // It waits for the words this window holds, however it was started.
+          ...(host.unsentWords ? { words: host.unsentWords } : {}),
           // This computer's own policy locks the channel this copy reads
           // (docs/managed-policy.md, "The update channel").
           policy: channelPolicyOf(policy),

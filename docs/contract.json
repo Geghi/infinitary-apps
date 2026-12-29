@@ -21953,6 +21953,10 @@
                 },
                 "until": {
                   "type": "number"
+                },
+                "words": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -22719,6 +22723,10 @@
                   },
                   "until": {
                     "type": "number"
+                  },
+                  "words": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -23954,6 +23962,10 @@
                   },
                   "until": {
                     "type": "number"
+                  },
+                  "words": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -26107,6 +26119,10 @@
                     },
                     "until": {
                       "type": "number"
+                    },
+                    "words": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -28529,6 +28545,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -29272,6 +29292,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -29929,6 +29953,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -30942,6 +30970,10 @@
                   },
                   "until": {
                     "type": "number"
+                  },
+                  "words": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -93786,6 +93818,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94004,6 +94040,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94232,6 +94272,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94532,6 +94576,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94750,6 +94798,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94937,6 +94989,10 @@
           },
           "until": {
             "type": "number"
+          },
+          "words": {
+            "type": "boolean",
+            "const": true
           },
           "letGo": {
             "type": "object",
@@ -95135,6 +95191,10 @@
           "until": {
             "type": "number"
           },
+          "words": {
+            "type": "boolean",
+            "const": true
+          },
           "letGo": {
             "type": "object",
             "properties": {
@@ -95316,6 +95376,10 @@
           "until": {
             "type": "number"
           },
+          "words": {
+            "type": "boolean",
+            "const": true
+          },
           "letGo": {
             "type": "object",
             "properties": {
@@ -95496,6 +95560,10 @@
           },
           "until": {
             "type": "number"
+          },
+          "words": {
+            "type": "boolean",
+            "const": true
           },
           "letGo": {
             "type": "object",
@@ -95687,6 +95755,10 @@
           },
           "until": {
             "type": "number"
+          },
+          "words": {
+            "type": "boolean",
+            "const": true
           },
           "letGo": {
             "type": "object",
@@ -185611,6 +185683,33 @@
         ]
       }
     },
+    "inf:own-window:unsent-words": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "boolean"
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
     "inf:own-window:answer": {
       "effect": "change",
       "reach": "home",
@@ -185787,6 +185886,10 @@
                           },
                           "until": {
                             "type": "number"
+                          },
+                          "words": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -186675,6 +186778,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -227639,6 +227746,10 @@
                 },
                 "until": {
                   "type": "number"
+                },
+                "words": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
