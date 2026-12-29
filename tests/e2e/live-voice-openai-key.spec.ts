@@ -114,10 +114,10 @@ test("an OpenAI key alone sets up GPT-Live, picked through its approval and test
     expect(openAi?.headers.map((headers) => headers.authorization)).toEqual([`Bearer ${KEY}`]);
     await shots("row-picked-after", row);
     await heroShot(app, page, {
-      region: row,
-      anchors: [group.getByText(m.settingsLiveVoiceHeading(), { exact: true })],
+      region: group,
       name: "openai-key-for-live-voice",
       dir: test.info().outputPath("evidence"),
+      ready: () => group.scrollIntoViewIfNeeded(),
     });
   });
 
