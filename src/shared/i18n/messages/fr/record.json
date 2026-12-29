@@ -597,6 +597,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Surveillance de l’exécution {run} démarrée (exécution {run}).",
   "recordNoteCrewRunWatchStopped": "Surveillance de {name} arrêtée (exécution {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Surveillance de {name} arrêtée (exécution {run}) : l’équipier a lu son résultat.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Cette conversation s’est ouverte sans les compétences de ses procédures, car Infinitary n’a pas pu les écrire dans son dossier de données : {reason}. Rendez ce dossier accessible en écriture ou libérez de l’espace disque ; les compétences sont réécrites à chaque ouverture de la conversation.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Le fournisseur a confirmé {confirmed}.",
   "recordNoteCrewSpeedRequested": "Vitesse de l’équipage demandée : {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model} : vitesse {speed} demandée",

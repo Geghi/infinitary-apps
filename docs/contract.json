@@ -203264,6 +203264,11 @@
                                           "why"
                                         ]
                                       }
+                                    },
+                                    "runbookSkillsUnstaged": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 1000
                                     }
                                   },
                                   "required": [
@@ -234758,6 +234763,11 @@
                             "why"
                           ]
                         }
+                      },
+                      "runbookSkillsUnstaged": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
                       }
                     },
                     "required": [
@@ -235668,6 +235678,11 @@
                       "why"
                     ]
                   }
+                },
+                "runbookSkillsUnstaged": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
                 }
               },
               "required": [
@@ -237065,6 +237080,11 @@
                       "why"
                     ]
                   }
+                },
+                "runbookSkillsUnstaged": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
                 }
               },
               "required": [

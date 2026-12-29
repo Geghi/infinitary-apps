@@ -648,6 +648,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "بدأت مراقبة التشغيل {run} (التشغيل {run}).",
   "recordNoteCrewRunWatchStopped": "توقفت مراقبة {name} (التشغيل {run}).",
   "recordNoteCrewRunWatchStoppedRead": "توقفت مراقبة {name} (التشغيل {run}): قرأ فرد الطاقم نتيجته.",
+  "recordNoteCrewRunbookSkillsUnstaged": "فُتحت هذه المحادثة دون مهارات أدلة التشغيل الخاصة بها، لأن Infinitary لم يتمكن من كتابتها في مجلد بياناته: {reason}. اجعل هذا المجلد قابلًا للكتابة أو وفّر بعض المساحة على القرص؛ تُكتب المهارات من جديد في كل مرة تُفتح فيها المحادثة.",
   "recordNoteCrewSpeedConfirmed": "{lead}. أكّد المزوّد {confirmed}.",
   "recordNoteCrewSpeedRequested": "سرعة الطاقم: طُلبت {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}: طُلبت {speed}",

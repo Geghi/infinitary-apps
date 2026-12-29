@@ -563,6 +563,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "已開始關注執行 {run}（執行 {run}）。",
   "recordNoteCrewRunWatchStopped": "已停止關注 {name}（執行 {run}）。",
   "recordNoteCrewRunWatchStoppedRead": "已停止關注 {name}（執行 {run}）：船員已讀取它的結果。",
+  "recordNoteCrewRunbookSkillsUnstaged": "這個對話開啟時缺少它的作業手冊技能，因為 Infinitary 無法把它們寫入自己的資料夾：{reason}。請讓該資料夾可寫入，或騰出一些磁碟空間；每次對話開啟時都會重新寫入這些技能。",
   "recordNoteCrewSpeedConfirmed": "{lead}。供應商確認為 {confirmed}。",
   "recordNoteCrewSpeedRequested": "船員速度：已要求 {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}：已要求 {speed}",

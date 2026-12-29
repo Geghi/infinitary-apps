@@ -580,6 +580,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Beobachtung von Lauf {run} gestartet (Lauf {run}).",
   "recordNoteCrewRunWatchStopped": "Beobachtung von {name} beendet (Lauf {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Beobachtung von {name} beendet (Lauf {run}): Das Crewmitglied hat sein Ergebnis gelesen.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Diese Unterhaltung wurde ohne die Skills ihrer Leitfäden geöffnet, weil Infinitary sie nicht in seinen Datenordner schreiben konnte: {reason}. Mach diesen Ordner beschreibbar oder schaffe Platz auf dem Datenträger; die Skills werden bei jedem Öffnen der Unterhaltung neu geschrieben.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Der Anbieter hat {confirmed} bestätigt.",
   "recordNoteCrewSpeedRequested": "Crew-Tempo: {speed} angefordert",
   "recordNoteCrewSpeedRequestedOn": "{model}: {speed} angefordert",

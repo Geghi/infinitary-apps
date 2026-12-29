@@ -75,6 +75,8 @@ export type PlacedSessionLink = {
   hooks?(): HookRun[] | undefined;
   /** Hears what the conversation there opened without (`SessionSpec.projectFilesSkipped`). */
   projectFilesSkipped?(files: readonly SkippedProjectFile[]): void;
+  /** Hears why the conversation there opened without its runbook skills (`SessionSpec.runbookSkillsUnstaged`). */
+  runbookSkillsUnstaged?(reason: string): void;
   inReach(): boolean;
   /** The computer lists the idle form of the detach order (`idle-let-go.md`). */
   takesIdleLetGo(): boolean;
@@ -191,7 +193,7 @@ export class PlacedSession implements ModelSession {
     opened: PlacedState,
   ) {
     this.state = opened;
-    this.saySkipped(undefined);
+    this.saySkipped(undefined, undefined);
     this.sessionId = opened.sessionId;
     this.renewal = opened.renewal;
     this.retired = new Promise((resolve) => {
@@ -240,16 +242,21 @@ export class PlacedSession implements ModelSession {
   }
 
   private hold(state: PlacedState): void {
-    const before = this.state.skippedProjectFiles;
+    const { skippedProjectFiles, runbookSkillsUnstaged } = this.state;
     this.state = state;
-    this.saySkipped(before);
+    this.saySkipped(skippedProjectFiles, runbookSkillsUnstaged);
   }
 
-  /** Says what the conversation there opened without, once each time the list changes. */
-  private saySkipped(before: PlacedState["skippedProjectFiles"]): void {
+  /** Says what the conversation there opened without, once each time the list or reason changes. */
+  private saySkipped(
+    before: PlacedState["skippedProjectFiles"],
+    unstagedBefore: PlacedState["runbookSkillsUnstaged"],
+  ): void {
     const files = this.state.skippedProjectFiles;
     if (files?.length && JSON.stringify(files) !== JSON.stringify(before))
       this.link.projectFilesSkipped?.(files);
+    const reason = this.state.runbookSkillsUnstaged;
+    if (reason && reason !== unstagedBefore) this.link.runbookSkillsUnstaged?.(reason);
   }
 
   /**

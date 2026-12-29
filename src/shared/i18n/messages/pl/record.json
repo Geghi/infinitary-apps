@@ -614,6 +614,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Rozpoczęto obserwowanie przebiegu {run} (przebieg {run}).",
   "recordNoteCrewRunWatchStopped": "Zakończono obserwowanie workflow {name} (przebieg {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Zakończono obserwowanie workflow {name} (przebieg {run}): członek załogi odczytał jego wynik.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Ta rozmowa otworzyła się bez umiejętności swoich procedur, ponieważ Infinitary nie mógł zapisać ich w swoim folderze danych: {reason}. Zezwól na zapis w tym folderze lub zwolnij miejsce na dysku; umiejętności są zapisywane od nowa przy każdym otwarciu rozmowy.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Dostawca potwierdził: {confirmed}.",
   "recordNoteCrewSpeedRequested": "Szybkość załogi: poproszono o {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}: poproszono o {speed}",

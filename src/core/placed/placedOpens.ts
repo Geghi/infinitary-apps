@@ -298,6 +298,7 @@ export class PlacedOpens {
         hooks: () =>
           this.reach.listsChange(deviceId, PERSONAL_HOOKS) ? hooksNow(spec) : undefined,
         projectFilesSkipped: (files) => spec.projectFilesSkipped?.(files),
+        runbookSkillsUnstaged: (reason) => spec.runbookSkillsUnstaged?.(reason),
         inReach: () => this.options.devices.inReach(deviceId),
         takesIdleLetGo: () => this.reach.listsChange(deviceId, IDLE_LET_GO),
         takesFirstSteer: () => this.reach.listsChange(deviceId, STEER_FIRST),

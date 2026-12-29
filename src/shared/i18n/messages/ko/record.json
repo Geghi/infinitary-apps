@@ -563,6 +563,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "실행 {run}(실행 {run}) 지켜보기를 시작했어요.",
   "recordNoteCrewRunWatchStopped": "{name}(실행 {run}) 지켜보기를 멈췄어요.",
   "recordNoteCrewRunWatchStoppedRead": "{name}(실행 {run}) 지켜보기를 멈췄어요: 선원이 결과를 읽었어요.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Infinitary가 데이터 폴더에 런북의 스킬을 쓰지 못해서, 이 대화는 그 스킬 없이 열렸어요: {reason}. 그 폴더에 쓸 수 있게 하거나 디스크 공간을 확보하세요. 스킬은 대화가 열릴 때마다 다시 써져요.",
   "recordNoteCrewSpeedConfirmed": "{lead}. 제공자가 {confirmed} 속도를 확인했어요.",
   "recordNoteCrewSpeedRequested": "선원 속도: {speed} 요청함",
   "recordNoteCrewSpeedRequestedOn": "{model}: {speed} 요청함",

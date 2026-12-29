@@ -597,6 +597,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Começou a acompanhar a Execução {run} (execução {run}).",
   "recordNoteCrewRunWatchStopped": "Parou de acompanhar {name} (execução {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Parou de acompanhar {name} (execução {run}): o tripulante leu o resultado.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Esta conversa foi aberta sem as habilidades dos seus manuais, porque o Infinitary não conseguiu gravá-las na pasta de dados dele: {reason}. Permita a gravação nessa pasta ou libere espaço em disco; as habilidades são gravadas de novo sempre que a conversa é aberta.",
   "recordNoteCrewSpeedConfirmed": "{lead}. O provedor confirmou {confirmed}.",
   "recordNoteCrewSpeedRequested": "Velocidade da tripulação: {speed} solicitada",
   "recordNoteCrewSpeedRequestedOn": "{model}: velocidade {speed} solicitada",

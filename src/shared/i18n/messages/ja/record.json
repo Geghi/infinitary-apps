@@ -563,6 +563,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "実行 {run}（実行 {run}）の監視を開始しました。",
   "recordNoteCrewRunWatchStopped": "{name}（実行 {run}）の監視を終了しました。",
   "recordNoteCrewRunWatchStoppedRead": "{name}（実行 {run}）の監視を終了しました：乗組員が結果を読み取りました。",
+  "recordNoteCrewRunbookSkillsUnstaged": "Infinitary がデータフォルダーにランブックのスキルを書き込めなかったため、この会話はそれらのスキルがないまま始まりました：{reason}。そのフォルダーを書き込み可能にするか、ディスクの空き容量を増やしてください。スキルは会話が開くたびに書き込み直されます。",
   "recordNoteCrewSpeedConfirmed": "{lead}。プロバイダーが {confirmed} を確認しました。",
   "recordNoteCrewSpeedRequested": "乗組員の速度：{speed} を依頼",
   "recordNoteCrewSpeedRequestedOn": "{model}：{speed} を依頼",
