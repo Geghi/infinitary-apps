@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RiskDeclaration } from "@shared/cards";
 import type { ChangePresentation, ChangePresentationDraft } from "@shared/changePresentation";
+import { LIVE_VALIDATION_RESULT_WORDS } from "@shared/liveValidationSummary";
 import type { RetiredStory } from "@shared/retiredStory";
 import { RISK_DIMENSIONS } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
@@ -444,6 +445,8 @@ describe("a change ended with its story", () => {
   it("needs only its validation rows added once ordinary work is raised to Careful", async () => {
     const lab = await localTask();
     await lab.spec.onPrepareChange?.(await stage(lab));
+    const ordinary = ledger(lab)?.revisions.at(-1);
+    expect(ordinary?.revision).toBe(1);
     lab.at.tasks.updateFields(lab.taskId, { policies: { rigor: "reviewed" } }, "firstmate");
     acceptedReading(lab);
 
@@ -458,8 +461,11 @@ describe("a change ended with its story", () => {
 
     expect(answer).toContain("Showed the merge card from story revision 2");
     expect(answer).toContain("Story revision 2 is your report");
-    const [ordinary, careful] = ledger(lab)?.revisions ?? [];
-    expect(careful?.liveValidation?.rows).toMatchObject([{ id: "read-meter", result: "pass" }]);
+    // The ledger drops a revision nothing published once a newer one is saved.
+    const careful = ledger(lab)?.revisions.at(-1);
+    expect(careful?.liveValidation?.rows).toMatchObject([
+      { id: "read-meter", result: LIVE_VALIDATION_RESULT_WORDS.passedLive },
+    ]);
     const words = (story: ChangePresentation | undefined) =>
       story && {
         title: story.title,
