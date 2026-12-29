@@ -67,7 +67,9 @@ const UNREAD: Refusal = { refused: CALLER_UNREAD, help: `Run ${INFINITARY_COMMAN
  * (`loopbackCaller`): every request reads the same, so asking again never helps.
  */
 export const HIDDEN_CALLERS: Refusal = {
+  // i18n-exempt: the command answers in English, as its usage line does
   refused: `Infinitary could not tell which program asked, because this computer hides other accounts' programs (the hidepid option on /proc), so nothing was sent.`,
+  // i18n-exempt: the command answers in English, as its usage line does
   help: `Ask this computer's administrator to mount /proc without hidepid, or with gid= naming a group your account is in`,
 };
 
