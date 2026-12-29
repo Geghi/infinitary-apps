@@ -44,13 +44,10 @@ test("a card draws and hears a pick in a web view that has no Permissions interf
   expect(
     await commands.evaluateInFrame(
       { title: "Card body" },
-      (() => [
-        typeof Permissions,
-        typeof MediaDevices,
-        typeof MediaStreamTrackGenerator,
-      ]).toString(),
+      ((names: string[]) => names.filter((name) => name in globalThis)).toString(),
+      ["Permissions", "MediaDevices", "MediaStreamTrackGenerator"],
     ),
-  ).toEqual(["undefined", "function", "function"]);
+  ).toEqual(["MediaDevices", "MediaStreamTrackGenerator"]);
 
   await commands.clickInFrame("Card body", "input[value=market]", { x: 0.5, y: 0.5 });
   await expect
