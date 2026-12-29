@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { presentationBodyLimit, presentationCommentLimit } from "../../src/core/forge/presentation";
 import { fileAnswer } from "./githubStubFiles";
 import { appLimits } from "./githubStubLimits";
+import { runningRuns } from "./githubStubRuns";
 import {
   type GitHubStub,
   STUB_REVIEW_REFUSAL,
@@ -155,7 +156,7 @@ export async function startGitHubStub(
     { name: "linux-checks", status: "completed", conclusion: "success" },
   ];
   let evidenceHead: string | undefined;
-  let evidenceRunning: { ownBranch: () => string } | undefined;
+  const evidenceRuns = runningRuns();
   let workflowReadFailure: { status: number; message: string } | undefined;
   const pullReadFailures = new Map<number, { status: number; message: string }>();
   const pullReadHolds = new Map<number, { asked: number; released: Promise<void> }>();
@@ -716,23 +717,11 @@ export async function startGitHubStub(
             head_sha: evidenceHead,
             head_branch: "main",
             run_attempt: 1,
-            status: evidenceRunning ? "in_progress" : "completed",
-            conclusion: evidenceRunning ? null : "failure",
+            status: "completed",
+            conclusion: "failure",
             html_url: `https://${webHost}/${owner}/${name}/actions/runs/10`,
           };
-          if (
-            evidenceRunning &&
-            (rest === "/actions/runs/11" || rest === "/actions/runs/11/jobs")
-          ) {
-            const own = {
-              ...run,
-              id: 11,
-              head_branch: evidenceRunning.ownBranch(),
-              html_url: `https://${webHost}/${owner}/${name}/actions/runs/11`,
-            };
-            send(200, rest.endsWith("/jobs") ? { jobs: [], total_count: 0 } : own);
-            return;
-          }
+          if (evidenceRuns.answer(rest, run, send)) return;
           const job = {
             id: 20,
             run_id: 10,
@@ -760,10 +749,6 @@ export async function startGitHubStub(
           }
           if (rest === "/actions/runs/10") {
             send(200, run);
-            return;
-          }
-          if (rest === "/actions/runs/10/jobs") {
-            send(200, { jobs: [], total_count: 0 });
             return;
           }
           if (rest === "/actions/runs/10/attempts/1/jobs") {
@@ -1573,7 +1558,7 @@ export async function startGitHubStub(
     cancelledCheckRuns: () => [...cancelledCheckRuns],
     serveWorkflowEvidence: (headSha, running) => {
       evidenceHead = headSha;
-      evidenceRunning = running;
+      evidenceRuns.set(running);
     },
     rejectSignIn: () => {
       rejected = true;
