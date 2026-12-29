@@ -135,13 +135,13 @@ export class HomePages {
     try {
       const answer = await this.handOver(waiting.id, address);
       if (answer.status !== 200 && isReturn(address)) {
-        logRefused(address, `turned away with ${answer.status}`);
+        logTurnedAway(address, answer.status);
         this.refused(waiting, "not-taken");
       }
       return answer;
     } catch (refusal) {
       const { message } = refusal as Error;
-      logRefused(address, `not taken: ${message}`);
+      logNotTaken(address, message);
       const tooLong =
         refusal instanceof ReturnTooLongThere
           ? "older-there"
@@ -155,10 +155,10 @@ export class HomePages {
   async paste(id: string, address: string): Promise<ReturnAnswer> {
     try {
       const answer = await this.handOver(id, address);
-      if (answer.status !== 200) logRefused(address, `turned away with ${answer.status}`);
+      if (answer.status !== 200) logTurnedAway(address, answer.status);
       return answer;
     } catch (refusal) {
-      logRefused(address, `not taken: ${(refusal as Error).message}`);
+      logNotTaken(address, (refusal as Error).message);
       throw refusal;
     }
   }
@@ -217,8 +217,15 @@ function stopListening(waiting: Waiting): void {
 }
 
 /** The address holds a one-time code, so the line says only its length. */
-function logRefused(address: string, why: string): void {
-  console.warn(`[view] a sign-in's return of ${address.length} characters was ${why}`);
+function logTurnedAway(address: string, status: number): void {
+  console.warn(
+    `[view] a sign-in's return of ${address.length} characters was turned away with ${status}`,
+  );
+}
+
+/** By its length alone, as `logTurnedAway` says. */
+function logNotTaken(address: string, why: string): void {
+  console.warn(`[view] a sign-in's return of ${address.length} characters was not taken: ${why}`);
 }
 
 /** An address over what any first mate takes (`SIGN_IN_ADDRESS_MAX`). */
