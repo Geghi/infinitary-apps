@@ -13,7 +13,7 @@ export const WORKFLOW_EVIDENCE_MARKER = "inspect the hosted measurement evidence
  */
 export const RUN_WATCH_MARKER = "follow the running measurement runs";
 
-export const RUN_WATCH_ASK = "and wait for the default branch's";
+export const RUN_WATCH_ASK = "and wait on main";
 
 /**
  * locate_project's listing from the app's own sign-in (PR 1.2): a Firstmate
