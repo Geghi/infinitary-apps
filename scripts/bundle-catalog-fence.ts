@@ -15,7 +15,7 @@ type Statement = {
 
 /**
  * Refuses a build whose bundle keeps the compiled catalog's table of every
- * message by name (docs/i18n.md, "The catalog"), naming the imports that
+ * message by name (docs/i18n/bundles-without-the-table.md), naming the imports that
  * brought in the code that looks a message up by name. One such lookup, or a
  * call at load the bundler cannot prove idle, keeps every message, in every
  * language where the build takes the catalog as one module
@@ -50,7 +50,7 @@ export function bundleCatalogFencePlugin(root: string): Plugin {
       const imports = first ? importsTo(this, first.module, kept).map((id) => show(root, id)) : [];
       const names = reads.map(({ names }) => names[0] ?? "code run at load");
       this.error(
-        `${COMPILED_PATH} keeps its table of every message (${TABLE}) in this bundle; it came in through ${imports.join(" -> ")}, by ${names.join(" -> ")}. Call each message by its own function (docs/i18n.md, "The catalog").`,
+        `${COMPILED_PATH} keeps its table of every message (${TABLE}) in this bundle; it came in through ${imports.join(" -> ")}, by ${names.join(" -> ")}. Call each message by its own function (docs/i18n/bundles-without-the-table.md).`,
       );
     },
   };

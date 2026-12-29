@@ -920,7 +920,10 @@ The app's own release workflows and Homebrew cask distribution carry the release
   Each process loads only the message catalog's language it speaks (`docs/i18n.md`, "One language loaded at a time").
   The window's page holds no copy of the message contract (`src/shared/ipc.ts` and `src/shared/channels/`): only the preload checks answers and pushes against it, so the page reads the contract's version numbers from `src/shared/protocolVersion.ts` and a panel's setting places from the table in `src/shared/panelChangePlace.ts`.
   The page build fails, naming the imports that brought it in, when a page module imports the contract again; a type-only import passes (`scripts/page-bundle-fence.ts`, `tests/page-bundle-fence.test.ts`).
-  The preload and the panel library hold only the messages they call, and either build fails, naming what brought it in, when its bundle keeps the catalog's table of every message (`docs/i18n.md`, "The catalog").
+  The preload and the panel library hold only the messages they call,
+  and either build fails,
+  naming what brought it in,
+  when its bundle keeps the catalog's table of every message (`docs/i18n/bundles-without-the-table.md`).
 - **Signing (decision from review pass 2)**:
   Developer ID Application identity of the team `packaging/release-identity.json` names (**Infinitary Labs,
   Inc.,
