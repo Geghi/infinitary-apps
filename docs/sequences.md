@@ -159,7 +159,13 @@ The captain's click is what closes the step, so it has no turn after the choice;
 A ready plan ends in three choices: **Approve and build** for a product change, or **Start the next step** for an operation, beside **Save and defer** and **Abandon** (`HANDOFF`, `docs/card-authoring.md` "The handoff").
 Save and defer closes the plan like any choice on an answer, and the first mate's answer to that wake files the build, never the host.
 When the plan's step already has its build filed on request - an ask with a parent - the first mate reuses it and files nothing.
-A plan that stands alone has no build yet, so the first mate files one with `create_task`: on request, titled "Build the saved plan: …", with the plan as `basis`, the implement line as its constraint and the plan's original words as the captain's.
+A plan that stands alone has no build yet,
+so the first mate files one with `create_task`:
+on request,
+titled "Build the saved plan" with what it builds,
+with the plan as `basis`,
+kind `implement`,
+the implement line as its constraint and the plan's original words as the captain's.
 It starts nothing and raises no card or reminder: its row in the Tasks backlog is where the build waits, and its record reads "Starts when you press Start."
 The captain's Start, or the captain's words asking the first mate to build it, starts it; Drop task removes it.
 The brief is minted at dispatch, so the builder gets the plan's recorded spec, card, thread, choice and answers as any builder grounded on a plan does, and checks the plan against the current code first.
