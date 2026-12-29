@@ -90,6 +90,7 @@ Each part of Settings reads one view, such as the accounts or the summary point,
 
 Writes leave one at a time in the order made, and the answer settles the press.
 A press still waiting behind another when the link drops goes back with words, and is never sent.
+A lost answer can reach the window before word of the drop, so it alone takes back what waits behind it.
 Something with an effect of its own, such as what is read again when the view changes, follows `saved`, never `value`.
 
 ### Classing a change

@@ -87,6 +87,12 @@ export class SettingSave<T> {
   private revision = 0;
   private readings = 0;
   private answers = 0;
+  /**
+   * The newest press made before an answer went missing here. A lost answer can
+   * be heard before the drop that took it, and with the link open again: what
+   * waited behind it is not sent, whatever `linkNow` says by then.
+   */
+  private cutAt = 0;
   /** An answer that said only that it was done left the rest of the view to be read again. */
   private readAgain = false;
   private confirming = false;
@@ -277,7 +283,7 @@ export class SettingSave<T> {
       this.over(press);
       return;
     }
-    if (linkNow().drops !== press.drops) {
+    if (linkNow().drops !== press.drops || id <= this.cutAt) {
       // It waited through a drop behind another write: sent now, it would land long after its press.
       this.settle(id, "refused");
       this.words.set(press.at, m.settingsSaveNotSent());
@@ -297,6 +303,8 @@ export class SettingSave<T> {
       this.tell();
       if (this.readAgain && !this.busy()) void this.refresh();
     } catch (caught) {
+      // Made and then failed: what it read next is what went missing.
+      if (request.outcome === "lost" || request.outcome === "accepted") this.cutAt = this.ids;
       if (press.draw && request.outcome === "lost") {
         this.queued.delete(id);
         this.settle(id, "lost");
@@ -315,6 +323,7 @@ export class SettingSave<T> {
         this.words.set(press.at, message);
         this.step({ kind: "heard" }, reading);
       } catch {
+        this.cutAt = this.ids;
         // Do not pretend a failed recovery confirmed the old value.
         this.words.set(press.at, m.settingsSaveReloadFailed({ message, hint: this.recoveryHint }));
         this.readOnceBack();

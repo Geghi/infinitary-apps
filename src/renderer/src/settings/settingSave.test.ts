@@ -1,4 +1,7 @@
+import * as m from "@shared/i18n/messages.generated";
 import { describe, expect, it } from "vitest";
+import { createChangeDoor } from "../../../preload/changeDoor";
+import { noteChange } from "../app/sentChanges";
 import { SettingSave } from "./settingSave";
 
 function deferred<T>() {
@@ -173,6 +176,41 @@ describe("Settings save recovery", () => {
     expect(await b).toBe(true);
     expect(events).toEqual(["first", "read", "second"]);
     expect(writer.state).toEqual({ value: 2, saved: 2, error: null, saving: false });
+  });
+
+  // Intent: the ask's own answer on a drop, "Nothing lands late", for a write that reads the view
+  // after its change (the projects' list): the change is answered, and the drop takes the reading.
+  it("does not send what waits behind a change whose reading went missing", async () => {
+    const door = createChangeDoor();
+    const unfollow = door.follow(noteChange);
+    const reading = deferred<number>();
+    const writer = new SettingSave<number>(
+      async () => 1,
+      () => {},
+    );
+    await writer.refresh();
+    const first = writer.save(async () => {
+      await door.send("inf:repos:remove", [], async () => undefined);
+      return reading.promise;
+    });
+    const sent: string[] = [];
+    const second = writer.save(
+      async () => {
+        sent.push("second");
+        return 2;
+      },
+      () => 2,
+      "second",
+    );
+    reading.reject(new Error("The connection went mid-request."));
+    expect(await first).toBe(false);
+    expect(await second).toBe(false);
+    unfollow();
+    expect(sent).toEqual([]);
+    expect(writer.state).toMatchObject({
+      value: 1,
+      errors: { second: m.settingsSaveNotSent() },
+    });
   });
 
   it("never lets an older poll replace a save or recovery", async () => {

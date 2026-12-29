@@ -28,8 +28,10 @@ import { rowAt, SettingSave } from "./settingSave";
 //    unless that one's answer was lost and the home holds what it asked for anyway.
 //
 // Bounded check: every order of the steps below, on the real SettingSave, its real press ledger and
-// change door, for every script of two moves over one saved view, with at most one drop of the link,
-// told to the window at once with the answers it took, or both only once the link is back. The home
+// change door, for every script of two moves over one saved view, with at most one drop of the link:
+// told to the window at once with the answers it took, or both only once the link is back, or the
+// answers lost at once and the drop told at any time after, with the link open again meanwhile, as a
+// short drop goes on a computer's link (batch #3500 sent a waiting press after one). The home
 // and the link are a stand-in that keeps what the real ones promise (docs/connection.md): it takes
 // requests in the order sent, may refuse any change, and its answers land in any order; a drop
 // loses the answers under way, whether the home had made the change or not.
@@ -67,13 +69,22 @@ const OUT_OF_REACH = "The other computer is out of reach.";
 const GONE = "The connection went mid-request.";
 
 type Step = {
-  do: "move" | "take" | "refuse" | "answer lands" | "drop" | "short drop" | "link back";
+  do:
+    | "move"
+    | "take"
+    | "refuse"
+    | "answer lands"
+    | "drop"
+    | "short drop"
+    | "untold drop"
+    | "drop told"
+    | "link back";
   ask?: number;
 };
 
 type Pressed = {
   move: Move;
-  /** The link's drops as it was made. */
+  /** The link's own drops as it was made, whether the window was told of them or not. */
   drops: number;
   sent: number;
   /** As it was sent, the home held what the press it follows asks for. */
@@ -127,7 +138,9 @@ function tell(next: ThisMac): void {
 class Home {
   has: View = FIRST;
   linked = true;
-  dropped = false;
+  drops = 0;
+  /** The link dropped and is open again, and the window has not been told. */
+  untold = false;
   readonly pressed: Pressed[] = [];
   /** The presses whose request left after a drop they were made before. */
   readonly late: Pressed[] = [];
@@ -160,7 +173,7 @@ class Home {
     // The link refuses a request made while it is down (docs/connection.md).
     if (!this.linked) return Promise.reject(new Error(OUT_OF_REACH));
     if (change) {
-      if (change.of.drops !== linkNow().drops) this.late.push(change.of);
+      if (change.of.drops !== this.drops) this.late.push(change.of);
       change.of.sent += 1;
       this.left.push(change.of);
     }
@@ -181,7 +194,7 @@ class Home {
     const make = does[move] as (view: View) => View;
     const at = placeOf(move) as string;
     const led = move === "c on after a" ? this.first : undefined;
-    const of: Pressed = { move, drops: linkNow().drops, sent: 0 };
+    const of: Pressed = { move, drops: this.drops, sent: 0 };
     this.pressed.push(of);
     const send = (answer: Ask["answer"]) =>
       this.door.send("inf:settings:cost-limit:set", [], () => {
@@ -213,14 +226,23 @@ class Home {
     if (!this.linked) return [{ do: "link back" }];
     const [first] = this.going;
     const changing =
-      this.going.some((ask) => ask.change) || this.answers.some(({ ask }) => ask.change);
+      this.going.some((ask) => ask.change) ||
+      this.answers.some(({ ask }) => ask.change) ||
+      // One still waits behind the reading a refusal asked for.
+      (this.going.length + this.answers.length > 0 &&
+        this.pressed.some(({ sent, ended }) => sent === 0 && ended === undefined));
     return [
       ...(first ? [{ do: "take" as const }] : []),
       ...(first?.change ? [{ do: "refuse" as const }] : []),
       ...this.answers.map(({ ask }) => ({ do: "answer lands" as const, ask: ask.id })),
-      ...(!this.dropped && changing
-        ? [{ do: "drop" as const }, { do: "short drop" as const }]
+      ...(this.drops === 0 && changing
+        ? [
+            { do: "drop" as const },
+            { do: "short drop" as const },
+            { do: "untold drop" as const },
+          ]
         : []),
+      ...(this.untold ? [{ do: "drop told" as const }] : []),
     ];
   }
 
@@ -240,16 +262,18 @@ class Home {
         if (landed.ask.change) landed.ask.change.of.heard = "accepted";
         landed.ask.resolve(landed.value);
       }
-    } else if (step.do === "drop" || step.do === "short drop") {
-      this.linked = false;
-      this.dropped = true;
+    } else if (step.do === "drop" || step.do === "short drop" || step.do === "untold drop") {
+      this.linked = step.do === "untold drop";
+      this.untold = this.linked;
+      this.drops += 1;
       this.cut.push(...this.answers.splice(0).map(({ ask }) => ask), ...this.going.splice(0));
       if (step.do === "drop") {
         tell(view("lost", backs));
         this.loseCut();
-      }
+      } else if (step.do === "untold drop") this.loseCut();
     } else {
       this.linked = true;
+      this.untold = false;
       tell(view("in-reach", ++backs));
       this.loseCut();
     }
