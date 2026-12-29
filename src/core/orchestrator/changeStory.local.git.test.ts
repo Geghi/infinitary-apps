@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RiskDeclaration } from "@shared/cards";
@@ -90,6 +91,15 @@ const commandEnds = (lab: LocalTask, jobId = "j7", command = "infinitary-change-
 function acceptedReading(lab: LocalTask): void {
   const { tasks } = lab.at;
   const head = lab.oldHead;
+  const text = "It read 10 units.";
+  const reading = {
+    id: "reading",
+    description: "What the meter read",
+    digest: createHash("sha256").update(text).digest("hex"),
+    bytes: Buffer.byteLength(text),
+    file: "reading.txt",
+    text,
+  };
   const record = (
     value: Parameters<typeof tasks.delivery.recordLiveValidation>[1],
     context: Partial<Parameters<typeof tasks.delivery.recordLiveValidation>[2]> = {},
@@ -125,14 +135,14 @@ function acceptedReading(lab: LocalTask): void {
         scenario: "read-meter",
         result: "pass",
         live: true,
-        actual: "It read 10 units.",
-        evidence: [],
+        actual: reading.text,
+        evidence: [reading.id],
         standIns: [],
         unproven: [],
         attempted: [],
       },
     ],
-    evidence: [],
+    evidence: [reading],
   });
   record(
     {

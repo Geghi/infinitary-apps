@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  type Arm,
   BASE_BEFORE,
   BRIEF_LINE,
   caseFor,
