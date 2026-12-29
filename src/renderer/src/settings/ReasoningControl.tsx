@@ -15,10 +15,14 @@ export function ReasoningControl({
   slot: Slot;
   onSave?: (key: string, slot: Slot, value: ReasoningPick | null) => Promise<boolean>;
 }) {
+  const [saves, setSaves] = useState(0);
   const [error, setError] = useState(false);
   const save = async (value: ReasoningPick | null) => {
     setError(false);
-    setError(!(await onSave?.(offeringKey(model), slot, value)));
+    setSaves((count) => count + 1);
+    const made = await onSave?.(offeringKey(model), slot, value);
+    setSaves((count) => count - 1);
+    setError(!made);
   };
   const capabilities = model.reasoningCapabilities;
   const saved = model.reasoning?.[slot];
@@ -36,6 +40,7 @@ export function ReasoningControl({
         <select
           aria-label={reasoningLabel(model, slot)}
           value={chosen ?? ""}
+          aria-busy={saves > 0}
           onChange={(event) => void save((event.currentTarget.value as ReasoningPick | "") || null)}
         >
           <option value="">{REASONING_WORDS.useLevelDefault}</option>

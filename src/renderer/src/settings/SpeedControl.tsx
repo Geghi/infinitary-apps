@@ -18,6 +18,7 @@ export function SpeedControl({
   model: SlotModelView;
   onSave?: (key: string, speed: CrewSpeed) => Promise<boolean>;
 }) {
+  const [saves, setSaves] = useState(0);
   const [error, setError] = useState(false);
   const offer = speedOfferFor(model.provider);
   if (!offer) return null;
@@ -27,7 +28,10 @@ export function SpeedControl({
   const speeds: CrewSpeed[] = ["standard", ...offer.speeds];
   const save = async (speed: CrewSpeed) => {
     setError(false);
-    setError(!(await onSave?.(offeringKey(model), speed)));
+    setSaves((count) => count + 1);
+    const made = await onSave?.(offeringKey(model), speed);
+    setSaves((count) => count - 1);
+    setError(!made);
   };
   return (
     <div className="fm-models-speed">
@@ -35,6 +39,7 @@ export function SpeedControl({
         <span>{m.settingsSpeedCrewSpeed()}</span>
         <select
           aria-label={m.settingsSpeedLabel({ model: model.label })}
+          aria-busy={saves > 0}
           value={chosen}
           onChange={(event) => void save(event.currentTarget.value as CrewSpeed)}
         >
