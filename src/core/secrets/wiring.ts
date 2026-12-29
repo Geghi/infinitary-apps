@@ -1,6 +1,7 @@
 import { dirname, join, resolve } from "node:path";
 import { askingTaskOf } from "@shared/allowMenu";
 import type { Card } from "@shared/cards";
+import { HOME } from "@shared/deviceNames";
 import { type Said, said } from "@shared/i18n/said";
 import type { SecretsInstall } from "@shared/secrets";
 import type { CoreEventSink } from "../events";
@@ -22,6 +23,9 @@ import type { SecretAnswerFacts, SecretUseConsent } from "./requesters";
 import type { EndedUseReceipt } from "./requests";
 import { homeSecretRunsDir } from "./runFolder";
 import { SecretsSettings } from "./settings";
+
+/** A keyring that comes and goes adds one feed line this often, never one per stall. */
+const KEYRING_LINE_EVERY_MS = 60 * 60_000;
 
 /**
  * A task's working copy for Secrets (docs/secrets.md, "A decision that
@@ -163,6 +167,15 @@ export function startSecrets(options: {
   };
   const changed = () => emit("inf:secrets:changed", {});
   const seal = host?.custody.seal;
+  let toldUnanswered = Number.NEGATIVE_INFINITY;
+  host?.custody.onSilent?.((silent) => {
+    changed();
+    if (!silent || Date.now() - toldUnanswered < KEYRING_LINE_EVERY_MS) return;
+    toldUnanswered = Date.now();
+    options.note?.(
+      said("secretsKeyringUnanswered", { computer: options.homeName?.() ?? HOME.the }),
+    );
+  });
   const secrets = new SecretsSettings({
     beforeUse: options.beforeUse,
     ...(host
