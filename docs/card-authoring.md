@@ -1369,7 +1369,7 @@ The host side (`src/shared/plugins/bridge.ts`, `FrameController`, `StackedCard` 
   The same card returns with its current draft; no close-confirmation popover appears.
   Preview settings and written replies stay drafts until an explicit send or choice.
 - Reading an ordinary completed note acknowledges its message and gives a live crewmate author its next turn, without completing the task.
-  A crewmate that already declared its work finished gets no turn, unless words rode the press: the first mate is woken for its close instead (`IdleLadder.finishedRead`, INF-2718).
+  A crewmate that already declared its work finished gets no turn, unless words rode the press: the first mate is woken for its close instead (`IdleRungs.finishedRead`, INF-2718).
   A marked saved answer instead keeps its acknowledgement and task ending for explicit Done on the note or its record.
   An author's withdrawal or an explicit task ending ends a card the captain had seen,
   which keeps its draft until they send it or close it ("What you left on a card that ended");
