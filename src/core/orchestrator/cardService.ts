@@ -75,6 +75,7 @@ import type { WakeCard } from "./reportWakes";
 import { asksAbout, outlivesReview, reviewedTaskOf } from "./reviewCard";
 import { isRunCard, RunCards } from "./runCards";
 import { type OpenMergeAction, openMergeActionIn } from "./settleHost";
+import { hasMergeLine } from "./settleWords";
 import { StackOrder } from "./stackRanks";
 
 /**
@@ -497,8 +498,18 @@ export class CardService {
     );
   }
 
+  /**
+   * When a card as it stands became the answer it is: when its author wrote
+   * it, never when the app drew it again. Its ending and the app's merge line
+   * are outcomes the app adds itself, so a card with either counts from when
+   * that was shown.
+   */
+  answerSince(card: Card): number {
+    return card.ended || hasMergeLine(card.body) ? this.shownAt(card) : this.writtenAt(card);
+  }
+
   /** A task's cards the captain saw, passing over lifecycles their author withdrew. */
-  seenCards(taskId: string): { cardId: string; at: number; written: number }[] {
+  seenCards(taskId: string): { cardId: string; at: number }[] {
     return this.host.cardStore.seenCards(taskId);
   }
 
@@ -1295,8 +1306,12 @@ export class CardService {
     return message && { message };
   }
 
-  /** When its author wrote the version of a card given: one from before the capture reads its creation. */
+  /**
+   * When its author wrote the version of a card given: the app's own card at
+   * its newest offer, another's from before the capture at its creation.
+   */
   private writtenAt(card: Card): number {
+    if (card.author === "host") return this.shownAt(card);
     const { id, lifecycleId, offerId, createdAt } = card;
     return (
       (lifecycleId && offerId

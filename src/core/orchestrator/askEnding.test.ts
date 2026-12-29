@@ -21,7 +21,7 @@ function fixture(pendingReply?: (cardId: string) => number | undefined) {
   const open = new Map<string, Card>();
   const stored = new Map<string, Card>();
   const shown = new Map<string, number>();
-  const seen: { taskId: string; cardId: string; at: number; written: number }[] = [];
+  const seen: { taskId: string; cardId: string; at: number }[] = [];
   const ending = new AskEnding({
     tasks,
     openCards: () => open.values(),
@@ -68,12 +68,7 @@ function fixture(pendingReply?: (cardId: string) => number | undefined) {
   };
   const closeCard = (id: string) => open.delete(id);
   const see = (card: Card) =>
-    seen.push({
-      taskId: card.taskId as string,
-      cardId: card.id,
-      at: later(),
-      written: shown.get(card.id) as number,
-    });
+    seen.push({ taskId: card.taskId as string, cardId: card.id, at: later() });
   const finish = (taskId: string) => {
     later();
     tasks.close(taskId, { status: "done", reason: "answered", actor: "host" });

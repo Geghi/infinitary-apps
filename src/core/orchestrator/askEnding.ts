@@ -33,11 +33,15 @@ export type AskEndingHost = {
   /** When the captain was last offered the card as it stands. */
   shownAt: (card: Card) => number;
   /**
-   * A task's cards the captain saw, with when they last saw each and when
-   * what they saw was written, passing over every lifecycle its own author
-   * withdrew (`CardStore.seenCards`).
+   * When the card became the answer it is, which the app's own redraw never
+   * moves (`CardService.answerSince`). Absent, `shownAt`.
    */
-  seenCards: (taskId: string) => readonly { cardId: string; at: number; written: number }[];
+  answerSince?: (card: Card) => number;
+  /**
+   * A task's cards the captain saw, with when they last saw each, passing
+   * over every lifecycle its own author withdrew (`CardStore.seenCards`).
+   */
+  seenCards: (taskId: string) => readonly { cardId: string; at: number }[];
   /**
    * Whether a response request still waits for its answer: `pending` while
    * open, `unread` once answered with the answer not yet served to the first
@@ -153,7 +157,8 @@ export function askEndingOf(
     readonly ended?: { answers(): Iterable<Card> };
     stored(id: string): Card | undefined;
     shownAt(card: Card): number;
-    seenCards(taskId: string): readonly { cardId: string; at: number; written: number }[];
+    answerSince?(card: Card): number;
+    seenCards(taskId: string): readonly { cardId: string; at: number }[];
   },
   requestOpen?: (requestId: string) => "pending" | "unread" | undefined,
   answeredOn?: (requestId: string) => string | undefined,
@@ -167,6 +172,7 @@ export function askEndingOf(
     endedAnswers: () => cards.ended?.answers() ?? [],
     storedCard: (id) => cards.stored(id),
     shownAt: (card) => cards.shownAt(card),
+    answerSince: (card) => cards.answerSince?.(card) ?? cards.shownAt(card),
     seenCards: (taskId) => cards.seenCards(taskId),
     ...(requestOpen ? { requestOpen } : {}),
     ...(answeredOn ? { answeredOn } : {}),
@@ -319,10 +325,23 @@ export class AskEnding {
     yield* this.host.endedAnswers?.() ?? [];
   }
 
+  /**
+   * When a card began to count for a message: one the first mate showed for it
+   * at that showing, any other when it became the answer it is.
+   */
+  private countsSince(ask: Pick<AskRecord, "deliveryFacts">, card: Card): number {
+    return this.shownFor(ask).has(card.id) ? this.host.shownAt(card) : this.answerSince(card);
+  }
+
+  private answerSince(card: Card): number {
+    return (this.host.answerSince ?? this.host.shownAt)(card);
+  }
+
   waitingCard(thread: AskThread): Card | undefined {
     let newest: Card | undefined;
     for (const card of this.answersUp()) {
-      if (!this.candidate(thread, card) || this.host.shownAt(card) < thread.ask.at) continue;
+      if (!this.candidate(thread, card) || this.countsSince(thread.ask, card) < thread.ask.at)
+        continue;
       if (!newest || this.host.shownAt(card) > this.host.shownAt(newest)) newest = card;
     }
     return newest;
@@ -344,11 +363,11 @@ export class AskEnding {
     let newest: { card: Card; at: number } | undefined;
     for (const task of work) {
       for (const seen of this.host.seenCards(task.id)) {
-        if (seen.written < since || seen.at < since) continue;
-        if (newest && newest.at >= seen.at) continue;
+        if (seen.at < since || (newest && newest.at >= seen.at)) continue;
         const card = this.host.storedCard(seen.cardId);
         if (card?.author !== "crewmate" || card.answering !== true) continue;
         if (card.actions.some((action) => mergeEffectOf(action) !== undefined)) continue;
+        if (this.answerSince(card) < since) continue;
         newest = { card, at: seen.at };
       }
     }
@@ -519,7 +538,7 @@ export class AskEnding {
     if (cardId === undefined || this.acceptance(thread)) return false;
     for (const card of this.answersUp())
       if (card.id === cardId)
-        return this.candidate(thread, card) && this.host.shownAt(card) >= thread.ask.at;
+        return this.candidate(thread, card) && this.countsSince(thread.ask, card) >= thread.ask.at;
     return false;
   }
 
@@ -589,7 +608,7 @@ export class AskEnding {
       // A line its author signed off (INF-2845, INF-6317) answers it like a choice.
       const answers =
         response === "close" ? this.candidate(thread, card) : this.about(thread, card);
-      if (!answers || this.host.shownAt(card) < thread.ask.at) continue;
+      if (!answers || this.countsSince(thread.ask, card) < thread.ask.at) continue;
       if (this.waitingReply(card, thread, pending)) continue;
       this.host.tasks.capture.acceptAnswer(thread.ask.id, card.id);
     }
@@ -681,7 +700,8 @@ export class AskEnding {
     const mergedWork = new Set(merged.work.map((task) => task.id));
     const cards: Card[] = [];
     for (const card of this.host.openCards()) {
-      if (this.host.shownAt(card) < newestAt) continue;
+      const since = shown.has(card.id) ? this.host.shownAt(card) : this.answerSince(card);
+      if (since < newestAt) continue;
       const taskId = this.cardTask(card);
       const about = shown.has(card.id) || (taskId !== undefined && mergedWork.has(taskId));
       if (about && (shown.has(card.id) || answersByShape(card))) cards.push(card);

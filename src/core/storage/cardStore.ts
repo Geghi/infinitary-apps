@@ -1394,7 +1394,7 @@ export class CardStore {
     return this.evidence.writtenAt(cardId, lifecycleId, offerId);
   }
 
-  seenCards(taskId: string): { cardId: string; at: number; written: number }[] {
+  seenCards(taskId: string): { cardId: string; at: number }[] {
     return this.evidence.seenCards(taskId);
   }
 
