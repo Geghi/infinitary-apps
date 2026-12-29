@@ -41,6 +41,11 @@ It looks in Git for Windows' Program Files folders, then in its install for one 
 The app uses the first one it finds: its children find that `git` on their search path (`src/core/hostEnv.ts`), and Pi runs commands in its Git Bash (`src/core/pi/windowsBash.ts`).
 Nothing changes the PC's own search path or Git settings.
 
+The app's own git turns hook files off (`src/core/workspace/gitHooksOff.ts`): it points `core.hooksPath` at the null device, `/dev/null` on a Mac or Linux and `NUL` on Windows.
+Git LFS writes its hook scripts wherever that setting points, and on Windows it takes `/dev/null` for a `dev\null` folder in the project.
+An empty folder of the app's own would not do: Git LFS would fill it, and git would run what it holds.
+`src/core/workspace/gitLfsHooksOff.integration.test.ts` clones a Git LFS project this way, on Windows too (`.github/windows-tests/lfs-hooks-off.yml`).
+
 With no suitable Git, the app asks once in a system dialog whether to install Git for Windows (`src/main/windowsGitSetup.ts`), with Install Git for Windows and Quit.
 On the person's yes it downloads the pinned release, `GIT_FOR_WINDOWS` in `src/core/windowsGit.ts`, from Git for Windows' own GitHub releases.
 Before running it, the app checks the download's SHA-256 against the pinned one and reads its Authenticode signature through Windows PowerShell: the signature must be valid and name Git for Windows' publisher.

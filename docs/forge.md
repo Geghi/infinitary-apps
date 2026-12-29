@@ -1519,7 +1519,7 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   so no hook of theirs stops its push (`docs/worker-environments.md`).
   The app's own git steps run none of them,
   on every git:
-  `core.hooksPath=/dev/null` turns off hook files,
+  `core.hooksPath` points at the null device (`NUL` on Windows, `/dev/null` elsewhere) to turn off hook files,
   `hook.<event>.enabled=false` for each event turns off configured hooks from git 2.55 on,
   and on git 2.54,
   which does not read that key,
