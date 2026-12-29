@@ -19,7 +19,7 @@ import type { CardEvidence } from "./cardEvidence";
 import type { CardService } from "./cardService";
 import type { CardStage } from "./cardStage";
 import type { CarriedPicks } from "./carriedPicks";
-import type { AnswerClose, MessageStillAsking } from "./keepsOpen";
+import type { AnswerClose, NewerMessages } from "./keepsOpen";
 import type { ReworkVerdict } from "./reworkHold";
 import type { MergeBehind, SettleFactsTarget } from "./settleCardFacts";
 
@@ -63,11 +63,8 @@ export type CardServiceHost = {
     /** What else the captain's choice carried, for the first mate's closing notice. */
     carried?: ChoiceCarriedRecord,
   ): AnswerClose;
-  /** The message an answer task stays open for past this answer (`messageHoldingAnswer`). Absent, none does. */
-  messageHolding?(
-    taskId: string,
-    answered: { id: string; written: number },
-  ): MessageStillAsking | undefined;
+  /** The messages an answer task stays open for past its answer (`messageHoldingAnswer`). Absent, none does. */
+  newerMessages?: NewerMessages;
   /** The fact strip a settle card carries (an HTML fragment), as much of it as the card takes. */
   settleFacts(taskId: string, part: TaskFactsPart, target?: SettleFactsTarget): string | undefined;
   /** Someone else's pull request a card is about, for the mark in its head (`SettleFacts.theirMark`). */

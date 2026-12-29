@@ -161,6 +161,7 @@ export class CardService {
   private readonly push: CardBroadcast;
   private readonly lines: CardThreadLines;
   private readonly unsubscribeTasks: () => void;
+  private readonly unsubscribeMessages: (() => void) | undefined;
 
   constructor(private readonly host: CardServiceHost) {
     this.hostCards = new HostCardStack(
@@ -332,6 +333,7 @@ export class CardService {
       this.refreshSettleFacts(taskIds);
       this.recheckAfterChange();
     });
+    this.unsubscribeMessages = host.newerMessages?.onChange(() => this.recheckAnswerNotes());
     if (this.cards.size > 0 || this.ended.size > 0) this.scheduleBroadcast();
   }
 
@@ -360,6 +362,7 @@ export class CardService {
 
   dispose(): void {
     this.unsubscribeTasks();
+    this.unsubscribeMessages?.();
     this.order.dispose();
     this.push.dispose();
     if (this.heldRecheck) clearImmediate(this.heldRecheck);
@@ -1299,7 +1302,7 @@ export class CardService {
   holdingAnswer(taskId: string, answered: Card): StillAsking | undefined {
     const card = cardHoldingAnswer(this.cards.values(), taskId, this.host.tasks, answered.id);
     if (card) return card;
-    const message = this.host.messageHolding?.(taskId, {
+    const message = this.host.newerMessages?.holding(taskId, {
       id: answered.id,
       written: this.writtenAt(answered),
     });
@@ -1324,7 +1327,7 @@ export class CardService {
    * A task's lane or requests moved: the stack is drawn again when an answer
    * note's Done closes its task no longer, or closes it again.
    */
-  recheckAnswerNotes(): void {
+  private recheckAnswerNotes(): void {
     const held = [...this.cards.values()]
       .filter((card) => card.author === "crewmate" && card.answering && card.actions.length === 0)
       .filter((card) => card.taskId && this.holdingAnswer(card.taskId, card))

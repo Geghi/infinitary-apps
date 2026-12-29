@@ -202,18 +202,28 @@ export function messageHoldingAnswer(
     )?.question;
 }
 
-/** `messageHoldingAnswer` for a task of the crew's (`CardStackHost.messageHolding`). */
-export function crewMessageHolding(
-  core: Works & Pick<CrewCore, "cards" | "facts">,
-  taskId: string,
-  answered: { id: string; written: number },
-): MessageStillAsking | undefined {
-  const unread = new Set(core.facts.unheardRows(taskId).map((row) => row.id));
-  return messageHoldingAnswer(core.options.inbox, taskId, answered, {
-    readAt: (row) => (unread.has(row.id) ? undefined : readAt(core, taskId, row)),
-    works: core.tasks.get(taskId)?.turn.busy === true || crewWorksPastTurn(core, taskId),
-    awaitsReply: (cardId) => core.cards.get(cardId)?.awaiting === "answer",
-  });
+/** `messageHoldingAnswer` over the crew's lanes, and when they move (`CardServiceHost.newerMessages`). */
+export type NewerMessages = {
+  holding(
+    taskId: string,
+    answered: { id: string; written: number },
+  ): MessageStillAsking | undefined;
+  onChange(listener: () => void): () => void;
+};
+
+export function newerMessagesOf(core: Works & Pick<CrewCore, "cards" | "facts">): NewerMessages {
+  const { inbox } = core.options;
+  return {
+    holding: (taskId, answered) => {
+      const unread = new Set(core.facts.unheardRows(taskId).map((row) => row.id));
+      return messageHoldingAnswer(inbox, taskId, answered, {
+        readAt: (row) => (unread.has(row.id) ? undefined : readAt(core, taskId, row)),
+        works: core.tasks.get(taskId)?.turn.busy === true || crewWorksPastTurn(core, taskId),
+        awaitsReply: (cardId) => core.cards.get(cardId)?.awaiting === "answer",
+      });
+    },
+    onChange: (listener) => inbox.onChange(listener),
+  };
 }
 
 /**
