@@ -1114,6 +1114,8 @@
         "!tests/next-call-resume.integration.test.ts",
         "!tests/intake-shadow-failed-batch.integration.test.ts",
         "!tests/intake-shadow-judge.integration.test.ts",
+        "!tests/intake-close-read.integration.test.ts",
+        "!tests/intake-closing.integration.test.ts",
         "!tests/intake-shadow-newest.integration.test.ts",
         "!tests/intake-shadow-rerun.integration.test.ts",
         "!tests/intake-reproduce-rerun.integration.test.ts",
