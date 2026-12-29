@@ -24,7 +24,8 @@ const folderId = ({ deviceId, move }: Pick<SetAsidePlace, "deviceId" | "move">) 
 export function SetAsideRow() {
   const save = useSettingSave(() => window.infinitary.retention.setAside());
   const [asking, setAsking] = useState<string | null>(null);
-  const [removed, setRemoved] = useState(false);
+  // The last copy a Remove was pressed for, and its line then.
+  const [removed, setRemoved] = useState<{ id: string; index: number } | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
   const note = useRef<HTMLDivElement>(null);
@@ -33,6 +34,12 @@ export function SetAsideRow() {
   const folders = save.value ?? [];
   // A copy can leave the list under its question, as when its computer answers too late: the question goes with it.
   if (asking !== null && !folders.some((folder) => folderId(folder) === asking)) setAsking(null);
+
+  // A Remove that left something behind takes its copy off the list too, so what it says counts first.
+  const gone =
+    removed !== null &&
+    save.errors?.[rowAt("", removed.id)] === undefined &&
+    !folders.some((folder) => folderId(folder) === removed.id);
 
   // A size still being measured is read again: the read itself waits for it a while, so this never spins.
   useEffect(() => {
@@ -44,10 +51,10 @@ export function SetAsideRow() {
     if (asking !== null && keep.current) focusWithRing(keep.current);
   }, [asking]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a refused removal takes the note focus stood on away, with no question to close
   useLayoutEffect(() => {
     if (asking !== null) return;
-    const from = askedAt.current;
+    // A refused removal takes the note focus stood on away, with no question to close.
+    const from = askedAt.current ?? (gone ? null : (removed?.index ?? null));
     askedAt.current = null;
     // Focus the person moved elsewhere meanwhile stays there.
     if (from === null || document.activeElement !== document.body) return;
@@ -60,31 +67,26 @@ export function SetAsideRow() {
       note.current ??
       list.current;
     if (next) focusWithRing(next);
-  }, [asking, removed]);
+  }, [asking, gone, removed]);
 
   const ask = (id: string, index: number) => {
     askedAt.current = index;
     setAsking(id);
   };
   const remove = ({ deviceId, move }: Pick<SetAsidePlace, "deviceId" | "move">, index: number) => {
-    setRemoved(true);
-    void save
-      .save(
-        () => window.infinitary.retention.removeSetAside({ deviceId, move }),
-        (now) => now.filter((folder) => folderId(folder) !== folderId({ deviceId, move })),
-        rowAt("", folderId({ deviceId, move })),
-      )
-      .then((gone) => {
-        // A question opened on another copy meanwhile keeps its own place.
-        if (!gone) askedAt.current ??= index;
-        setRemoved(gone);
-      });
+    const id = folderId({ deviceId, move });
+    setRemoved({ id, index });
+    void save.save(
+      () => window.infinitary.retention.removeSetAside({ deviceId, move }),
+      (now) => now.filter((folder) => folderId(folder) !== id),
+      rowAt("", id),
+    );
     setAsking(null);
   };
 
   // A Remove that left something behind takes its copy off the list, and the row stays to say what stayed.
   const said = save.error !== null && save.value !== null;
-  if (folders.length === 0 && !removed && !said) return null;
+  if (folders.length === 0 && !gone && !said) return null;
   return (
     <SettingRow
       id="set-aside"
@@ -190,7 +192,7 @@ export function SetAsideRow() {
               })}
             </ul>
           )}
-          {removed && (
+          {gone && (
             <div
               ref={note}
               role="status"
