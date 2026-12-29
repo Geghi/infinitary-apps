@@ -689,6 +689,7 @@
   "recordNoteHostOverrideForTask": "Vaše slova po zbytek tohoto úkolu propouštějí: {holds} – „{words}“",
   "recordNoteHostOverrideForVersion": "Vaše slova pro tuto verzi propouštějí: {holds} – „{words}“",
   "recordNoteHostOverrideTakenBack": "Vaše slova byla vzata zpět: {holds} – znovu platí.",
+  "recordNoteHostProgramAskLevels": "žádný model na vašich úrovních není dostupný, takže dotaz zůstal bez odpovědi",
   "recordNoteHostProgramAsked": "dotaz: {prompt}",
   "recordNoteHostProgramBound": "zadržen na své mezi – části: {bound}",
   "recordNoteMergeApprovedApp": "Aplikace schválila sloučení změny {change} ve verzi {head}, protože se tento úkol slučuje sám.",

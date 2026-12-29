@@ -670,6 +670,7 @@
   "recordNoteHostOverrideForTask": "Suas palavras liberam {holds} pelo resto desta tarefa: “{words}”",
   "recordNoteHostOverrideForVersion": "Suas palavras liberam {holds} nesta versão: “{words}”",
   "recordNoteHostOverrideTakenBack": "Você retirou suas palavras sobre {holds}: isso volta a reter a tarefa.",
+  "recordNoteHostProgramAskLevels": "nenhum modelo dos seus níveis está disponível, então a pergunta ficou sem resposta",
   "recordNoteHostProgramAsked": "perguntou: {prompt}",
   "recordNoteHostProgramBound": "retido no limite de {bound} partes",
   "recordNoteMergeApprovedApp": "O app aprovou mesclar {change} em {head}, porque esta tarefa mescla por conta própria.",

@@ -632,6 +632,7 @@
   "recordNoteHostOverrideForTask": "你的話讓這項任務接下來都略過{holds}：「{words}」",
   "recordNoteHostOverrideForVersion": "你的話讓這個版本略過{holds}：「{words}」",
   "recordNoteHostOverrideTakenBack": "你收回了略過{holds}的話：它們重新生效。",
+  "recordNoteHostProgramAskLevels": "你的等級中沒有可用的模型，因此提問沒有得到回答",
   "recordNoteHostProgramAsked": "已提問：{prompt}",
   "recordNoteHostProgramBound": "已停在 {bound} 個部分的上限",
   "recordNoteMergeApprovedApp": "應用程式已核准合併 {change} 的版本 {head}，因為這項任務會自行合併。",
