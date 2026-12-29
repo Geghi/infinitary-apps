@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { changeFileStatSchema } from "./changeFileStat";
+import { unremovedMountsSchema } from "./folderMounts";
 import { saidPartSchema } from "./i18n/said";
 import { projectBlockSchema } from "./projectBlocks";
 import {
@@ -482,12 +483,18 @@ export const workingCopyOrders = {
    * `kept` names the commit the home holds, and must be the one the keep
    * answered; with null, nothing may be unmerged. `discard`: the person's
    * own discard of a kept copy, removed with whatever it holds
-   * (`working-copy-shape.md`).
+   * (`working-copy-shape.md`). With `sayMounts` (`mounted-folders-stay.md`) a
+   * copy that stays because something is mounted in it is answered with
+   * `mounts`; without it, the order fails as any refusal does.
    */
   "inf:working-copy:retire": {
     effect: "change",
-    request: ordered({ kept: commitSchema.nullable(), discard: z.literal(true).optional() }),
-    response: doneSchema,
+    request: ordered({
+      kept: commitSchema.nullable(),
+      discard: z.literal(true).optional(),
+      sayMounts: z.literal(true).optional(),
+    }),
+    response: doneSchema.extend({ mounts: unremovedMountsSchema.optional() }),
   },
   /**
    * One piece of an artifact the home downloaded for the task's crewmate,

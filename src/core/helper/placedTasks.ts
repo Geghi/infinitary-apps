@@ -429,9 +429,10 @@ export class PlacedTasks {
     const root = this.folders(task).root;
     await removeStaging(this.folders(task).sessions);
     if (keep) {
-      const names = await leftoverNames(root, PLACED_KEPT_PARTS);
-      if (names.length === 0) return { removedFiles: [], bytes: 0, keptFiles: [], keptBytes: 0 };
-      return this.kept.keepLeftovers(task, root, names, keep);
+      const { names, ...stays } = await leftoverNames(root, PLACED_KEPT_PARTS);
+      if (names.length === 0)
+        return { removedFiles: [], bytes: 0, keptFiles: [], keptBytes: 0, ...stays };
+      return { ...(await this.kept.keepLeftovers(task, root, names, keep)), ...stays };
     }
     const deletes: Promise<unknown[]>[] = [];
     const result = await removeTaskLeftovers(root, this.trashDir, task, PLACED_KEPT_PARTS, (dir) =>

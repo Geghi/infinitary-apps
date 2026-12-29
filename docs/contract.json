@@ -236955,6 +236955,13 @@
             "keptBytes": {
               "type": "number",
               "minimum": 0
+            },
+            "mounts": {
+              "type": "string",
+              "enum": [
+                "mounted",
+                "unknown"
+              ]
             }
           },
           "required": [
@@ -239064,6 +239071,10 @@
                 "discard": {
                   "type": "boolean",
                   "const": true
+                },
+                "sayMounts": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -239083,6 +239094,13 @@
             "ok": {
               "type": "boolean",
               "const": true
+            },
+            "mounts": {
+              "type": "string",
+              "enum": [
+                "mounted",
+                "unknown"
+              ]
             }
           },
           "required": [

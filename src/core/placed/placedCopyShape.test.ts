@@ -13,6 +13,7 @@ import {
   world,
 } from "../../../tests/helpers/placedWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { FolderHoldsMount } from "../folderMounts";
 import { PlacedTasks } from "../helper/placedTasks";
 import { WorkingCopies } from "../helper/workingCopies";
 import { git } from "../workspace/git";
@@ -237,6 +238,38 @@ describe("a working copy kept on a computer that runs work", () => {
     }
     expect(home.tasks.get("t-refused")?.workspaceState).toBe("present");
     expect(at.holds().workingCopies).toEqual(["t-refused"]);
+  });
+
+  // Intent (INF-21923): a folder something is mounted in stays and says why,
+  // and its reason is never that its work could not be saved.
+  it("stays while something is mounted in it there, says so once, and goes at a contact after that", async () => {
+    const { at, home, work } = await startedWithCommit("t-mounted");
+    let asked = 0;
+    vi.spyOn(WorkingCopies.prototype, "retire").mockImplementation(async () => {
+      asked += 1;
+      throw new FolderHoldsMount("mounted", work);
+    });
+    const contact = async () => {
+      await home.drop();
+      await expect.poll(() => home.devices.inReach(at.deviceId)).toBe(false);
+      await home.listen();
+    };
+
+    home.tasks.close("t-mounted", { status: "dropped", reason: "cancelled", actor: "captain" });
+    const closeLine = "working copy kept: a disk or folder is still mounted there";
+    await expect.poll(() => saidOf(home, "t-mounted")).toEqual([closeLine]);
+    for (const tried of [2, 3]) {
+      await contact();
+      await expect.poll(() => asked).toBeGreaterThanOrEqual(tried);
+    }
+    expect(home.tasks.get("t-mounted")?.workspaceState).toBe("present");
+    expect(at.holds().workingCopies).toEqual(["t-mounted"]);
+
+    vi.restoreAllMocks();
+    await contact();
+    await expect.poll(() => home.tasks.get("t-mounted")?.workspaceState).toBe("removed");
+    expect(at.holds().workingCopies).toEqual([]);
+    expect(saidOf(home, "t-mounted")).toEqual([closeLine]);
   });
 
   // Intent: "a save or a removal the link cut off is no refusal: nothing is

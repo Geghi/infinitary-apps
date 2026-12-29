@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { saidLine, saidPart } from "@shared/i18n/said";
 import { cutText } from "@shared/textCut";
 import type { WorkOrderChannel, WorkOrderRequest, WorkOrderResponse } from "@shared/work";
+import { FolderHoldsMount } from "../folderMounts";
 import type { ModelSession } from "../session/session";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { ForgeAuthRequiredError, OrganizationBlocksError } from "../workspace/forgeAuth";
@@ -215,7 +216,15 @@ export async function workingCopyOrder<H extends CopyingConversation>(
           if (held.session || held.opening || held.state.running)
             throw new Error("This task's conversation is still open here.");
           await copies.discard(held.task);
-        } else await copies.retire(held.task, retire.kept);
+        } else {
+          try {
+            await copies.retire(held.task, retire.kept);
+          } catch (caught) {
+            if (!retire.sayMounts || !(caught instanceof FolderHoldsMount)) throw caught;
+            // Not final, so not remembered: the next contact asks again.
+            return { ok: true, mounts: caught.mounts };
+          }
+        }
         answer = { ok: true };
         break;
       }

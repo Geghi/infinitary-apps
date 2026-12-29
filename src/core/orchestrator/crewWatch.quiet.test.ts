@@ -25,6 +25,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { deferred } from "../../../tests/helpers/deferred";
 import { pngImage } from "../../../tests/helpers/images";
+import { FolderHoldsMount } from "../folderMounts";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import { legacyStateOf, seedTask } from "../tasks/seedTask";
 import { THREAD_STEER_PREAMBLE } from "./captainWakes";
@@ -557,6 +558,40 @@ describe("fleet hygiene (interaction P0, WI-7)", () => {
       type: "firstmate_note",
       text: '1 closed task keeps its working copy because its work could not be saved first: "Kept".',
     });
+  });
+
+  // INF-21923: a copy its mounts keep says that, never that its work could not be saved.
+  it("boot reconciliation says of a copy something is mounted in only that, on its record or, with none, in the feed", async () => {
+    const { supervisor, tasks, workspace, events, paths } = setup(fakeCrewmate());
+    seedTask(tasks, { id: "held", title: "Held", status: "cancelled", worktreeDir: "/work/held" });
+    vi.mocked(workspace.listWorktreeDirs).mockReturnValue(["ghost"]);
+    const ghost = join(paths.worktreesDir, "ghost");
+    vi.mocked(workspace.workspaceAt).mockResolvedValue({
+      taskId: "ghost",
+      cwd: ghost,
+      branch: "fm/task-ghost",
+      repoDir: paths.defaultWorkspaceDir,
+    });
+    vi.mocked(workspace.retireTaskWorktree).mockImplementation(async (ws) => ({
+      outcome: "kept",
+      reason: new FolderHoldsMount("mounted", ws.cwd).message,
+      mounts: "mounted",
+    }));
+
+    await supervisor.watch.reconcileFleetHygiene();
+    await supervisor.watch.reconcileFleetHygiene();
+
+    expect(tasks.get("held")?.workspaceState).toBe("present");
+    expect(
+      tasks
+        .timeline("held")
+        .filter((event) => event.feed && event.text.startsWith("working copy"))
+        .map((event) => event.text),
+    ).toEqual(["working copy kept: a disk or folder is still mounted there"]);
+    const orphan = `${ghost} stays where it is, because a disk or folder may still be mounted in it.`;
+    expect(
+      events.flatMap((event) => (event.type === "firstmate_note" ? [event.text] : [])),
+    ).toEqual([orphan, orphan]);
   });
 
   it("boot reconciliation retires a worktree directory no record explains, and never one a live row owns", async () => {
