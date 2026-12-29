@@ -978,6 +978,7 @@
         "!tests/plan-steps-eval.test.ts",
         "!tests/plan-fit-eval.test.ts",
         "!tests/everyday-model-names-eval.test.ts",
+        "!tests/served-commands-eval.test.ts",
         "!tests/firstmate-reads-eval.test.ts",
         "!tests/fold-context-eval.test.ts",
         "!tests/split-homework-eval.test.ts",
