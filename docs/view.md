@@ -662,7 +662,12 @@ the view refuses a longer one itself,
 caught or pasted,
 and names that computer to update (`refusedForOlderHome`,
 `src/main/view/olderHomeRefusal.ts`).
-The wait ends with the push `inf:app:sign-in-ended`, whatever ended the sign-in, and the field goes with it; a reconnect that reads everything again clears it too, while one that replays what it missed keeps it and keeps listening.
+The wait ends with the push `inf:app:sign-in-ended`,
+whatever ended the sign-in,
+and the field goes with it,
+while a browser whose return is still being answered gets its page;
+a reconnect that reads everything again clears it too,
+while one that replays what it missed keeps it and keeps listening.
 A Google sign-in sends that push only once the sign-in it brought is kept and the connections pushed, so a computer or phone that reads the connections as it hears the push reads the new sign-in, even when its own sign-in request lost its answer (`IntegrationBinding.signIn`).
 A browser that comes back while the connection is down is not passed on, since a request that changes something is refused while the first mate's computer is out of reach: the browser shows a page saying it could not reach that computer, and Settings asks for the address.
 A first mate older than major 16 that does not list `sign-in-return` sends the view nothing for this sign-in, so the view's Google notice says to update that computer and its accept stays off (`googleUpdateThereWords`).

@@ -18,8 +18,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A sign-in waiting on the first mate's computer, its page opened on this one. */
-async function waitingThere(page = "https://auth.acme.example/authorize") {
+/**
+ * A sign-in waiting on the first mate's computer, its page opened on this one;
+ * `endsFirst` says there that it ended before the return's answer comes back.
+ */
+async function waitingThere(page = "https://auth.acme.example/authorize", endsFirst = false) {
   const ended = new AbortController();
   const wait = await listenOnLoopback({
     state: "s1",
@@ -34,7 +37,9 @@ async function waitingThere(page = "https://auth.acme.example/authorize") {
   const pages = new HomePages({
     invoke: async (channel: CoreInvokeChannel, args) => {
       const [back] = parseInvokeRequest(channel as "inf:integrations:sign-in-return", args);
-      return returns.deliver(back.id, back.address);
+      const answer = await returns.deliver(back.id, back.address);
+      if (endsFirst) pages.signInEnded({ id: back.id });
+      return answer;
     },
     openPage: async (url) => {
       opened.push(url);
@@ -59,6 +64,16 @@ it("hands a return of 16,000 characters to the first mate's computer", async () 
   expect(await back.text()).toContain("Acme notes");
   expect(back.status).toBe(200);
   expect((await wait.answered).code).toBe(code);
+});
+
+// Found by run-control.spec.ts: a quick service's sign-in is kept, and said to have ended, before
+// the answer to its return is back, and the browser then showed a lost connection.
+it("shows the browser the signed-in page when the sign-in ends before its answer is back", async () => {
+  const { port } = await waitingThere(undefined, true);
+  const back = await fetch(`http://127.0.0.1:${port}/callback?state=s1&code=quick`);
+  expect(back.status).toBe(200);
+  expect(await back.text()).toContain("Acme notes");
+  await expect(fetch(`http://127.0.0.1:${port}/callback?state=s1&code=again`)).rejects.toThrow();
 });
 
 it("catches a return the server sends to localhost at ::1", async () => {

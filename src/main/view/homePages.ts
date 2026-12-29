@@ -177,9 +177,10 @@ export class HomePages {
     const waiting = this.signInReturn;
     if (!waiting) return;
     this.signInReturn = null;
+    // A quick sign-in ends before the answer to its return is back: the browser still gets its page.
     for (const server of waiting.servers) {
       server.close();
-      server.closeAllConnections();
+      server.closeIdleConnections();
     }
     this.options.changed();
   }
