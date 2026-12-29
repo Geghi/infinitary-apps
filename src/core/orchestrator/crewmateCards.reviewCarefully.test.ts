@@ -21,7 +21,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { approved, gitRepo } from "../../../tests/helpers/crewHarnessGit";
-import { wordsRead } from "../../../tests/helpers/mergeReadings";
+import { riskRead, wordsRead } from "../../../tests/helpers/mergeReadings";
 import type { ComputerCopiesSide } from "../computers/copies";
 import { nativeServing } from "../decisions/decisionModel";
 import type { EventScreenModels } from "../decisions/eventScreen";
@@ -98,20 +98,17 @@ async function meterTask(setting: (typeof SETTINGS)[number]) {
           : now?.other,
     );
     if (said) return said;
+    const risk = riskRead(questions, "none");
+    if (risk) return risk;
     const { versions } = nativeServing(questions, "meter-decision-model");
     const failed = now?.answer === "failed";
-    return Object.fromEntries(
-      Object.keys(questions).map((id) => [
-        id,
-        id === "merge"
-          ? {
-              value: failed ? "unsure" : (now?.answer ?? "none"),
-              outcome: failed ? ("failed" as const) : ("answered" as const),
-              version: versions.merge ?? "",
-            }
-          : { value: "none", outcome: "answered" as const, version: versions[id] ?? "" },
-      ]),
-    );
+    return {
+      merge: {
+        value: failed ? "unsure" : (now?.answer ?? "none"),
+        outcome: failed ? "failed" : "answered",
+        version: versions.merge ?? "",
+      },
+    };
   };
   const h = await approved({
     mergeDecision: (db) => ({

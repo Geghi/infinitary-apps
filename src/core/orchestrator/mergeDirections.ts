@@ -377,6 +377,12 @@ export class MergeDirections {
     const run = this.host.tasks.capture.startingRun(record.id);
     const rule = run ? this.input.rule?.(run.ruleId) : undefined;
     const batchDelivery = own && mergesInOwnBatch(record, project);
+    // A carried pass and an exact pass tell the model the same thing, but
+    // swapping one for the other must invalidate a risk-based approval.
+    const carefulPass =
+      policy.rigor.value === "reviewed" &&
+      record.delivery?.reviewSha === head &&
+      record.delivery.reviewVerdict === "pass";
     return {
       batchDelivery,
       // The project's own setting: a start-set task's own is the direction's.
@@ -398,6 +404,7 @@ export class MergeDirections {
         : null,
       batchFix: !!batch && declarationsOf(batch, { taskId: record.id, head }).length > 0,
       care: policy.rigor.value,
+      ...(carefulPass ? { carefulPass } : {}),
       reviewAtHead: reviewCoversHead(record.delivery, head)
         ? "pass"
         : record.delivery?.reviewSha === head
@@ -414,19 +421,6 @@ export class MergeDirections {
           heard,
         })),
     };
-  }
-
-  /**
-   * Whether the task runs at Careful and its review passed exactly `head`: what
-   * a direction's risk rule may ask (`withinRiskRule`). Never a pass carried
-   * from an earlier version, even one holding the same change.
-   */
-  private carefulPass(record: TaskRecord, head: string): boolean {
-    return (
-      this.host.tasks.policiesOf(record)?.rigor.value === "reviewed" &&
-      record.delivery?.reviewSha === head &&
-      record.delivery.reviewVerdict === "pass"
-    );
   }
 
   private context(record: TaskRecord, repo: string, facts: ReturnType<MergeDirections["facts"]>) {
@@ -446,7 +440,7 @@ export class MergeDirections {
       parts: {
         words: short(facts.captainWords),
         rigor: short(facts.care),
-        review: short(facts.reviewAtHead),
+        review: short(facts.carefulPass ? "exact-careful-pass" : facts.reviewAtHead),
         account: short(
           mergesWith && "host" in mergesWith ? [mergesWith.host, mergesWith.login] : mergesWith,
         ),
@@ -485,7 +479,7 @@ export class MergeDirections {
     if (!facts) return undefined;
     const fresh = receipt?.contextSha === this.context(record, t.repo, facts);
     if (!receipt || !fresh || !answerAsks(receipt)) {
-      const held = this.settingHeld(record, t.head, facts, receipt);
+      const held = this.settingHeld(t.head, facts, receipt);
       if (held) return held;
     }
     // An answer that failed, or that an earlier version of the questions gave, may have read no
@@ -538,7 +532,6 @@ export class MergeDirections {
    * where only an earlier version's answer is `outdated`.
    */
   private settingHeld(
-    record: TaskRecord,
     head: string,
     facts: NonNullable<ReturnType<MergeDirections["facts"]>>,
     receipt: MergeReceipt | undefined,
@@ -585,7 +578,7 @@ export class MergeDirections {
     });
     const offered = receipt?.start;
     const compared = offered?.id === start.id && offered.revision === start.revision;
-    if (compared && offered.reviewed && !this.carefulPass(record, head)) return waits("risk");
+    if (compared && offered.reviewed && !facts.carefulPass) return waits("risk");
     if (compared && answered) return undefined;
     const cited = directions.find((d) => d.id === start.id && d.revision === start.revision);
     if (!cited) return waits("changed");
@@ -597,7 +590,7 @@ export class MergeDirections {
     const rule = this.readers.radar.kept([cited])[cited.id];
     if (!rule && this.stillUnheard([cited], "radar")) return "checking";
     if (!rule || rule === "unsure") return waits("unread");
-    return outsideRiskRule(rule, receipt?.card?.risk, this.carefulPass(record, head))
+    return outsideRiskRule(rule, receipt?.card?.risk, !!facts.carefulPass)
       ? waits("risk")
       : undefined;
   }
@@ -803,7 +796,6 @@ export class MergeDirections {
     const facts = this.facts(record, t.head, t.repo, !t.pull);
     if (!facts) return undefined;
     const contextSha = this.context(record, t.repo, facts);
-    const carefulPass = this.carefulPass(record, t.head);
     const mark = this.input.models.switchMark();
     const token = { head: t.head },
       key = `${record.id}:${t.key}`;
@@ -853,7 +845,6 @@ export class MergeDirections {
           card,
           files,
           ...(risk ? { risk } : {}),
-          ...(carefulPass ? { carefulPass } : {}),
         };
         // Compare the actual question inputs, never the random fence around the card.
         stateSha = sha(input);
@@ -933,7 +924,7 @@ export class MergeDirections {
                     { answer },
                     offeredCard.risk,
                     banned,
-                    carefulPass,
+                    !!facts.carefulPass,
                   ),
                 },
               }

@@ -375,9 +375,10 @@ The listed uses are:
   and a rating the card did not declare is within no limit.
   Words that permit no merge ask for every change above a limit they set (`asksByRisk`),
   and a review never lifts such an ask.
-  Code checks the review itself (`MergeDirections.carefulPass`):
+  Code checks the review itself (`carefulPass` in `MergeDirections.facts`):
   the task runs at Careful and its review passed the very version offered,
   so a pass on an earlier version never counts, even one of the same change.
+  The app keeps this fact separate from general review coverage when deciding whether an earlier answer still stands.
   What each direction's own words say about merging is a second question kept the same way (`wordsQuestion`, `WORDS_READING`, `src/core/decisions/mergeWords.ts`), and it is read before the first:
   they permit some merges, permit some and forbid others, only ask first, forbid the app some merges, forbid it every merge, or say nothing about merging, such as an order for screenshots.
   Words that let some changes merge and leave the others to ask first,
