@@ -17,6 +17,14 @@ Claude の場合、Infinitary はインストール済みの Claude Code を、�
 
 サインインはコンピューターに残ります。
 
+## Claude Code 自身が送るもの {#what-claude-code-sends-on-its-own}
+
+Claude での作業では、オフにしないかぎり、Claude Code 自身も使用状況やエラーなど、自らの動作についてのレポートを Anthropic に送ります。
+Claude Code でオフにしたものは、設定ファイル `~/.claude/settings.json` とシェルのどちらで指定していても、Infinitary でもオフのままです。対象は `DISABLE_TELEMETRY`、`DISABLE_ERROR_REPORTING`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` と、[Claude Code のデータ使用のページ](https://code.claude.com/docs/en/data-usage)に載っているほかのスイッチです。
+ファイルの変更は次に Claude が起動したとき、シェルの変更は次に Infinitary が起動したときに反映されます。
+作業を実行する各コンピューターは、そのコンピューターでの選択に従います。
+Claude の作業にかかった費用は、これまでどおり Infinitary に表示されます。Claude Code はそれを同じコンピューターの Infinitary にだけ伝えます。
+
 ## 乗組員のウェブ検索 {#web-searches-your-crew-makes}
 
 乗組員がウェブを検索するとき、検索する語句が、設定 → **インテリジェンス** の **ウェブ検索** で許可したソースに送られます。そのソースが追加したサービスなら、あなたの API キーも一緒に送られます。

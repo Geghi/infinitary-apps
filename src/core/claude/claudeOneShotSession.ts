@@ -8,8 +8,8 @@ import { resolveClaudeExecutable } from "./claudeCli";
 import { ClaudeClientExit } from "./claudeClientProcess";
 import type { ClaudeNormalizeResult, ClaudeTurnFailure } from "./claudeEvents";
 import { claudeModelName } from "./claudeModels";
-import { withoutProxyAddresses } from "./claudeNetwork";
 import { claudeRequestedMode } from "./claudePermissionMode";
+import { withoutProxyAddresses } from "./claudePersonEnv";
 import {
   CLAUDE_CONTROL_PROFILE,
   CLAUDE_MODEL_PROVIDER,

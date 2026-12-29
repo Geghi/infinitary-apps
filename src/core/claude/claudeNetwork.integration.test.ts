@@ -1,4 +1,11 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import {
   createServer,
   request as httpRequest,
@@ -16,13 +23,16 @@ import { codingSpec } from "../../../tests/helpers/codingSession";
 import { collectorTlsFixture } from "../../../tests/helpers/collectorTlsFixture";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seatSpec } from "../../../tests/helpers/seatSession";
+import { runClientInstaller } from "../accounts/clientSetup";
+import { captureLoginPath, loginPathCapture, resetLoginPathForTests } from "../hostEnv";
+import { writeLoginShellStub } from "../loginShellStub";
 import { questionSessionSpec } from "../session/questionSession";
 import type { SessionEvent, SessionSpec } from "../session/session";
 import { SessionRecordStore } from "../storage/sessionRecordStore";
 import type { ClaudeCallCost } from "./claudeCallUsage";
-import { runClaude } from "./claudeCli";
+import { readClaudeClientVersion, runClaude } from "./claudeCli";
 import { ClaudeCostReports } from "./claudeCostReports";
-import { claudePersonSetupDeps } from "./claudeNetwork";
+import { claudePersonSetupDeps } from "./claudePersonEnv";
 import { resetStoreLeasesForTest } from "./claudeStoreLease";
 import { askClaudeUsage, CLAUDE_USAGE_READ } from "./claudeUsageRead";
 import { createClaudeSessionFactory } from "./session";
@@ -31,7 +41,8 @@ import { createClaudeSessionFactory } from "./session";
  * Every Claude client the app starts uses the proxy and certificate
  * authority in the person's own Claude Code settings
  * (infinitary-labs/infinitary-apps#1821: a turn went straight to the
- * provider and nothing said so).
+ * provider and nothing said so), and the privacy choices they made for
+ * Claude Code (the second group below).
  *
  * The client is the real one, boxed by the e2e stub. Its provider is a name
  * that never resolves (`.invalid`, RFC 2606), served over HTTPS under an
@@ -45,6 +56,23 @@ const PROVIDER = "provider.invalid";
 const PASSWORD = "proxy-password-5e1d";
 const SIGN_IN = `dev:${PASSWORD}`;
 const MODEL = "claude-haiku-4-5";
+
+/**
+ * Every switch Claude Code's data usage page names for what it sends home,
+ * with the older names it still reads (checked on 2.1.358).
+ */
+const PRIVACY_CHOICES = [
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+  "DISABLE_TELEMETRY",
+  "DO_NOT_TRACK",
+  "DISABLE_ERROR_REPORTING",
+  "CLAUDE_CODE_DISABLE_FEATURE_FLAGS",
+  "DISABLE_GROWTHBOOK",
+  "DISABLE_FEEDBACK_COMMAND",
+  "DISABLE_BUG_COMMAND",
+  "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY",
+  "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL",
+];
 
 let api: StubApi;
 let proxy: Awaited<ReturnType<typeof startProxy>>;
@@ -138,7 +166,32 @@ function homeWith(env: Record<string, string> | undefined): string {
   vi.stubEnv("HOME", home);
   vi.stubEnv("USERPROFILE", home);
   vi.stubEnv("CLAUDE_CONFIG_DIR", own);
+  // A developer's own choice must not stand in for the one under test.
+  for (const key of PRIVACY_CHOICES) vi.stubEnv(key, undefined);
   return home;
+}
+
+/** A client in front of `client` that keeps the privacy choices in each start's environment. */
+function recordingClient(home: string, client: string) {
+  const dir = join(home, "starts");
+  mkdirSync(dir);
+  const path = join(home, "recording-client");
+  writeFileSync(path, `#!/bin/sh\nenv > '${dir}'/$$\nexec '${client}' "$@"\n`);
+  chmodSync(path, 0o755);
+  return {
+    client: path,
+    choices: () =>
+      readdirSync(dir).map((start) => choicesIn(readFileSync(join(dir, start), "utf8"))),
+  };
+}
+
+function choicesIn(printed: string): Record<string, string> {
+  return Object.fromEntries(
+    printed
+      .split("\n")
+      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)] as const)
+      .filter(([key]) => PRIVACY_CHOICES.includes(key)),
+  );
 }
 
 type Role = "crewmate" | "first mate" | "question";
@@ -169,7 +222,8 @@ async function turn(
   );
   chmodSync(client, 0o755);
   const stub = writeMockClaudeClient(home, { turns: { baseUrl: address, maxRetries: 0, client } });
-  const launch = { PATH: process.env.PATH ?? "", HOME: home, INFINITARY_CLAUDE_CLI: stub };
+  const starts = recordingClient(home, stub);
+  const launch = { PATH: process.env.PATH ?? "", HOME: home, INFINITARY_CLAUDE_CLI: starts.client };
   const logs: string[] = [];
   const priced: ClaudeCallCost[] = [];
   const receiver = new ClaudeCostReports();
@@ -211,6 +265,7 @@ async function turn(
     arguments: existsSync(started) ? readFileSync(started, "utf8") : "",
     said: JSON.stringify({ logs, events, failure }),
     priced,
+    choices: starts.choices(),
   };
 }
 
@@ -304,5 +359,89 @@ describe("the proxy and certificate authority in the person's own Claude Code se
       },
     });
     expect(`${idle?.HTTPS_PROXY}|${idle?.NODE_EXTRA_CA_CERTS}`).toBe(expected);
+  });
+});
+
+/**
+ * An outside report: a person who turned Claude Code's telemetry and error
+ * reports off in their own Claude settings had both on in every client the
+ * app started, and only the app's own environment could turn them off.
+ */
+describe("the privacy choices a person made for Claude Code", () => {
+  const OFF = {
+    DISABLE_TELEMETRY: "1",
+    DISABLE_ERROR_REPORTING: "1",
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+  };
+
+  it.each<Role>(["crewmate", "first mate", "question"])(
+    "reach every client a %s starts, from their settings file",
+    async (role) => {
+      const ran = await turn(role, OFF, api.url);
+      expect(ran.reached, ran.said).toBe(1);
+      expect(ran.choices.length).toBeGreaterThan(0);
+      for (const start of ran.choices) expect(start).toEqual(OFF);
+    },
+  );
+
+  // An app opened from the Dock starts without the shell's variables, and
+  // may start a client before the shell it asked has answered.
+  it("reach a client from the login shell alone, while the shell is still answering", async () => {
+    const exported = Object.fromEntries(PRIVACY_CHOICES.map((key, at) => [key, `${at}`]));
+    const shell = writeLoginShellStub(scratchDir("infinitary-claude-privacy-shell-"), {
+      interactive: `sleep 1\n${Object.entries(exported)
+        .map(([key, value]) => `export ${key}=${value}`)
+        .join("\n")}`,
+    });
+    vi.stubEnv("SHELL", shell.shell);
+    resetLoginPathForTests();
+    const asked = captureLoginPath();
+    try {
+      expect(loginPathCapture(), "the shell has not answered yet").toBeUndefined();
+      const ran = await turn("crewmate", undefined, api.url);
+      expect(ran.reached, ran.said).toBe(1);
+      expect(ran.choices.length).toBeGreaterThan(0);
+      for (const start of ran.choices) expect(start).toEqual(exported);
+    } finally {
+      await asked;
+      resetLoginPathForTests();
+    }
+  });
+
+  it("are never made for a person who made none", async () => {
+    const ran = await turn("crewmate", { EDITOR: "vim" }, api.url);
+    expect(ran.reached, ran.said).toBe(1);
+    expect(ran.choices.length).toBeGreaterThan(0);
+    for (const start of ran.choices) expect(start).toEqual({});
+  });
+
+  it("reach the client's version, sign-in, status and allowance runs and its installer", async () => {
+    const home = homeWith(OFF);
+    const starts = recordingClient(home, "/usr/bin/true");
+    vi.stubEnv("INFINITARY_CLAUDE_CLI", starts.client);
+    await readClaudeClientVersion(starts.client);
+    await runClaude(["auth", "status"], join(home, ".claude"));
+    expect(starts.choices()).toEqual([OFF, OFF]);
+    await askClaudeUsage({
+      configDir: join(home, ".claude"),
+      factory: ({ options }) => {
+        expect(options.env).toMatchObject(OFF);
+        return { [CLAUDE_USAGE_READ]: async () => ({}) as never, close: () => {} };
+      },
+    });
+    const ran: string[] = [];
+    await runClientInstaller("claude", async (program, _args, { env }) => {
+      ran.push(program);
+      expect(env).toMatchObject(OFF);
+    });
+    expect(ran.length).toBeGreaterThan(0);
+  });
+
+  // The person keeps live Spend: the client reports each call's price to the
+  // app's receiver on this computer alone.
+  it("leave a crewmate's calls priced as they happen, with nothing more sent out", async () => {
+    const ran = await turn("crewmate", { ...proxy.settings, ...OFF });
+    expect(ran.priced.length, "the turn was priced from the client's own report").toBe(1);
+    expect(new Set(ran.through)).toEqual(new Set([`${PROVIDER}:443`]));
   });
 });

@@ -186,7 +186,8 @@ plugins and company setup:
 the app reads those from `~/.claude` itself and serves them,
 sessions run with `settingSources: []`,
 and access,
-network and company settings are read from `~/.claude/settings.json`,
+network,
+privacy and company settings are read from `~/.claude/settings.json`,
 whichever folder holds the login.
 
 Each account must be the person's own subscription: Anthropic's terms let a person use their own Claude plan through Claude Code, not share one (`docs/architecture.md` §16.1).
@@ -894,8 +895,9 @@ on 2.1.234 and 2.1.358, a session whose file was removed or rewritten after its 
 `claudeAccess.test.ts` holds when a client gets the file, over what the configuration file can hold and where the client keeps it, and when the file goes,
 `claudeSettingsFile.test.ts` what the file holds, its mode and the removal of one left behind,
 and `claudeAccess.integration.test.ts` what reaches the gateway from a crewmate's session, a question and the read that lists an account's models, on the client the product would run.
-Three other parts of the person's own settings file are read:
+Four other parts of the person's own settings file are read:
 the proxy and certificate authority ([below](#a-proxy-and-certificate-authority));
+the switches that turn off what Claude Code sends home ([below](#what-a-person-turned-off));
 a company's usage reporting setup,
 its `env` reporting keys and its `otelHeadersHelper`,
 which the app runs itself and passes on through its receiver (`docs/usage.md`,
@@ -932,7 +934,7 @@ A company's Claude Code usage reporting set up in the person's own settings file
 ## A proxy and certificate authority
 
 A person whose network goes through a proxy sets it in the `env` of their own Claude Code settings file, with the certificate authority the proxy signs with.
-Every client the app starts carries them (`src/core/claude/claudeNetwork.ts`):
+Every client the app starts carries them (`src/core/claude/claudePersonEnv.ts`):
 the first mate's,
 each crewmate's and each one-shot question's,
 on the home and on a computer that runs work,
@@ -940,7 +942,8 @@ and the client's sign-in,
 status,
 sign-out,
 model list,
-allowance and renewal runs.
+allowance, renewal and version runs,
+and the one its installer starts.
 Seven keys are read, from the person's tier alone: `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`, each in either case, and `NODE_EXTRA_CA_CERTS`.
 They are read again each time a client starts, and a file that cannot be read sets none.
 Each computer reads its own person's file, so a proxy set on the home does not reach a computer that runs work.
@@ -973,3 +976,42 @@ while one in the settings file does.
 with a provider reachable only through a stand-in proxy and signed by an authority no computer trusts;
 `claudeNetwork.bounded.test.ts` holds the merge over every pair of its listed environments and settings files,
 on macOS and Windows.
+
+## What a person turned off
+
+Claude Code sends Anthropic usage metrics and error reports, reads feature flags and makes other requests of its own unless its person turns them off.
+Its client reads each such choice as a switch in its environment.
+`settingSources: []` keeps the person's settings file, and so its `env`, out of every client the app starts,
+so the app carries the switches itself, on the same path as the proxy above (`claudePersonEnv.ts`):
+each client named there gets them.
+
+- **Which switches.**
+  Every opt-out Claude Code's [data usage page](https://code.claude.com/docs/en/data-usage) names,
+  with the older names the client still reads (`CLAUDE_PRIVACY_KEYS`,
+  `src/core/claude/claudePrivacyKeys.ts`):
+  `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_TELEMETRY`, `DO_NOT_TRACK`, `DISABLE_ERROR_REPORTING`,
+  `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` (once `DISABLE_GROWTHBOOK`),
+  `DISABLE_FEEDBACK_COMMAND` (once `DISABLE_BUG_COMMAND`),
+  `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY` and `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL`.
+  A value is carried as written and never read:
+  the client takes most of them as set whatever they say, `0` included, while `DO_NOT_TRACK` must say yes.
+- **Where they are read.**
+  The `env` of the person's settings file wins, then their login shell, then the environment the app was started from, as in a terminal; an empty value in one turns off the one below it.
+  The shell matters where the app opens from the Dock, without the shell's variables:
+  its one-time ask (`src/core/userBin.ts`) prints these keys beside the reporting keys,
+  and a client that starts while the ask is under way waits for its answer (`loginPathInFlight`).
+  The file is read again each time a client starts, the shell once as the app starts.
+  An organization's managed settings still win, since the client lays them over its environment.
+- **Whose choice counts on a computer that runs work.**
+  That computer's own: its person's settings file and login shell there, never the home's.
+- **Nothing is turned off for a person who chose nothing.**
+  A client then starts with none of the switches.
+- **Live spend stays.**
+  Under `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` the client still reports each call's cost to the app's receiver on the same computer (`docs/usage.md`, "Claude calls during a turn"),
+  and its requests off the computer are the same with that receiver as without (measured on 2.1.234 and 2.1.358 with every request held at a local proxy).
+
+`skipWebFetchPreflight` is not carried: it is a settings key, not a switch in the environment, and it skips the client's check of a site before it reads it, which is a safety check.
+A crewmate's commands inherit these switches with the client's environment, as commands Claude Code runs do.
+
+`claudeNetwork.integration.test.ts` holds this on the client the product would run, from the settings file and from the shell alone, and with neither set;
+`claudePrivacy.bounded.test.ts` holds which of the three places wins, for every switch.

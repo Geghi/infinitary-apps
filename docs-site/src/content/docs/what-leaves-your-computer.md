@@ -17,6 +17,14 @@ With Amazon Bedrock sent through your organization's address, it goes to that ad
 
 Your sign-ins stay on your computer.
 
+## What Claude Code sends on its own
+
+For work on Claude, Claude Code itself also sends Anthropic reports on how it runs, such as usage and errors, unless you turn them off.
+What you turned off for Claude Code stays off in Infinitary, whether your settings file, `~/.claude/settings.json`, or your shell says so: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` and the other switches that [Claude Code's data usage page](https://code.claude.com/docs/en/data-usage) lists.
+A change in the file applies the next time Claude starts, and one in your shell the next time Infinitary starts.
+Each computer that runs work follows the choice made on that computer.
+Infinitary still shows what Claude's work costs: Claude Code reports that to Infinitary on the same computer, and nowhere else.
+
 ## Web searches your crew makes
 
 When a crewmate searches the web, the words it searches for leave, to a source you allow under **Web search** in Settings → **Intelligence**, and with them your API key when that source is a service you added.

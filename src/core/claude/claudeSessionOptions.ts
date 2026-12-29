@@ -96,8 +96,8 @@ export const CLAUDE_SESSION_ENV = {
  * (`claudeAttribution.integration.test.ts`). Flag settings are the app's
  * own layer, so the person's own Claude settings stay unread, but for the
  * token command, address and gateway headers a session is handed
- * (`claudeAccess.ts`) and the proxy and certificate authority in its
- * environment (`claudeNetwork.ts`).
+ * (`claudeAccess.ts`) and the proxy, certificate authority and privacy
+ * choices in its environment (`claudePersonEnv.ts`).
  */
 export const CLAUDE_CODING_SETTINGS = { attribution: { commit: "", pr: "" } } as const;
 
@@ -496,9 +496,9 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
       // imports no settings source on any machine. Of the person's own
       // settings only the token command, address and gateway headers reach
       // it (`carriedAccess`), a company's usage reporting setup is passed on
-      // by the app's receiver (`claudeReporting.ts`), their proxy and
-      // certificate authority come through `claudeNetwork.ts`, and an
-      // organization's
+      // by the app's receiver (`claudeReporting.ts`), their proxy,
+      // certificate authority and privacy choices come through
+      // `claudePersonEnv.ts`, and an organization's
       // managed settings reach the client whatever this says. Nor is a
       // project's configuration the app's: its settings
       // file would bring its hooks, permission rules and environment, so a
@@ -689,8 +689,9 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
     },
     settings: { ...access.settings, ...CLAUDE_COMPACTION_SETTINGS },
     // The person's own Claude configuration is not the app's, but for the
-    // token command, address and gateway headers above and the proxy and
-    // certificate authority in the environment (`claudeNetwork.ts`).
+    // token command, address and gateway headers above and the proxy,
+    // certificate authority and privacy choices in the environment
+    // (`claudePersonEnv.ts`).
     settingSources: [],
     // The spec's instruction is the only system prompt the app supplies: no
     // preset (the client still adds its identity line).

@@ -17,6 +17,14 @@ Với Amazon Bedrock được gửi qua địa chỉ của tổ chức bạn, d�
 
 Thông tin đăng nhập của bạn ở lại trên máy tính của bạn.
 
+## Những gì Claude Code tự gửi {#what-claude-code-sends-on-its-own}
+
+Với công việc chạy bằng Claude, chính Claude Code cũng gửi cho Anthropic các báo cáo về cách nó hoạt động, như mức sử dụng và lỗi, trừ khi bạn tắt chúng.
+Những gì bạn đã tắt cho Claude Code vẫn tắt trong Infinitary, dù bạn đặt trong tệp cài đặt `~/.claude/settings.json` hay trong shell của bạn: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` và các công tắc khác mà [trang về việc sử dụng dữ liệu của Claude Code](https://code.claude.com/docs/en/data-usage) liệt kê.
+Thay đổi trong tệp có hiệu lực vào lần tiếp theo Claude khởi động, còn thay đổi trong shell có hiệu lực vào lần tiếp theo Infinitary khởi động.
+Mỗi máy tính chạy công việc làm theo lựa chọn trên chính máy tính đó.
+Infinitary vẫn hiển thị chi phí công việc của Claude: Claude Code chỉ báo chi phí đó cho Infinitary trên cùng máy tính, không gửi đi nơi nào khác.
+
 ## Những lần thủy thủ đoàn tìm kiếm trên web {#web-searches-your-crew-makes}
 
 Khi thủy thủ tìm kiếm trên web, những từ họ tìm kiếm rời khỏi máy, tới một nguồn bạn cho phép dưới **Tìm kiếm trên web** trong Cài đặt → **Trí tuệ**, kèm khóa API của bạn khi nguồn đó là một dịch vụ bạn đã thêm.

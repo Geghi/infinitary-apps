@@ -8,6 +8,7 @@ import type { SetupClient } from "@shared/clientSetup";
 import * as m from "@shared/i18n/messages.generated";
 import { said } from "@shared/i18n/said";
 import { checkClaudeClient } from "../claude/claudeCli";
+import { readClaudePersonEnv, withClaudePersonEnv } from "../claude/claudePersonEnv";
 import { checkCodexCli } from "../codex/codexCli";
 import type { Computer, ComputerSignInsSide } from "../computers/computers";
 import { contractChange } from "../connection/contractChanges";
@@ -47,8 +48,12 @@ export async function runClientInstaller(
   const windows = platform === "win32";
   const file = windows ? "install.ps1" : "install.sh";
   const cwd = await mkdtemp(join(tmpdir(), "infinitary-setup-"));
-  // Codex also reads /dev/tty when Infinitary runs from a terminal, even with stdin closed.
-  const env = hostEnv(client === "codex" ? { CODEX_NON_INTERACTIVE: "1" } : {});
+  // Claude's installer starts the client it downloaded. Codex also reads /dev/tty when
+  // Infinitary runs from a terminal, even with stdin closed.
+  const env =
+    client === "claude"
+      ? withClaudePersonEnv(hostEnv(), await readClaudePersonEnv())
+      : hostEnv({ CODEX_NON_INTERACTIVE: "1" });
   const options = { cwd, env, windowsHide: true, timeout: 5 * 60_000 };
   try {
     await run(

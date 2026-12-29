@@ -17,6 +17,14 @@ Claude를 쓰면 Infinitary는 설치된 Claude Code를 사용하고, 그 Claude
 
 로그인 정보는 컴퓨터에 남아 있어요.
 
+## Claude Code가 스스로 보내는 것 {#what-claude-code-sends-on-its-own}
+
+Claude로 작업할 때는 Claude Code도 사용량과 오류처럼 자신의 동작에 관한 보고를 Anthropic에 직접 보내요. 끄면 보내지 않아요.
+Claude Code에서 꺼 둔 것은 설정 파일 `~/.claude/settings.json`에서 껐든 셸에서 껐든 Infinitary에서도 꺼져 있어요. `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`와 [Claude Code의 데이터 사용 페이지](https://code.claude.com/docs/en/data-usage)에 나오는 다른 스위치가 여기에 해당해요.
+파일에서 바꾼 것은 다음에 Claude가 시작될 때, 셸에서 바꾼 것은 다음에 Infinitary가 시작될 때 적용돼요.
+작업을 실행하는 각 컴퓨터는 그 컴퓨터에서 정한 선택을 따라요.
+Claude 작업에 든 비용은 계속 Infinitary에 표시돼요. Claude Code는 그 비용을 같은 컴퓨터의 Infinitary에만 알려요.
+
 ## 선원들의 웹 검색 {#web-searches-your-crew-makes}
 
 선원이 웹을 검색하면, 검색하는 단어가 설정 → **지능**의 **웹 검색**에서 허용한 소스로 나가고, 그 소스가 직접 추가한 서비스라면 API 키도 함께 나가요.

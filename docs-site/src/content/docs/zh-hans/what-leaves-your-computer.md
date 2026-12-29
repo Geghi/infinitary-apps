@@ -17,6 +17,14 @@ Infinitary 在你的电脑上运行，使用的是你已有的订阅。
 
 你的登录信息会留在你的电脑上。
 
+## Claude Code 自己发送的内容 {#what-claude-code-sends-on-its-own}
+
+用 Claude 工作时，Claude Code 自己也会向 Anthropic 发送关于其运行情况的报告，例如使用情况和错误，除非你把它们关闭。
+你为 Claude Code 关闭的内容，在 Infinitary 中同样保持关闭，无论是在你的设置文件 `~/.claude/settings.json` 中还是在你的 shell 中关闭的：`DISABLE_TELEMETRY`、`DISABLE_ERROR_REPORTING`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`，以及 [Claude Code 的数据使用页面](https://code.claude.com/docs/en/data-usage)列出的其他开关。
+文件中的更改会在 Claude 下次启动时生效，shell 中的更改会在 Infinitary 下次启动时生效。
+每台运行工作的电脑遵循在该电脑上做出的选择。
+Infinitary 仍会显示 Claude 工作的费用：Claude Code 只把它报告给同一台电脑上的 Infinitary，不会发送到其他地方。
+
 ## 你的船员们发出的网页搜索 {#web-searches-your-crew-makes}
 
 船员搜索网页时，它搜索的词会离开，发送到你在“设置”→**智能**的**网页搜索**中允许的来源；如果该来源是你添加的服务，你的 API 密钥也会一起发送。

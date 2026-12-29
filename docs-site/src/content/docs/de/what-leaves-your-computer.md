@@ -17,6 +17,14 @@ Bei Amazon Bedrock über die Adresse deiner Organisation geht es an diese Adress
 
 Deine Anmeldungen bleiben auf deinem Computer.
 
+## Was Claude Code selbst sendet {#what-claude-code-sends-on-its-own}
+
+Bei Arbeit mit Claude sendet auch Claude Code selbst Berichte über seinen Betrieb an Anthropic, etwa zu Nutzung und Fehlern, außer du schaltest sie aus.
+Was du für Claude Code ausgeschaltet hast, bleibt in Infinitary aus, egal ob es in deiner Einstellungsdatei `~/.claude/settings.json` oder in deiner Shell steht: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` und die anderen Schalter, die [die Seite von Claude Code zur Datennutzung](https://code.claude.com/docs/en/data-usage) nennt.
+Eine Änderung in der Datei gilt, sobald Claude das nächste Mal startet, eine in deiner Shell, sobald Infinitary das nächste Mal startet.
+Jeder Computer, der Arbeit ausführt, folgt der Wahl, die auf diesem Computer getroffen wurde.
+Infinitary zeigt weiterhin, was die Arbeit mit Claude kostet: Das meldet Claude Code an Infinitary auf demselben Computer und sonst nirgendwohin.
+
 ## Websuchen deiner Crew {#web-searches-your-crew-makes}
 
 Wenn ein Crewmitglied im Web sucht, gehen die Wörter hinaus, nach denen es sucht, an eine Quelle, die du unter **Websuche** in Einstellungen → **Intelligenz** erlaubst, und mit ihnen dein API-Schlüssel, wenn diese Quelle ein Dienst ist, den du hinzugefügt hast.

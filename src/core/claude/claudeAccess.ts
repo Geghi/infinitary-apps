@@ -36,9 +36,9 @@ import { claudeConfigFile, defaultClaudeConfigDir } from "./claudeQuota";
  * only other parts of that file read are a company's usage reporting setup,
  * which the app's receiver passes on (`claudeReporting.ts`), the Amazon
  * Bedrock address, region and profile the Bedrock sign-in starts from
- * (`readClaudeBedrockSetup`), and the proxy and certificate authority a
- * client's environment carries (`claudeNetwork.ts`); everything else stays
- * out. The headers may also come from the person's login shell, where the
+ * (`readClaudeBedrockSetup`), and the proxy, certificate authority and
+ * privacy choices a client's environment carries (`claudePersonEnv.ts`);
+ * everything else stays out. The headers may also come from the person's login shell, where the
  * settings file's own win, as they do in the client.
  */
 

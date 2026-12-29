@@ -17,6 +17,14 @@ Com o Amazon Bedrock enviado pelo endereço da sua organização, tudo vai para 
 
 Seus logins ficam no seu computador.
 
+## O que o Claude Code envia por conta própria {#what-claude-code-sends-on-its-own}
+
+No trabalho com o Claude, o próprio Claude Code também envia à Anthropic relatórios sobre o funcionamento dele, como uso e erros, a menos que você os desligue.
+O que você desligou para o Claude Code continua desligado no Infinitary, esteja isso no seu arquivo de ajustes, `~/.claude/settings.json`, ou no seu shell: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` e as outras opções que [a página de uso de dados do Claude Code](https://code.claude.com/docs/en/data-usage) lista.
+Uma mudança no arquivo vale na próxima vez que o Claude iniciar, e uma no seu shell, na próxima vez que o Infinitary iniciar.
+Cada computador que executa trabalho segue a escolha feita naquele computador.
+O Infinitary continua mostrando quanto custa o trabalho do Claude: o Claude Code informa isso ao Infinitary no mesmo computador, e a mais ninguém.
+
 ## Pesquisas na web que sua tripulação faz {#web-searches-your-crew-makes}
 
 Quando um tripulante pesquisa na web, as palavras que ele pesquisa saem para uma fonte que você permite em **Pesquisa na web**, em Ajustes → **Inteligência**, e com elas a sua chave de API quando essa fonte é um serviço que você adicionou.
