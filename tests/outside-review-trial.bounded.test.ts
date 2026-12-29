@@ -16,7 +16,13 @@ const MOMENT = Date.parse("2026-12-20T15:00:00Z");
 const at = (minutes: number) => new Date(MOMENT + minutes * 60_000).toISOString();
 
 type Text = { node_id: string; body: string; updated_at?: string };
-type Event = { event: string; created_at: string; label?: object; rename?: object };
+type Event = {
+  event: string;
+  created_at: string;
+  label?: object;
+  rename?: object;
+  dismissed_review?: object;
+};
 
 /** Pull request 50 and issue 40, which it closes, with GitHub's own fields and dates. */
 function world() {
@@ -55,7 +61,18 @@ function world() {
       },
     } as Record<number, Text & { created_at: string; [field: string]: unknown }>,
     comments: [comment(1, -60, AUTHOR, "Ready for a look.")],
-    reviews: [] as object[],
+    // GitHub's answer for a review holds no time of an edit.
+    reviews: [
+      {
+        id: 5,
+        node_id: "R5",
+        user: MAINTAINER,
+        author_association: "OWNER",
+        body: "Please clear the timer first.",
+        state: "CHANGES_REQUESTED",
+        submitted_at: at(-70),
+      },
+    ] as (Text & { state: string; [field: string]: unknown })[],
     inline: [] as object[],
     events: {
       50: [{ event: "labeled", created_at: at(-80), label: { name: "waiting on author" } }],
@@ -123,17 +140,46 @@ const LATER: Record<string, (state: State) => void> = {
     Object.assign(state.pull, { state: "closed", merged_at: at(20), closed_at: at(20) });
     state.events[50]!.push({ event: "closed", created_at: at(20) });
   },
+  "an earlier review's edit": (state) => {
+    const [review] = state.reviews as [Text];
+    state.edits[review.node_id] = [
+      { at: MOMENT + 5 * 60_000, text: "Withdrawn: the timer is cleared already." },
+      { at: MOMENT - 70 * 60_000, text: review.body },
+    ];
+    review.body = "Withdrawn: the timer is cleared already.";
+  },
+  "an earlier review's dismissal": (state) => {
+    state.reviews[0]!.state = "DISMISSED";
+    state.events[50]!.push({
+      event: "review_dismissed",
+      created_at: at(9),
+      dismissed_review: { review_id: 5, state: "changes_requested" },
+    });
+  },
   "a review": (state) =>
     state.reviews.push({
       id: 3,
+      node_id: "R3",
       user: MAINTAINER,
       author_association: "OWNER",
       body: "One change, please.",
       state: "CHANGES_REQUESTED",
       submitted_at: at(8),
     }),
-  "a review's line": (state) =>
-    state.inline.push(state.comment(4, 8, MAINTAINER, "Clear the timer first.")),
+  // GitHub dates a line by its draft, which was private until its review was submitted.
+  "a review's lines": (state) => {
+    const line = { ...state.comment(4, -2, MAINTAINER, "Drafted."), pull_request_review_id: 6 };
+    state.inline.push(line, state.comment(7, 8, MAINTAINER, "Clear the timer first."));
+    state.reviews.push({
+      id: 6,
+      node_id: "R6",
+      user: MAINTAINER,
+      author_association: "OWNER",
+      body: "",
+      state: "COMMENTED",
+      submitted_at: at(8),
+    });
+  },
   "a yes on its issue": (state) => {
     (state.issues[40]!.labels as object[]).push({ name: "accepted" });
     state.events[40]!.push({
@@ -177,6 +223,8 @@ describe("a trial over past versions", () => {
     expect(untouched).toMatchObject({
       pull: { title: "fix: close an idle reader sooner", body: "Closes #40", head: { sha: HEAD } },
       comments: [{ body: "Ready for a look." }],
+      reviews: [{ body: "Please clear the timer first.", state: "CHANGES_REQUESTED" }],
+      inline: [],
       issue: { state: "open", labels: [{ name: "bug" }], body: "It stays for a minute." },
       unfiled: 404,
       owed: { item: { labels: ["waiting on author"] }, owed: { accepted: false, kind: "first" } },
@@ -192,7 +240,7 @@ describe("a trial over past versions", () => {
       if (JSON.stringify(got) !== JSON.stringify(untouched))
         expect(got, happened.map(([name]) => name).join(", ")).toEqual(untouched);
     }
-  });
+  }, 60_000);
 
   it("refuses a path nobody said how to date, and words GitHub no longer keeps", async () => {
     const { gh, state } = world();

@@ -25,7 +25,7 @@ import type { TurnItem } from "../turn-facts.mjs";
 import { readChange, shown } from "./change.ts";
 import type { Decision } from "./decide.ts";
 import { agreedIssues, type Facts, fits, heldBack, type NamedIssue, namedNumbers, reviewText } from "./material.ts";
-import { type Left, leftOut, type Owed, owedReviews, type Read, REVIEWS_PER_DAY, roomFor } from "./queue.ts";
+import { AT_ONCE, type Left, leftOut, type Owed, owedReviews, type Read, REVIEWS_PER_DAY, roomFor } from "./queue.ts";
 import { type Comment, type InlineComment, type PullReview, readThread, stateOf } from "./thread.mjs";
 import { asItStood, type Edits, editsReader, mainAt, openAt, owedThen, readVersions, TRIAL_AT_ONCE } from "./trial.ts";
 
@@ -130,8 +130,12 @@ function keepMaterial(out: string, index: number, found: { facts: Facts; text: s
   writeFileSync(join(folder, "facts.json"), JSON.stringify(found.facts));
 }
 
-/** Prepares the past versions a run was started with; `room` is how many may start. */
-export async function listTrial({ gh, edits, objects, project, versions, room, out }: { gh: GitHubReader; edits: Edits; objects: Objects; project: string; versions: string; room: number; out: string }) {
+/** The step's outputs: `picks` is the review jobs' matrix, and a trial's pick names main as it was. */
+export const outputsOf = (picks: readonly { index: number; number: number; main?: string }[], decided: readonly Decision[]) =>
+  `picks=${JSON.stringify(picks.map(({ index, number, main }) => ({ index, number, main })))}\nany=${picks.length + decided.length > 0}\n`;
+
+/** Prepares the past versions a run was started with; `room` is how many may start, and `waits` why the rest do not. */
+export async function listTrial({ gh, edits, objects, project, versions, room, waits, out }: { gh: GitHubReader; edits: Edits; objects: Objects; project: string; versions: string; room: number; waits: string; out: string }) {
   const picks: { index: number; number: number; key: string; main: string }[] = [];
   const decided: Decision[] = [];
   const waiting: Left[] = [];
@@ -139,7 +143,7 @@ export async function listTrial({ gh, edits, objects, project, versions, room, o
   for (const version of readVersions(versions)) {
     const { number, head, at } = version;
     if (picks.length >= room) {
-      waiting.push({ number, why: "this run has no room for it" });
+      waiting.push({ number, why: waits });
       continue;
     }
     try {
@@ -179,15 +183,15 @@ async function main(): Promise<void> {
   const started = run ? await rerunBatches(gh, { now, run, attempt, workflow: WORKFLOW, list: JOBS.list, unit: JOBS.unit }) : {};
   const ledger: Ledger = recount(json(values.ledger), started, { now, as: `${run}/${attempt}` });
   mkdirSync(values.out, { recursive: true });
+  const yields = await issuesGoFirst(gh);
+  const room = yields ? 0 : roomFor(ledger.batches, trial ? TRIAL_AT_ONCE : AT_ONCE);
+  const waits = yields ? "issues are being read first" : room === 0 ? `the day's ${REVIEWS_PER_DAY} reviews are used` : "this run is full";
   if (trial) {
-    // The plan both sides share still goes to issues first, and the day's cap still counts every reading.
-    const room = (await issuesGoFirst(gh)) ? 0 : Math.min(TRIAL_AT_ONCE, Math.max(0, REVIEWS_PER_DAY - Math.ceil(ledger.batches)));
-    const { picks, decided, waiting } = await listTrial({ gh, edits: editsReader({ token: process.env.GITHUB_TOKEN }), objects, project, versions: values.versions, room, out: values.out });
+    const { picks, decided, waiting } = await listTrial({ gh, edits: editsReader(process.env.GITHUB_TOKEN), objects, project, versions: values.versions, room, waits, out: values.out });
     ledger.batches += picks.length;
     writeFileSync(join(values.out, "ledger.json"), JSON.stringify(ledger));
     writeFileSync(join(values.out, "list.json"), JSON.stringify({ trial, picks, held: decided, waiting, left: [], open: [], read: {} }));
-    if (process.env.GITHUB_OUTPUT)
-      appendFileSync(process.env.GITHUB_OUTPUT, `picks=${JSON.stringify(picks.map(({ index, number, main: then }) => ({ index, number, main: then })))}\nany=${picks.length + decided.length > 0}\n`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, outputsOf(picks, decided));
     console.log(`A trial, which posts and records nothing: ${picks.length} past versions start, ${decided.length} go to the crew unread, ${waiting.length} do not start; ${ledger.batches} of ${REVIEWS_PER_DAY} today; ${gh.calls} reads.`);
     for (const each of [...picks.map((pick) => ({ ...pick, why: `review ${pick.index}, against main at ${pick.main}` })), ...waiting]) console.log(`#${each.number}: ${each.why}`);
     for (const each of decided) console.log(`#${each.number}: ${each.why.join("; ")}`);
@@ -198,8 +202,6 @@ async function main(): Promise<void> {
   const wanted = named.size > 0 ? items.filter((item) => named.has(item.number)) : items;
   const record = named.size > 0 ? {} : read;
   const owed = owedReviews({ items: wanted, findings, read: record, now });
-  const yields = await issuesGoFirst(gh);
-  const room = yields ? 0 : roomFor(ledger.batches);
 
   /** Why an owed one this run came to did not start. */
   const later = new Map<number, string>();
@@ -230,7 +232,6 @@ async function main(): Promise<void> {
   }
   ledger.batches += picks.length;
   const taken = new Set([...picks, ...decided].map((each) => each.number));
-  const waits = yields ? "issues are being read first" : room === 0 ? `the day's ${REVIEWS_PER_DAY} reviews are used` : "this run is full";
   const waiting: Left[] = owed.filter((each) => !taken.has(each.number)).map(({ number }) => ({ number, why: later.get(number) ?? waits }));
   const known = new Set(items.map((item) => item.number));
   const left: Left[] = [
@@ -240,8 +241,7 @@ async function main(): Promise<void> {
   const openNumbers = items.map((item) => item.number);
   writeFileSync(join(values.out, "ledger.json"), JSON.stringify(ledger));
   writeFileSync(join(values.out, "list.json"), JSON.stringify({ picks, held: decided, waiting, left, open: openNumbers, read }));
-  if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `picks=${JSON.stringify(picks.map(({ index, number }) => ({ index, number })))}\nany=${picks.length + decided.length > 0}\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, outputsOf(picks, decided));
   console.log(
     `${owed.length} pull requests owed a review; ${picks.length} start, ${decided.length} go to the crew unread, ${waiting.length} wait, ${left.length} are left; ${ledger.batches} of ${REVIEWS_PER_DAY} today; ${gh.calls} reads.`,
   );

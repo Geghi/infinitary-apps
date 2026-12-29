@@ -207,6 +207,7 @@ jobs:
     env:
       INDEX: ${{ matrix.pick.index }}
       NUMBER: ${{ matrix.pick.number }}
+      VERSIONS: ${{ inputs.versions }}
       MAIN_THEN: ${{ matrix.pick.main }}
       LIST_ATTEMPT: ${{ needs.list.outputs.attempt }}
     steps:
@@ -240,7 +241,11 @@ jobs:
       - name: Name the files of main the reader may open
         run: &reader-files |
           files="$GITHUB_WORKSPACE"
-          if [ -n "$MAIN_THEN" ]; then
+          if [ -n "$VERSIONS$MAIN_THEN" ]; then
+            if [ -z "$MAIN_THEN" ]; then
+              echo "::error::This trial's pick names no commit of main, and today's main may hold the answer."
+              exit 1
+            fi
             files="$RUNNER_TEMP/main-then"
             git fetch --no-tags --depth 1 origin "$MAIN_THEN"
             mkdir "$files"
@@ -281,6 +286,7 @@ jobs:
     env:
       INDEX: ${{ matrix.pick.index }}
       NUMBER: ${{ matrix.pick.number }}
+      VERSIONS: ${{ inputs.versions }}
       MAIN_THEN: ${{ matrix.pick.main }}
       LIST_ATTEMPT: ${{ needs.list.outputs.attempt }}
     steps:

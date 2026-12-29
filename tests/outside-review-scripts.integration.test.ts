@@ -12,18 +12,21 @@ import { delimiter, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it } from "vitest";
 import { Objects } from "../scripts/intake/basics";
-import { listTrial } from "../scripts/intake/review/list";
+import { listTrial, outputsOf } from "../scripts/intake/review/list";
 import type { GitHubReader } from "../scripts/intake/shadow/github.mjs";
 import { nodeLoads } from "../scripts/node-imports.ts";
 import { facts, review, second } from "./helpers/outsideReview";
-import { loadYamlFile } from "./helpers/releaseWorkflows";
+import { loadYamlFile, workflowString, workflowValue } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 import { AUTHOR, MAINTAINER } from "./helpers/turnWorld";
 
 type Step = { name?: string; run?: string; with?: Record<string, unknown> };
 const ROOT = resolve(import.meta.dirname, "..");
 const { jobs } = loadYamlFile(".github/workflows/outside-review.yml") as {
-  jobs: Record<string, { steps: Step[] }>;
+  jobs: Record<
+    string,
+    { env?: Record<string, string>; strategy?: { matrix: Record<string, unknown> }; steps: Step[] }
+  >;
 };
 
 /** Each project script a step names, in a `node` command or in github-script's own import. */
@@ -162,23 +165,24 @@ it("gives a trial's readers main and the change as they were, though main holds 
     ],
   };
   const read = async (path: string) => (world[path] ?? []) as never;
-  const list = (room: number, versions: string) =>
+  const list = (versions: string) =>
     listTrial({
       gh: { calls: 0, read, readAll: read } as GitHubReader,
       edits: async () => [],
       objects: new Objects(repo),
       project: "infinitary-labs/infinitary-apps",
       versions,
-      room,
+      room: 1,
+      waits: "this run is full",
       out: temp,
     });
   const named = `50@${head}@first@${moment}`;
-  const { picks, decided, waiting } = await list(1, `${named} ${named}`);
+  const { picks, decided, waiting } = await list(`${named} ${named}`);
   expect(picks).toEqual([
     { index: 1, number: 50, key: `trial:${head}:first:${Date.parse(moment)}`, main: before },
   ]);
   expect(decided).toEqual([]);
-  expect(waiting).toEqual([{ number: 50, why: "this run has no room for it" }]);
+  expect(waiting).toEqual([{ number: 50, why: "this run is full" }]);
   const text = readFileSync(join(temp, "material/1/text.txt"), "utf8");
   for (const held of ["-export const WAIT = 60;", "+export const WAIT = 15;", "Ready for a look."])
     expect(text).toContain(held);
@@ -186,38 +190,64 @@ it("gives a trial's readers main and the change as they were, though main holds 
   expect(JSON.parse(readFileSync(join(temp, "material/1/facts.json"), "utf8")).accepted).toBe(
     false,
   );
-  // While issues are read, or once the day's reviews are used, none starts.
-  expect((await list(0, named)).picks).toEqual([]);
 
-  for (const id of ["review", "second"]) {
-    const step = jobs[id]?.steps.find(
-      ({ name }) => name === "Name the files of main the reader may open",
-    );
-    const files = (then: string) => {
-      const runner = scratchDir("outside-review-trial-runner-");
-      const { status, stderr } = spawnSync(
-        "bash",
-        ["-eo", "pipefail", "-c", step?.run ?? "exit 1"],
-        {
-          cwd: repo,
-          encoding: "utf8",
-          env: {
-            ...process.env,
-            GITHUB_WORKSPACE: repo,
-            RUNNER_TEMP: runner,
-            GITHUB_ENV: join(runner, "env"),
-            MAIN_THEN: then,
-          },
-        },
-      );
-      expect(status, stderr).toBe(0);
-      return readFileSync(join(runner, "env"), "utf8").trim().replace("READER_FILES=", "");
+  // Each reader job as GitHub starts it for that pick: its matrix, its environment and its own steps,
+  // with the agent's command answered by a stand-in that says which folder it was given.
+  const reader = (id: string, versions: string, pick: object) => {
+    const runner = scratchDir("outside-review-trial-runner-");
+    writeFileSync(join(runner, "node"), '#!/bin/sh\nprintf "%s\\n" "$@" > "$RUNNER_TEMP/given"\n');
+    chmodSync(join(runner, "node"), 0o755);
+    const job = jobs[id];
+    const contexts = {
+      matrix: { pick },
+      inputs: { versions },
+      needs: { list: { outputs: { attempt: "1" } } },
     };
-    const then = files(before);
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ...Object.fromEntries(
+        Object.entries(job?.env ?? {}).map(([name, value]) => [
+          name,
+          workflowString(value, contexts),
+        ]),
+      ),
+      PATH: `${runner}${delimiter}${process.env.PATH}`,
+      GITHUB_WORKSPACE: repo,
+      RUNNER_TEMP: runner,
+      GITHUB_ENV: join(runner, "env"),
+    };
+    const run = (step: Step | undefined, more: NodeJS.ProcessEnv = {}) =>
+      spawnSync("bash", ["-eo", "pipefail", "-c", step?.run ?? "exit 1"], {
+        cwd: repo,
+        encoding: "utf8",
+        env: { ...env, ...more },
+      });
+    const named = run(
+      job?.steps.find(({ name }) => name === "Name the files of main the reader may open"),
+    );
+    if (named.status !== 0) return { refused: named.stdout };
+    const [, files] = /^READER_FILES=(.*)$/m.exec(readFileSync(join(runner, "env"), "utf8")) ?? [];
+    const agent = run(
+      job?.steps.find((step) => step.run?.includes("agent.mjs --role")),
+      { READER_FILES: files },
+    );
+    expect(agent.status, agent.stderr).toBe(0);
+    const given = readFileSync(join(runner, "given"), "utf8").split("\n");
+    return { opens: given[given.indexOf("--cwd") + 1] ?? "" };
+  };
+  const [, printed] = /^picks=(.*)$/m.exec(outputsOf(picks, decided)) ?? [];
+  for (const id of ["review", "second"]) {
+    const [pick] = workflowValue(String(jobs[id]?.strategy?.matrix.pick), {
+      needs: { list: { outputs: { picks: printed } } },
+    }) as [{ index: number; number: number }];
+    const then = reader(id, named, pick).opens ?? "";
     expect(readdirSync(then), id).toEqual(["reader.ts"]);
     expect(readFileSync(join(then, "reader.ts"), "utf8"), id).toBe("export const WAIT = 60;\n");
-    // Any other run's reader opens the checkout, as before.
-    expect(files(""), id).toBe(repo);
+    // A pick that lost its commit must not fall back to today's main, which holds the answer.
+    const lost = { index: pick.index, number: pick.number };
+    expect(reader(id, named, lost).refused, id).toContain("names no commit of main");
+    // Any other run's reader opens the checkout.
+    expect(reader(id, "", lost).opens, id).toBe(repo);
   }
 });
 
