@@ -28,6 +28,7 @@ import { idleCardFacts, newestCard } from "./idleCardFacts";
 import { DependencySteers } from "./idleDependencySteers";
 import { IdlePass } from "./idlePass";
 import { IDLE_IGNORED_MS, IdleRungs, STALL_WAKE_MS } from "./idleRungs";
+import { raiseStallCard } from "./idleStallCard";
 import { stallCardId, stallCardTitle } from "./idleStallCardNames";
 import { TaskWaits } from "./idleTaskWaits";
 import { TimedWaits } from "./idleTimedWaits";
@@ -267,7 +268,7 @@ export class IdleLadder {
   /** Who owns each task's wait (`WaitOwners`), read by the next-move check and the third rung. */
   readonly owners: WaitOwners;
 
-  /** The nudge, the wakes, the reminders and the stall card (`idleRungs.ts`). */
+  /** The nudge, the wakes, the reminders and when the stall card is due (`idleRungs.ts`). */
   readonly rungs: IdleRungs;
 
   private readonly accountHolds: AccountHolds;
@@ -297,6 +298,7 @@ export class IdleLadder {
       startClock: (taskId, now) => this.pass.startClock(taskId, now),
       unstartedReview: (record, now) => this.unstartedReview(record, now),
       placeOf: (cardId) => this.placeOf(cardId),
+      raiseStallCard: (record, nudged, now) => raiseStallCard(host, record, nudged, now),
     });
   }
 

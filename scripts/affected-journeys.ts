@@ -360,6 +360,21 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     request: true,
   },
   {
+    // The idle ladder's journey reaches what only the ladder's rungs and its tasks' waits import
+    // one import further than rule 14 reads (docs/testing/idle-ladder-owners.md).
+    paths: [
+      "src/core/orchestrator/cardEmit.ts",
+      "src/core/orchestrator/holds.ts",
+      "src/core/orchestrator/keptMergeStop.ts",
+      "src/core/orchestrator/reportWakes.ts",
+      "src/core/tasks/dependencyWaits.ts",
+      "src/core/tasks/taskQuery.ts",
+      "src/shared/recovery.ts",
+    ],
+    specs: ["idle-ladder.spec.ts"],
+    request: true,
+  },
+  {
     // The thread journey reads the last turn, the conversation card and the
     // prompt only as the app draws them (INF-7820's weekly audit).
     paths: [

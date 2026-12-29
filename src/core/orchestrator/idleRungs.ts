@@ -10,7 +10,6 @@ import type { UnstartedReview } from "./carefulReview";
 import { crewHoldWays, idleStallWays } from "./holds";
 import { newestCard } from "./idleCardFacts";
 import type { IdleLadderHost } from "./idleLadder";
-import { raiseStallCard } from "./idleStallCard";
 import { idleNudge, type WakeNote } from "./idleWakes";
 import { stoppedKeptMerge } from "./keptMergeStop";
 import type { IdleTurn } from "./reportSort";
@@ -76,15 +75,15 @@ export type RungsHost = Pick<
   | "notifyOp"
   | "recordSort"
   | "steer"
-  | "raiseCard"
 >;
 
 /**
  * The idle ladder's rungs (docs/report-sort.md, "The idle ladder"): the
  * nudge to the crewmate, the wakes to the Firstmate, the reminders of a
- * request it has not acted on, and the host's own card, each with the facts
- * it carries. The ladder (`idleLadder.ts`) decides whose turn a task is and
- * climbs only when it is nobody's or the Firstmate's.
+ * request it has not acted on, each with the facts it carries, and when the
+ * host's own card is due. The ladder (`idleLadder.ts`) decides whose turn a
+ * task is, climbs only when it is nobody's or the Firstmate's, and raises
+ * and withdraws that card.
  */
 export class IdleRungs {
   private readonly askFact = Symbol("unanswered first-mate request");
@@ -96,6 +95,7 @@ export class IdleRungs {
       startClock: (taskId: string, now: number) => void;
       unstartedReview: (record: TaskRecord, now: number) => UnstartedReview | undefined;
       placeOf: (cardId: string) => CardPlace | undefined;
+      raiseStallCard: (record: TaskRecord, nudged: boolean, now: number) => void;
     },
   ) {}
 
@@ -287,7 +287,7 @@ export class IdleRungs {
       this.wake(record, runtime, now, count + 1, turn, owner?.kind === "firstmate");
       return;
     }
-    raiseStallCard(this.host, record, this.episodeNudged(record), now);
+    this.ladder.raiseStallCard(record, this.episodeNudged(record), now);
   }
 
   /**
