@@ -1186,10 +1186,13 @@ export class WorkspaceService {
   /**
    * Removes a directory under the worktrees area only when it is empty -
    * the stale path a failed `worktree add` can leave. Answers whether it
-   * is gone.
+   * is gone. One something is mounted in is refused (`FolderHoldsMount`):
+   * a disk mounted on a working copy hides its checkout, so it reads here
+   * as empty or as no working copy at all.
    */
   async removeEmptyWorktreeDir(name: string): Promise<boolean> {
     const dir = join(this.paths.worktreesDir, name);
+    await refuseMounts(dir);
     try {
       if (readdirSync(dir).length > 0) return false;
       await rm(dir, { recursive: true, force: true });

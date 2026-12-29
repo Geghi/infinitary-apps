@@ -336,19 +336,26 @@ The check sits in the steps every delete goes through,
 so a new delete that uses them has it:
 the move into the trash (`renameUnlocking`) and the delete in place (`removeUnlocking`,
 both in `src/core/removePastRefusals.ts`),
-and the trash's own delete (`deleteTree`,
-`src/core/workspace/deleteTree.ts`).
+the trash's own delete (`deleteTree`,
+`src/core/workspace/deleteTree.ts`),
+and the one a reset ends with (`finishReset`,
+`src/core/reset/finish.ts`).
 A mount made after the check and before the delete is not seen.
 
 | What would go | What happens while something is mounted in it |
 | --- | --- |
 | A closed task's working copy | Its unmerged work is saved while its checkout can be read, nothing in the copy changes, and its record, the feed and the first mate are told once that it stays and why (`docs/task-record.md`, "After the close answers"). Each start tries again, and for a copy on another computer each contact with it. A person's discard is refused the same way. |
+| A working copy no task's record explains | It stays, each start says so in the feed, and the next one tries again. |
 | A copy going back to the pool of warm copies | It is neither reset nor cleaned (`WorktreePool.finishReturn`), and it stays in the pool's folder, unused. Each start tries again. |
 | A provisioned temporary folder | It stays as "A task's temporary folder" says. |
 | Leftover files a week after the close | The parts that hold a mount stay and the others go. The record says why once, and each hourly pass tries again. |
 | A resting task's marked cache | It stays and the other caches go. The record says why once, or for a task on another computer that computer's log does, and each later look at the resting task tries again. |
 | A purged task's folder | The purge answers the refusal, and the folder is held for the next start, which tries again. |
 | A folder in the trash | It stays there, the log says why, and each start's trash sweep tries again. |
+| The whole data folder, at a reset | The folder the reset renamed aside stays, and so does an older copy beside it that holds a mount. The log says why, and up to three starts try again (`docs/reset.md`, "At the next start"). |
+
+A disk mounted on a working copy itself hides its checkout, so the copy reads as empty, or as no working copy at all.
+What could not be read or saved there is then told as what is mounted, on every computer.
 
 For leftover files and marked caches, each reason is said once on the task's record (`noteMounts`, `src/core/tasks/mountNotes.ts`), and compaction keeps the note.
 

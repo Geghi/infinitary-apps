@@ -682,16 +682,20 @@ describe("a conversation held on a computer that runs work", () => {
 
   // INF-21923: a home from before reads any answer as a copy that went.
   it("answers why a working copy stays only to a home that asks for it, and fails the order otherwise", async () => {
-    const at = await placed({
-      copies: {
-        retire: async () => {
-          throw new FolderHoldsMount("mounted", "/work/held");
-        },
-      },
-    });
+    const held = async () => {
+      throw new FolderHoldsMount("mounted", "/work/held");
+    };
+    const at = await placed({ copies: { keep: held, retire: held } });
     mkdirSync(join(at.dataDir, "worktrees", TASK), { recursive: true });
     await at.open();
     await at.order("inf:session:close", [{ orderId: "close:1", task: TASK }]);
+    const keep = (sayMounts?: true) =>
+      at.order("inf:working-copy:keep", [
+        { orderId: "keep:1", task: TASK, ...(sayMounts ? { sayMounts } : {}) },
+      ]);
+    await expect(keep()).rejects.toThrow("may still be mounted in it");
+    expect(await keep(true)).toEqual({ kept: null, mounts: "mounted" });
+    await expect(keep()).rejects.toThrow("may still be mounted in it");
     const retire = (sayMounts?: true) =>
       at.order("inf:working-copy:retire", [
         { orderId: "retire:1", task: TASK, kept: null, ...(sayMounts ? { sayMounts } : {}) },

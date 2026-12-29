@@ -311,16 +311,23 @@ export class CrewWatch {
         );
     };
     const kept: string[] = [];
+    const staysMounted = (refusal: FolderHoldsMount): void =>
+      this.core.options.broadcastEvent({ type: "firstmate_note", ...saidLine(refusal.said) });
     for (const name of this.core.options.workspace.listWorktreeDirs()) {
       if (explained(name)) continue;
       const workspace = await this.core.options.workspace.workspaceAt(name);
       // A dispatch may have claimed the name while git was awaited.
       if (explained(name)) continue;
       if (!workspace) {
-        if (!(await this.core.options.workspace.removeEmptyWorktreeDir(name))) {
-          console.warn(`[workspace] kept ${name}: not a working copy of its own`);
-          kept.push(name);
+        try {
+          if (await this.core.options.workspace.removeEmptyWorktreeDir(name)) continue;
+        } catch (caught) {
+          if (!(caught instanceof FolderHoldsMount)) throw caught;
+          staysMounted(caught);
+          continue;
         }
+        console.warn(`[workspace] kept ${name}: not a working copy of its own`);
+        kept.push(name);
         continue;
       }
       const retired = await this.core.options.workspace.retireTaskWorktree(workspace).catch(
@@ -330,10 +337,7 @@ export class CrewWatch {
         }),
       );
       if (retired.outcome === "kept" && retired.mounts)
-        this.core.options.broadcastEvent({
-          type: "firstmate_note",
-          ...saidLine(new FolderHoldsMount(retired.mounts, workspace.cwd).said),
-        });
+        staysMounted(new FolderHoldsMount(retired.mounts, workspace.cwd));
       else if (retired.outcome === "kept") kept.push(name);
       else if (retired.kept) {
         console.info(`[workspace] removed ${name}; its work is saved at ${retired.kept.ref}`);

@@ -238918,6 +238918,10 @@
                 "always": {
                   "type": "boolean",
                   "const": true
+                },
+                "sayMounts": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -238966,6 +238970,13 @@
                 {
                   "type": "null"
                 }
+              ]
+            },
+            "mounts": {
+              "type": "string",
+              "enum": [
+                "mounted",
+                "unknown"
               ]
             }
           },

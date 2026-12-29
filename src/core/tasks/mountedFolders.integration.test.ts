@@ -14,6 +14,7 @@ import { mounts, nothingMounted } from "../../../tests/helpers/mounts";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { FolderHoldsMount } from "../folderMounts";
 import { PlacedTasks } from "../helper/placedTasks";
+import { WorkingCopies } from "../helper/workingCopies";
 import {
   PurgedFolderHolds,
   removeLeftPurgedFolders,
@@ -113,6 +114,24 @@ async function closedCopy(options: { pool: false } | undefined): Promise<Laid> {
   };
 }
 
+/** The working copy another computer made for a task, and the save and removal its home asks for at the close. */
+async function closedCopyThere(): Promise<Laid> {
+  const dataDir = realpathSync(scratchDir("infinitary-mounted-there-"));
+  const copies = new WorkingCopies(dataDir, { pool: false });
+  const project = await projectHere(dataDir);
+  await git(project, ["config", "receive.denyCurrentBranch", "ignore"]);
+  const { dir } = await copies.prepare(TASK, { origin: project });
+  return {
+    folder: made(dir),
+    trash: join(dataDir, "worktree-trash"),
+    run: () =>
+      copies
+        .keep(TASK)
+        .then(({ kept }) => copies.retire(TASK, kept?.sha ?? null))
+        .then(() => undefined, mountsOf),
+  };
+}
+
 /** What another computer keeps of a closed task a week later. */
 function leftoversThere(keep?: Parameters<PlacedTasks["removeLeftovers"]>[1]) {
   return async (): Promise<Laid> => {
@@ -150,6 +169,7 @@ const WAYS: Record<string, () => Promise<Laid>> = {
   },
   "a working copy at the close": () => closedCopy({ pool: false }),
   "a working copy going back to the warm pool": () => closedCopy(undefined),
+  "a closed task's working copy on another computer": closedCopyThere,
   "a return to the pool a quit cut short": async () => {
     const { paths, trash } = appHere();
     const repo = await projectHere(paths.userData);
@@ -309,12 +329,32 @@ describe("a task's folder something is mounted in", () => {
   // Each was seen with a real disk on a hosted computer: one mounted on a
   // working copy hides its checkout, and a Mac or Windows volume has a folder
   // of its own that no one may read.
-  it("is named as why a working copy stays when its own checkout is out of sight", async () => {
-    const { folder, run } = await closedCopy({ pool: false });
-    rmSync(join(folder, ".git"));
+  it.each([
+    ["at home", () => closedCopy({ pool: false })],
+    ["on another computer", closedCopyThere],
+  ])(
+    "is named as why a working copy %s stays when its own checkout is out of sight",
+    async (_, lay) => {
+      const { folder, run } = await lay();
+      rmSync(join(folder, ".git"));
+      mounts.at = [folder];
+      expect(await run()).toBe("mounted");
+      expect(existsSync(join(folder, "built", "app.o"))).toBe(true);
+    },
+  );
+
+  it("keeps an empty folder with no task too, which a disk mounted on a working copy can look like", async () => {
+    const { paths } = appHere();
+    const workspace = new WorkspaceService(paths);
+    const folder = join(paths.worktreesDir, TASK);
+    mkdirSync(folder, { recursive: true });
     mounts.at = [folder];
-    expect(await run()).toBe("mounted");
-    expect(existsSync(join(folder, "built", "app.o"))).toBe(true);
+    expect(await workspace.removeEmptyWorktreeDir(TASK).catch(mountsOf)).toBe("mounted");
+    expect(existsSync(folder)).toBe(true);
+
+    nothingMounted();
+    expect(await workspace.removeEmptyWorktreeDir(TASK)).toBe(true);
+    expect(existsSync(folder)).toBe(false);
   });
 
   it("is named as why a marked cache stays when a folder in it cannot be read", async () => {

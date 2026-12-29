@@ -853,16 +853,18 @@ export class PlacedCopies {
             return record?.deviceId === deviceId && TaskService.isClosed(record);
           },
         }),
-      keep: async (taskId, options) =>
-        (
-          await this.ask(deviceId, "inf:working-copy:keep", [
-            {
-              orderId: `keep:${taskId}`,
-              task: taskId,
-              ...(options?.keepAlways && shaped() ? { always: true as const } : {}),
-            },
-          ])
-        ).kept,
+      keep: async (taskId, options) => {
+        const { kept, mounts } = await this.ask(deviceId, "inf:working-copy:keep", [
+          {
+            orderId: `keep:${taskId}`,
+            task: taskId,
+            ...(options?.keepAlways && shaped() ? { always: true as const } : {}),
+            sayMounts: true,
+          },
+        ]);
+        if (mounts) throw new CopyKeptThere(englishOf(mountsSaid(mounts)), mounts);
+        return kept;
+      },
       take: async (taskId, kept, repoDir) => {
         const sha = await this.take(deviceId, taskId, repoDir, "kept", keptRefFor(taskId));
         if (sha !== kept.sha) throw new Error("The kept work that arrived is not what was kept.");

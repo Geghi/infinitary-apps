@@ -450,7 +450,10 @@ export const workingCopyOrders = {
   /**
    * The task closed at home: what its working copy holds that never merged
    * is saved there as one commit on its kept ref, once, and answered the
-   * same when asked again. Null when nothing is unmerged.
+   * same when asked again. Null when nothing is unmerged. With `sayMounts`
+   * (`mounted-folders-stay.md`), a copy that could not be saved while
+   * something is mounted in it is answered with `mounts` and null, and nothing
+   * of it was saved; without it, the order fails as any refusal does.
    */
   "inf:working-copy:keep": {
     effect: "change",
@@ -458,8 +461,14 @@ export const workingCopyOrders = {
      * `always`: save one commit even when nothing is unmerged, as a
      * stronger-model retry's brief names it (`working-copy-shape.md`).
      */
-    request: ordered({ always: z.literal(true).optional() }),
-    response: z.object({ kept: keptWorkSchema.nullable() }),
+    request: ordered({
+      always: z.literal(true).optional(),
+      sayMounts: z.literal(true).optional(),
+    }),
+    response: z.object({
+      kept: keptWorkSchema.nullable(),
+      mounts: unremovedMountsSchema.optional(),
+    }),
   },
   /**
    * The task's work was rebuilt on `to`, the branch its working copy there
