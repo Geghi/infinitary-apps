@@ -770,6 +770,7 @@
         "!src/core/devices/ubuntuPackage.test.ts",
         "!src/core/update/rootInstall.test.ts",
         "!src/core/update/homebrewFollow.test.ts",
+        "!src/core/update/nixProfile.integration.test.ts",
         "!src/core/update/rootUpdater.test.ts",
         "!src/core/update/rootUpdater.program.test.ts",
         "!src/core/devices/sshConnections.test.ts",

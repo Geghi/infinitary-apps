@@ -449,7 +449,7 @@ A computer that says its policy from an earlier version names none of these keys
   A copy on an alpha locked to Stable is offered nothing older: it waits for the next stable newer than itself.
   A lock that changes lets go of what the last channel found, as a person's change would, unless an update is already being installed.
 - A Homebrew copy follows its cask, and its row names that cask; under a lock to the other channel it is offered the commands that move it to the locked channel's cask once that cask's release is newer than the copy.
-- A Linux copy from a package recipe shows the lock with the command that updates it from the locked channel.
+- A Linux copy from a package recipe shows the lock with the command, where it has one, that updates it from the locked channel.
 - An app open on another computer reads that computer's own policy beside its window: locked to Stable, it does not follow a home on an alpha, and tells the home why (`policy`, `docs/view.md`, "Following the home's version").
   A home built before `policy-locked-values` hears `installation` with the policy's words as the problem.
 - A computer that runs work refuses an update to an alpha while its policy keeps it on Stable (`policy-stable`, `fromHome.ts`), and the home's Update says why: the home checks the policy that computer said before it sends anything (`Computers.update`), and the computer checks its own again when the update arrives, for a home that did not.
