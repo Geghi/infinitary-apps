@@ -10,9 +10,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scoreClosing } from "../scripts/evals/intake-closing";
+import { FILING_ACCOUNT, writeDiscordMark } from "../scripts/intake/discord-mark.mjs";
 import { checkDraft, renderClosing } from "../scripts/intake/draft-check.mjs";
 import { GITHUB_CLOSES, readClosesSetting, SETTING_FILE } from "../scripts/intake/sending.mjs";
 import { readStream } from "../scripts/intake/shadow/agent.mjs";
+import { decideClosing } from "../scripts/intake/shadow/closing.mjs";
 import {
   closedRepeats,
   groupDigests,
@@ -204,6 +206,15 @@ describe("what a closer reads", () => {
       [
         "the reply names two open issues",
         reply({ body: `${reply().body}`.replace("#700", "#700 or #495") }),
+        "write",
+      ],
+      // docs/outside-intake.md, "Filed from Discord": a triage mark in such a comment does nothing.
+      [
+        "it carries over a person's words from Discord",
+        reply({
+          user: { login: FILING_ACCOUNT, type: "User" },
+          body: `${reply().body}\n\n${writeDiscordMark({ thread: "1452000000000000001", message: "1452000000000000009", matter: 1 })}`,
+        }),
         "write",
       ],
     ])("holds nothing when %s", async (_why, comment, permission) => {
@@ -559,6 +570,53 @@ describe("the closing replies", () => {
       }).ok,
     ).toBe(false);
   });
+
+  // docs/outside-intake.md, "Filed from Discord": a reply mentions no account and asks in the thread.
+  it.each([
+    [
+      "fixed",
+      {
+        found: "fixed" as const,
+        commits: ["bdd943b1152d"],
+        out: {
+          release: {
+            name: stable.release,
+            url: stable.releaseUrl,
+            prerelease: false,
+            publishedAt: STABLE.publishedAt,
+          },
+        },
+      },
+    ],
+    ["repeated", { found: "repeated" as const, older: 243 }],
+  ])(
+    "mention nobody and ask in the Discord thread when an issue from there is %s",
+    (_found, named) => {
+      const meta = {
+        kind: "issue" as const,
+        state: "open",
+        labels: [PR_WELCOME, "from-discord"],
+        createdAt: SLEEP.actAt,
+        comments: [
+          { bot: true, canWrite: false, crewReply: true, createdAt: "2026-12-28T12:00:00Z" },
+        ],
+        openPulls: [],
+      };
+      const closes = (whose: { author: string; fromDiscord?: boolean }) =>
+        decideClosing({
+          find: { number: 3260, read: true, files: [], why: [], reasons: [], ...named },
+          digest: SLEEP,
+          meta: { ...meta, ...whose },
+          older: { ...meta, author: "another-reporter" },
+        });
+      const discord = closes({ author: "discord-thread-1452000000000000001", fromDiscord: true });
+      expect(discord).toMatchObject({ close: true, reasons: [] });
+      expect(discord.body).toContain("\n\nThanks for writing this up.");
+      expect(discord.body).not.toContain("@");
+      expect(discord.body).toMatch(/still happens .*say so in your Discord thread\./);
+      expect(closes({ author: "octo-reporter" }).body).toContain("\n\n@octo-reporter, thanks");
+    },
+  );
 });
 
 describe("the setting that lets GitHub close issues", () => {

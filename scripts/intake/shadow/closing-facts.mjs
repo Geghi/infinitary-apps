@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { readMark } from "../../triage-mark.mjs";
+import { FILING_ACCOUNT, trustedCommentMark } from "../discord-mark.mjs";
 import { readMethodTemplates } from "../draft-check.mjs";
 import { isBotCrewReply, loginOf, mayWrite, WRITES } from "../outside.mjs";
 import { INPUT_DIR } from "./agent.mjs";
@@ -192,6 +193,8 @@ export async function closedRepeats(gh, issues, open) {
   const olderOf = async (closed) => {
     const comments = await gh.readAll(`/{repo}/issues/${closed}/comments?per_page=100`, { maxPages: 3 });
     for (const comment of comments.toReversed()) {
+      // It carries over a person's words from Discord, so a mark in it is theirs, never the crew's.
+      if (trustedCommentMark(comment, FILING_ACCOUNT)) continue;
       if (readMark(comment.body) !== "duplicate" || !(isBotCrewReply(comment, crewmateLine) || (await canWrite(comment)))) continue;
       const named = namedIn(comment.body).filter((number) => number < closed && still.has(number));
       return named.length === 1 ? { older: named[0], reply: ownWords(comment.body, crewmateLine) } : null;

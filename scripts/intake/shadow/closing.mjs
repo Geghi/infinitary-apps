@@ -94,8 +94,8 @@ export function decideClosing({ find, digest, meta, older }) {
     find.found === "fixed"
       ? { release: find.out.release.name, releaseUrl: find.out.release.url, prerelease: find.out.release.prerelease }
       : { older: find.older };
-  const body = renderClosing({ author: meta.author, ...reply });
-  const check = checkDraft({ draft: body, author: meta.author, itemKind: "issue", closing: true, ...reply });
+  const body = renderClosing({ author: meta.fromDiscord ? null : meta.author, ...reply });
+  const check = checkDraft({ draft: body, author: meta.author, fromDiscord: Boolean(meta.fromDiscord), itemKind: "issue", closing: true, ...reply });
   if (!check.ok) return { number: find.number, close: false, reasons: check.problems.map((problem) => `draft-check ${problem.check}: ${problem.message}`) };
   return { number: find.number, close: true, reasons: [], disposition: check.disposition, ...reply, body, passed: hashOf(body) };
 }

@@ -119,7 +119,7 @@ export function fillAuthor(body, author) {
 
 /**
  * The reply as a person on Discord gets it, who may have no account here ("Filed from Discord"):
- * the page's `@author` is taken out, and its "please say here" names their thread. It takes out only
+ * the page's `@author` is taken out, and its "please say here" and "say so here" name their thread. It takes out only
  * the ways the page's replies and a drafter's thanks address someone; any other `@author` stays, and
  * the check's mention rule then refuses the draft.
  */
@@ -129,7 +129,8 @@ export function forDiscord(body) {
     .replace(/, @author, (?=for\b)/g, " ")
     .replace(/(^|\n|[.!?] )@author, (\S)/g, (_, before, next) => `${before}${next.toUpperCase()}`)
     .replace(/\b(thank you|thanks|hello|hi),? @author(?=[,.!]|\s+for\b)/gi, "$1")
-    .replace(/\bplease\s+say\s+here(?=\s+what\s+happened\b)/g, "please say in your Discord thread");
+    .replace(/\bplease\s+say\s+here(?=\s+what\s+happened\b)/g, "please say in your Discord thread")
+    .replace(/\bsay\s+so\s+here(?=\.)/g, "say so in your Discord thread");
 }
 
 /** The page's words said to `author`, or to nobody when it is null, a person on Discord. */
@@ -225,7 +226,7 @@ export function renderBugWelcome({ author, reproducedOn, seen, repo = DEFAULT_RE
 
 /**
  * The whole reply that closes an issue a release already covers, given its `release`, or one the
- * open issue `older` covers ("Closed on GitHub"), from the page's words.
+ * open issue `older` covers ("Closed on GitHub"), from the page's words; `author` null is a person on Discord.
  */
 export function renderClosing({ author, release, releaseUrl, prerelease = false, older, pagePath = DEFAULT_PAGE_PATH }) {
   if (Boolean(release) === Boolean(older)) throw new Error("A closing reply names a release or an older issue, and never both");
@@ -237,7 +238,7 @@ export function renderClosing({ author, release, releaseUrl, prerelease = false,
   if (!mark || !holds.every((part) => body.includes(part))) throw new Error("Unexpected shape of a closing reply in docs/outside-intake.md");
   const said = release
     ? fillRelease(body.replace(alpha, () => (prerelease ? alpha.slice(1, -1) : "")), author, release, releaseUrl)
-    : body.replace("@author", () => `@${author}`).replace("#older", `#${older}`);
+    : addressed(body, author).replace("#older", `#${older}`);
   return `${line}\n\n${said}\n\n${mark.replace(/^`|`$/g, "")}`;
 }
 
@@ -611,10 +612,10 @@ export function checkDraft({
   // A closing reply goes out with no click, so its words are the page's
   if (closing) {
     const refuse = (message) => problems.push({ check: "closing-template", message });
-    if (itemKind !== "issue" || !author || Boolean(older) === Boolean(release && releaseUrl && typeof prerelease === "boolean")) {
-      refuse("--closing requires --item-kind issue, --author, and either --older or all of --release, --release-url and --prerelease.");
+    if (itemKind !== "issue" || to === undefined || Boolean(older) === Boolean(release && releaseUrl && typeof prerelease === "boolean")) {
+      refuse("--closing requires --item-kind issue, --author or --from-discord, and either --older or all of --release, --release-url and --prerelease.");
     } else {
-      const expected = renderClosing({ author: String(author).replace(/^@/, ""), release, releaseUrl, prerelease, older, pagePath });
+      const expected = renderClosing({ author: to, release, releaseUrl, prerelease, older, pagePath });
       if (normalized !== expected) refuse(`A closing reply is word for word the page's. Expected: ${expected}`);
     }
   }
