@@ -314,6 +314,7 @@ declare module "vitest/browser" {
     seededHome(input?: unknown): Promise<FreshHomeAnswers>;
     layoutReadings(probes: LayoutProbe[]): Promise<LayoutReading[]>;
     firstmateIdleReadings(released?: boolean): Promise<IdleReading[]>;
+    pressOnNewPicture(): Promise<string | null>;
     pageGuardCopies(held: string, cases: GuardCopyCase[]): Promise<GuardCopyReading[]>;
     pageGuardHolds(held: string, cases: GuardHoldCase[]): Promise<GuardHoldReading[]>;
     pageGuardReads(words: string, cases: GuardReadCase[]): Promise<GuardReadReading[]>;

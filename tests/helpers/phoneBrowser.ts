@@ -154,7 +154,7 @@ function chromeHost(root: string) {
       return page;
     },
     kept: {
-      forget: async (pick, origins) => engines.kept.forget?.(pick, origins),
+      forget: async (...asked) => engines.kept.forget?.(...asked),
       forgetAll: async () => engines.kept.forgetAll?.(),
     },
   };
