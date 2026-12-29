@@ -2935,7 +2935,7 @@ so it hands each over with its draft and posts nothing.
    whose later replies may carry no mark to take a hand-off label off:
    a local round lists that one by itself.
    The run's token cannot see a private organization membership, so a crew account that has committed reads as `CONTRIBUTOR` there; the list reads a contributor's collaborator permission too, so its replies still count as the crew's.
-   An item GitHub left unanswered stays owed: it is read once a Pacific day for each outside act, and again only after a new one or when its batch did not finish.
+   An item GitHub left unanswered stays owed: it is read once a Pacific day for each outside act, and again only after a new one, or once more when its batch did not finish or the digest left it out.
    It starts at most 25 batches in one run, and in a day no more than what 60 full batches of 20 use of the plan; the rest wait for a later run.
    A run starts on each new issue,
    so most batches hold one or two:
@@ -2944,10 +2944,17 @@ so it hands each over with its draft and posts nothing.
    so 250 issues that each come alone fit in a day.
    The count is kept in a run artifact that names each attempt it counts.
    When it has batches to start, it installs Claude Code and checks that it starts with each role's settings, holding no token (`start-check.mjs`); a failed check fails the run there, before any batch is counted or read.
-   The run's last job, which starts even when a batch failed, keeps the window and the items read in a run artifact (`cursor.mjs`): an item counts as read once its batch went through steps 2 to 6.
+   The run's last job,
+   which starts even when a batch failed,
+   keeps the window and the items read in a run artifact (`cursor.mjs`):
+   an item counts as read once its batch went through steps 2 to 6 and its digest was kept.
    When a step of a batch fails, gives no usable answer or is stopped at its time limit, the batch's items are read once more by a later run the same day, and no other batch is read again with them.
+   An item the digest left out of a finished batch is read once more in the same way, without the rest of its batch.
    A post job that failed or was stopped counts as every batch of the run not finishing, and an issue it already answered or labeled is owed nothing more.
-   After a second failure at the same outside act they are left unread until a new one or the next Pacific day, so a batch that always fails cannot use up the day's batches.
+   After a second failure at the same outside act such an item is left unread until a new one or the next Pacific day,
+   so a batch that always fails,
+   or an answer that is always refused,
+   cannot use up the day's batches.
    The window stays where it was after a manual start and after a run that left batches waiting or items to read once more, or whose post job failed, since a later window would not list them.
 2. **Read**,
    one job per batch:
@@ -2958,10 +2965,13 @@ so it hands each over with its draft and posts nothing.
    with an issue whose body is empty read from its title, labels and comments like any other,
    and each item it cannot read named with its reason;
    `digest.mjs` keeps only the digest's fields,
-   puts `[link]` in place of each link in a quoted error and cuts an error longer than 600 characters,
+   puts `[link]` in place of each link in a quoted error,
    since an error is the item's own text,
-   and leaves out an item whose other fields hold a link or whose fields break the schema,
-   which is read again after a new outside act or on the next Pacific day.
+   cuts any text past its field's limit and keeps the first 20 entries of a longer list,
+   so no length costs an issue its place,
+   and leaves out an item whose other fields hold a link, even past a cut,
+   or have a wrong type or an unknown choice;
+   a later run the same Pacific day reads such an item once more (step 1).
    The scripts, never the reader, store with each digest when the author or another outside account last acted on the item as it was read; every later step decides about that act.
 3. **Draft**: a drafter sees the digest, the project's files on `main` and its published releases, never an item's words, and drafts only replies whose claims rest on the item, a file or a release; a reply resting on the crew's tasks is left to the local round.
    Beside each issue's draft it names every answer that fits the issue ("Every answer that fits").
