@@ -3491,7 +3491,9 @@ whichever is earlier,
 with the files each changed,
 every open issue's digest,
 the older ones that share the most words with the issue,
-and each closed issue its digest names that the crew closed as a repeat of one still open.
+and each closed issue its digest names that the crew closed as a repeat of one still open,
+with the crew's reply that closed it, since a closed issue has no digest:
+its quoted lines, links and handles are left out.
 No file holds an issue's own words.
 A closer has Read, Glob and Grep inside the checkout, like the judge.
 

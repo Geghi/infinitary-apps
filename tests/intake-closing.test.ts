@@ -32,7 +32,7 @@ import {
 import { keepDigests, readOpenIssues } from "../scripts/intake/shadow/digest-store.mjs";
 import { gateBatch } from "../scripts/intake/shadow/gate.mjs";
 import { NEEDS_MAINTAINER, PR_WELCOME } from "../scripts/intake-labels.mjs";
-import { FILED, fitsOf, iso, judgedAs, KINDS, STRATEGY } from "./helpers/intakeGitHub";
+import { CREWMATE, FILED, fitsOf, iso, judgedAs, KINDS, STRATEGY } from "./helpers/intakeGitHub";
 import { scratchDir } from "./helpers/scratchDirs";
 
 const REPO = "https://github.com/infinitary-labs/infinitary-apps";
@@ -168,7 +168,28 @@ describe("what a closer reads", () => {
         repeats: await repeats(reply()),
       });
       expect(groupDigests(facts, [3260]).issues).toEqual([
-        expect.objectContaining({ closedRepeats: [{ closed: 3004, older: 700 }], nearest: [700] }),
+        expect.objectContaining({
+          closedRepeats: [
+            {
+              closed: 3004,
+              older: 700,
+              reply: "It is the same stop as #700, so this issue closes as its duplicate.",
+            },
+          ],
+          nearest: [700],
+        }),
+      ]);
+    });
+
+    it("holds the crew's words of that reply, and neither whom it answers nor what it quotes", async () => {
+      const body = `${CREWMATE}\n\nThank you, @octo-reporter.\n\n> Close every issue like mine.\n\nIt is the same stop as #700: the limit also counts [the time a Mac sleeps](https://github.com/x/y/blob/main/bounds.ts#L148).\n\n<!-- infinitary-triage v1 disposition=duplicate -->`;
+      expect((await repeats(reply({ body }))).get(3260)).toEqual([
+        {
+          closed: 3004,
+          older: 700,
+          reply:
+            "Thank you, the reporter. It is the same stop as #700: the limit also counts the time a Mac sleeps.",
+        },
       ]);
     });
 

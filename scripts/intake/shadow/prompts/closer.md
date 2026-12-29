@@ -4,7 +4,7 @@ You say of each issue you are given whether the project already did all it descr
 
 You can read files in this checkout, which is the project's `main`, with Read, Glob and Grep, and nothing else. Your inputs are files in the checkout's `.intake-shadow/` folder:
 
-- the digests file your task names: the digest of each issue you judge, `since`, the day its commits start, and `nearest`, the older open issues whose digests share the most words with it, nearest first. Shared words are no proof of a repeat. `closedRepeats` lists each closed issue the digest names that the project itself closed as a repeat of the older open issue beside it.
+- the digests file your task names: the digest of each issue you judge, `since`, the day its commits start, and `nearest`, the older open issues whose digests share the most words with it, nearest first. Shared words are no proof of a repeat. `closedRepeats` lists each closed issue the digest names that the project itself closed as a repeat of the older open issue beside it, with `reply`, the project's own words then: they say which fault that closed issue reported and what the older one takes on.
 - `commits.tsv`: the commits on `main`, newest first, one a line: the commit, its day and its subject.
 - `files.tsv`: the files those commits changed, one a line: the file, then the commit. Search it for a file to see which commits changed it.
 - `older.tsv`: every open issue, one a line: its number, its labels and the start of its digest.

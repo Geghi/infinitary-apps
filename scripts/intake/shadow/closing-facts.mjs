@@ -27,6 +27,8 @@ const COMMIT = 12;
 const NEAREST = 5;
 /** Closed issues looked up for one issue, so a digest that lists dozens cannot spend the token's calls. */
 const LOOKED_UP = 5;
+/** Letters a closer gets of the reply that closed a repeat; the crew's are far shorter. */
+const REPLY = 1_500;
 /** Under the 500 characters above which Claude Code's search leaves a line out. */
 const LINE = 400;
 
@@ -157,8 +159,23 @@ const NAMED = /(?<![\w/&])#(\d+)\b/g;
 const namedIn = (text) => [...new Set([...String(text ?? "").matchAll(NAMED)].map((match) => Number(match[1])))];
 
 /**
+ * What the project said when it closed an issue as a repeat, for a closer: a closed issue has no
+ * digest, and this alone tells which fault it reported. A quoted line would be a stranger's words and
+ * a handle a person's name, so both go.
+ */
+const ownWords = (body, crewmateLine) =>
+  oneLine(
+    body
+      .replace(crewmateLine, "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/^\s*>.*$/gm, "")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/@[\w-]+/g, "the reporter"),
+  ).slice(0, REPLY);
+
+/**
  * The closed issues each digest names that the crew closed as a repeat of one still open, as
- * `{closed, older}` by the issue's number. Only a reply by someone who can write here, or GitHub's
+ * `{closed, older, reply}` by the issue's number. Only a reply by someone who can write here, or GitHub's
  * own, counts, since anyone can write the mark; a reply that names two open issues does not say which.
  */
 export async function closedRepeats(gh, issues, open) {
@@ -177,7 +194,7 @@ export async function closedRepeats(gh, issues, open) {
     for (const comment of comments.toReversed()) {
       if (readMark(comment.body) !== "duplicate" || !(isBotCrewReply(comment, crewmateLine) || (await canWrite(comment)))) continue;
       const named = namedIn(comment.body).filter((number) => number < closed && still.has(number));
-      return named.length === 1 ? named[0] : null;
+      return named.length === 1 ? { older: named[0], reply: ownWords(comment.body, crewmateLine) } : null;
     }
     return null;
   };
@@ -189,8 +206,8 @@ export async function closedRepeats(gh, issues, open) {
     for (const each of closed) {
       // A number a stranger wrote may name nothing; that leaves the closer one fact less.
       if (!looked.has(each)) looked.set(each, await olderOf(each).catch(() => null));
-      const older = looked.get(each);
-      if (older && older < number) repeats.push({ closed: each, older });
+      const repeat = looked.get(each);
+      if (repeat && repeat.older < number) repeats.push({ closed: each, ...repeat });
     }
     if (repeats.length) found.set(number, repeats);
   }
