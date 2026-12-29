@@ -1881,8 +1881,11 @@ The built-in engine never poses as Google Chrome: Google's rule is against embed
 So a Google sign-in in a task browser needs Google Chrome on the computer the browser runs on.
 
 While a page rests on that refusal and the browser's first page runs the built-in engine (`onGoogleRefusal`, `src/core/browser/googleRefusal.ts`), its fact carries `googleRefused` (`browser-google-refused` in `src/shared/contract-changes/`), and the view's line under the row says Google refuses browsers built into apps and that task browsers use Google Chrome once it is on the browser's computer; while the captain holds the page, it says to install Chrome there and return control.
-The crewmate's first look after the return says the same in its words: asking the captain again in this browser cannot help, its report names installing or updating Chrome unless the organization's own policy keeps Chrome out, and once Chrome can be used there a stopped and reopened browser uses it.
-Where the last installed browser tried was declined for a policy, its words name that policy too (`policyInTheWay`, `src/core/browser/engineRefusal.ts`), and never as Chrome's: the engine keeps the reason, not which browser gave it.
+The crewmate's first look after the return says that asking the captain again in this browser cannot help.
+Its report is to name installing or updating Chrome, unless the organization's own policy keeps Chrome out.
+Once Chrome can be used there, a stopped and reopened browser uses it.
+Where the last installed browser tried was declined for a policy, its words also name that policy (`policyInTheWay`, `src/core/browser/engineRefusal.ts`).
+They never call it Chrome's, since the engine keeps the reason but not which browser gave it.
 An installed engine on that page shows no line, since nothing has shown Google refusing one.
 
 ### The person's own browser on a Mac
