@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { rm } from "node:fs/promises";
 import { dirname, join, sep } from "node:path";
-import { SESSION_COPY_FROM_MAX, type WorkOrderRequest, type WorkOrderResponse } from "@shared/work";
+import { SESSION_COPY_FROM_MAX } from "@shared/work";
 import { PLACED_COPY_CHUNK_BYTES } from "@shared/workIdentity";
 import { describe, expect, it } from "vitest";
 import {
@@ -21,6 +21,7 @@ import {
   writeFiles,
 } from "../../../tests/helpers/folderTrip";
 import { stepsRead, writeSteps } from "../../../tests/helpers/leftDatabases";
+import { type Answer, homeCopy, TASK, trip } from "../../../tests/helpers/recordTrip";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   ANTIGRAVITY_TOKEN_FILE_NAME,
@@ -28,9 +29,7 @@ import {
   applyAntigravityLink,
 } from "../antigravity/antigravityFolder";
 import { antigravityCrewHome } from "../antigravity/antigravityHomes";
-import { PlacedTasks } from "../helper/placedTasks";
-import { RecordCopy, removeInterruptedReturns } from "./recordCopy";
-import { WorkDevices } from "./workDevices";
+import { removeInterruptedReturns } from "./recordCopy";
 
 /**
  * A placed task's record on its way home: the work computer's real copy
@@ -41,55 +40,7 @@ import { WorkDevices } from "./workDevices";
  * out on both ends (170935822b, 9c6fc326e4).
  */
 
-const TASK = "a1b2c3d4";
-const COMPUTER = "work-mini";
 const SIGN_INS = [ANTIGRAVITY_TOKEN_FILE_NAME, ANTIGRAVITY_UNIFIED_TOKEN_FILE_NAME];
-
-type Answer = WorkOrderResponse<"inf:session:copy">;
-
-/** The home's copy of the task's record at `recordDir`, fed by `answer`. */
-function homeCopy(
-  recordDir: string,
-  answer: (order: WorkOrderRequest<"inf:session:copy">[0]) => Promise<Answer>,
-): RecordCopy {
-  const devices = new WorkDevices();
-  devices.attach({
-    ask: async (_device, channel, args) => {
-      if (channel !== "inf:session:copy") throw new Error(`asked ${channel}`);
-      return answer((args as WorkOrderRequest<"inf:session:copy">)[0]);
-    },
-    onWorkDevice: () => () => {},
-    onViewDevice: () => () => {},
-  });
-  return new RecordCopy(
-    {
-      task: TASK,
-      deviceId: COMPUTER,
-      devices,
-      now: () => 0,
-      log: () => {},
-      following: () => false,
-      callOpen: () => false,
-    },
-    recordDir,
-  );
-}
-
-/** A work computer holding the task, the home's copy answered by it, and every file name it sent. */
-function trip(root: string) {
-  const tasks = new PlacedTasks(join(root, "work"));
-  const sessions = tasks.ensure(TASK).sessions;
-  const recordDir = join(root, "home", "sessions");
-  const sent: string[] = [];
-  const copy = homeCopy(recordDir, async (order) => {
-    const answer = await tasks.copy(order.task, order.from, {
-      withoutStaged: order.withoutStaged === true,
-    });
-    sent.push(...answer.files.map((file) => file.name));
-    return answer;
-  });
-  return { sessions, recordDir, copy, sent };
-}
 
 /** A sent piece of a file whole, as an older work computer's answer carries it. */
 function piece(name: string, text: string): Answer["files"][number] {

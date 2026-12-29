@@ -68,12 +68,14 @@ export async function olderPieces(arriving: readonly string[], dir: string): Pro
 }
 
 /**
- * Clears `olderPieces` from `dir`, for a copy whose every file already
- * crossed to where the newer one was made. A git folder keeps its `objects`,
- * which are named by their content and so never disagree with the newer
- * ones: a commit only the older copy holds stays readable. A side file
- * `landed` answers is already the newer copy's and stays. Answers the
- * arriving logs to leave out.
+ * Clears `olderPieces` from `dir`, for a copy the arriving one replaces. A
+ * moved task's files all crossed when it left. A record brought home may have
+ * been written here since (`RecordCopy.copyAgain`), and those pieces go with
+ * the database or branch they belong to, which the arriving one replaces
+ * anyway. A git folder keeps its `objects`, which are named by their content
+ * and so never disagree with the newer ones: a commit only the older copy
+ * holds stays readable. A side file `landed` answers is already the newer
+ * copy's and stays. Answers the arriving logs to leave out.
  */
 export async function clearOlderPieces(
   arriving: readonly string[],

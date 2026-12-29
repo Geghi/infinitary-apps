@@ -441,7 +441,12 @@ async function unpackFiles(
   }
   for (const area of areas) {
     const root = rootOf(area);
-    if (root) await completeGitFolders(arrivingIn(area), root);
+    const arrived = manifest.entries.filter((entry) => entry.area === area);
+    if (root)
+      await completeGitFolders(
+        arrived.map((entry) => entry.path),
+        root,
+      );
   }
 }
 

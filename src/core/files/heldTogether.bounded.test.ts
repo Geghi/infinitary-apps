@@ -8,6 +8,7 @@ import {
   stepsRead,
   writeSteps,
 } from "../../../tests/helpers/leftDatabases";
+import { trip } from "../../../tests/helpers/recordTrip";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { bringTaskFolders } from "../homeMove/handOverCopies";
 import { HandOverJournal, undoHandOver } from "../homeMove/handOverJournal";
@@ -293,4 +294,36 @@ describe("a git repository in a task's folder crosses whole", () => {
 
     expect(await historyOf(join(here.cwd, "site.git"))).toBe("newer work");
   });
+
+  it("moved among the edits its project does not ignore, a bare repository opens", async () => {
+    const { root, here, there } = await tripOutAndBack();
+    const away = join(there.cwd, "site.git");
+    await git(there.cwd, ["init", "--quiet", "--initial-branch=main", "--bare", away]);
+    await commit(away, "newer work");
+    await git(away, ["pack-refs", "--all"]);
+    const pack = join(root, "move.pack");
+    await packWork(there.cwd, BRANCH, {}, pack);
+
+    await unpackWork(here.cwd, pack, {});
+
+    expect(await historyOf(join(here.cwd, "site.git"))).toBe("newer work");
+  });
+
+  it.each(REPOSITORIES)(
+    "brought home with a conversation's history, a repository $kind points at its newest commit",
+    async ({ name, init }) => {
+      const { sessions, recordDir, copy } = trip(scratchDir("infinitary-held-together-"));
+      const [home, away] = [join(recordDir, name), join(sessions, name)];
+      mkdirSync(recordDir, { recursive: true });
+      await git(recordDir, ["init", "--quiet", "--initial-branch=main", ...init, home]);
+      await commit(home, "older work");
+      cpSync(home, away, { recursive: true });
+      await commit(away, "newer work");
+      await git(away, ["pack-refs", "--all"]);
+
+      await copy.copyAgain();
+
+      expect(await historyOf(home)).toBe("newer work\nolder work");
+    },
+  );
 });

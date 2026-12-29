@@ -18,11 +18,13 @@ All three take one rule from `src/core/files/heldTogether.ts`, before the first 
   The files beside a git folder still come one by one, so one only the older copy holds stays where the crewmate finds it.
 - **What goes.**
   A hand-over sets it aside beside the file it belongs to, so the older database and repository still open whole there.
-  A task's return deletes it,
-  since all of it crossed when the task left,
-  but keeps a git folder's `objects`:
+  A task's return deletes it, since all of it crossed when the task left.
+  A conversation's history coming home deletes it too, and there it may hold what was written here since:
+  a task that moved off a computer out of reach goes on here before its older history comes home.
+  The database or branch it belongs to is itself replaced by the one that arrives, so it would have nothing left to read right with.
+  Both keep a git folder's `objects`:
   they are named by their content,
   so they agree with the newer ones,
   and a commit made only there stays readable.
 - **An empty `refs` folder.**
-  A pack names files only, and git takes a folder without `refs` for no repository, so unpacking makes it again.
+  A move's pack and a record's copy name files only, and git takes a folder without `refs` for no repository, so both make it again.

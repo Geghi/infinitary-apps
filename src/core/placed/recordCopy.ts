@@ -5,7 +5,7 @@ import { speaksRecordRefresh } from "@shared/contractFeatures";
 import { SESSION_COPY_FROM_MAX, type WorkOrderResponse } from "@shared/work";
 import { isCrewSignIn, isCrewStore } from "../antigravity/antigravityHomes";
 import { contractChange, listsChange } from "../connection/contractChanges";
-import { clearOlderPieces } from "../files/heldTogether";
+import { clearOlderPieces, completeGitFolders } from "../files/heldTogether";
 import { kindAt, moveInside, plainFiles, writeInside } from "../files/noFollow";
 import { dueIn, rewriteOutsideData, textFilesUnder } from "../integrations";
 import { errorText } from "../personal/errorText";
@@ -274,6 +274,7 @@ export class RecordCopy {
       for (const name of names.filter((each) => !strayLogs.has(each)))
         if (!(await moveInside(join(sessions, ...name.split("/")), this.dir, name)))
           throw new Error("its record did not come home whole");
+      await completeGitFolders(names, this.dir);
     } finally {
       await rm(incoming, { recursive: true, force: true });
     }
