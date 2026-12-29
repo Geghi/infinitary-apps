@@ -143,8 +143,8 @@ export function phoneProcessTree(pid: number, reading: string): Process[] {
 }
 
 /** Keeps what a command past its deadline waited on, then ends it: its processes as `ps` lists them, a sample of each,
- * its simulator's state, and for `swift test` the tests `running`, in `hung-<name>.txt` and its samples beside it in
- * `evidence`. Answers the tests still running and where the rest is. */
+ * its simulator's state, and for `swift test` the tests `running` and each process's suspended Swift tasks, in
+ * `hung-<name>.txt` and the files beside it in `evidence`. Answers the tests still running and where the rest is. */
 export async function endPhoneHang({ name, pid, evidence, simulator, running, env, run = recordRun(env), end = process.kill }: {
   name: string;
   pid: number | undefined;
@@ -160,6 +160,12 @@ export async function endPhoneHang({ name, pid, evidence, simulator, running, en
   const lines = [`${name} passed its deadline at ${new Date().toISOString()}.`, "", "Its processes (pid, parent, state, running for, program):",
     ...(tree.length ? tree.map((each) => each.line) : ["none found"])];
   await Promise.all(tree.map(async ({ pid: each }) => {
+    // A Swift test that waits holds no thread, so a sample cannot show it; its suspended task names the wait.
+    if (running) {
+      const tasks = await run("xcrun", ["swift-inspect", "dump-concurrency", String(each)]);
+      if (/failed:/.test(tasks.split("\n")[0]!)) lines.push(`The tasks of ${each}: ${tasks.split("\n")[0]}`);
+      else await writeFile(join(evidence, `${file}-${each}.tasks.txt`), tasks);
+    }
     const said = await run("/usr/bin/sample", [String(each), "3", "-mayDie", "-file", join(evidence, `${file}-${each}.sample.txt`)]);
     if (/failed:/.test(said)) lines.push(`The sample of ${each}: ${said.split("\n")[0]}`);
   }));

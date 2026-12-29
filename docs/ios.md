@@ -2737,6 +2737,7 @@ Every other command, each `simctl` call, log read and diagnostic's close among t
 Each rests on recorded times (`scripts/limits.ts`).
 A command past its deadline is ended with every process under it, and the gate keeps what it waited on in `hung-<command>-<time>.txt` beside its log: its processes, a sample of each and its simulator's state.
 For `swift test` it also keeps the tests that started and did not end and the suites still open (`packageTestsRunning` in `scripts/phone-test-plan.ts`), and its failure names up to ten of each.
+It keeps each of its processes' suspended Swift tasks in `hung-swift-test-<time>-<process>.tasks.txt` (`swift-inspect dump-concurrency`): a Swift test that waits holds no thread, so its sample shows every thread idle, and its task names the function it waits in.
 `swift test` prints into a pipe in blocks of 64 KB, so the gate runs it with `NSUnbufferedIO=YES`; without it, a run ended at its deadline lost every line after its last full block.
 It fails naming the command and its minutes, and nothing is retried; a failed part then stops the others at the first failure as any failed part does.
 A diagnostic whose close passes its deadline is left and the rest of the clean-up goes on; the gate ends every process it still holds at its end, and the job still uploads its evidence.
