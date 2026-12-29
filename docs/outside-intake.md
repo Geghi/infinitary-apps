@@ -2387,7 +2387,14 @@ It checks each draft:
     by `release-holds.mjs` and one `github_read` ("The thank-you send task").
 - **A rerun**: the write is `POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs` on a run of `ci`, `contributors` or `docs-site` for the newest version of a pull request from another copy of the project, labeled `accepted` and not `waiting on author`; that run finished with a failed job; the hidden first line of the failed-check note's comment names that version and `waits=main` (`docs/public-ci.md`, "The failed-check note"); and `main`'s newest finished run of `main.yml` that checked something concluded `success` ("What a round reads").
   A rerun answers no outside act, so the one-reply test under every write applies to replies only.
-  A batch or alpha run queued or in progress ("The review") is a wait, not a question: the send task watches that run with `read_workflow` and `watch: true`, ends its turn, and checks and sends the rerun once the run ends, asking nothing; a rerun still unsent when the watch ends is named in its report, and the next round drafts it again.
+  A batch or alpha run queued or in progress ("The review") is a wait,
+  not a question:
+  the send task watches that run with `read_workflow` and `watch: true`,
+  ends its turn,
+  and checks and sends the rerun once the run ends,
+  asking nothing;
+  a rerun still unsent when the watch ends is named in its report,
+  and the next round drafts it again.
   A lost run is no wait ("Check starts"):
   one listed as `queued` whose `updated_at` is more than 24 hours old holds no rerun,
   so the send task reads both fields before it watches a queued run.

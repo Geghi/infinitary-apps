@@ -30,8 +30,8 @@ import { isUnder, packedBytes, type ZipEntry, zipEntries, zipOf } from "../forge
 import type { TaskRecord } from "../storage/taskRecordTypes";
 import { evidenceDirectory, writeEvidenceFile } from "../tasks/evidenceFile";
 import { sha256OfFile } from "../tasks/handoverFiles";
-import { isOwnRun } from "../tasks/ownRuns";
 import { ownedBranches, ownedChangeNumbers } from "../tasks/ownedBranches";
+import { isOwnRun } from "../tasks/ownRuns";
 import { TaskService } from "../tasks/taskService";
 import { ArtifactFolderError, writeArtifact } from "../workspace/artifacts";
 import type { RepoRegistry } from "../workspace/repoRegistry";
@@ -207,7 +207,8 @@ export class WorkflowEvidenceService {
       }
       chars += read.length;
       // Only a run this answer shows counts as read, which ends its watch's wakes.
-      const watch = typeof reading === "string" ? "" : `\n${this.observe(taskId, reading, watching)}`;
+      const watch =
+        typeof reading === "string" ? "" : `\n${this.observe(taskId, reading, watching)}`;
       parts.push(`${runHeading(id)}\n${read}${watch}`);
     }
     return parts.join("\n\n");
@@ -452,11 +453,7 @@ export class WorkflowEvidenceService {
    * any other only when the read asks, so a look at another task's run never
    * keeps this one waiting or wakes it for that run (INF-17847).
    */
-  private observe(
-    taskId: string,
-    { run, list }: RunReading,
-    { asked, created }: Watching,
-  ): string {
+  private observe(taskId: string, { run, list }: RunReading, { asked, created }: Watching): string {
     const task = this.options.tasks.get(taskId);
     if (!task || TaskService.isClosed(task)) return "The task is closed; no watch was started.";
     recordRunFailures(this.options.tasks, taskId, { run, list });
