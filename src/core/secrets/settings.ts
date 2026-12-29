@@ -552,7 +552,16 @@ export class SecretsSettings {
     );
   }
 
-  async view(): Promise<SecretsView> {
+  view(): Promise<SecretsView> {
+    return this.draw(false);
+  }
+
+  /**
+   * `gaveNoAnswer` draws again from a silence the last drawing waited for: asking
+   * the store again after each change would hold the page for as long as uses
+   * keep ending, and never say that the store is silent.
+   */
+  private async draw(gaveNoAnswer: boolean): Promise<SecretsView> {
     const owner = await this.ready().catch(() => undefined);
     // An entry a sweep is forgetting is not shown as left over.
     await this.appServices.sweeping;
@@ -576,7 +585,8 @@ export class SecretsSettings {
     if (!owner) return empty;
     const authority = owner.protected.authority();
     const metadata = await owner.protected.metadata();
-    const availability = await owner.protected.status();
+    const availability =
+      gaveNoAnswer && owner.protected.silent() ? "unavailable" : await owner.protected.status();
     // What the store lacks before Secrets can keep anything (`ProtectedSecrets.setup`).
     // A store that gives no answer is asked nothing more: each question would hold the page for its time limit.
     const unanswered = availability === "unavailable" && owner.protected.silent();
@@ -681,7 +691,8 @@ export class SecretsSettings {
     };
     // Recovery can replace the owner; other changes can invalidate its snapshot
     // while native status or metadata is being read.
-    return this.owner === owner && this.viewEpoch === epoch ? snapshot : this.view();
+    if (this.owner !== owner) return this.view();
+    return this.viewEpoch === epoch ? snapshot : this.draw(unanswered);
   }
 
   /**

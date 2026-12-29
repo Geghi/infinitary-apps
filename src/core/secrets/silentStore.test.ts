@@ -201,4 +201,34 @@ describe("telling the person that the keyring is not answering", () => {
     silence(h.custody, false);
     expect(await h.secrets.view()).not.toHaveProperty("unanswered");
   });
+
+  // Intent: the live proof of issue #3433, where uses that ended while Settings
+  // waited each sent it back for another whole wait, until the keyring answered.
+  it("shows Settings the silence after one wait, though a use ends meanwhile", async () => {
+    const f = fixture();
+    await f.put("release-key");
+    const w = await scriptFolder();
+    const use = await ask(f, w, "task-1", "u1", ["/bin/sh", w.script]);
+    silence(f.custody, true);
+    let reads = 0;
+    let giveUp = () => {};
+    f.custody.read = () => {
+      reads += 1;
+      return new Promise((resolve) => {
+        giveUp = () => resolve({ kind: "unavailable" });
+      });
+    };
+    const drawn = f.settings.view();
+    await vi.waitFor(() => expect(reads).toBe(1));
+    await f.click(SECRETS_WORDS.deny, f.up()[0]);
+    giveUp();
+    const askedAgain = vi
+      .waitFor(() => expect(reads).toBeGreaterThan(1))
+      .then(() => "asked the store again");
+    const shown = await Promise.race([drawn, askedAgain]);
+    expect(shown).toMatchObject({
+      unanswered: true,
+      uses: [{ request: use.request, state: "denied" }],
+    });
+  });
 });

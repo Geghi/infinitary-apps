@@ -257,8 +257,9 @@ Time a use spends waiting on custody is left out of its own time limit (`Custody
 A locked or replaced root still ends it at once.
 
 `SecretCustody.silent` says that the store gave no answer the last time it was asked, and `onSilent` tells each change.
-Settings then shows that the keyring is not answering, with Check again in place of Unlock, from the view's `unanswered`,
-and the feed gets one line, at most once an hour.
+Settings then shows that the keyring is not answering, with Check again in place of Unlock, from the view's `unanswered`;
+a view that something changed under while it waited is drawn again from that silence, without another wait.
+The feed gets one line, at most once an hour.
 A sealed home reads its credential, not the keyring, so it is never silent.
 `linuxSecretCustody.unit.test.ts` hangs every call of every operation in its turn, the ones that take the keyring's password included; the store's own prompt left unanswered has its own case there.
 `custodyLine.test.ts` runs every order of six reads and writes.
