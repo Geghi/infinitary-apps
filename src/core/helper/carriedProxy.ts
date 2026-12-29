@@ -111,6 +111,12 @@ export async function holdCarriedProxy(dataDir: string): Promise<void> {
   }
 }
 
+/** An installer's hand-over: the new copy starts with this one's proxy only if it is held before this one ends. */
+export async function relaunchHoldingProxy(dataDir: string, relaunch: () => void): Promise<void> {
+  await holdCarriedProxy(dataDir);
+  relaunch();
+}
+
 export async function forgetCarriedProxy(dataDir: string): Promise<void> {
   await rm(join(dataDir, CARRIED_PROXY_FILE), { force: true });
 }

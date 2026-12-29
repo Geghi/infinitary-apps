@@ -67,7 +67,7 @@ export function withoutProxyAddresses(env: NodeJS.ProcessEnv): (text: string) =>
   const written = new Set<string>();
   for (const [name, value] of Object.entries(env)) {
     const address = value?.trim();
-    if (!address || !/^https?_proxy$/i.test(name)) continue;
+    if (!address || !/^(?:https?|all)_proxy$/i.test(name)) continue;
     // The client drops control characters before it quotes an address.
     for (const form of [address, address.replace(/\p{Cc}/gu, "").trim()]) {
       if (!form) continue;

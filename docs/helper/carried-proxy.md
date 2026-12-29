@@ -36,8 +36,12 @@ its crew's commands and every other program the app starts then have it from `ho
 
 - The window's start of the command, `start-at-boot`, and a join each keep their own proxy, and one with none clears the earlier one.
 - A start at login, a restart after a failure and an update on a computer that runs work keep nothing, so they use the last one kept.
-- The first start after the app is updated on a Mac or Windows keeps the earlier proxy even with none of its own:
-  the installer opens the new window without the environment the person started the old one with.
+- The first start after the app updates itself on a Mac or Windows keeps the earlier proxy even with none of its own:
+  its installer opens the new window without the environment the person started the old one with.
+  The app takes no part in an upgrade the person runs, such as Homebrew's, so a start without a proxy after one clears it like any other.
+- A first mate that moves to a computer that runs work, or joins the work beside it, keeps its own proxy in the data folder.
+  The work's file stays in the work folder while its service may still start again,
+  and is deleted at the hand-over's last step (`finishHandOver`).
 - `start-at-boot --off`, letting the command's agent go and leaving a joined computer take the file away.
 - A window that opens beside a program already running changes nothing, and does not say that its own proxy differs.
 
