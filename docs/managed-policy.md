@@ -266,7 +266,16 @@ A computer that does not list the change would run its crewmate with full access
 | `phones` | A phone's link and the phone door, a phone's connection, built-in Tailscale for a phone away, and the phone push relay (`docs/phone-push.md`). |
 | `computer-windows` | Another computer's window controlling this first mate, a paired browser on this computer or over Tailscale, its browser door and the cards sent to notify it (`docs/browser-door.md`), and this app as a view of another (`docs/view.md`). |
 | `work-computers` | Another computer that runs work, paired by a link, a command or its address, its work connection, Bonjour, built-in Tailscale, standby copies, take-over and moving the home (`docs/helper.md`, `docs/devices.md`). |
-| `this-computer-users` | Another account on this computer running work, from this computer itself (its loopback or its own address), so it alone opens no network listener; from anywhere else its work counts as `work-computers`. |
+| `this-computer-users` | Another account on this computer running work, known by its connection's address, which is this computer's loopback or its own, so it alone opens no network listener; from any other address its work counts as `work-computers`. |
+
+`this-computer-users` does not hold against a forward.
+A connection someone passes on from another computer through this one comes from this computer's own address too,
+so that computer joins as another account here and takes work.
+No check tells the two apart reliably,
+since a program on this computer can give any proof the home could ask for,
+and passing a connection on already takes one.
+So the home adds no check that would only seem to hold,
+and an organization that lets no other computer run work leaves out both `work-computers` and `this-computer-users`.
 
 A kind is allowed while no source turns `disableRemoteAccess` on and every source that names the list lists it; an unreadable source empties the list, as it empties every allow list.
 On Windows, the Local Group Policy Editor keeps a disabled list policy as a lone delete-every-value entry for its list's key, which leaves no key where none was and empties the key a list applied earlier left; the reader takes the emptied `allowRemoteAccess` key as no list, as Chrome's policies do, so the template's **Disabled**, like an enabled list with no line, limits nothing, as **Not configured** does, and an organization closes every kind with `disableRemoteAccess` (`policySamples.test.ts`).
