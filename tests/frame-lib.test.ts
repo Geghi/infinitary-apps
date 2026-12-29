@@ -58,11 +58,11 @@ describe("the frame realm's library in plain ASCII", () => {
       );
     }
     expect(wide).toEqual([]);
-    // A message the library words itself, a waiting step's status, in Japanese.
+    // A put-off step's status, which the library words itself: no other message holds its Japanese words.
     const japanese = JSON.parse(
       readFileSync(join(import.meta.dirname, "../src/shared/i18n/messages/ja/task.json"), "utf8"),
     ) as Record<string, string>;
-    expect(words).toContain(japanese.taskStatusStepBackOnAnyTag);
+    expect(words).toContain(japanese.taskStatusStepPutOff);
 
     const files = Object.keys(pins);
     expect(files).toEqual(expect.arrayContaining(["boot.mjs", "ui.mjs", "viewer/view.mjs"]));
