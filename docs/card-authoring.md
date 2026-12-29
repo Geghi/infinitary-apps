@@ -1497,7 +1497,8 @@ Nothing in a draft is sent to anyone until the captain presses a button or sends
   one row per part:
   `answer:<name>`,
   `words`,
-  `notes` or `review-model` (JSON null once a window takes the button back to Auto),
+  `notes`,
+  `review-model` (JSON null once a window takes the button back to Auto) or `allow`, the kind of yes picked on an approval card's Allow menu (JSON null once it is back at its start),
   each with the draft revision that last changed it.
   The table's triggers delete a card's draft in the same write that resolves or removes the card,
   and a change for a card that is no longer open is refused (`closed`),
@@ -1533,7 +1534,7 @@ Nothing in a draft is sent to anyone until the captain presses a button or sends
   A page whose form has not started, such as one prepared off screen, takes every change as it starts, so it shows the newest draft once it comes forward.
   Another window's words wait the same way while this window's field holds focus in a focused window, and whatever waits goes when the card leaves the window.
 - A window whose home lacks the `card-drafts` change keeps its picks and words to itself, as before.
-- A window or phone whose hello does not list `review-model-menu` gets every draft without its model pick,
+- A window or phone whose hello does not list `review-model-menu` gets every draft without its model pick, and one that does not list `allow-menu` without its picked yes,
   since it reads a draft strictly (`src/core/connection/reviewModelDraftCompatibility.ts`);
   a window whose home does not read a pick neither sends nor takes one.
 - The phone follows the same rules, keeping what it changed out of reach in memory only (`docs/ios.md`, "Unsent picks on the phone").
