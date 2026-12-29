@@ -115,12 +115,12 @@ Gemini のライブモデルと Nova Sonic は、あなたの発話の始まり�
 
 - **Grok**：Grok のサブスクリプションで Grok Voice。Grok API キーには含まれません。
 - **Google**：そこで追加する Gemini キーで Gemini のライブモデル。このキーは「判断」用の Gemini キーとは別に保管されます。
-- **OpenAI**：OpenAI のキーを `https://api.openai.com/v1` で使う[カスタム API](/ja/subscriptions-and-quota/#custom-api) で GPT-Live と GPT-Realtime。Codex のサブスクリプションには含まれません。
+- **OpenAI**：そこで追加する OpenAI API キー、または OpenAI のキーを `https://api.openai.com/v1` で使う[カスタム API](/ja/subscriptions-and-quota/#custom-api) で GPT-Live と GPT-Realtime。Codex のサブスクリプションには含まれません。
 - **Amazon Bedrock**：Nova Sonic が提供されているリージョンの AWS プロファイルを使う Amazon Bedrock のサインインで Nova 2.5 Sonic と Nova 2 Sonic。
 - **OpenRouter**：OpenRouter のサインインで、OpenRouter 経由の Grok Voice。
 
 選べる声にはそれぞれ、通話で何ができるかと、料金を誰が払うかが表示されます。
-まだ使えないプロバイダーには、何が必要か、すでにあるサインインがなぜ使えないかが表示され、その手順を始めるボタンが 1 つあります。インテリジェンスでのサインイン、Gemini キー、または OpenAI 用に入力済みのカスタム API フォームです。
+まだ使えないプロバイダーには、何が必要か、すでにあるサインインがなぜ使えないかが表示され、その手順を始めるボタンが 1 つあります。インテリジェンスでのサインイン、または Google か OpenAI に必要なキーの追加です。
 その手順が終わると、すぐにそのプロバイダーの声が表示されます。
 プロバイダーごとに最初に選ぶときは、そこに何が送られ、通話の料金を誰が請求するかが表示されます。
 そのあとは選ぶたびに短いテスト通話を 1 回行い、その通話がうまくいった場合にだけモデルが選ばれたままになります。選ばれなかった場合は、その下の行に理由が表示されます。

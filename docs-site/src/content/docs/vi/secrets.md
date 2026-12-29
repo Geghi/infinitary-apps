@@ -157,7 +157,7 @@ Kết nối giữ bản sao riêng: **Thay thế** cũng cập nhật bản sao 
 
 Thuyền phó cũng có thể cấp một bí mật đã giữ cho mọi mục khác trong Cài đặt cần khóa, nên bạn không bao giờ phải dán khóa vào đó:
 
-- một dịch vụ **Tìm kiếm trên web**, Gemini trong **Giọng nói trực tiếp**, một mô hình quyết định và **Báo cáo sử dụng**
+- một dịch vụ **Tìm kiếm trên web**, Gemini hoặc OpenAI trong **Giọng nói trực tiếp**, một mô hình quyết định và **Báo cáo sử dụng**
 - bot Discord, ứng dụng khách Google của riêng bạn và ứng dụng của riêng bạn cho một máy chủ MCP
 - một máy chủ mã nguồn, như GitLab, và một API tùy chỉnh
 

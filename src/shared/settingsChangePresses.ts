@@ -207,6 +207,8 @@ export const SETTINGS_CHANGE_PRESSES = {
   "inf:settings:live-voice:style": SAVED_VIEW,
   "inf:live-voice:key:remove": SAVED_VIEW,
   "inf:live-voice:key:set": CHECKED_FIRST,
+  "inf:live-voice:openai-key:remove": SAVED_VIEW,
+  "inf:live-voice:openai-key:set": CHECKED_FIRST,
   "inf:live-voice:sample": HOME_ASKS,
   "inf:settings:cost-limit:set": SAVED_VIEW,
   "inf:settings:personal-resources:set": SAVED_VIEW,

@@ -266,6 +266,7 @@
     "other": "이 서버에 모델이 {count}개 있어요. 사용할 모델을 고르세요:"
   },
   "accountsCustomApiListedNone": "이 서버가 알려 준 모델이 없어요. 직접 추가하세요.",
+  "accountsCustomApiLiveVoice": "{model}은(는) 통화용 실시간 음성이고 채팅 모델이 아니에요. 설정 → 지능 → 모델 → 실시간 음성에서 설정하세요.",
   "accountsCustomApiMalformed": "{model}이(가) Infinitary가 읽을 수 없는 답을 보냈어요.",
   "accountsCustomApiModelId": "모델 ID",
   "accountsCustomApiModelIdNeeded": "모델 ID를 입력하거나 이 행을 제거하세요.",

@@ -157,7 +157,7 @@ The connection keeps its own copy: **Replace** updates it there too, while **For
 
 Your first mate can also give a kept secret to anything else in Settings that takes a key, so you never paste it there:
 
-- a **Web search** service, Gemini under **Live voice**, a decision model and **Usage reporting**
+- a **Web search** service, Gemini or OpenAI under **Live voice**, a decision model and **Usage reporting**
 - the Discord bot, your own Google client and your own app for an MCP server
 - a code host, such as GitLab, and a custom API
 

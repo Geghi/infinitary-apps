@@ -157,7 +157,7 @@ La conexión guarda su propia copia: **Reemplazar** la actualiza también allí,
 
 Tu primer oficial también puede dar un secreto guardado a cualquier otra cosa de Configuración que pida una clave, así que nunca tienes que pegarla allí:
 
-- un servicio de **Búsqueda web**, Gemini en **Voz en vivo**, un modelo de decisiones y los **Informes de uso**
+- un servicio de **Búsqueda web**, Gemini u OpenAI en **Voz en vivo**, un modelo de decisiones y los **Informes de uso**
 - el bot de Discord, tu propio cliente de Google y tu propia aplicación para un servidor MCP
 - un sitio que aloja código, como GitLab, y una API personalizada
 

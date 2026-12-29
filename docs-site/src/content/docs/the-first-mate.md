@@ -114,12 +114,12 @@ It lists every provider Infinitary can hold a call through, whether or not you h
 
 - **Grok**: Grok Voice, with a Grok subscription. A Grok API key does not include it.
 - **Google**: Gemini's live models, with a Gemini key you add there. It is kept apart from the Gemini key for Decisions.
-- **OpenAI**: GPT-Live and GPT-Realtime, with a [custom API](/subscriptions-and-quota/#custom-api) that uses your OpenAI key at `https://api.openai.com/v1`. A Codex subscription does not include them.
+- **OpenAI**: GPT-Live and GPT-Realtime, with an OpenAI API key you add there, or a [custom API](/subscriptions-and-quota/#custom-api) that uses your OpenAI key at `https://api.openai.com/v1`. A Codex subscription does not include them.
 - **Amazon Bedrock**: Nova 2.5 Sonic and Nova 2 Sonic, with an Amazon Bedrock sign-in that uses an AWS profile in a region Nova Sonic is served from.
 - **OpenRouter**: Grok Voice through OpenRouter, with an OpenRouter sign-in.
 
 Each voice you can pick says what it can do on a call and who pays for it.
-A provider you cannot use yet says what it needs, why a sign-in you already have does not count, and has one button that starts the step: a sign-in in Intelligence, the Gemini key, or the custom API form filled in for OpenAI.
+A provider you cannot use yet says what it needs, why a sign-in you already have does not count, and has one button that starts the step: a sign-in in Intelligence, or the key Google or OpenAI needs.
 Its voices appear as soon as that step is done.
 Your first pick from each provider shows what goes to it and who bills the call.
 Each pick then holds one short test call, and the model is kept only if that call works; if it is not kept, the line under it says why.

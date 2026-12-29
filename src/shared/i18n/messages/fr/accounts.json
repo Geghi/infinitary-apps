@@ -272,6 +272,7 @@
     "other": "Ce serveur liste {count} modèles. Choisissez ceux que vous souhaitez utiliser :"
   },
   "accountsCustomApiListedNone": "Ce serveur ne liste aucun modèle. Ajoutez-les à la main.",
+  "accountsCustomApiLiveVoice": "{model} est une voix en direct pour les appels, pas un modèle de chat. Configurez-la dans Réglages → Intelligence → Modèles → Voix en direct.",
   "accountsCustomApiMalformed": "{model} a envoyé une réponse qu’Infinitary n’a pas pu lire.",
   "accountsCustomApiModelId": "Identifiant du modèle",
   "accountsCustomApiModelIdNeeded": "Saisissez l’identifiant du modèle, ou retirez cette ligne.",

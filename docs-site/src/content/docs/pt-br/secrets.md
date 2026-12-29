@@ -157,7 +157,7 @@ A conexão guarda a própria cópia: **Substituir** a atualiza ali também, enqu
 
 Seu imediato também pode dar um segredo guardado a qualquer outra coisa em Ajustes que peça uma chave, para que você nunca precise colá-la ali:
 
-- um serviço de **Pesquisa na web**, o Gemini em **Voz ao vivo**, um modelo de decisão e os **Relatórios de uso**
+- um serviço de **Pesquisa na web**, o Gemini ou a OpenAI em **Voz ao vivo**, um modelo de decisão e os **Relatórios de uso**
 - o bot do Discord, seu próprio cliente do Google e seu próprio app para um servidor MCP
 - um host de código, como o GitLab, e uma API personalizada
 

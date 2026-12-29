@@ -710,6 +710,11 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "Keeps the Gemini key the person typed in Secrets for calls; the first mate hands over a kept one by its reference with give_secret",
   ],
   "inf:live-voice:key:remove": ["credential", "Forgets the Gemini key kept for calls"],
+  "inf:live-voice:openai-key:set": [
+    "credential",
+    "Keeps the OpenAI key the person typed in Secrets for calls; the first mate hands over a kept one by its reference with give_secret",
+  ],
+  "inf:live-voice:openai-key:remove": ["credential", "Forgets the OpenAI key kept for calls"],
 };
 
 /** Field exceptions name state inside a claimed request that no action changes, with their ground. */

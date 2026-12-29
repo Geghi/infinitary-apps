@@ -157,7 +157,7 @@ La connexion garde sa propre copie : **Remplacer** la met aussi à jour là-bas,
 
 Votre second peut aussi donner un secret gardé à tout ce qui demande une clé dans Réglages, pour que vous n’ayez jamais à l’y coller :
 
-- un service de **Recherche web**, Gemini sous **Voix en direct**, un modèle de décision et les **Rapports d’utilisation**
+- un service de **Recherche web**, Gemini ou OpenAI sous **Voix en direct**, un modèle de décision et les **Rapports d’utilisation**
 - le bot Discord, votre propre client Google et votre propre application pour un serveur MCP
 - un hébergeur de code, comme GitLab, et une API personnalisée
 

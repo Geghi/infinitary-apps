@@ -1,3 +1,4 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { type WebSocket, WebSocketServer } from "ws";
 import {
@@ -15,6 +16,23 @@ import {
  * plays no model: every answer is fixed, so it proves the app's side of the
  * protocol, never a real voice's instruction-following.
  */
+
+/**
+ * OpenAI's own answer to a key it does not know, as its model list gave it on
+ * 2026-12-29 for a made-up key.
+ */
+export const OPENAI_UNKNOWN_KEY = {
+  status: 401,
+  body: {
+    error: {
+      message:
+        "Incorrect API key provided: sk-made-****************usal. You can find your API key at https://platform.openai.com/account/api-keys.",
+      type: "invalid_request_error",
+      param: null,
+      code: "invalid_api_key",
+    },
+  },
+} as const;
 
 /** The stand-in's fixed speech: a short tone, as 24 kHz 16-bit PCM. */
 const SPEECH = Buffer.alloc(4_800, 1).toString("base64");
@@ -47,6 +65,11 @@ export class VoiceStandIn {
   private readonly setUp = new WeakSet<WebSocket>();
   readonly headers: Record<string, string | string[] | undefined>[] = [];
   readonly urls: string[] = [];
+  /** The one key OpenAI's model list and sessions take here; while unset, they take any. */
+  takesKey: string | undefined;
+  /** Each read of OpenAI's model list, which the app asks whether a key is taken. */
+  readonly keyChecks: { path: string; signIn: string | undefined }[] = [];
+  private http: Server | undefined;
   private server: WebSocketServer | undefined;
   private port = 0;
   private socket: WebSocket | undefined;
@@ -93,17 +116,19 @@ export class VoiceStandIn {
   conversationId: string | undefined;
 
   async start(): Promise<string> {
+    const http = createServer((request, response) => this.listModels(request, response));
+    this.http = http;
     const server = new WebSocketServer({
-      port: 0,
-      host: "127.0.0.1",
-      verifyClient: (_info, done) => {
+      server: http,
+      verifyClient: ({ req }, done) => {
         if (this.refuseWith) done(false, this.refuseWith);
+        else if (!this.takes(req)) done(false, OPENAI_UNKNOWN_KEY.status);
         else if (this.acceptWaitMs) setTimeout(() => done(true), this.acceptWaitMs);
         else done(true);
       },
     });
     this.server = server;
-    await new Promise<void>((resolve) => server.once("listening", () => resolve()));
+    await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
     server.on("connection", (socket, request) => {
       this.socket = socket;
       this.headers.push(request.headers);
@@ -120,13 +145,27 @@ export class VoiceStandIn {
           }),
         );
     });
-    this.port = (server.address() as AddressInfo).port;
+    this.port = (http.address() as AddressInfo).port;
     return `ws://127.0.0.1:${this.port}/v1/realtime`;
   }
 
   /** The address OpenAI's voices stand under, as `ws://…/v1`. */
   get openAi(): string {
     return `ws://127.0.0.1:${this.port}/v1`;
+  }
+
+  private takes(request: IncomingMessage): boolean {
+    return !this.takesKey || request.headers.authorization === `Bearer ${this.takesKey}`;
+  }
+
+  /** OpenAI's model list, which says whether it takes a key and opens no session. */
+  private listModels(request: IncomingMessage, response: ServerResponse): void {
+    this.keyChecks.push({ path: request.url ?? "", signIn: request.headers.authorization });
+    const answer = this.takes(request)
+      ? { status: 200, body: { object: "list", data: [] } }
+      : OPENAI_UNKNOWN_KEY;
+    response.writeHead(answer.status, { "content-type": "application/json" });
+    response.end(JSON.stringify(answer.body));
   }
 
   /** The newest session's instructions, as its last `session.update` set them. */
@@ -283,6 +322,10 @@ export class VoiceStandIn {
     for (const client of this.server?.clients ?? []) client.terminate();
     await new Promise<void>((resolve) =>
       this.server ? this.server.close(() => resolve()) : resolve(),
+    );
+    this.http?.closeAllConnections();
+    await new Promise<void>((resolve) =>
+      this.http ? this.http.close(() => resolve()) : resolve(),
     );
   }
 

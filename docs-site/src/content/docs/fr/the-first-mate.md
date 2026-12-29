@@ -114,12 +114,12 @@ On y trouve chaque fournisseur par lequel Infinitary peut tenir un appel, que vo
 
 - **Grok** : Grok Voice, avec un abonnement Grok. Une clé API Grok ne l’inclut pas.
 - **Google** : les modèles en direct de Gemini, avec une clé Gemini que vous y ajoutez. Elle reste distincte de la clé Gemini des Décisions.
-- **OpenAI** : GPT-Live et GPT-Realtime, avec une [API personnalisée](/fr/subscriptions-and-quota/#custom-api) qui utilise votre clé OpenAI à `https://api.openai.com/v1`. Un abonnement Codex ne les inclut pas.
+- **OpenAI** : GPT-Live et GPT-Realtime, avec une clé API OpenAI que vous y ajoutez, ou une [API personnalisée](/fr/subscriptions-and-quota/#custom-api) qui utilise votre clé OpenAI à `https://api.openai.com/v1`. Un abonnement Codex ne les inclut pas.
 - **Amazon Bedrock** : Nova 2.5 Sonic et Nova 2 Sonic, avec une connexion Amazon Bedrock qui utilise un profil AWS dans une région où Nova Sonic est proposé.
 - **OpenRouter** : Grok Voice via OpenRouter, avec une connexion OpenRouter.
 
 Chaque voix que vous pouvez choisir indique ce qu’elle sait faire pendant un appel et qui le paie.
-Un fournisseur que vous ne pouvez pas encore utiliser indique ce qu’il lui faut, pourquoi une connexion que vous avez déjà ne compte pas, et propose un bouton qui lance l’étape : une connexion dans Intelligence, la clé Gemini, ou le formulaire d’API personnalisée prérempli pour OpenAI.
+Un fournisseur que vous ne pouvez pas encore utiliser indique ce qu’il lui faut, pourquoi une connexion que vous avez déjà ne compte pas, et propose un bouton qui lance l’étape : une connexion dans Intelligence, ou la clé dont Google ou OpenAI a besoin.
 Ses voix apparaissent dès que cette étape est faite.
 Votre premier choix chez chaque fournisseur montre ce qui lui est envoyé et qui facture l’appel.
 Chaque choix passe ensuite un court appel de test, et le modèle n’est gardé que si cet appel fonctionne ; s’il n’est pas gardé, la ligne en dessous dit pourquoi.

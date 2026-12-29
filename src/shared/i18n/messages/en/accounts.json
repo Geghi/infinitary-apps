@@ -269,6 +269,7 @@
     "other": "This server lists {count} models. Pick the ones you would like to use:"
   },
   "accountsCustomApiListedNone": "This server lists no models. Add them by hand.",
+  "accountsCustomApiLiveVoice": "{model} is a live voice for calls, not a chat model. Set it up in Settings → Intelligence → Models → Live voice.",
   "accountsCustomApiMalformed": "{model} sent a reply Infinitary could not read.",
   "accountsCustomApiModelId": "Model ID",
   "accountsCustomApiModelIdNeeded": "Enter the model's ID, or remove this row.",

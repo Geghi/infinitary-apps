@@ -266,6 +266,7 @@
     "other": "このサーバーには{count}個のモデルがあります。使いたいモデルを選んでください："
   },
   "accountsCustomApiListedNone": "このサーバーにはモデルがありません。手動で追加してください。",
+  "accountsCustomApiLiveVoice": "{model} は通話用のライブ音声で、チャットモデルではありません。設定 → インテリジェンス → モデル → ライブ音声で設定してください。",
   "accountsCustomApiMalformed": "{model} から Infinitary が読み取れない返信が届きました。",
   "accountsCustomApiModelId": "モデル ID",
   "accountsCustomApiModelIdNeeded": "モデル ID を入力するか、この行を削除してください。",

@@ -281,6 +281,7 @@
     "other": "يعرض هذا الخادم {count} نموذج. اختر ما تريد استخدامه:"
   },
   "accountsCustomApiListedNone": "لا يعرض هذا الخادم أي نماذج. أضفها يدويًا.",
+  "accountsCustomApiLiveVoice": "{model} صوت مباشر للمكالمات وليس نموذج محادثة. أعدّه في الإعدادات ← الذكاء ← النماذج ← الصوت المباشر.",
   "accountsCustomApiMalformed": "أرسل {model} ردًا تعذّر على Infinitary قراءته.",
   "accountsCustomApiModelId": "معرّف النموذج",
   "accountsCustomApiModelIdNeeded": "أدخل معرّف النموذج، أو أزل هذا الصف.",

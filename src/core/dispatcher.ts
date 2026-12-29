@@ -1398,6 +1398,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:live-voice:sample": (pick) => services.voiceSamples.hear(pick),
     "inf:live-voice:key:set": (key) => services.liveVoice.setKey(key),
     "inf:live-voice:key:remove": () => services.liveVoice.removeKey(),
+    "inf:live-voice:openai-key:set": (key) => services.liveVoice.setOpenAiKey(key),
+    "inf:live-voice:openai-key:remove": () => services.liveVoice.removeOpenAiKey(),
     "inf:call:shown": () => ({ shown: true }),
     "inf:call:now": () => services.calls.now,
 
