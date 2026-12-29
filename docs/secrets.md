@@ -1230,6 +1230,10 @@ Secrets stays on there, because its storage also keeps the app's own sign-ins, w
   asking again for one already waiting answers that it waits,
   since its card can still finish.
 - Settings -> Devices in this computer's own window turns off Approves secret uses with the same note, and Remove on a saved decision and Stop approvals are off too, because each saves under this computer's own confirmation; a phone's offered key raises no code card (`enroll`) unless an eligible controlling computer turned its switch on and takes the confirmation ("Setting up from a computer that controls it").
+- Settings -> Secrets -> Backup and restore turns off Save encrypted backup and Restore from backup with the same note,
+  in this computer's own window and in a window on another computer that cannot sign the recovery itself (`secretsLocalRecoveryCannotConfirm`),
+  and the controller answers both before any file chooser or system prompt (`SecretsRecovery.recoveryAction`),
+  since a local backup or restore saves under this computer's own confirmation.
 - Where storage needs recovery, a local Restore from backup or Start over still needs local confirmation.
   A paired Mac or Windows PC can sign instead if the running owner still holds its verified enrollment, except when replacing a failed Linux seal.
   Replacing that seal with a backup or an empty home always needs local confirmation.

@@ -276,6 +276,7 @@ Auf einem Linux-Computer mit dem .deb-, .rpm- oder Arch-Paket, der keinen Deskto
 Auf einem solchen Windows-PC nennt der Hinweis, ein Passwort in den Windows-Einstellungen unter Konten → Anmeldeoptionen festzulegen; dort kannst du auch Windows Hello einrichten.
 Nach jedem Start von Infinitary erscheint er, sobald du in Windows-Sicherheit auf OK klickst, ohne ein Passwort einzugeben.
 **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** sind aus, ebenso **Gibt Geheimnisse frei** in Einstellungen → **Geräte** auf diesem Computer, **entfernen** in **Gespeicherte Entscheidungen** und **Freigaben beenden**.
+**Verschlüsselte Sicherung speichern** und **Aus Sicherung wiederherstellen** sind ebenfalls aus, da beide brauchen, dass dieser Computer bestätigt, dass du es bist.
 Eine Nutzung, die eine gespeicherte Entscheidung abdeckt oder deren Geheimnisse alle auf Immer erlaubt stehen, läuft weiter.
 Wenn ein Telefon, Mac oder Windows-PC schon Geheimnisse freigibt, nennen der Bereich und jede wartende Nutzung es: Erlaube jede Nutzung von dort, einmal oder für ihre Aufgabe, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an.
 Auf einem Mac oder Windows-PC, der Freigaben erteilen kann, kannst du auch **Immer erlauben** oder **10 Minuten lang erlauben** wählen, wenn die Karte es anbietet, oder **Immer erlaubt** für einen Schlüssel ein- oder ausschalten.
