@@ -206,8 +206,8 @@ it("answers a browser whose return the first mate's computer did not take with w
       args: [{ id: "return-1", address: "/?state=s1&code=a" }],
     },
   ]);
-  // Settings asks for the address now, and the wait there goes on.
-  expect(pro.signInReturn()).toEqual({ id: "return-1", caught: false });
+  // Settings says the return was not taken and asks for the address, and the wait there goes on.
+  expect(pro.signInReturn()).toEqual({ id: "return-1", caught: false, refused: "not-taken" });
 });
 
 it("waits for the newest sign-in's return alone, until that one ends", async () => {
@@ -309,6 +309,15 @@ it.each<{
     args: ["t1", "a".repeat(64 * MB), {}],
     plain: ["t1", "Carry on", {}],
     says: "This message is too large to send to",
+  },
+  {
+    // Outside issue #2030: an older home's request check stops at 4,096 characters.
+    what: "a sign-in's long return",
+    channel: "inf:integrations:sign-in-return",
+    change: "long-sign-in-returns",
+    args: [{ id: "return-1", address: `/callback?code=${"c".repeat(6_000)}` }],
+    plain: [{ id: "return-1", address: "/callback?code=c" }],
+    says: "too long for the version of Infinitary on MacBook Pro. Update Infinitary there",
   },
 ])("refuses $what for an older home before sending it", async (row) => {
   let changes: HomeLinkState["homeChanges"] = row.lists ?? [];

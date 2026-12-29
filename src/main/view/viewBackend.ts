@@ -433,7 +433,10 @@ export class ViewBackend {
     );
     this.pictures = new HomePictures((channel, args) => this.link.invoke(channel, args));
     this.pages = new HomePages({
-      invoke: (channel, args) => this.link.invoke(channel, args),
+      invoke: async (channel, args) => {
+        refusedForOlderHome(channel, args, this.link.state(), () => this.homeName());
+        return this.link.invoke(channel, args);
+      },
       ...(options.openPage ? { openPage: options.openPage } : {}),
       ...(options.returnHost ? { returnHost: options.returnHost } : {}),
       background: () => this.background,
