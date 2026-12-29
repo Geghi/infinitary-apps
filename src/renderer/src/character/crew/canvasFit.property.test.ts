@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { seededRandom } from "../../../../../tests/helpers/seededRandom";
 import { METEORS, type MeteorVariant } from "../meteors";
 import { CanvasFit, drawnBox } from "./canvasFit";
 import { ComputerOrbits } from "./computers";
@@ -15,18 +16,6 @@ import { CrewWarp } from "./warp";
 // first mate plays, every line, light and glow the painter puts down lies
 // inside the canvases of its frame. The real model and the real painter run
 // over made-up crews; a stand-in context notes how far each shape reaches.
-
-/** A small seeded generator (mulberry32), so every run tries the same cases. */
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const COLORS: CrewColors = {
   accent: [127, 220, 255],
