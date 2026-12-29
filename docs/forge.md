@@ -4381,8 +4381,10 @@ The short read says the app is watching and tells the crewmate to end its turn, 
 A task's own run is one on a branch it owns (its recorded branch,
 a branch it opened a change from,
 an earlier branch it rebuilt from,
-or one it created through this computer's git endpoint,
+or one it created through the git endpoint of this computer or of the computer it runs on,
 `ownedBranches` in `src/core/tasks/ownedBranches.ts`),
+a GitLab merge request pipeline of a merge request it opened,
+whose ref GitLab names `refs/merge-requests/<N>/head`,
 one it started or ran again through the app (the last 20,
 `startedRuns`),
 or one it already watches.
@@ -4392,7 +4394,10 @@ says the run's branch and the open task whose branch it is,
 if any,
 and says how to ask,
 so a look at another task's run never keeps the crewmate waiting on it or wakes it for that run.
-A task on another computer does not reach that computer's git endpoint from here, so a branch it created there and did not open a change from counts as another's, and its read names it.
+A task on another computer has that computer send the branches the task created through its git endpoint with each read (`created`), in place of any its crewmate named;
+the home reads that list only for a task placed there.
+A crewmate on a computer without `read-workflow-watch` is still told a short read watches its run,
+so the home watches every running run that crewmate reads, as before.
 A home without `read-workflow-watch` ignores `watch` and watches every running run a short read finds.
 The run and its latest jobs are read in its sign-in's rounds ("The pace of the watches" below),
 together with every other watched run ("Batched watch reads" below),

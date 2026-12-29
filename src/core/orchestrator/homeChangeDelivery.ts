@@ -63,7 +63,7 @@ export function startHomeChangeDelivery({
   forgeAccounts: NonNullable<ChangeDeliveryOptions["forgeAccounts"]>;
   theirStories: NonNullable<ChangeDeliveryOptions["theirStories"]>;
   /** The branches each task created through this computer's git endpoint. */
-  gitCreated?: Pick<GitEndpoint, "createdBy">;
+  gitCreated?: Pick<GitEndpoint, "createdBranchesOf">;
   tasks: TaskService;
   repos: RepoRegistry;
   forgeFor: ConstructorParameters<typeof WorkflowEvidenceService>[0]["forgeFor"];
@@ -102,14 +102,13 @@ export function startHomeChangeDelivery({
     writeElsewhere: (taskId, deviceId, artifact) =>
       placed.copies.writeArtifact(taskId, deviceId, artifact),
     partsElsewhere: (deviceId) => placed.copies.writesArtifactParts(deviceId),
+    asksRunWatchElsewhere: (deviceId) => placed.copies.asksRunWatch(deviceId),
     evidenceDir: (taskId) => crewmateEvidenceDir(paths, taskId),
     tempDir: (taskId) => crewmateTempDir(paths, taskId),
     filesElsewhere: (deviceId) => placed.copies.writesEvidenceFiles(deviceId),
     fileElsewhere: (taskId, deviceId, name, file) =>
       placed.copies.writeEvidenceFile(taskId, deviceId, name, file),
-    ...(gitCreated
-      ? { createdBranches: (taskId) => Object.values(gitCreated.createdBy(taskId)).flat() }
-      : {}),
+    ...(gitCreated ? { createdBranches: (taskId) => gitCreated.createdBranchesOf(taskId) } : {}),
   });
   const presentations: ChangePresentations = new ChangePresentations({
     tasks,

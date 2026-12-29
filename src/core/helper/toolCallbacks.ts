@@ -41,6 +41,7 @@ import {
   storyBodies,
 } from "./placedStoryMedia";
 import type { PlacedTasks } from "./placedTasks";
+import type { WorkingCopies } from "./workingCopies";
 
 /**
  * What a crewmate's tools and commands ask of its home from a computer that
@@ -73,6 +74,7 @@ export type ToolCallbackOptions = {
   typefaceProbe?: TypefaceProbe;
   homeVersion?: () => string | null;
   homeChanges?: () => readonly string[] | null;
+  copies?: Pick<WorkingCopies, "createdBranches">;
 };
 
 /** A follow-up's issue and start, which only the home's own unsafe data reader may give (`followup-build-rows.md`). */
@@ -81,6 +83,8 @@ const FOLLOWUP_BUILD_ROWS = contractChange("followup-build-rows");
 const FOLLOWUP_OFFER = contractChange("followup-offer");
 /** A report's waits on other tasks reach a home only once it keeps them. */
 const REPORT_WAITS_ON = contractChange("report-waits-on");
+/** A run read carries the branches the task created here, so the home watches a run on one (`read-workflow-watch.md`). */
+const READ_WORKFLOW_WATCH = contractChange("read-workflow-watch");
 const CREW_STOP = contractChange("crew-stop");
 /** A tasks query's `tag` filter reaches a home only once it reads it. */
 const TASKS_TAG = contractChange("tasks-tag");
@@ -413,6 +417,19 @@ export function toolCallbacks(
       return (
         forwarded.onQueryTasks?.(input, signal) ??
         Promise.reject(new Error("tasks is not forwarded."))
+      );
+    },
+    onReadWorkflow: (input, signal) => {
+      const read = forwarded.onReadWorkflow;
+      // i18n-exempt: served to the crewmate as a tool error
+      if (!read) return Promise.reject(new Error("read_workflow is not forwarded."));
+      const { created: _crewmates, ...asked } = input;
+      const created = options.copies?.createdBranches(asks.task) ?? [];
+      return read(
+        listsChange(options.homeChanges?.() ?? null, READ_WORKFLOW_WATCH)
+          ? { ...asked, created }
+          : asked,
+        signal,
       );
     },
     onReadConversation: (input, signal) => {

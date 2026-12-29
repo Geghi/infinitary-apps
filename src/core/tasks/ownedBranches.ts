@@ -18,3 +18,16 @@ export function ownedBranches(
     .map((change) => change.head.branch);
   return [...(task?.branch ? [task.branch] : []), ...declared];
 }
+
+/** The numbers of the changes the task opened on its host, of one kind (`ChangeHandle.kind`). */
+export function ownedChangeNumbers(
+  tasks: Pick<TaskService, "changesFor">,
+  taskId: string,
+  kind: "pr" | "mr",
+): number[] {
+  return tasks
+    .changesFor(taskId)
+    .flatMap((change) =>
+      change.raisedBy.task === taskId && change.handle?.kind === kind ? [change.handle.number] : [],
+    );
+}

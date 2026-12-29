@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { GitEndpoint } from "../forge/gitEndpoint/gitEndpoint";
 import type { WorkflowJobList, WorkflowRun } from "../forge/workflows";
 import { openInMemoryDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
@@ -32,9 +35,18 @@ const JOBS: WorkflowJobList = {
   complete: true,
 };
 
-function setup(created: readonly string[] = []) {
+function setup(
+  created: (taskId: string) => readonly string[] = () => [],
+  { origin, asksThere = true }: { origin?: string; asksThere?: boolean } = {},
+) {
   const db = openInMemoryDatabase();
-  seedProject(db, { id: "r1", name: "app", path: "/fleet/app", addedAt: 1 });
+  seedProject(db, {
+    id: "r1",
+    name: "app",
+    path: "/fleet/app",
+    addedAt: 1,
+    ...(origin ? { origin } : {}),
+  });
   const tasks = new TaskService({ db, strict: true });
   const runs = new Map<number, WorkflowRun>();
   const workflows = {
@@ -49,7 +61,8 @@ function setup(created: readonly string[] = []) {
     tasks,
     repos: { get: () => ({ id: "r1", path: "/fleet/app", name: "app" }) } as never,
     forgeFor: () => ({ workflows }) as never,
-    createdBranches: (taskId) => (taskId === "reader" ? created : []),
+    createdBranches: created,
+    asksRunWatchElsewhere: () => asksThere,
     now: () => 1_000,
   });
   seedTask(tasks, {
@@ -68,13 +81,22 @@ function setup(created: readonly string[] = []) {
     worktreeDir: "/fleet/wt/owner",
     branch: "inf/phone-queue-1678",
   });
+  seedTask(tasks, {
+    id: "placed",
+    title: "Release notes on the studio Mac",
+    repoId: "r1",
+    status: "running",
+    deviceId: "studio",
+    branch: "inf/release-notes-2207",
+  });
   let next = 51519473450;
   const runOn = (branch: string | null, over: Partial<WorkflowRun> = {}) => {
     const run = { ...RUNNING, id: next++, branch, ...over };
     runs.set(run.id, run);
     return run;
   };
-  const watched = () => (tasks.get("reader")?.delivery?.runWatches ?? []).map((w) => w.runId);
+  const watched = (task = "reader") =>
+    (tasks.get(task)?.delivery?.runWatches ?? []).map((w) => w.runId);
   return { tasks, evidence, runOn, runs, watched };
 }
 
@@ -115,8 +137,20 @@ describe("a short read watches only the task's own runs (INF-17847)", () => {
     expect(watched()).toEqual([]);
   });
 
-  it("watches a run on the task's own branch, an earlier one, or one it created, with no ask", async () => {
-    const { tasks, evidence, runOn, watched } = setup(["tmp/check-phone-queue"]);
+  it("watches a run on the task's own branch, an earlier one, or one it created here, with no ask", async () => {
+    const endpoint = await GitEndpoint.open({
+      keysDir: join(scratchDir("infinitary-own-runs-endpoint-"), "keys"),
+      createdFile: join(scratchDir("infinitary-own-runs-endpoint-"), "created.json"),
+      hosts: () => [],
+      signInFor: async () => undefined,
+      ownedBranches: () => [],
+      log: () => {},
+    });
+    onTestFinished(() => endpoint.close());
+    endpoint.carryCreated("reader", { "github.com/acme/app": ["tmp/check-phone-queue"] });
+    const { tasks, evidence, runOn, watched } = setup((taskId) =>
+      endpoint.createdBranchesOf(taskId),
+    );
     seedDelivery(tasks, "reader", {
       formerBranches: [{ branch: "inf/slow-command-old", at: 1 }],
     });
@@ -150,5 +184,45 @@ describe("a short read watches only the task's own runs (INF-17847)", () => {
     expect(await evidence.read("reader", { runId: run.id, jobId: 7, watch: true })).toContain(
       "watch takes runId alone",
     );
+  });
+
+  it("watches a GitLab pipeline of the task's own merge request, and leaves another's", async () => {
+    const { tasks, evidence, runOn, watched } = setup(undefined, {
+      origin: "https://gitlab.com/acme/app.git",
+    });
+    seedDelivery(tasks, "reader", { prNumber: 214 });
+    expect(tasks.changesFor("reader").map((change) => change.handle)).toEqual([
+      expect.objectContaining({ kind: "mr", number: 214 }),
+    ]);
+    const theirs = runOn("refs/merge-requests/215/head");
+    expect(await evidence.read("reader", { runId: theirs.id })).toContain("Not watched");
+    const own = runOn("refs/merge-requests/214/head");
+    expect(await evidence.read("reader", { runId: own.id })).toContain("The app watches this run");
+    expect(watched()).toEqual([own.id]);
+  });
+
+  it("takes the branches a computer the task runs on created there, and none a crewmate here names", async () => {
+    const { evidence, runOn, watched } = setup();
+    const there = runOn("tmp/check-release-notes");
+    expect(
+      await evidence.read("placed", { runId: there.id, created: ["tmp/check-release-notes"] }),
+    ).toContain("The app watches this run");
+    expect(watched("placed")).toEqual([there.id]);
+
+    const named = runOn("inf/phone-queue-1678");
+    expect(
+      await evidence.read("reader", { runId: named.id, created: ["inf/phone-queue-1678"] }),
+    ).toContain("Not watched");
+    expect(watched()).toEqual([]);
+  });
+
+  it("watches every running run a crewmate reads on a computer still told a read watches it", async () => {
+    const { evidence, runOn, watched } = setup(undefined, { asksThere: false });
+    const theirs = runOn("inf/phone-queue-1678");
+    expect(await evidence.read("placed", { runId: theirs.id })).toContain(
+      "The app watches this run",
+    );
+    expect(watched("placed")).toEqual([theirs.id]);
+    expect(await evidence.read("reader", { runId: theirs.id })).toContain("Not watched");
   });
 });
