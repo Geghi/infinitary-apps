@@ -21,7 +21,9 @@ import XCTest
                         let at = "\(size), \(width) points, \(step)\(skipped == nil ? "" : ", skipped")"
                         let row = try drawn(step: step, skipped: skipped, width: width, at: size)
                         let least = try measured(PhonePlanProgressRow.least(step), at: size)
-                        XCTAssertGreaterThanOrEqual(row.step.width, least - 0.5, "\(at): the name is drawn narrower than its first letters and an ellipsis")
+                        // A tail-truncated name draws its ellipsis up to a point closer than the same words set whole
+                        // (0.63 points at the fourth accessibility size), while a lost or cut letter costs several points.
+                        XCTAssertGreaterThanOrEqual(row.step.width, least - 1,"\(at): the name is drawn narrower than its first letters and an ellipsis")
                         for text in row.shown {
                             XCTAssertGreaterThanOrEqual(text.minX, -0.5, "\(at): a part starts before the row")
                             XCTAssertLessThanOrEqual(text.maxX, width + 0.5, "\(at): a part runs past the row")
