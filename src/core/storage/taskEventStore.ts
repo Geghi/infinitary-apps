@@ -1584,11 +1584,13 @@ export function moveLeftoverNotes(
      AND json_extract(data_json, '$.leftoversComputerId') IS ?)
      AND (? IS NULL OR task_id IN (SELECT value FROM json_each(?)))`;
   const tasks = taskIds ? JSON.stringify(taskIds) : null;
+  // i18n-exempt: SQL, never shown to a person
   const set =
     to === "resolved"
       ? "json_set(data_json, '$.leftoversUnresolved', json('false'))"
       : "json_set(data_json, '$.leftoversComputerId', ?)";
   const args = to === "resolved" ? [from, tasks, tasks] : [to, from, tasks, tasks];
-  return db.prepare(`UPDATE task_events SET data_json = ${set} WHERE ${which}`).run(...args)
-    .changes;
+  // i18n-exempt: SQL, never shown to a person
+  const update = `UPDATE task_events SET data_json = ${set} WHERE ${which}`;
+  return db.prepare(update).run(...args).changes;
 }

@@ -94,6 +94,7 @@ function nameReports(file: string, oldHome: OldHome): void {
   try {
     // A record with no events yet holds no report to name.
     const events = db
+      // i18n-exempt: SQL, never shown to a person
       .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'task_events'")
       .get();
     if (events) moveLeftoverNotes(db, null, oldHome.computer ?? "resolved");

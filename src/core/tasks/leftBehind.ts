@@ -282,26 +282,40 @@ export class LeftBehindHere {
   }
 
   /**
-   * The task's folder that holds what `holds` looks for: its own once its
-   * close here has finished, else the one a first mate left here; undefined
-   * when neither holds it.
+   * The task's folder that holds what `pick` finds, with that item: its own
+   * once its close here has finished, else the one a first mate left here.
+   * `missing` refuses when neither holds it.
    */
-  private folderOf(
+  private folderOf<T>(
     task: string,
-    holds: (kept: KeptLeftovers) => boolean,
-  ): string | LeftBehindRefusal | undefined {
+    pick: (kept: KeptLeftovers) => T | undefined,
+    missing: string,
+  ): { folder: string; item: T } | LeftBehindRefusal {
     if (!TASK_ID.test(task)) return { text: "Name a task by its id.", refused: "invalid" };
-    const own = join(this.options.tasksDir, task);
-    if (this.finished(task) && holds(readKept(own))) return own;
-    const { firstMateLeftDir } = this.options;
-    if (firstMateLeftDir !== undefined && holds(readKept(join(firstMateLeftDir, task))))
-      return join(firstMateLeftDir, task);
+    const folders = [
+      ...(this.finished(task) ? [join(this.options.tasksDir, task)] : []),
+      ...(this.options.firstMateLeftDir !== undefined
+        ? [join(this.options.firstMateLeftDir, task)]
+        : []),
+    ];
+    for (const folder of folders) {
+      const item = pick(readKept(folder));
+      if (item !== undefined) return { folder, item };
+    }
     if (!this.finished(task))
       return {
         text: `Task ${task} is not finished here, or its close is still cleaning up: nothing was done.`,
         refused: "refused",
       };
-    return undefined;
+    return { text: missing, refused: "refused" };
+  }
+
+  private keptStop(task: string, id: string) {
+    return this.folderOf(
+      task,
+      (kept) => kept.stops.find((candidate) => candidate.id === id),
+      `Task ${task} keeps no stop ${id} here.`,
+    );
   }
 
   /** Writes what the task's folder keeps now; a folder a first mate left here goes once it keeps nothing. */
@@ -327,12 +341,9 @@ export class LeftBehindHere {
    * and keeps its new outcome otherwise.
    */
   async rerun(task: string, id: string): Promise<StopOutcome | LeftBehindRefusal> {
-    const folder = this.folderOf(task, (kept) => kept.stops.some((stop) => stop.id === id));
-    if (folder === undefined)
-      return { text: `Task ${task} keeps no stop ${id} here.`, refused: "refused" };
-    if (typeof folder !== "string") return folder;
-    const stop = readKept(folder).stops.find((candidate) => candidate.id === id);
-    if (!stop) return { text: `Task ${task} keeps no stop ${id} here.`, refused: "refused" };
+    const found = this.keptStop(task, id);
+    if ("refused" in found) return found;
+    const { folder, item: stop } = found;
     return this.once(`${task}:${id}`, async () => {
       const { outcome: _was, exitCode: _code, ...registered } = stop;
       const outcome = await this.options.runStop(registered, folder);
@@ -362,12 +373,9 @@ export class LeftBehindHere {
    * look found already gone.
    */
   async drop(task: string, id: string): Promise<{ label: string } | LeftBehindRefusal> {
-    const folder = this.folderOf(task, (kept) => kept.stops.some((stop) => stop.id === id));
-    if (folder === undefined)
-      return { text: `Task ${task} keeps no stop ${id} here.`, refused: "refused" };
-    if (typeof folder !== "string") return folder;
-    const stop = readKept(folder).stops.find((candidate) => candidate.id === id);
-    if (!stop) return { text: `Task ${task} keeps no stop ${id} here.`, refused: "refused" };
+    const found = this.keptStop(task, id);
+    if ("refused" in found) return found;
+    const { folder, item: stop } = found;
     return this.once(`${task}:${id}`, async () => {
       const now = readKept(folder);
       await this.keep(folder, {
@@ -384,14 +392,13 @@ export class LeftBehindHere {
    * or replaced by a new program of the same number leaves the record.
    */
   async end(task: string, pid: number): Promise<ProgramOutcome | LeftBehindRefusal> {
-    const folder = this.folderOf(task, (kept) =>
-      kept.programs.some((program) => program.pid === pid),
+    const found = this.folderOf(
+      task,
+      (kept) => kept.programs.find((candidate) => candidate.pid === pid),
+      `Task ${task} keeps no program ${pid} here.`,
     );
-    if (folder === undefined)
-      return { text: `Task ${task} keeps no program ${pid} here.`, refused: "refused" };
-    if (typeof folder !== "string") return folder;
-    const program = readKept(folder).programs.find((candidate) => candidate.pid === pid);
-    if (!program) return { text: `Task ${task} keeps no program ${pid} here.`, refused: "refused" };
+    if ("refused" in found) return found;
+    const { folder, item: program } = found;
     return this.once(`${task}:${pid}`, async (): Promise<ProgramOutcome | LeftBehindRefusal> => {
       const rows = await (this.options.processes ?? readProcesses)();
       if (!rows)
