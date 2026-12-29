@@ -447,8 +447,8 @@ describe("a change ended with its story", () => {
     lab.at.tasks.updateFields(lab.taskId, { policies: { rigor: "reviewed" } }, "firstmate");
     acceptedReading(lab);
 
-    await expect(lab.showMergeCard("merge-meter", await stage(lab))).rejects.toThrow(
-      /validationRows|public row/,
+    expect(await lab.showMergeCard("merge-meter", await stage(lab))).toContain(
+      "Give one public validation row for every recorded scenario",
     );
     const rows = [{ id: "read-meter", scenario: "Read the meter", evidence: "It read 10 units." }];
     const answer = await lab.showMergeCard(
