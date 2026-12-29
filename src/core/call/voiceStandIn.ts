@@ -25,6 +25,7 @@ export const OPENAI_UNKNOWN_KEY = {
   status: 401,
   body: {
     error: {
+      // i18n-exempt: OpenAI's own words, which the app reads and never shows
       message:
         "Incorrect API key provided: sk-made-****************usal. You can find your API key at https://platform.openai.com/account/api-keys.",
       type: "invalid_request_error",
