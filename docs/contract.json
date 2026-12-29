@@ -172985,6 +172985,29 @@
                     "when": {
                       "type": "string"
                     },
+                    "event": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "event": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "event",
+                        "label",
+                        "name"
+                      ]
+                    },
                     "stopped": {
                       "type": "string"
                     },
@@ -173874,6 +173897,29 @@
                     },
                     "when": {
                       "type": "string"
+                    },
+                    "event": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "event": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "event",
+                        "label",
+                        "name"
+                      ]
                     },
                     "stopped": {
                       "type": "string"
@@ -175645,6 +175691,29 @@
           "when": {
             "type": "string"
           },
+          "event": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "event",
+              "label",
+              "name"
+            ]
+          },
           "stopped": {
             "type": "string"
           },
@@ -176249,6 +176318,29 @@
               },
               "when": {
                 "type": "string"
+              },
+              "event": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "event": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "event",
+                  "label",
+                  "name"
+                ]
               },
               "stopped": {
                 "type": "string"
@@ -176860,6 +176952,29 @@
           },
           "when": {
             "type": "string"
+          },
+          "event": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "event",
+              "label",
+              "name"
+            ]
           },
           "stopped": {
             "type": "string"

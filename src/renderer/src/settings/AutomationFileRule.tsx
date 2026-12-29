@@ -88,7 +88,7 @@ export function FileRulePending({
           <Side
             title={m.projectFilesBefore()}
             name={rule.name ?? ""}
-            when={automationWhenWords(rule.spec, rule.when)}
+            when={automationWhenWords(rule.spec, rule)}
             prompt={rule.prompt}
             data="before"
           />
