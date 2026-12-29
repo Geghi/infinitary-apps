@@ -77,8 +77,8 @@ function desk() {
         ending.end();
       };
     },
-    answer: () => ask && ask.answer,
-    refuse: () => ask && ask.refuse,
+    answer: () => ask?.answer ?? null,
+    refuse: () => ask?.refuse ?? null,
   };
   return {
     /** Whether the step could happen here; it is taken when it could. */
