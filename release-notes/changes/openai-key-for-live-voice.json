@@ -9,7 +9,7 @@
       "picture": {
         "dark": "openai-key-for-live-voice-dark.webp",
         "light": "openai-key-for-live-voice-light.webp",
-        "alt": "OpenAI's row under Live voice in Settings, ready with only a key kept: GPT-Live 1.2 picked, above GPT-Realtime-2.1"
+        "alt": "The Live voice list in Settings, with OpenAI ready on a kept key alone: GPT-Live 1.2 picked, above GPT-Realtime-2.1"
       },
       "docsSite": ["the-first-mate", "secrets", "what-leaves-your-computer"],
       "provenance": { "origin": "change" }
