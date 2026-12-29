@@ -1,8 +1,11 @@
+import type { DeviceView } from "@shared/devices";
+import { SMALLEST_WINDOW } from "@shared/smallestWindow";
 import { expect, test } from "vitest";
+import { page } from "vitest/browser";
 import { fakeBridge } from "./bridge";
 import { crewPlaneCounts, firstmateIdle, nearCrew } from "./crew";
 import { seededHome, subscribed } from "./freshHome";
-import { openSize, openWindow } from "./window";
+import { openWindow } from "./window";
 
 /**
  * The first mate and the crew draw in the same display refreshes, 60 a second
@@ -11,10 +14,24 @@ import { openSize, openWindow } from "./window";
  * 60fps"; INF-21934's approved plan has both figures share the beat, since
  * macOS blends the window again for a refresh either of them draws in.
  *
- * Data: five idle crew seeded on this computer through the core's own task
- * store. The refreshes are this file's own once the window is at rest, 1/120
+ * Data: 48 idle crew seeded on this computer through the core's own task
+ * store, beside one paired work computer, in the smallest window: the view
+ * zooms only where the scene is larger than its window. The refreshes are this file's own once the window is at rest, 1/120
  * of a second apart, so a busy machine runs the same ones.
  */
+
+const CREW = 48;
+const PEER: DeviceView = {
+  id: "mini",
+  kind: "mac",
+  name: "Mac mini",
+  pairedAt: 1_700_000_000_000,
+  onThisMac: false,
+  inReach: true,
+  seenAt: 1_700_000_100_000,
+  tasks: 0,
+  runs: [],
+};
 
 type Figure = "firstmate" | "crew";
 const drew = new Set<Figure>();
@@ -67,11 +84,18 @@ function refreshes(from: number, count: number, before: () => void = () => undef
 }
 
 test("the figures draw together in every second refresh at 120 Hz, and in every one while the view zooms", async () => {
-  const bridge = fakeBridge(subscribed(await seededHome({ crew: 5 })));
-  await openSize();
+  const bridge = fakeBridge(subscribed(await seededHome({ crew: CREW })));
+  bridge.answer("inf:devices:list", () => [PEER]);
+  await page.viewport(SMALLEST_WINDOW.width, SMALLEST_WINDOW.height);
   await openWindow(bridge);
   await firstmateIdle();
-  await crewPlaneCounts();
+  await expect
+    .poll(async () => (await crewPlaneCounts()).reduce((sum, n) => sum + n, 0))
+    .toBe(CREW);
+  const formation = document.querySelector<HTMLElement>("[data-crew-formation]");
+  const scale = () =>
+    (formation?.getBoundingClientRect().width ?? 0) / (formation?.offsetWidth ?? 1);
+  await expect.poll(scale, { message: "the scene is larger than its window" }).toBeLessThan(0.9);
 
   ownRefreshes = true;
   const start = performance.now() + 1000;
@@ -82,7 +106,7 @@ test("the figures draw together in every second refresh at 120 Hz, and in every 
 
   const { left, top, width, height } = nearCrew().getBoundingClientRect();
   const zoomIn = () =>
-    nearCrew().parentElement?.dispatchEvent(
+    nearCrew().dispatchEvent(
       new WheelEvent("wheel", {
         deltaY: -1,
         ctrlKey: true,
