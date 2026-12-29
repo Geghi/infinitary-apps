@@ -173,6 +173,38 @@ describe("contributor review stories", () => {
       expect(c.at.change).toEqual(c.original);
     },
   );
+  // INF-23041, "its checks, comments and leftovers are still read": with the project's names
+  // switched either way, the one story comment is found under its old mark and rewritten.
+  it.each([
+    { kind: "github", from: "app", to: "neutral", lost: false },
+    { kind: "github", from: "neutral", to: "app", lost: false },
+    { kind: "gitlab", from: "app", to: "neutral", lost: false },
+    { kind: "github", from: "app", to: "neutral", lost: true },
+  ] as const)(
+    "rewrites one $kind comment in place when its marks go from $from to $to, its first reply lost: $lost",
+    async ({ kind, from, to, lost }) => {
+      const c = await contributor(kind);
+      c.at.mark(from);
+      if (lost) {
+        c.lose();
+        await expect(c.publish()).rejects.toThrow("reply was lost");
+      } else await c.publish();
+      c.at.mark(to);
+      // A lost reply is first read back as it was sent; only then is there a story to rewrite.
+      if (lost) await c.publish();
+      await c.publish();
+      expect(c.comments.map(({ id }) => id)).toEqual([41]);
+      expect(c.writes.map(({ method }) => method)).toEqual([
+        "POST",
+        kind === "github" ? "PATCH" : "PUT",
+      ]);
+      const body = c.comments[0]?.body ?? "";
+      expect(body).toContain(storyMarks(to, TASK).start);
+      expect(body).not.toContain(storyMarks(from, TASK).start);
+      await c.publish();
+      expect(c.writes).toHaveLength(2);
+    },
+  );
   it.each([{ headSha: "9".repeat(40) }, { headRepo: "another/y" }, { headRepoId: 100 }])(
     "refuses a source or version move before comment publication: %j",
     async (fields) => {

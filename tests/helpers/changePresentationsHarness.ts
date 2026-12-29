@@ -5,6 +5,7 @@ import type {
   PresentationRecovery,
   StoryAround,
 } from "@shared/changePresentation";
+import type { NameForm } from "@shared/projectNames";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
 import { onTestFinished, vi } from "vitest";
@@ -154,9 +155,11 @@ export async function arrange(options: { shape?: WorkShape } = {}) {
   const readHead = vi.fn(async () => head);
   // Read the same map part shipped to the app.
   const runbooks = bundledRunbooks();
+  let marks: NameForm = "app";
   const create = () =>
     new ChangePresentations({
       tasks,
+      storyMarks: async () => marks,
       mediaDir: () => media,
       head: readHead,
       mapPart: () => runbooks.mapPart(),
@@ -176,6 +179,10 @@ export async function arrange(options: { shape?: WorkShape } = {}) {
     update,
     get service() {
       return service;
+    },
+    /** The project's comments take the other form of hidden mark. */
+    mark: (form: NameForm) => {
+      marks = form;
     },
     get tasks() {
       return tasks;
