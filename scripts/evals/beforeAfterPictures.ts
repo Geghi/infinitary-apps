@@ -293,7 +293,7 @@ new file tests/taskService.policies.test.ts (23 tests moved, unchanged)`),
 /** The candidate wordings the arms substitute, in the order the plan numbers them. */
 export const FIX_1_REFUSAL = { served: SERVED_REFUSAL, arm: FIX_1_WORDS };
 export const FIX_2_NO_PICTURE = {
-  after: "Before media name base, After media head; another version needs applicability and is kept, not displayed. Kind new has no Before.",
+  after: "A picture taken at another version names it in captureHead, a full commit id, with applicability, and is kept, not displayed. Kind new has no Before.",
   arm: "noPicture only when nothing a person sees changes. Changed, added or removed words, links, controls, layout, colors or timing are seen; a test's assertion never replaces a picture; motion takes a recording.",
 };
 export const FIX_3_BASE_BEFORE = {

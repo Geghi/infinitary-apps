@@ -45,7 +45,7 @@ const LEVEL: Record<Arm, number> = { a0: 0, a1: 1, a2: 2, a3: 3 };
 /** The three candidate wordings, nested: each arm adds one to the one before. */
 export const STORY_RULE = {
   after:
-    "Before media name base, After media head; another version needs applicability and is kept, not displayed. Kind new has no Before.",
+    "A picture taken at another version names it in captureHead, a full commit id, with applicability, and is kept, not displayed. Kind new has no Before.",
   arm: "noPicture only when nothing a person sees changes: changed, added or removed words, links, controls, layout, colors or timing are seen and take Before and After pictures; a test's assertion never replaces a picture.",
 };
 export const BASE_BEFORE = {
