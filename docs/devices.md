@@ -1570,6 +1570,11 @@ A computer an earlier version moved the first mate away from is taken the same w
 No sign-in's contents are read: only the account list's rows, which hold none, and the work log names only counts.
 Every change on disk is noted first in the work folder's `taking-sign-ins.json` (`HandOverJournal`): a failure takes all of it back at once, and a run that ended part way takes it back at its next start before it tries again, so the work half starts with all of them or with its own.
 What that next start finds made again where it puts a sign-in back goes to the work folder's `sign-ins-made-since/`, and the files command refuses it, as it refuses the work half's signed-in sites (`docs/files.md`, "What is refused").
+The kept working files the first mate left in the main data folder come into the work folder's `kept-files/` at the same start,
+by the same rules,
+so Settings still lists them and the chosen time and Remove still end them (`takeKeptFilesLeftHere`;
+`docs/task-retention.md`,
+"Kept files on a computer a first mate leaves").
 
 After a move,
 it also keeps the jobs the first mate ran itself there running,
