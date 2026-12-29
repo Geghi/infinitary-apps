@@ -721,6 +721,30 @@ async function buildServices(
   );
   // The home's action gate, built once the decision models exist below.
   let actionGate: ActionGate;
+  const environmentsLog = (line: string) => console.warn(`[environments] ${line}`);
+  const resourcesDir = host.app.packaged ? host.app.resourcesDir : host.app.appDir;
+  const cloud = cloudSandboxes({
+    db,
+    secrets: integrationKeys,
+    dataDir: paths.userData,
+    resourcesDir,
+    taskOf: (taskId) => {
+      const task = tasks.get(taskId);
+      return (
+        task && {
+          repoId: task.repoId ?? undefined,
+          projectId: task.projectId ?? null,
+          key: task.key ?? undefined,
+          title: task.title,
+        }
+      );
+    },
+    standing: (id, projectId) => integrations.standing(id, projectId),
+    environments: () => environments,
+    changed: () => integrations.changed(),
+    address: standIns.cloudAddress,
+    log: environmentsLog,
+  });
   // Integrations (docs/integrations.md): every binding, the inbox and the asks.
   const {
     integrations,
@@ -746,6 +770,7 @@ async function buildServices(
     decisions: () => decisions,
     deleteOutside: (label) => savedOutsideData.deleteNow(label),
     policy: { home: policy, on: devicePolicy },
+    cloud,
     now: ticker.now,
     emit,
     port: () => computerPort,
@@ -805,17 +830,6 @@ async function buildServices(
     recordUsage,
     broadcastEvent,
   });
-  const environmentsLog = (line: string) => console.warn(`[environments] ${line}`);
-  const resourcesDir = host.app.packaged ? host.app.resourcesDir : host.app.appDir;
-  const cloud = cloudSandboxes({
-    db,
-    secrets: integrationKeys,
-    dataDir: paths.userData,
-    resourcesDir,
-    repoOf: (taskId) => tasks.get(taskId)?.repoId ?? undefined,
-    address: standIns.cloudAddress,
-    log: environmentsLog,
-  });
   // The containers and cloud machines of the tasks here whose project runs in one (docs/worker-environments.md).
   const environments = computerEnvironments({
     dataDir: paths.userData,
@@ -825,7 +839,7 @@ async function buildServices(
     load: loadLine,
     sample: sampleHere,
     copyInside: standIns.copyInside,
-    cloud,
+    cloud: cloud.clouds,
     log: environmentsLog,
   });
   const { browserData, readBrowsers, browserDisabled } = startHomeBrowsers({
@@ -1679,6 +1693,7 @@ async function buildServices(
     stopGitRoute: () => {
       // Each container's relay carries to that endpoint, so it goes first.
       const asksEnded = environments.dispose();
+      cloud.dispose();
       gitRoute.close();
       return asksEnded;
     },
