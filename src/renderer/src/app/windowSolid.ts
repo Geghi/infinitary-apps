@@ -26,34 +26,34 @@ export function solidSwitch(page: SolidPage): () => void {
   let running = false;
 
   async function settle(): Promise<void> {
-    while (page.covers() !== maybeSolid) {
-      if (maybeSolid) {
-        await page.ask(false);
-        maybeSolid = false;
-        page.hold(false);
-        continue;
+    if (running) return;
+    running = true;
+    try {
+      while (page.covers() !== maybeSolid) {
+        if (maybeSolid) {
+          await page.ask(false);
+          maybeSolid = false;
+          page.hold(false);
+          continue;
+        }
+        const fades = page.fades();
+        if (fades.length > 0) {
+          await Promise.allSettled(fades);
+          continue;
+        }
+        page.hold(true);
+        maybeSolid = true;
+        await page.ask(true);
       }
-      const fades = page.fades();
-      if (fades.length > 0) {
-        await Promise.allSettled(fades);
-        continue;
-      }
-      page.hold(true);
-      maybeSolid = true;
-      await page.ask(true);
+    } catch {
+      // The page stays held opaque over a window it cannot tell; the next change asks again.
+    } finally {
+      // In the same step as the loop's last look, so no change falls between them.
+      running = false;
     }
   }
 
-  return () => {
-    if (running) return;
-    running = true;
-    void settle()
-      // The page stays held opaque over a window it cannot tell; the next change asks again.
-      .catch(() => {})
-      .finally(() => {
-        running = false;
-      });
-  };
+  return () => void settle();
 }
 
 const SOLID_ATTRIBUTE = "data-window-solid";
