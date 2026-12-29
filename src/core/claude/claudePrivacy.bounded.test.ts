@@ -28,6 +28,7 @@ const SWITCHES = [
 ];
 const VALUES = [undefined, "", "0", "1", "true"];
 const UNREADABLE = Symbol("a settings file that cannot be read");
+const FILES: (string | undefined | typeof UNREADABLE)[] = [...VALUES, UNREADABLE];
 
 type Resolve = NonNullable<Parameters<typeof readClaudePersonEnv>[0]>;
 
@@ -64,7 +65,7 @@ it("gives a client each switch as the settings file writes it, else the login sh
     for (const key of SWITCHES)
       for (const launch of VALUES)
         for (const shell of VALUES)
-          for (const file of [...VALUES, UNREADABLE]) {
+          for (const file of FILES) {
             cases += 1;
             const person = await readClaudePersonEnv(settingsFile(key, file), async () => ({
               OTEL_LOGS_EXPORTER: "none",
