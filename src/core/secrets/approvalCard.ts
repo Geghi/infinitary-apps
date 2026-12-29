@@ -90,7 +90,7 @@ export function secretApprovers(owner: Pick<ProtectedSecrets, "approvers">): str
 /** What a card says after an allow that could not read this computer's store; `home` is that computer's name. */
 export function secretStoreClosed(owner: Pick<ProtectedSecrets, "silent">, home: string): string {
   return owner.silent()
-    ? m.secretsKeyringUnanswered({ computer: home })
+    ? m.secretsApprovalUnanswered({ computer: home })
     : SECRET_APPROVAL_CARD_WORDS.locked;
 }
 

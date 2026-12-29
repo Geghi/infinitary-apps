@@ -252,7 +252,7 @@ and one asked from a computer that runs work leaves once the longest a command r
 a use stays in it, since its answer is kept for its intent.
 
 A use that meets a silent keyring, as it is asked or before it runs, asks again each second for up to five minutes, and goes on by itself once the keyring answers.
-A pre-check, Settings and an Allow on a waiting use's card answer with the silence instead: the card says the keyring is not answering and stays.
+A pre-check, Settings and an Allow on a waiting use's card answer with the silence instead: the card stays, and says the keyring is not answering and to review the use again once it answers.
 Time a use spends waiting on custody is left out of its own time limit (`CustodyWait`).
 A locked or replaced root still ends it at once.
 

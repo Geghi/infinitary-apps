@@ -179,7 +179,9 @@ describe("telling the person that the keyring is not answering", () => {
         f.click(SECRETS_WORDS.once, f.up()[0], uses > 1 ? boxes(asked) : undefined);
       silence(f.custody, true);
       await allow();
-      expect(f.up()[0]?.body).toContain("The keyring on Lab server is not answering.");
+      expect(f.up()[0]?.body).toContain(
+        "This use is still waiting. The keyring on Lab server is not answering. Once it answers, review this use again.",
+      );
       expect(f.up()[0]?.body).not.toContain("Unlock the system");
       expect(f.confirms()).toBe(0);
       silence(f.custody, false);
