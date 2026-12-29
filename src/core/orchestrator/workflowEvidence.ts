@@ -519,16 +519,14 @@ export class WorkflowEvidenceService {
 
   /**
    * A run on a branch the task owns, pushed or created here or on the
-   * computer it runs on (`createdThere`), a GitLab pipeline of its own merge
-   * request, or one it started or ran again.
+   * computer it runs on (`createdThere`), a pipeline on its own change
+   * request's ref, or one it started or ran again.
    */
   private ownRun(task: TaskRecord, run: WorkflowRun, createdThere: readonly string[]): boolean {
     if (task.delivery?.startedRuns?.includes(run.id)) return true;
     if (!run.branch) return false;
-    // GitLab names a merge request pipeline's ref by the request's number, not its branch.
-    const request = /^refs\/merge-requests\/(\d+)\/head$/.exec(run.branch)?.[1];
-    if (request)
-      return ownedChangeNumbers(this.options.tasks, task.id, "mr").includes(Number(request));
+    if (run.request !== undefined)
+      return ownedChangeNumbers(this.options.tasks, task.id).includes(run.request);
     const own = new Set([
       ...ownedBranches(this.options.tasks, task.id),
       ...(task.delivery?.formerBranches ?? []).map((former) => former.branch),

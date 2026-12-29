@@ -34,9 +34,9 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { pathsOf } from "../folderMove/due";
 import { rewriteDatabases } from "../folderMove/rewrite";
+import { GitEndpoint } from "../forge/gitEndpoint/gitEndpoint";
 import { PlacedTasks } from "../helper/placedTasks";
 import { recordUnpushed, unpushedCommits } from "../orchestrator/checkedOutHead";
-import { GitEndpoint } from "../forge/gitEndpoint/gitEndpoint";
 import { crewmateCardPicturesDir } from "../paths";
 import { seedTask } from "../tasks/seedTask";
 import { git } from "../workspace/git";
@@ -1366,6 +1366,47 @@ describe("a task that runs on a computer that runs work", () => {
     } finally {
       there.close();
     }
+  });
+
+  // read-workflow-watch.md: a crewmate on a computer without the change is still
+  // told a short read watches its run, so the home watches another's run as before.
+  it("watches another's run that a crewmate reads on a computer without the ask for a watch", async () => {
+    const project = await gitProject();
+    const workflows = {
+      run: async (id: number) => ({
+        id,
+        name: "checks",
+        headSha: project.main,
+        branch: "inf/other-task-7a1c",
+        attempt: 1,
+        status: "in_progress",
+        conclusion: null,
+        url: `https://github.com/o/r/actions/runs/${id}`,
+      }),
+      jobs: async () => ({ jobs: [], total: 0, complete: true }),
+      jobLog: async () => {
+        throw new Error("No job log was asked for.");
+      },
+      download: async () => {
+        throw new Error("No artifact was asked for.");
+      },
+    };
+    const older = CONTRACT_CHANGES.names.filter((name) => name !== "read-workflow-watch");
+    const at = await world(() => Object.assign(project.forge(Buffer.alloc(0)), { workflows }), {
+      changes: older,
+    });
+    const home = at.home();
+    const { repo } = await adoptHere(home.repos, project.home);
+    model([
+      { tools: [{ name: "read_workflow", args: { runId: 52102 } }] },
+      { text: "Waiting for the run." },
+    ]);
+    const requests = api.requests.length;
+    await at.start("t-older", "Wait for the other run.", repo.id);
+    await expect.poll(() => api.requests.length - requests).toBe(2);
+    await expect.poll(() => home.tasks.get("t-older")?.activity).toBe("idle");
+    expect(said(api.requests.at(-1))).toContain("The app watches this run");
+    expect(home.tasks.get("t-older")?.delivery?.runWatches?.map((w) => w.runId)).toEqual([52102]);
   });
 
   it("keeps a closed task's working copy there while that computer is out of reach, and brings its work home once it is back", async () => {

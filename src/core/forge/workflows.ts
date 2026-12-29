@@ -11,9 +11,12 @@ export type WorkflowRun = {
   headSha: string;
   /**
    * The branch it ran on; for a pull request's run its source branch, except
-   * GitLab's merge request pipeline, which names `refs/merge-requests/<N>/head`.
+   * GitLab's merge request pipelines, which name the request's own ref
+   * (`refs/merge-requests/<N>/head`, `/merge` or `/train`) and its `request`.
    */
   branch: string | null;
+  /** The number of the change request whose own ref it ran on, where the host names a run by it. */
+  request?: number;
   attempt: number;
   status: string;
   conclusion: string | null;

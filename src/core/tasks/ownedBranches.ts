@@ -19,15 +19,14 @@ export function ownedBranches(
   return [...(task?.branch ? [task.branch] : []), ...declared];
 }
 
-/** The numbers of the changes the task opened on its host, of one kind (`ChangeHandle.kind`). */
+/** The numbers of the change requests the task opened on its project's host. */
 export function ownedChangeNumbers(
   tasks: Pick<TaskService, "changesFor">,
   taskId: string,
-  kind: "pr" | "mr",
 ): number[] {
   return tasks
     .changesFor(taskId)
     .flatMap((change) =>
-      change.raisedBy.task === taskId && change.handle?.kind === kind ? [change.handle.number] : [],
+      change.raisedBy.task === taskId && change.handle ? [change.handle.number] : [],
     );
 }

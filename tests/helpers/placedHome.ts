@@ -463,6 +463,7 @@ export function startPlacedHome(options: {
         writeElsewhere: (taskId, deviceId, artifact) =>
           placed.copies.writeArtifact(taskId, deviceId, artifact),
         partsElsewhere: (deviceId) => placed.copies.writesArtifactParts(deviceId),
+        asksRunWatchElsewhere: (deviceId) => placed.copies.asksRunWatch(deviceId),
         now,
       })
     : undefined;

@@ -83,8 +83,6 @@ const FOLLOWUP_BUILD_ROWS = contractChange("followup-build-rows");
 const FOLLOWUP_OFFER = contractChange("followup-offer");
 /** A report's waits on other tasks reach a home only once it keeps them. */
 const REPORT_WAITS_ON = contractChange("report-waits-on");
-/** A run read carries the branches the task created here, so the home watches a run on one (`read-workflow-watch.md`). */
-const READ_WORKFLOW_WATCH = contractChange("read-workflow-watch");
 const CREW_STOP = contractChange("crew-stop");
 /** A tasks query's `tag` filter reaches a home only once it reads it. */
 const TASKS_TAG = contractChange("tasks-tag");
@@ -423,14 +421,8 @@ export function toolCallbacks(
       const read = forwarded.onReadWorkflow;
       // i18n-exempt: served to the crewmate as a tool error
       if (!read) return Promise.reject(new Error("read_workflow is not forwarded."));
-      const { created: _crewmates, ...asked } = input;
-      const created = options.copies?.createdBranches(asks.task) ?? [];
-      return read(
-        listsChange(options.homeChanges?.() ?? null, READ_WORKFLOW_WATCH)
-          ? { ...asked, created }
-          : asked,
-        signal,
-      );
+      // An older home's request schema drops `created`, as it drops any field it does not know.
+      return read({ ...input, created: options.copies?.createdBranches(asks.task) ?? [] }, signal);
     },
     onReadConversation: (input, signal) => {
       if (!listsChange(options.homeChanges?.() ?? null, REVIEW_WINDOW_READS))

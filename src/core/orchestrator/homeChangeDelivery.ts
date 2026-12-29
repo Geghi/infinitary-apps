@@ -63,7 +63,7 @@ export function startHomeChangeDelivery({
   forgeAccounts: NonNullable<ChangeDeliveryOptions["forgeAccounts"]>;
   theirStories: NonNullable<ChangeDeliveryOptions["theirStories"]>;
   /** The branches each task created through this computer's git endpoint. */
-  gitCreated?: Pick<GitEndpoint, "createdBranchesOf">;
+  gitCreated: Pick<GitEndpoint, "createdBranchesOf">;
   tasks: TaskService;
   repos: RepoRegistry;
   forgeFor: ConstructorParameters<typeof WorkflowEvidenceService>[0]["forgeFor"];
@@ -108,7 +108,7 @@ export function startHomeChangeDelivery({
     filesElsewhere: (deviceId) => placed.copies.writesEvidenceFiles(deviceId),
     fileElsewhere: (taskId, deviceId, name, file) =>
       placed.copies.writeEvidenceFile(taskId, deviceId, name, file),
-    ...(gitCreated ? { createdBranches: (taskId) => gitCreated.createdBranchesOf(taskId) } : {}),
+    createdBranches: (taskId) => gitCreated.createdBranchesOf(taskId),
   });
   const presentations: ChangePresentations = new ChangePresentations({
     tasks,

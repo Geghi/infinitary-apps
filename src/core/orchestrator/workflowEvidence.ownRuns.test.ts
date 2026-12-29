@@ -194,11 +194,15 @@ describe("a short read watches only the task's own runs (INF-17847)", () => {
     expect(tasks.changesFor("reader").map((change) => change.handle)).toEqual([
       expect.objectContaining({ kind: "mr", number: 214 }),
     ]);
-    const theirs = runOn("refs/merge-requests/215/head");
+    const theirs = runOn("refs/merge-requests/215/head", { request: 215 });
     expect(await evidence.read("reader", { runId: theirs.id })).toContain("Not watched");
-    const own = runOn("refs/merge-requests/214/head");
-    expect(await evidence.read("reader", { runId: own.id })).toContain("The app watches this run");
-    expect(watched()).toEqual([own.id]);
+    const own = runOn("refs/merge-requests/214/head", { request: 214 });
+    const merged = runOn("refs/merge-requests/214/merge", { request: 214 });
+    for (const run of [own, merged])
+      expect(await evidence.read("reader", { runId: run.id })).toContain(
+        "The app watches this run",
+      );
+    expect(watched()).toEqual([own.id, merged.id]);
   });
 
   it("takes the branches a computer the task runs on created there, and none a crewmate here names", async () => {

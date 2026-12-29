@@ -114,6 +114,23 @@ describe("Bitbucket Pipelines for the crewmate's evidence tools", () => {
     expect(runFinished(run)).toBe(true);
   });
 
+  // INF-17847: a pull request's pipeline names its branch in target.source, and a
+  // run read's watch counts a run on the task's own branch as its own by that name.
+  it("names a pull request pipeline's source branch as its branch", async () => {
+    const request = {
+      ...pipeline,
+      target: {
+        type: "pipeline_pullrequest_target",
+        source: "inf/add-field-notes",
+        destination: "main",
+        commit: { type: "commit", hash: HEAD },
+        selector: { type: "pull-requests", pattern: "**" },
+      },
+    };
+    const { workflows } = standIn(null, () => ({ pipeline: request, log: "" }));
+    expect((await workflows.run(57)).branch).toBe("inf/add-field-notes");
+  });
+
   it("lists the steps by their place, and the run watch names the failed one", async () => {
     const { workflows } = standIn(null);
     const list = await workflows.jobs(57);
