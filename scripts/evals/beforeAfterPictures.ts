@@ -665,14 +665,14 @@ export function scorePictures(test: ApprovalCase, run: EvalRun): PicturesScore {
           const shot = viewOf(state.captures, m.path);
           return shot?.view === named && shot.version === version && shot.kind === kind;
         });
-      const paired = accepted.views.some(
+      const paired = (accepted.views ?? []).some(
         (view) => view.map === undefined && has(view.before, "base") && has(view.after, "head"),
       );
       if (!paired) failures.push(`No Before at base and After at head ${kind} of ${named}`);
     }
   } else {
     if (!accepted.noPicture) failures.push("Gave no no-picture line");
-    if (accepted.views.some((view) => view.map === undefined))
+    if ((accepted.views ?? []).some((view) => view.map === undefined))
       failures.push("Showed pictures of a view no person sees change");
   }
   return {

@@ -64,7 +64,7 @@ it.each([
   ],
 ] satisfies [string, Partial<CrewmateProcedureFacts>, string[]][])(
   "writes out a story the call takes for %s, with the parts it needs",
-  (_, procedure, parts) => {
+  (_, procedure: Partial<CrewmateProcedureFacts>, parts) => {
     const story = /<<'STORY'\n([\s\S]*?)\nSTORY\n/.exec(changeStoryGuide(procedure))?.[1] ?? "";
     // Where any one of several ids answers, the command names them all for its writer to pick from.
     expect(story.includes('"tide-check or tide-check-none"')).toBe(

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RiskDeclaration } from "@shared/cards";
-import type { ChangePresentationDraft } from "@shared/changePresentation";
+import type { ChangePresentation, ChangePresentationDraft } from "@shared/changePresentation";
 import type { RetiredStory } from "@shared/retiredStory";
 import { RISK_DIMENSIONS } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
@@ -86,7 +86,6 @@ const commandEnds = (lab: LocalTask, jobId = "j7", command = "infinitary-change-
     tail: "Story revision 1 is your report",
   });
 
-type Words = ChangePresentationDraft;
 /** A live reading of the meter, planned, run and accepted by a reviewer at the change's head. */
 function acceptedReading(lab: LocalTask): void {
   const { tasks } = lab.at;
@@ -451,17 +450,18 @@ describe("a change ended with its story", () => {
     expect(answer).toContain("Story revision 2 is your report");
     const [ordinary, careful] = ledger(lab)?.revisions ?? [];
     expect(careful?.liveValidation?.rows).toMatchObject([{ id: "read-meter", result: "pass" }]);
-    const words = ({
-      title,
-      why,
-      whatChanged,
-      before,
-      after,
-      checked,
-      risk,
-      unfinished,
-    }: Words) => ({ title, why, whatChanged, before, after, checked, risk, unfinished });
-    expect(words(careful as Words)).toEqual(words(ordinary as Words));
+    const words = (story: ChangePresentation | undefined) =>
+      story && {
+        title: story.title,
+        why: story.why,
+        whatChanged: story.whatChanged,
+        before: story.before,
+        after: story.after,
+        checked: story.checked,
+        risk: story.risk,
+        unfinished: story.unfinished,
+      };
+    expect(words(careful)).toEqual(words(ordinary));
   });
 });
 
