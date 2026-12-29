@@ -295,6 +295,24 @@ describe("a workflow that does not start on the first batch named the other way"
     expect(home.host.merges).toHaveLength(2);
   });
 
+  it("merges once the hold is answered as passed, and the next batch no longer waits for it", async () => {
+    const home = await secondBatch(true);
+    home.host.report(REVIEW_ONLY);
+    home.advance(WORKFLOWS_WAIT_MS);
+    await home.pass();
+    expect(await home.batches.declarePassed(REPO, home.open().head)).toBeUndefined();
+    await home.pass();
+    await home.pass();
+    expect(home.host.merges).toHaveLength(2);
+
+    home.approve(THIRD);
+    await home.pass();
+    home.host.ready("clean");
+    home.host.report(REVIEW_ONLY);
+    await home.pass();
+    expect(home.host.merges).toHaveLength(3);
+  });
+
   it("merges without it where the naming did not change, as before", async () => {
     const home = await secondBatch(false);
     home.host.report(REVIEW_ONLY);
