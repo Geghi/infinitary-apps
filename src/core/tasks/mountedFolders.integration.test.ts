@@ -329,10 +329,12 @@ describe("a task's folder something is mounted in", () => {
   // Each was seen with a real disk on a hosted computer: one mounted on a
   // working copy hides its checkout, and a Mac or Windows volume has a folder
   // of its own that no one may read.
-  it.each([
+  const COPIES: [string, () => Promise<Laid>][] = [
     ["at home", () => closedCopy({ pool: false })],
     ["on another computer", closedCopyThere],
-  ])(
+  ];
+
+  it.each(COPIES)(
     "is named as why a working copy %s stays when its own checkout is out of sight",
     async (_, lay) => {
       const { folder, run } = await lay();
@@ -340,6 +342,20 @@ describe("a task's folder something is mounted in", () => {
       mounts.at = [folder];
       expect(await run()).toBe("mounted");
       expect(existsSync(join(folder, "built", "app.o"))).toBe(true);
+    },
+  );
+
+  it.each(COPIES)(
+    "is named as why a working copy %s stays when its work holds a file nobody may read",
+    async (_, lay) => {
+      const { folder, run } = await lay();
+      const closed = join(folder, "disk", "closed.txt");
+      mkdirSync(dirname(closed));
+      writeFileSync(closed, "photographs\n");
+      chmodSync(closed, 0o000);
+      mounts.at = [dirname(closed)];
+      expect(await run()).toBe("mounted");
+      expect(existsSync(closed)).toBe(true);
     },
   );
 
