@@ -110,7 +110,7 @@ import Testing
     enum Step: CaseIterable { case beforeItsHandlerIsFound, beforeTheSessionIsAskedFor, duringTheSignIn, onceTheCommandRuns }
 
     /// A sign-in ends once its connection closes, whatever step it had reached. One that closed after its SSH handler was
-    /// found and before the session was asked for never ended, and a run of these tests stopped with it.
+    /// found and before the session was asked for never ended, and a test that waits forever stops the whole run.
     @Test(arguments: Step.allCases) func aConnectionThatClosesEndsTheSignIn(at step: Step) async throws {
         let client = NIOLockedValueBox<Channel?>(nil)
         let home = try await Home.start { reached in
