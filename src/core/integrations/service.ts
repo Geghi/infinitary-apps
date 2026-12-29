@@ -789,8 +789,7 @@ export class IntegrationsService {
     const ask = taken.ask;
     const done = (outcome: WriteAskOutcome, answer?: string, told = false): IntegrationAskSent => {
       if (!told) outcome = withRan(ask, outcome);
-      if (choice === "once") asks?.record(taskId, ask.id, outcome, "once");
-      else asks?.record(taskId, ask.id, outcome);
+      asks?.record(taskId, ask.id, outcome, ...(choice === "once" ? (["once"] as const) : []));
       return {
         ok: outcome.kind === "ran" || outcome.kind === "allowed",
         ask,
