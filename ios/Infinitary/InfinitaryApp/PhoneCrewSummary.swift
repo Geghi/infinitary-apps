@@ -392,9 +392,9 @@ struct PhonePlanProgress: View {
 
     var body: some View {
         PhonePlanProgressRow {
-            Text(count).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted).fixedSize().layoutValue(key: PhonePlanProgressRole.self, value: .count)
+            Text(count).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted).fixedSize(horizontal: false, vertical: true).layoutValue(key: PhonePlanProgressRole.self, value: .count)
             if let skipped {
-                Text(skipped).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted).fixedSize().layoutValue(key: PhonePlanProgressRole.self, value: .count)
+                Text(skipped).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted).fixedSize(horizontal: false, vertical: true).layoutValue(key: PhonePlanProgressRole.self, value: .count)
             }
             Text("·").foregroundStyle(PhoneTheme.muted).fixedSize().accessibilityHidden(true).layoutValue(key: PhonePlanProgressRole.self, value: .dot)
             Text(step).lineLimit(1).truncationMode(.tail).accessibilityIdentifier("crew-summary-plan")
@@ -411,7 +411,8 @@ enum PhonePlanProgressRole: LayoutValueKey {
     enum Part { case count, dot, step, least, age }
 }
 
-/// Places `PhonePlanProgress` on one first baseline, or with the dot left out and the name and age on a line under the count.
+/// Places `PhonePlanProgress` on one first baseline, or with the dot left out and the name and age on a line under the count,
+/// the age under the name where the name would not keep its first letters beside it.
 struct PhonePlanProgressRow: Layout {
     static let leastLetters = 4
     /// A subpixel of rounding is not a name that does not fit.
@@ -478,7 +479,8 @@ struct PhonePlanProgressRow: Layout {
             if top == 0 { places.baseline = baseline }
             return top + baseline + descent
         }
-        let countItems = counts.map { ($0, ideal($0).width) }
+        // A count wider than the row, as at the largest sizes on a narrow phone, wraps between its words.
+        let countItems = counts.map { ($0, min(ideal($0).width, room)) }
         if below {
             // The skipped words follow the count while both fit, and take a line of their own under it where they do not.
             var counted: [[(LayoutSubview, CGFloat)]] = []
@@ -487,8 +489,11 @@ struct PhonePlanProgressRow: Layout {
                 else { counted.append([item]) }
             }
             let first = counted.reduce(CGFloat(0)) { top, items in line(items, top: top, withAge: false) }
-            let kept = max(0, min(stepWhole, room - ageWidth))
-            places.size.height = line([(step, kept)], top: first, withAge: true)
+            // The age follows the name while the name keeps its first letters beside it, and goes under the name where not.
+            let ageBeside = room - ageWidth + Self.slack >= min(stepWhole, least)
+            let kept = max(0, min(stepWhole, ageBeside ? room - ageWidth : room))
+            let named = line([(step, kept)], top: first, withAge: ageBeside)
+            places.size.height = ageBeside ? named : line([], top: named, withAge: true)
         } else {
             let kept = max(0, min(stepWhole, beside))
             places.size.height = line(countItems + (dot.map { [($0, ideal($0).width)] } ?? []) + [(step, kept)], top: 0, withAge: true)
