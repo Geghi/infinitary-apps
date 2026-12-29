@@ -89,25 +89,20 @@ export class CallsOverLink {
 
   /** A push for a call, on its way to the window that started it. */
   heard(payload: unknown): void {
-    const live = callLiveSchema.safeParse(payload);
-    if (!live.success) return;
-    if (live.data.kind === "state") {
-      const { callId } = live.data;
-      const over = this.over.get(callId);
-      // The window hears a call's name even when its end came first, then that end.
-      if (over !== undefined && live.data.state !== "connecting") return;
-      if (live.data.state === "ended") this.ended(callId);
-      else {
-        this.on.add(callId);
-        if (live.data.state === "connecting") this.named(callId);
-      }
-      if (over !== undefined) {
-        this.say(live.data);
-        this.end(callId, over);
-        return;
-      }
+    const live = callLiveSchema.safeParse(payload).data;
+    if (!live) return;
+    const { callId } = live;
+    const over = this.over.get(callId);
+    const naming = live.kind === "state" && live.state === "connecting";
+    // Of a call whose end came first, the window hears its name, then that end, and nothing else.
+    if (over !== undefined && !naming) return;
+    if (live.kind === "state") {
+      if (live.state === "ended") this.ended(callId);
+      else this.on.add(callId);
+      if (naming) this.named(callId);
     }
-    this.say(live.data);
+    this.say(live);
+    if (over !== undefined) this.end(callId, over);
   }
 
   /**
