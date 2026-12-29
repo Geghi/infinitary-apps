@@ -143,12 +143,14 @@ export function phoneProcessTree(pid: number, reading: string): Process[] {
 }
 
 /** Keeps what a command past its deadline waited on, then ends it: its processes as `ps` lists them, a sample of each,
- * and its simulator's state, in `hung-<name>.txt` and its samples beside it in `evidence`. Answers where they are. */
-export async function endPhoneHang({ name, pid, evidence, simulator, env, run = recordRun(env), end = process.kill }: {
+ * its simulator's state, and for `swift test` the tests `running`, in `hung-<name>.txt` and its samples beside it in
+ * `evidence`. Answers the tests still running and where the rest is. */
+export async function endPhoneHang({ name, pid, evidence, simulator, running, env, run = recordRun(env), end = process.kill }: {
   name: string;
   pid: number | undefined;
   evidence: string;
   simulator?: string;
+  running?: { tests: readonly string[]; suites: readonly string[] };
   env: NodeJS.ProcessEnv;
   run?: Run;
   end?: (pid: number, signal: NodeJS.Signals) => void;
@@ -170,10 +172,22 @@ export async function endPhoneHang({ name, pid, evidence, simulator, env, run = 
     } catch { /* the reading's own failure is the state */ }
     lines.push("", `Its simulator ${simulator}: ${state}`);
   }
+  if (running) lines.push("", "Its tests that started and did not end:", ...(running.tests.length ? running.tests : ["none"]),
+    "", "Its suites still open:", ...(running.suites.length ? running.suites : ["none"]));
   await writeFile(join(evidence, `${file}.txt`), `${lines.join("\n")}\n`);
   // The deepest first, so no parent restarts a child it lost.
   for (const { pid: each } of tree.toReversed()) {
     try { end(each, "SIGKILL"); } catch { /* it ended on its own */ }
   }
-  return `what it waited on is in ${file}.txt`;
+  return `${running ? `${runningWords(running)}; ` : ""}what it waited on is in ${file}.txt`;
+}
+
+/** The most tests or suites a failure's one line names; `hung-<name>.txt` lists every one. */
+const NAMED_RUNNING = 10;
+
+function runningWords({ tests, suites }: { tests: readonly string[]; suites: readonly string[] }): string {
+  const some = (names: readonly string[]) => names.slice(0, NAMED_RUNNING).join(", ")
+    + (names.length > NAMED_RUNNING ? ` and ${names.length - NAMED_RUNNING} more` : "");
+  if (!tests.length) return "no test was running";
+  return `still running: ${some(tests)}${suites.length ? ` (suites still open: ${some(suites)})` : ""}`;
 }
