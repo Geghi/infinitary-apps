@@ -1571,15 +1571,17 @@ const COMPACTABLE = `${COMPACTION_CANDIDATE}
  * task record, such as the copy a takeover lays out.
  */
 export function moveLeftoverNotes(
-  db: Pick<AppDatabase, "prepare">,
+  db: AppDatabase,
   from: string | null,
   to: string | null | "resolved",
   taskIds?: readonly string[],
 ): number {
+  // The same rows `leftoverNotes` reads, through the same index where it stands.
   // i18n-exempt: SQL, never shown to a person
-  const which = `kind = 'note' AND json_valid(data_json)
-     AND json_extract(data_json, '$.leftoversUnresolved') = 1
-     AND json_extract(data_json, '$.leftoversComputerId') IS ?
+  const which = `id IN (SELECT id FROM task_events ${indexedBy(db, "task_events_leftovers")}
+     WHERE kind = 'note'
+     AND CASE WHEN json_valid(data_json) THEN json_extract(data_json, '$.leftoversUnresolved') END = 1
+     AND json_extract(data_json, '$.leftoversComputerId') IS ?)
      AND (? IS NULL OR task_id IN (SELECT value FROM json_each(?)))`;
   const tasks = taskIds ? JSON.stringify(taskIds) : null;
   const set =
