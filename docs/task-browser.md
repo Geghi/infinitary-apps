@@ -255,9 +255,28 @@ The first mate never adds one: when a crewmate's report names a private site the
 
 The home keeps the list in one file (`PrivateSites`, `src/core/browser/privateSites.ts`, `private-sites.json`) and is its one writer.
 The list is one for every computer: a computer that runs work asks the home for it (`inf:work:private-sites`) before each of its crewmate's opens and keeps no copy, and while the home does not answer, the last list it read stands, empty at first.
-A browser here reads the same file before each open.
-Each add or Remove reaches open browsers at once (`PrivateSites.onChange`): the home gives its own browsers the new list and sends it to each computer with an open task browser (`inf:task-browser:private-sites`), and every browser's guard ends the connections it holds to a name no longer listed (`ConnectionGuardHandle.recheck`), so a removed site stops loading at once, on every page.
+A browser here reads the same file before each open and after each change.
+Word of each add or Remove goes out at once (`PrivateSites.onChange`):
+the home gives its own browsers the new list and sends it to each computer with an open task browser,
+or that asked for the list,
+since a browser starting there is not heard open yet (`inf:task-browser:private-sites`,
+`PlacedBrowsers.holdsSites`),
+and every browser's guard ends the connections it holds to a name no longer listed (`ConnectionGuardHandle.recheck`),
+so a removed site stops loading at once,
+on every page.
 A computer out of reach at the change takes the list when the home hears from it again (`PlacedBrowsers.reached`), and the guard checks the list again once a dial ends, so a Remove that lands mid-dial ends that connection too.
+An answer and a change's order can cross on the way (`docs/connection.md`,
+"Pacing and liveness"),
+so a computer that runs work takes an answer whole only when it asked after every order it has heard and no later question's answer is kept (`HomeAnswers`,
+`src/core/browser/homeAnswers.ts`).
+Until then a list that arrives only takes sites away (`privateSitesOnBoth`,
+`src/shared/privateSites.ts`),
+and the computer asks again at once, for a task with an open browser or else for the task it last asked for,
+whose browser may still be starting:
+a removed site stays blocked whichever arrives first,
+and an added one is reached a round trip after its order.
+`src/core/browser/privateSites.arrivals.bounded.test.ts` checks this over every order in which two changes and one open, or one change and two opens, can cross,
+and over every point at which a first browser's engine can finish starting among two changes.
 Every computer admitted to work on the current contract includes this order; an older computer must update before it can run work.
 
 A listed name is still resolved and checked by the guard.
