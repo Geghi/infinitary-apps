@@ -71,7 +71,10 @@ const steps = {
 /** `now` answers the pipeline and the step's log as they stand, for a test that reruns it. */
 function standIn(
   logLocation: string | null,
-  now = () => ({ pipeline, log: "\u001b[32m+ pnpm test\u001b[0m\nFAIL notes.test.ts\n" }),
+  now: () => { pipeline: object; log: string } = () => ({
+    pipeline,
+    log: "\u001b[32m+ pnpm test\u001b[0m\nFAIL notes.test.ts\n",
+  }),
 ) {
   const sent: { url: string; key: string | null }[] = [];
   const fetcher = vi.fn<typeof fetch>(async (input, init) => {
