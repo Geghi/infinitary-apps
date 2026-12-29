@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { deferred } from "../../../../tests/helpers/deferred";
 import { solidSwitch } from "./windowSolid";
 
 // Intent: the captain's plan for Window wash at 100% ("fade the wash to 100%,
@@ -25,9 +26,14 @@ function desk() {
     const to = held || covers() ? 1 : wash / 100;
     if (to === (fade?.to ?? shown)) return;
     fade?.cancel();
-    const { promise, resolve, reject } = Promise.withResolvers<void>();
+    const { promise, resolve, reject } = deferred<void>();
     promise.catch(() => {});
-    fade = { to, settle: promise, end: resolve, cancel: () => reject(new Error("cancelled")) };
+    fade = {
+      to,
+      settle: promise,
+      end: () => resolve(),
+      cancel: () => reject(new Error("cancelled")),
+    };
   };
   const look = () => {
     if (windowMaybeSolid && (shown !== 1 || fade !== null)) faults += 1;
@@ -40,7 +46,7 @@ function desk() {
       restyle();
     },
     ask: (solid) => {
-      const { promise, resolve, reject } = Promise.withResolvers<void>();
+      const { promise, resolve, reject } = deferred<void>();
       // The switch lands somewhere between the ask and its answer.
       if (solid) windowMaybeSolid = true;
       look();
