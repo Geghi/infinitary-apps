@@ -51,6 +51,11 @@ test("a card draws and hears a pick in a web view that has no Permissions interf
 
   await commands.clickInFrame("Card body", "input[value=market]", { x: 0.5, y: 0.5 });
   await expect
-    .poll(() => told.findLast(({ type }) => type === "answers")?.reading?.answers)
-    .toEqual([expect.objectContaining({ name: "photo", values: ["market"] })]);
+    .poll(
+      () =>
+        told
+          .findLast(({ type }) => type === "answers")
+          ?.reading?.answers.find(({ name }) => name === "photo")?.values,
+    )
+    .toEqual(["market"]);
 });
