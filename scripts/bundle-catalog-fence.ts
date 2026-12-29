@@ -60,7 +60,7 @@ export function bundleCatalogFencePlugin(root: string): Plugin {
  * The shortest way from a statement nothing else reads to the table, that
  * statement first. A name is matched as the bundler wrote it, which is one
  * name for one thing within a chunk; a local that shares it can at worst
- * name a longer way in, never pass or refuse a build.
+ * have the refusal name another way in, never pass or refuse a build.
  */
 function chainToTable(root: string, statements: readonly Statement[]): Statement[] {
   const table = statements.find(
