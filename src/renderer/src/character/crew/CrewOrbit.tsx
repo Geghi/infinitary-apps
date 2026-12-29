@@ -17,6 +17,7 @@ import { createPortal } from "react-dom";
 import { useThemeColorsDrawn } from "../../app/colorTheme";
 import { motionToken } from "../../design/motion";
 import { litTask, useLitTaskId } from "../../plugins/point/litTask";
+import { drawBeat } from "../drawBeat";
 import { requestCharacterReceive, requestCharacterSendoff } from "../emoteSignal";
 import {
   figuresGiveBack,
@@ -28,6 +29,7 @@ import {
 import { onPixelRatioChange } from "../pixelRatio";
 import { prefersReducedMotion } from "../reducedMotion";
 import { stageClock, stageRateTarget } from "../stageClock";
+import { CanvasFit, drawnBox } from "./canvasFit";
 import { catchUp } from "./catchUp";
 import { ComputerOrbits, HOME_COMPUTER } from "./computers";
 import "./computers.css";
@@ -92,11 +94,11 @@ import "./stateWords.css";
 // the emotes - never through React state. Model names are a separate DOM
 // layer following these exact frames.
 //
-// With more than one work computer (./computers.ts) the crew canvases grow
-// to the window - they already lie under the rails, their panels, the cards
-// and the input, and nothing in the app moves for them - and the whole
-// scene, Firstmate included, shrinks only when the window is narrower or
-// shorter than it. The single-computer stage is the 560 px square it was.
+// The crew canvases are as large as what they draw (./canvasFit.ts) and lie
+// under the rails, their panels, the cards and the input, so nothing in the
+// app moves as they grow. With more than one work computer (./computers.ts)
+// the whole scene, Firstmate included, shrinks only when the window is
+// narrower or shorter than it.
 //
 // Both loops read the one stage clock (../stageClock.ts), and this component
 // is what watches the pointer for it (FI3-398): over an occupied orbit
@@ -207,6 +209,7 @@ export function CrewOrbit({
   }, []);
   const chooseCamera = useCallback(
     (next: Camera | null, frame = cameraFrame.current) => {
+      drawBeat.ask();
       cameraIntent.current = next && frame ? { camera: next, room: frame.room } : null;
       applyCamera(next);
     },
@@ -293,6 +296,7 @@ export function CrewOrbit({
     scale: number;
     box: CanvasBox;
   } | null>(null);
+  const canvasFit = useRef(new CanvasFit());
   /** The pointer, in px from the formation's centre, while it is on the stage. */
   const pointerRef = useRef<{ x: number; y: number; movedAt: number } | null>(null);
   /** A crewmate dismissed with Esc stays closed until the pointer leaves it. */
@@ -697,7 +701,12 @@ export function CrewOrbit({
         return;
       }
       const viewport = { width: viewportWidth, height: viewportHeight };
-      const box = sceneBox(frame.scene, viewport, extent);
+      const stage = sceneBox(frame.scene, viewport, extent);
+      const box = canvasFit.current.next(
+        drawnBox(frame, stage, Boolean(warp || supernova || meteors)),
+        real,
+        reducedMotion,
+      );
       for (const canvas of [nearRef.current, farRef.current]) {
         if (!canvas) continue;
         writeStyle(canvas, "width", `${box.width}px`);
@@ -836,7 +845,7 @@ export function CrewOrbit({
         if (element.parentElement && !element.parentElement.hasAttribute("data-painted"))
           element.parentElement.setAttribute("data-painted", "");
         present.add(cm.id);
-        const placement = crewModelLabelPlacement(cm, extent, scale, box.width / 2);
+        const placement = crewModelLabelPlacement(cm, extent, scale, stage.width / 2);
         const transform = `translate(${placement.x}px, ${placement.y}px)`;
         if (element.parentElement?.style.transform !== transform)
           element.parentElement?.style.setProperty("transform", transform);
@@ -975,7 +984,7 @@ export function CrewOrbit({
     };
   }, []);
 
-  // The loop sizes and places the canvases (sceneBox); the formation's
+  // The loop sizes and places the canvases (./canvasFit.ts); the formation's
   // square until its first frame.
   const layerStyle: React.CSSProperties = {
     position: "absolute",
