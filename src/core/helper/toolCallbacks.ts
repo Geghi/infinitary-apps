@@ -417,13 +417,6 @@ export function toolCallbacks(
         Promise.reject(new Error("tasks is not forwarded."))
       );
     },
-    onReadWorkflow: (input, signal) => {
-      const read = forwarded.onReadWorkflow;
-      // i18n-exempt: served to the crewmate as a tool error
-      if (!read) return Promise.reject(new Error("read_workflow is not forwarded."));
-      // An older home's request schema drops `created`, as it drops any field it does not know.
-      return read({ ...input, created: options.copies?.createdBranches(asks.task) ?? [] }, signal);
-    },
     onReadConversation: (input, signal) => {
       if (!listsChange(options.homeChanges?.() ?? null, REVIEW_WINDOW_READS))
         // i18n-exempt: served to the crewmate as a tool error
@@ -575,7 +568,9 @@ export function toolCallbacks(
       : {}),
     onReadWorkflow: (input, signal) => {
       const [runId, ...more] = [input.runId].flat();
-      const read = { ...input, runId: runId as number };
+      // An older home's request schema drops `created`, as it drops any field it does not know.
+      const created = options.copies?.createdBranches(asks.task) ?? [];
+      const read = { ...input, runId: runId as number, created };
       if (more.length === 0) return words("inf:work:read-workflow", [read], signal);
       // An older home drops the other runs and would answer the first alone.
       if (!listsChange(options.homeChanges?.() ?? null, READ_MANY_RUNS))
