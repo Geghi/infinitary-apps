@@ -581,7 +581,12 @@ It checks every digest again, runs or reads the source as a bring here does, rea
 The home judges each value again (empty, larger than 1 MiB or not text), seals the ticked ones and tells the asker as it does for a bring here; a delivery for another run, computer or a bring that ended keeps nothing.
 The values cross only the authenticated work route, as base64 strings that JavaScript cannot fill with zeros, and the home answers `inf:work:secret-bring` outside the call ledger, so no delivery is kept there.
 A press waits at most the request lifetime for the delivery and then ends the bring `failed` with words saying the computer did not send it; once the home hears that the task's conversation there closed or restarted, each of its waiting brings ends `withdrawn`.
-A bring with `uses` works there too when the home lists `secret-bring-uses-elsewhere` (INF-11366's plan, part 7): that computer binds the program as a bring here binds one, from private copies in its app's `secret-runs` folder with its output captured and no file argument, and sends the bound recipient with `bring` (`unlock`), whose `env` is the mapping.
+A bring with `uses` works there too when the home lists `secret-bring-uses-elsewhere` (INF-11366's plan,
+part 7):
+that computer binds the program as a bring here binds one,
+from private copies in its app's own run folder ("Where a run's folder is") with its output captured and no file argument,
+and sends the bound recipient with `bring` (`unlock`),
+whose `env` is the mapping.
 The home prepares the same one-time use with those facts (`ProtectedSecrets.prepareBringElsewhere`): the same card rows, saved Never decisions on that computer's run, a saved Allow that never skips the confirmation, and the same approval where Bring into Secrets is pressed.
 After that confirmation, the home's last authorization check hands the keys to the press's run (`SecretBrings.handThere`), and the next `next` call receives them once, in base64 beside the run (`keys`), after the check holds once more; the same call asked again after a cut-off receives them again, and any other call receives none.
 That computer starts only the program it bound, with the keys in its environment, after checking every digest again, fills the key buffers with zeros, reads only the asked names from what it printed, and delivers them as any bring there does; its private copies go when the bring ends.
@@ -1176,6 +1181,9 @@ As the program ends, the recipient counts what it left in the private folder: ev
 The receipt carries that number as `filesRemoved`, in `status`, in the journal's line for the end and in the crewmate's message when the use ends, never a name or content; a run that left none, or whose folder could not be read or removed, carries no number.
 A program the recipient started that outlives it may save more after the count, and those files go uncounted.
 Settings and Use history do not show the number.
+A program that finds its folder in a way that misreads the path saves outside that folder,
+where nothing counts or removes the file,
+so the folder's path is one a file address spells as it is ("Where a run's folder is").
 On a computer that runs work, the count is made there and crosses with `ended`, and the home's check answer says `inPlace: true` for a run the task's allowance covers, each only to a side that lists `secret-run-files`.
 
 On Windows the same rules hold, with four differences.
@@ -1185,6 +1193,30 @@ A name is found as that name with `.exe` or `.com`, looked up in Git Bash's own 
 The program starts with that same order as its `PATH`, so a script finds `cat`, `grep` or `sed` as it would in Git Bash.
 A `#!` line's POSIX interpreter names Git Bash's own program in that Git (`/bin/sh` and `/usr/bin/bash` are its `usr\bin\sh.exe` and `usr\bin\bash.exe`), so a script written for Git Bash runs as it would there.
 The base variables add what a Windows program needs to start and find its folders (`WINDOWS_RECIPIENT_VARIABLES`: `SystemRoot`, `PATHEXT`, `USERPROFILE`, `APPDATA`, `TEMP` and the rest), read from the host in any case, and a mapping onto one of them in any case is refused, since Windows reads a variable's name in any case.
+
+### Where a run's folder is
+
+A use's private folder is made inside the app's own data folder,
+`<userData>/secrets/runs`,
+or `secret-runs` in the data folder of a computer that runs work,
+unless that path has a character a file address spells another way,
+as it writes a space `%20` ([`../src/core/secrets/runFolder.ts`](../src/core/secrets/runFolder.ts)).
+A script that takes its own folder from its file address (`new URL("./out", import.meta.url).pathname`), or a shell script that leaves it unquoted, saves outside a folder so named.
+
+- **On a Mac** the data folder is always under `Application Support`,
+  so the folders are made in `~/Library/Infinitary/secret-runs/<mark>`,
+  where the mark is a digest of the path they would have had inside the data folder.
+  Each data folder so has its own, and one install's sweep never removes another's runs.
+  `~/Library` is closed to other accounts, and the app makes each folder below it for its owner alone.
+  It is not in `~/Library/Caches` or the temporary folder, which the system or a cleaning tool may empty while a run waits days for its card.
+- **On Linux and Windows** nothing moves: the default data folder's path holds a space only where the account's home folder does, and then the person has no folder of their own without one.
+  A script there that misreads such a path still saves outside the private folder.
+
+A script that Allow for this task or Always allowed starts where it is reads the project's own path, so a project folder with a space in its path keeps the same limit.
+Each start removes the folders a previous process left,
+in this place and in the one inside the data folder that an earlier version used;
+a removal ("Removed" in `docs/helper.md`) and a reset take both too.
+The app never removes a folder a script made outside them, since it may hold a result someone wants.
 
 ### Why a run failed
 
@@ -1248,7 +1280,14 @@ The use card that offers only Not now ("Saved decisions") remains for a computer
 
 A crewmate on a computer that runs work asks for a use as one here does, and Secrets on the home decides it (INF-4207's plan, piece 6).
 The home must take such uses (`takesSecretUses`: the computer takes secrets and lists `secret-uses-elsewhere`), and the task's spec then carries `secretUses`, which grants that computer's command `SecretUsesThere` (`src/core/helper/secretUses.ts`).
-It binds the recipient there, where the program runs, in a private folder of that computer's app (`secret-runs`), and sends the bound facts to the home with `inf:work:secret-use`: `check`, `inject`, `status`, `cancel` and how a run `ended`.
+It binds the recipient there,
+where the program runs,
+in a private folder of that computer's app ("Where a run's folder is"),
+and sends the bound facts to the home with `inf:work:secret-use`:
+`check`,
+`inject`,
+`status`,
+`cancel` and how a run `ended`.
 The home answers through `SecretsSettings.elsewhere`, served by `SecretUsesElsewhere` (`elsewhere.ts`), for the task and computer the work route names, never the request's words.
 `ProtectedSecrets.prepareElsewhere` makes the same checks, journal lines, card, saved decisions and history as a use here, and the card and history name the computer ("On computer", `computer` on a history use).
 A run inside the task's working copy there has two keys (`elsewhereOperations`): its project key first, which an exact-run decision saved before names and which follows the project to every computer ("A decision that follows the project"), and the computer-bound key second, so a decision saved before keeps matching; a run whose program or interpreter now runs in place although the person could change it adds the keys it had when it ran from a copy, which that computer names to a home that lists `secret-first-run-in-place` ("The recipient").
@@ -1332,7 +1371,7 @@ The app opens Secrets once as it starts (`SecretsSettings.resumeUses`), as the S
 A Settings refresh reads the journal history once and uses that snapshot to supply details for restored receipts.
 Where custody is locked at start, they are told when it next opens.
 The same intent ID then answers its earlier receipt instead of running again, so a restart never replays a use.
-Private folders a previous process left are removed at start.
+Private folders a previous process left are removed at start ("Where a run's folder is").
 Truncating the journal's last lines is not detected.
 A fold (`UseJournal.foldIfDue`) runs in the journal's writer turn, at open and after a line that ends a use, once `FOLD_SIGN_IN_USES_AT` uses wait to be counted ("History").
 It replaces the counted uses' lines with one `counted` line for each service, secrets, reason and day, adding up any such line already there and listing the requests of the uses it counts (`requests`), keeps every other line as written, and chains the checks again from the first line.

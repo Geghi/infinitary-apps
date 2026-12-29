@@ -2414,7 +2414,13 @@ The client's side of the paste-a-code path works with no terminal; a real code's
 ## Removed
 
 Once its home removed it - at once, when it is next in reach of a home that removed it while it was out of reach (`docs/devices.md`, "Remove"), or when a new command from that home says so (above, "Finding the home again") - or once it leaves a home that is gone (above, "Leaving a home that is gone"), it lets every conversation and sign-in go, then removes what Infinitary set up here (`cleanUp`, `src/core/helper/cleanUp.ts`): its sign-ins (`accounts/`, `forges/`), the conversations (`tasks/`, `pi-agent/`, `pi-base/`) and their tasks' command keys (`task-channel/`), closed tasks' kept working files (`kept-files/`), the home's personal instructions and skills (`personal/`), its clones and working copies, the pieces in flight (`bundles/`, `artifacts/`, the pool and the trash), a moving first mate's files (`home-arriving/`), a kept copy of the record (`standby/`), the copy of Infinitary in `app/`, and last the background agent, which ends this process when it is the agent's.
-It touches nothing the person put on this Mac: only `installed.json`'s agent and copy, the data folder's own folders, and the Claude logins Infinitary made here.
+It touches nothing the person put on this Mac:
+only `installed.json`'s agent and copy,
+the data folder's own folders,
+its Secrets runs,
+which a Mac keeps outside that folder (`docs/secrets.md`,
+"Where a run's folder is"),
+and the Claude logins Infinitary made here.
 
 **The Claude logins Infinitary made here** (above, "Its own sign-ins"), each account's own folder and a terminal login an earlier version made, are signed out with the vendor's own client before their account's folder goes, each own folder is removed, and a login that was here before Infinitary stays.
 Claude's client keeps those logins in this user's login session, where the saved passwords are, so only the work's own run, which launchd starts in that session, signs them out (`signOutClaude`, `signOutLeftClaude`).

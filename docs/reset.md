@@ -126,14 +126,18 @@ It takes the reset's own lock, `<folder>.reset-lock`, by the move lock's rules, 
 Then, by the mark's stage:
 
 1. `asked`: the folder is renamed aside to `<folder>.resetting-<pid>` in one step, and the mark moves to `moved`.
-2. `moved`: every folder renamed aside and the older copies are deleted, and the mark moves to `outside`.
+2. `moved`:
+   every folder renamed aside,
+   this folder's Secrets runs a Mac keeps outside it ("Where a run's folder is",
+   `docs/secrets.md`) and the older copies are deleted,
+   and the mark moves to `outside`.
 3. `outside`: each outside kind the mark lists is cleared.
 
 The mark goes last, so a start cut off at any step carries on at the next; each step can run twice, and a fresh folder is never wiped by an old mark.
 The outside kinds are cleared once, at the start that wipes the folder, and a kind that cannot be cleared then is left: a later start may already run the fresh install, whose own Secrets, start entries and preferences a retry would delete.
 A folder renamed aside that cannot be deleted keeps the mark at `moved` for up to three starts, which delete the renamed folders and the older copies again, never the fresh folder, then the mark goes anyway.
 The older copies are the person's own folder's of a flavor alone: an older name's folder (Firstmate 3000's), a folder a move set aside or was still building, the hand-over's throwaway profile and the move's lock files.
-An isolated or chosen folder (`INFINITARY_USER_DATA_DIR`, `--user-data-dir`) is wiped alone, with no older copies and nothing outside it.
+An isolated or chosen folder (`INFINITARY_USER_DATA_DIR`, `--user-data-dir`) is wiped with its own Secrets runs alone, with no older copies and nothing else outside it.
 The removal record beside the folder is neither, and stays for the fresh first mate.
 
 ### A folder another program holds
