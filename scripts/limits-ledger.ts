@@ -326,6 +326,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/main/host/panelCapture.ts": {
     CAPTURE_STABLE_MAX_POLLS: physical("photographs the last measured box anyway"),
+    CAPTURE_RENEWED_MAX_POLLS: physical("photographs the page on screen anyway, with the waiting one left out"),
   },
   "src/main/host/chrome/chromeEngine.ts": {
     MIN_CHROME_MAJOR: outside("an older Chrome opens the task browser in the built-in engine, logged as too-old"),
