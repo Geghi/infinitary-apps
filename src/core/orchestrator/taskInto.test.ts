@@ -53,12 +53,15 @@ describe("checkTaskInto", () => {
     expect(answer).toEqual({ refused: expect.stringContaining('into "release" is not a branch') });
   });
 
-  it("refuses a branch under infinitary-batch/, even where the project lives", async () => {
-    const repo = project();
-    git(repo.path, "push", "origin", "HEAD:refs/heads/infinitary-batch/x");
-    const answer = await checkTaskInto({ into: "infinitary-batch/x", repo });
-    expect(answer).toEqual({ refused: expect.stringContaining("keeps for its batches") });
-  });
+  it.each(["infinitary-batch/x", "merge-batch/x"])(
+    "refuses a branch named as a batch's, %s, even where the project lives",
+    async (into) => {
+      const repo = project();
+      git(repo.path, "push", "origin", `HEAD:refs/heads/${into}`);
+      const answer = await checkTaskInto({ into, repo });
+      expect(answer).toEqual({ refused: expect.stringContaining("keeps for its batches") });
+    },
+  );
 
   it("refuses the task's own branch, even where the project lives", async () => {
     const repo = project();

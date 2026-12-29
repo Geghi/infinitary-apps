@@ -45,7 +45,7 @@ export async function checkTaskInto(input: {
   if (isBatchBranch(into))
     return {
       // i18n-exempt: served to the first mate's tool, never shown to a person
-      refused: `into "${into}" is named as the app names its batches' branches; work never goes into one.`,
+      refused: `into "${into}" has a name the app keeps for its batches; work never goes into one.`,
     };
   const own = input.ownBranches?.map((name) => name?.trim()).filter(Boolean) ?? [];
   if (own.includes(into))

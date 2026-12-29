@@ -84,13 +84,14 @@ async function home(at: Host, clock = { now: AT }) {
   repos.configure(REPO, { neutralNames: true });
   const forge = new GitBatchHost(at);
   const approved = new Set<string>();
+  const closed = new Set<string>();
   const naming = new ProjectNaming({ repos, branch: async () => "main", now: () => clock.now });
   const batches = new Batches({
     repos,
     forgeFor: () => forge,
     now: () => clock.now,
     approved: (taskId, head) => approved.has(`${taskId} ${head}`),
-    live: () => true,
+    live: (taskId) => !closed.has(taskId),
     story: async ({ taskId }) => ({ region: `The story of ${taskId}.`, projectText: "" }),
     settle: () => {},
     sentBack: () => {},
@@ -122,6 +123,10 @@ async function home(at: Host, clock = { now: AT }) {
     },
     withdraw: async (taskId: string) => {
       await batches.withdraw(REPO, taskId);
+      await settled();
+    },
+    close: async (taskId: string) => {
+      closed.add(taskId);
       await settled();
     },
     start: async () => {
@@ -174,6 +179,38 @@ describe("a batch with Keep Infinitary's name out on", () => {
     expect(refs.filter((ref) => /infinitary/i.test(ref))).toEqual([]);
     expect(words.filter((text) => /infinitary/i.test(text))).toEqual([]);
     expect(`${app.forge.batch?.title}\n${app.forge.batch?.body}`).not.toMatch(/infinitary/i);
+  });
+
+  // "an open, held or rebuilding batch keeps its name to its end, its checks, comments and
+  // leftovers are still read and cleaned up": what a rebuild was told to start from stays where it
+  // was told until the rebuild ends.
+  it("deletes what it published under the old names once the setting is on and their use ends", async () => {
+    const at = host();
+    const app = await home(at);
+    app.repos.configure(REPO, { neutralNames: false });
+    const published = () =>
+      run(at.bare, "for-each-ref", "--format=%(refname)")
+        .split("\n")
+        .filter((ref) => !/^refs\/(heads|tags)\//.test(ref));
+    const legend = change(at, {
+      taskId: "task-legend",
+      title: "feat(chart): draw a legend",
+      files: { "src/legend.ts": "export const legend = true;\n" },
+      approvedAt: 4_000,
+    });
+    await app.approve(change(at, PARSER), legend, rows(at, "task-columns", "'date'", 5_000));
+    const told = published().filter((ref) => ref.startsWith("refs/infinitary/practice/"));
+    expect(told).toHaveLength(1);
+    expect(published()).toContainEqual(expect.stringMatching(/^refs\/infinitary\/waiting\//));
+
+    app.repos.configure(REPO, { neutralNames: true });
+    await app.withdraw("task-legend");
+    expect(published()).toEqual(expect.arrayContaining(told));
+
+    await app.start();
+    await app.close("task-columns");
+    expect(app.record().open?.branch).toMatch(/^merge-batch\/[0-9a-f]{8}$/);
+    expect(published().filter((ref) => /infinitary/.test(ref))).toEqual([]);
   });
 
   it("keeps the old batch name where a check file on the main branch starts on it, and only that name", async () => {

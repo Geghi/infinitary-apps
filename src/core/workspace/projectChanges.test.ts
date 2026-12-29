@@ -24,6 +24,30 @@ const WEBSITE: RepoView = {
   runsOn: null,
 };
 
+/** What the card for one switch's change shows: the project's record, then the change. */
+async function switchRow(project: RepoView, changed: Record<string, boolean>, title: string) {
+  const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
+  const changes = new ProjectChanges({
+    repos: { get: () => project, checkDetails: async () => {} } as unknown as RepoRegistry,
+    devices: () => [],
+    raiseCard: (card) => raised.push(card),
+    tell: () => {},
+  });
+  changes.bindDispatch((async (channel: string) => {
+    if (channel === "inf:repos:list") return [project];
+    throw new Error(`No ${channel} here.`);
+  }) as CoreDispatch);
+  await changes.request(
+    "project-settings",
+    { repoId: project.id, changes: changed },
+    { kind: "firstmate", wake: "other" },
+  );
+  const cells = raised[0]?.body.match(
+    new RegExp(`<tr><th>${title}</th><td[^>]*>([^<]*)</td><td[^>]*>([^<]*)</td></tr>`),
+  );
+  return cells?.slice(1);
+}
+
 // The design skill's ChangeCard: "The primary Apply change and ghost Not now
 // are the only buttons" (INF-407).
 describe("the app's exact-change card", () => {
@@ -75,28 +99,8 @@ describe("the app's exact-change card", () => {
   // pull request checks through this card wherever the captain's exact words
   // do not apply, and the project keeps the setting as its no-checks record.
   it("words Require pull request checks from the project's record and the change", async () => {
-    const row = async (project: RepoView, requireChecks: boolean) => {
-      const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
-      const changes = new ProjectChanges({
-        repos: { get: () => project, checkDetails: async () => {} } as unknown as RepoRegistry,
-        devices: () => [],
-        raiseCard: (card) => raised.push(card),
-        tell: () => {},
-      });
-      changes.bindDispatch((async (channel: string) => {
-        if (channel === "inf:repos:list") return [project];
-        throw new Error(`No ${channel} here.`);
-      }) as CoreDispatch);
-      await changes.request(
-        "project-settings",
-        { repoId: project.id, changes: { requireChecks } },
-        { kind: "firstmate", wake: "other" },
-      );
-      const cells = raised[0]?.body.match(
-        /<tr><th>Require pull request checks<\/th><td[^>]*>([^<]*)<\/td><td[^>]*>([^<]*)<\/td><\/tr>/,
-      );
-      return cells?.slice(1);
-    };
+    const row = (project: RepoView, requireChecks: boolean) =>
+      switchRow(project, { requireChecks }, "Require pull request checks");
     expect(await row(WEBSITE, false)).toEqual(["On", "Off"]);
     expect(await row({ ...WEBSITE, noChecks: { at: 1, task: "INF-7" } }, true)).toEqual([
       "Off",
@@ -104,31 +108,21 @@ describe("the app's exact-change card", () => {
     ]);
   });
 
+  // INF-23041, "One project setting, off until a person turns it on": the first mate's change
+  // reaches the person as this card, which reads the setting from the project's record.
+  it("words Keep Infinitary's name out from the project's record and the change", async () => {
+    const title = "Keep Infinitary's name out";
+    const off = { ...WEBSITE, neutralNames: { on: false } };
+    expect(await switchRow(off, { neutralNames: true }, title)).toEqual(["Off", "On"]);
+    const on = { ...WEBSITE, neutralNames: { on: true } };
+    expect(await switchRow(on, { neutralNames: false }, title)).toEqual(["On", "Off"]);
+  });
+
   // INF-8759 piece 2: the first mate can turn a project's "merges need a
   // review" fact on or off, and its card words it from the project's record.
   it("words Merges need a review from the project's record and the change", async () => {
-    const row = async (project: RepoView, reviewGate: boolean) => {
-      const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
-      const changes = new ProjectChanges({
-        repos: { get: () => project, checkDetails: async () => {} } as unknown as RepoRegistry,
-        devices: () => [],
-        raiseCard: (card) => raised.push(card),
-        tell: () => {},
-      });
-      changes.bindDispatch((async (channel: string) => {
-        if (channel === "inf:repos:list") return [project];
-        throw new Error(`No ${channel} here.`);
-      }) as CoreDispatch);
-      await changes.request(
-        "project-settings",
-        { repoId: project.id, changes: { reviewGate } },
-        { kind: "firstmate", wake: "other" },
-      );
-      const cells = raised[0]?.body.match(
-        /<tr><th>Merges need a review<\/th><td[^>]*>([^<]*)<\/td><td[^>]*>([^<]*)<\/td><\/tr>/,
-      );
-      return cells?.slice(1);
-    };
+    const row = (project: RepoView, reviewGate: boolean) =>
+      switchRow(project, { reviewGate }, "Merges need a review");
     expect(await row(WEBSITE, true)).toEqual(["Off", "On"]);
     expect(
       await row({ ...WEBSITE, reviewGate: { state: "on", at: 1, from: "rules" } }, false),
