@@ -514,7 +514,8 @@ const NEWER: readonly Newer[] = [
  * that answer when nothing newer waits (INF-1736).
  *
  * A bounded check of every message above beside every way an answer ends, on
- * the real supervisor, then of every kind of lane row at every age and state.
+ * the real supervisor, then of every kind of lane row at every age and state. An answer covers only
+ * what its crewmate was handed by the time it was written.
  */
 describe("a task stays open while a newer question to its crewmate has no answer", () => {
   for (const newer of NEWER)
@@ -578,35 +579,51 @@ describe("a task stays open while a newer question to its crewmate has no answer
       put: (inbox: InboxStore) => inbox.enqueue("split", body),
     })),
   ];
-  const STATES: readonly {
+  const WRITTEN = 1_000;
+  /** When a message was sent, or handed to its crewmate, beside when the card was written. */
+  const AGES = [
+    ["before the card", -1],
+    ["with the card", 0],
+    ["after the card", 1],
+  ] as const;
+  type State = {
     state: string;
+    /** When it was handed over; absent while it is queued. */
+    handed?: number;
     waits: boolean;
     move: (inbox: InboxStore, id: number) => void;
-  }[] = [
+  };
+  const statesFrom = (sent: number): State[] => [
     { state: "queued", waits: true, move: () => {} },
-    { state: "handed to a turn", waits: true, move: (inbox, id) => inbox.markDelivered([id]) },
     { state: "set aside", waits: false, move: (inbox, id) => inbox.markEscalated(id) },
-    {
-      state: "read to a turn's end",
-      waits: false,
-      move: (inbox, id) => {
-        inbox.markDelivered([id]);
-        inbox.ack([id]);
+    ...AGES.filter(([, handed]) => handed >= sent).flatMap(([age, handed]): State[] => [
+      {
+        state: `handed to a turn ${age}`,
+        handed,
+        waits: true,
+        move: (inbox, id) => inbox.markDelivered([id]),
       },
-    },
+      {
+        state: `handed ${age} and read to the turn's end`,
+        handed,
+        waits: false,
+        move: (inbox, id) => {
+          inbox.markDelivered([id]);
+          inbox.ack([id]);
+        },
+      },
+    ]),
   ];
-  const WRITTEN = 1_000;
   for (const line of LINES)
-    for (const { state, waits, move } of STATES)
-      for (const [age, after] of [
-        ["before the card", -1],
-        ["with the card", 0],
-        ["after the card", 1],
-      ] as const)
-        it(`reads ${line.what} ${state}, sent ${age}`, () => {
-          const inbox = new InboxStore(freshDatabase(), { now: () => WRITTEN + after });
-          move(inbox, line.put(inbox));
+    for (const [age, sent] of AGES)
+      for (const { state, handed, waits, move } of statesFrom(sent))
+        it(`reads ${line.what} sent ${age}, ${state}`, () => {
+          let now = WRITTEN + sent;
+          const inbox = new InboxStore(freshDatabase(), { now: () => now });
+          const id = line.put(inbox);
+          now = WRITTEN + (handed ?? sent);
+          move(inbox, id);
           const holding = messageHoldingAnswer(inbox, "split", { id: "answer", written: WRITTEN });
-          expect(holding !== undefined).toBe(line.asks && waits && after > 0);
+          expect(holding !== undefined).toBe(line.asks && waits && (handed ?? 1) > 0);
         });
 });

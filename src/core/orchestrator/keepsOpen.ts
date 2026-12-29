@@ -92,9 +92,11 @@ export function cardHoldingAnswer(
 
 /**
  * The message an answer task stays open for once a card written at `written`
- * is answered: a response request still pending, or a question sent after that
- * card which its crewmate has not finished with. A row leaves the lane when
- * the turn that read it ends, so a row still there has no answer. A request's
+ * is answered: a response request still pending, or a question its crewmate was
+ * handed after that card, or not handed yet, and has not finished with. The
+ * card can cover only what its crewmate had, whenever that was sent. A row
+ * leaves the lane when the turn that read it ends, so a row still there has no
+ * answer. A request's
  * own row counts only through the request, which its crewmate may answer
  * before that turn ends. The host's own lines and a card's outcome ask
  * nothing, and a reply under the answered card itself is what the answer ends.
@@ -107,7 +109,7 @@ export function messageHoldingAnswer(
   const [request] = inbox.pendingResponses(taskId);
   if (request) return { from: "firstmate", request: request.id };
   for (const row of waitingRows(inbox, taskId)) {
-    if (row.createdAt <= answered.written) continue;
+    if (row.deliveredAt !== null && row.deliveredAt <= answered.written) continue;
     if (row.fromFirstmate) return { from: "firstmate" };
     const facts = innerFactsOf(row.facts);
     if (facts?.kind === "crewmate-tab-line") return { from: "captain" };

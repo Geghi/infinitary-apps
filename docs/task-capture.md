@@ -291,7 +291,7 @@ One module owns the walk (`src/core/tasks/askThreads.ts`, `AskThreads`): the thr
   the first mate closes it as answered once nothing on it asks and its crewmate has finished.
   A newer message to the crewmate holds the task the same way (outside #3305, `messageHoldingAnswer` in the same file):
   a response request still pending,
-  or a message sent after the answered card was written that no turn has read to its end,
+  or a message no turn has read to its end that its crewmate was handed after the answered card was written, or not handed yet, whenever it was sent,
   from the first mate, from the Crewmate tab or as a reply under another card of the task.
   The host's own lines, a card's outcome and a message set aside to the first mate hold nothing.
   `CardService.holdingAnswer` is the one reader of both,
