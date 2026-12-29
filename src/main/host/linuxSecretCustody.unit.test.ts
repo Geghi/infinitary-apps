@@ -764,8 +764,10 @@ describe("a keyring that stops answering", () => {
       const k = stalling();
       k.slow(12_000);
       const answers: string[] = [];
-      for (let check = 0; check < 8; check += 1)
-        void k.custody.read("root").then((answer) => answers.push(answer.kind));
+      const ask = () => void k.custody.read("root").then((answer) => answers.push(answer.kind));
+      ask();
+      await vi.advanceTimersByTimeAsync(1_000);
+      for (let check = 1; check < 8; check += 1) ask();
       // A read is a search and a fetch. The first check's had started; the other seven share the second.
       await vi.advanceTimersByTimeAsync(4 * 12_000);
       expect(answers).toEqual(Array.from({ length: 8 }, () => "value"));
@@ -781,10 +783,11 @@ describe("a keyring that stops answering", () => {
     remove: (custody) => custody.remove?.("root"),
     setup: (custody) => custody.setup?.(),
     unlock: (custody) => custody.unlock(),
+    "password form's check": (custody) => custody.keyringPassword.offered(),
   };
   it.each(Object.entries(operations))(
     "sends nothing more for a %s given up at any of its calls, and frees the line",
-    (_name, operate) =>
+    (name, operate) =>
       inTime(async () => {
         const whole = stalling();
         await operate(whole.custody);
@@ -805,6 +808,8 @@ describe("a keyring that stops answering", () => {
           await vi.advanceTimersByTimeAsync(KEYRING_PROMPT_LIMIT_MS + 2 * KEYRING_LIMIT_MS);
           expect(ended, `ended when call ${at} hung`).toBe(true);
           const sent = k.calls();
+          // Only a read is asked again after its first silence, in full.
+          expect(sent, `sent once call ${at} hung`).toBe(name === "read" ? at + positions : at);
           k.wake();
           await vi.advanceTimersByTimeAsync(0);
           expect(k.calls(), `sent after call ${at} was given up`).toBe(sent);
