@@ -15,10 +15,11 @@ import type { Said, VoiceSetup, VoiceTool } from "../call/voiceSession";
  * screen does not name (docs/live-voice/the-persons-own-rules.md). Told
  * nothing, Grok Voice dropped the name from "Morning, Juniper. Three tasks
  * are open." as it said the result. A result shows that a preference exists,
- * so the voice keeps to what results show and nothing changes for a person
- * who asked for nothing.
+ * so nothing changes for a person who asked for nothing. The name is spelled
+ * out because a line about preferences in general left Grok Voice and Gemini 4
+ * Live dropping it.
  */
-const PREFERENCE_INSTRUCTIONS = `The captain's preferences, such as what to call them, reach you only through results. When a result shows one, keep to it as you say that result and for the rest of the call.`;
+const PREFERENCE_INSTRUCTIONS = `The captain's preferences: how they want to be addressed and treated reaches you only through results. When a result calls them by a name, that is the name they chose: say it as you say that result, and from then on call them only that, goodbyes included. Keep any other preference a result shows the same way.`;
 
 /**
  * What the live voice model is told on a call (docs/live-voice.md, "What the
