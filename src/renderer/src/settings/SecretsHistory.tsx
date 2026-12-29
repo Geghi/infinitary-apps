@@ -51,7 +51,11 @@ export function History({ asking, refresh }: { asking: Asking; refresh: () => Pr
         {SECRETS_WORDS.storageUse(sizeOf(view.historyBytes), there)}
       </p>
       {view.question?.about.kind === "history" ? (
-        <SecretQuestion question={view.question} {...answeringOf(busy)} onAnswer={asking.answer} />
+        <SecretQuestion
+          question={view.question}
+          {...answeringOf(asking)}
+          onAnswer={asking.answer}
+        />
       ) : (
         <div className="fm-secrets-actions">
           <Button

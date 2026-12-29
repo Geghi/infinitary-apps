@@ -15,8 +15,11 @@ import { isView } from "../devices/viewWords";
  * change is drawn before its answer, and one is sent at a time.
  */
 export type Act = (press: string, action: SecretAction) => Promise<void>;
-/** Where a question was asked from, so it opens beside the button clicked: a secret's row, or the area under the list. */
-export type Asked = { at: string };
+/**
+ * Where a question was asked from, so it opens beside the button clicked: a
+ * secret's row, or the area under the list; and `asks`, that button's press.
+ */
+export type Asked = { at: string; asks: string };
 /**
  * Asks the host a question for this row: `asks` names the button that asked
  * (its `data-secret-asks`), so Keep returns focus to it once it is drawn
@@ -36,9 +39,14 @@ export type Asking = {
 /** The two answers' presses. */
 export const KEEP = "keep";
 export const CONFIRM = "confirm";
-/** Which of a question's buttons wait, and which one works. */
-export const answeringOf = (busy: string | null) => ({
-  answering: busy === CONFIRM,
+/**
+ * Which of a question's buttons wait, and whether its danger answer reads as
+ * working. A change notification can draw the question before the press that
+ * asked it is answered, and takes that press's own button away: its working
+ * mark goes on here.
+ */
+export const answeringOf = ({ busy, asked }: Pick<Asking, "busy" | "asked">) => ({
+  answering: busy !== null && (busy === CONFIRM || busy === asked?.asks),
   waiting: busy !== null,
 });
 /**
