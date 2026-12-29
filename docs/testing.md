@@ -3041,15 +3041,6 @@ It shares that disk's folder read-only and imports the runtime inside the guest;
 The guest's imported runtime remains in the image, while the source disk stays untouched on the build Mac.
 The build also fails when the image holds any code-signing identity, so nothing that signs as the captain is ever in a clone.
 
-### A crew Linux guest on a Mac
-
-Use the project's Linux CI for proofs it can run.
-For a proof that needs a disposable Linux virtual machine on a Mac, the first mate assigns one turn per host across all tasks and working copies.
-Ask the first mate for that turn before downloading or cloning a guest; if a task already owns the turn, wait or use Linux CI.
-Stopped guests count too. This cap does not govern provisioned CI runners or anyone's personal machines.
-Register an exact stop-and-delete command for the task's guest when it is created, then delete that guest and confirm it is gone before releasing the turn, whether the proof passes, fails or is stopped.
-Do not keep a guest while waiting for review or another proof; keep only the allowed evidence and take a new turn if needed.
-
 ### Each Linux job's kind
 
 DOP-251's plan moves Linux jobs to the Mac mini's Linux guests one stage at a time, so a Linux job that may move names its kind, and the repository variable `LINUX_QUEUES` maps each kind to the label of its queue, as JSON such as `{"light":"fleet-linux","gate":"fleet-linux-gate"}`.
