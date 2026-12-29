@@ -100,12 +100,6 @@ export class WorkflowEvidenceService {
        * by any name (`GitEndpoint.createdBy`): a run on one is the task's own.
        */
       createdBranches?: (taskId: string) => readonly string[];
-      /**
-       * Whether that computer's crewmate is told a short read watches only its
-       * own runs and may ask with `watch` (`read-workflow-watch.md`). One that
-       * is not asks for every run it reads, as its tool still promises.
-       */
-      asksRunWatchElsewhere?: (deviceId: string) => boolean;
       now?: () => number;
     },
   ) {}
@@ -120,13 +114,7 @@ export class WorkflowEvidenceService {
       const context = this.context(taskId);
       const runIds = runIdsOf(input);
       const runId = runIds[0] as number;
-      const { deviceId } = context;
-      const watching = {
-        asked:
-          input.watch === true ||
-          (deviceId !== undefined && this.options.asksRunWatchElsewhere?.(deviceId) === false),
-        created: deviceId ? (input.created ?? []) : [],
-      };
+      const watching = { asked: input.watch === true, created: input.created ?? [] };
       if (runIds.length > 1) return this.readMany(taskId, context, runIds, watching);
       if (input.save && (!input.jobId || input.offset !== undefined || input.limit !== undefined))
         throw new ForgeError(

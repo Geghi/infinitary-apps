@@ -102,7 +102,6 @@ export function startHomeChangeDelivery({
     writeElsewhere: (taskId, deviceId, artifact) =>
       placed.copies.writeArtifact(taskId, deviceId, artifact),
     partsElsewhere: (deviceId) => placed.copies.writesArtifactParts(deviceId),
-    asksRunWatchElsewhere: (deviceId) => placed.copies.asksRunWatch(deviceId),
     evidenceDir: (taskId) => crewmateEvidenceDir(paths, taskId),
     tempDir: (taskId) => crewmateTempDir(paths, taskId),
     filesElsewhere: (deviceId) => placed.copies.writesEvidenceFiles(deviceId),

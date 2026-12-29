@@ -182,8 +182,6 @@ const OWN_EARLIER_LINE_COUNT = contractChange("own-earlier-line-count");
 const WORKING_COPY_SHAPE = contractChange("working-copy-shape");
 /** A computer takes a task of a project the home keeps on itself, from a seed (`local-project-seed.md`). */
 const LOCAL_PROJECT_SEED = contractChange("local-project-seed");
-/** A crewmate there asks for the watch of a run not its own, and its reads name its created branches (`read-workflow-watch.md`). */
-const READ_WORKFLOW_WATCH = contractChange("read-workflow-watch");
 
 export class PreparationUnknown extends Error {}
 /** A project with no origin another computer could clone (`originOf`): its history crosses as a seed. */
@@ -1333,11 +1331,6 @@ export class PlacedCopies {
 
   writeEvidenceFile(taskId: string, deviceId: string, name: string, file: string): Promise<string> {
     return this.artifacts.writeEvidenceFile(taskId, deviceId, name, file);
-  }
-
-  /** Whether a crewmate there is told a short read watches only its own runs (`read-workflow-watch.md`). */
-  asksRunWatch(deviceId: string): boolean {
-    return listsChange(this.options.devices.version(deviceId)?.changes, READ_WORKFLOW_WATCH);
   }
 
   /** Whether that computer writes a selection of an artifact's files beside the whole one. */

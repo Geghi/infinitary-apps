@@ -37,7 +37,7 @@ const JOBS: WorkflowJobList = {
 
 function setup(
   created: (taskId: string) => readonly string[] = () => [],
-  { origin, asksThere = true }: { origin?: string; asksThere?: boolean } = {},
+  { origin }: { origin?: string } = {},
 ) {
   const db = openInMemoryDatabase();
   seedProject(db, {
@@ -62,7 +62,6 @@ function setup(
     repos: { get: () => ({ id: "r1", path: "/fleet/app", name: "app" }) } as never,
     forgeFor: () => ({ workflows }) as never,
     createdBranches: created,
-    asksRunWatchElsewhere: () => asksThere,
     now: () => 1_000,
   });
   seedTask(tasks, {
@@ -205,28 +204,12 @@ describe("a short read watches only the task's own runs (INF-17847)", () => {
     expect(watched()).toEqual([own.id, merged.id]);
   });
 
-  it("takes the branches a computer the task runs on created there, and none a crewmate here names", async () => {
+  it("takes the branches a computer the task runs on created there", async () => {
     const { evidence, runOn, watched } = setup();
     const there = runOn("tmp/check-release-notes");
     expect(
       await evidence.read("placed", { runId: there.id, created: ["tmp/check-release-notes"] }),
     ).toContain("The app watches this run");
     expect(watched("placed")).toEqual([there.id]);
-
-    const named = runOn("inf/phone-queue-1678");
-    expect(
-      await evidence.read("reader", { runId: named.id, created: ["inf/phone-queue-1678"] }),
-    ).toContain("Not watched");
-    expect(watched()).toEqual([]);
-  });
-
-  it("watches every running run a crewmate reads on a computer still told a read watches it", async () => {
-    const { evidence, runOn, watched } = setup(undefined, { asksThere: false });
-    const theirs = runOn("inf/phone-queue-1678");
-    expect(await evidence.read("placed", { runId: theirs.id })).toContain(
-      "The app watches this run",
-    );
-    expect(watched("placed")).toEqual([theirs.id]);
-    expect(await evidence.read("reader", { runId: theirs.id })).toContain("Not watched");
   });
 });

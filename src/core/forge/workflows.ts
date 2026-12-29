@@ -207,7 +207,7 @@ export type ReadWorkflowInput = {
   /**
    * The branches the task created through the git endpoint of the computer
    * it runs on, which that computer sends in place of anything the crewmate
-   * wrote here; the home reads it only for a task placed there.
+   * wrote.
    */
   created?: readonly string[];
 };
