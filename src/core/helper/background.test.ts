@@ -112,23 +112,23 @@ describe("running in the background", () => {
   it("runs with the proxy its join was started with, which an update keeps and leaving the home lets go", async () => {
     const { ctx } = context();
     const HTTPS_PROXY = "http://dev:s3cret@proxy.example.com:8080";
-    const used = () => {
+    const used = async () => {
       const env: NodeJS.ProcessEnv = {};
-      takeUpCarriedProxy(ctx.dataDir, env);
+      await takeUpCarriedProxy(ctx.dataDir, env);
       return env.HTTPS_PROXY;
     };
     const start = { launcher: LAUNCHER, env: {}, app: null };
     await startInBackground(ctx, { ...start, proxy: { HTTPS_PROXY } });
-    expect(used()).toBe(HTTPS_PROXY);
+    expect(await used()).toBe(HTTPS_PROXY);
     const { service } = readInstalled(ctx.dataDir);
     expect(readFileSync(service?.file ?? "", "utf8")).not.toContain("s3cret");
     await startInBackground(ctx, start);
-    expect(used()).toBe(HTTPS_PROXY);
+    expect(await used()).toBe(HTTPS_PROXY);
     await startInBackground(ctx, { ...start, proxy: {} });
-    expect(used()).toBeUndefined();
+    expect(await used()).toBeUndefined();
     await startInBackground(ctx, { ...start, proxy: { HTTPS_PROXY } });
     forgetInstalled(ctx.dataDir);
-    expect(used()).toBeUndefined();
+    expect(await used()).toBeUndefined();
   });
 
   // INF-247 and the captain on INF-255 ("Keep low priority for another user

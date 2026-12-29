@@ -20,22 +20,22 @@ describe("the kept proxy's privacy", () => {
     vi.restoreAllMocks();
   });
 
-  it.skipIf(process.platform === "win32")("is a file only its owner reads", () => {
+  it.skipIf(process.platform === "win32")("is a file only its owner reads", async () => {
     const dataDir = scratchDir("infinitary-carried-proxy-");
     const file = join(dataDir, CARRIED_PROXY_FILE);
     writeFileSync(file, "{}", { mode: 0o644 });
-    keepCarriedProxy(dataDir, { HTTPS_PROXY: ADDRESS });
+    await keepCarriedProxy(dataDir, { HTTPS_PROXY: ADDRESS });
     expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
-  it("is never quoted when its file cannot be read", () => {
+  it("is never quoted when its file cannot be read", async () => {
     const dataDir = scratchDir("infinitary-carried-proxy-");
     // An address written in by hand, whose start the JSON parser's own words would quote.
     writeFileSync(join(dataDir, CARRIED_PROXY_FILE), ADDRESS);
     const said = vi.spyOn(console, "warn").mockImplementation(() => {});
     const env = { PATH: "/usr/bin" };
-    takeUpCarriedProxy(dataDir, env);
-    holdCarriedProxy(dataDir);
+    await takeUpCarriedProxy(dataDir, env);
+    await holdCarriedProxy(dataDir);
     expect(said).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(said.mock.calls)).not.toContain("dev");
     expect(env).toEqual({ PATH: "/usr/bin" });

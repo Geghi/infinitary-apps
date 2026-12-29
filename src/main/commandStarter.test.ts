@@ -125,9 +125,9 @@ describe("the proxy an installed app was opened with", () => {
     return { starter, asked };
   }
 
-  const program = (dataDir: string) => {
+  const program = async (dataDir: string) => {
     const env = { PATH: "/usr/bin" };
-    takeUpCarriedProxy(dataDir, env, "linux");
+    await takeUpCarriedProxy(dataDir, env, "linux");
     return env;
   };
 
@@ -139,7 +139,7 @@ describe("the proxy an installed app was opened with", () => {
   it("reaches the program its service manager starts, and only the owner's own file holds it", async () => {
     const dataDir = scratchDir("infinitary-command-starter-");
     const { asked } = await opened(dataDir, { HTTPS_PROXY: ADDRESS, NO_PROXY: "git.example.com" });
-    expect(program(dataDir)).toEqual({
+    expect(await program(dataDir)).toEqual({
       PATH: "/usr/bin",
       HTTPS_PROXY: ADDRESS,
       NO_PROXY: "git.example.com,127.0.0.1,localhost,::1",
@@ -158,9 +158,9 @@ describe("the proxy an installed app was opened with", () => {
     const { starter } = await opened(dataDir, { HTTPS_PROXY: ADDRESS });
     await starter?.stop({ forget: false, replacing: true });
     await opened(dataDir, {});
-    expect(program(dataDir)).toMatchObject({ HTTPS_PROXY: ADDRESS });
+    expect(await program(dataDir)).toMatchObject({ HTTPS_PROXY: ADDRESS });
     await opened(dataDir, {});
-    expect(program(dataDir)).toEqual({ PATH: "/usr/bin" });
+    expect(await program(dataDir)).toEqual({ PATH: "/usr/bin" });
   });
 });
 

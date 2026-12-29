@@ -73,23 +73,23 @@ const ORDERS: Start[][] = [
   ...FEW.flatMap((first) => FEW.flatMap((second) => FEW.map((third) => [first, second, third]))),
 ];
 
-it("gives the program its starter's proxy setup and nothing else, and none after a start without one", () => {
+it("gives the program its starter's proxy setup and nothing else, and none after a start without one", async () => {
   const dataDir = scratchDir("infinitary-carried-proxy-");
   let cases = 0;
   for (const platform of ["darwin", "linux", "win32"] as const)
     for (const manager of MANAGERS)
       for (const order of ORDERS) {
         cases += 1;
-        keepCarriedProxy(dataDir, {});
+        await keepCarriedProxy(dataDir, {});
         let wanted: Setup | null = null;
         for (const { starter, updated } of order) {
-          if (updated) holdCarriedProxy(dataDir);
-          keepCarriedProxy(dataDir, carriedProxy({ ...OTHER, ...starter.env }, platform));
+          if (updated) await holdCarriedProxy(dataDir);
+          await keepCarriedProxy(dataDir, carriedProxy({ ...OTHER, ...starter.env }, platform));
           const own = platform === "win32" ? starter.windows : starter.posix;
           wanted = own ?? (updated ? wanted : null);
         }
         const env: NodeJS.ProcessEnv = { PATH: "/bin", ...manager };
-        takeUpCarriedProxy(dataDir, env, platform);
+        await takeUpCarriedProxy(dataDir, env, platform);
         const expected = { PATH: "/bin", ...(wanted ?? manager) };
         const same = (setup: NodeJS.ProcessEnv) => JSON.stringify(Object.entries(setup).sort());
         if (same(env) !== same(expected))

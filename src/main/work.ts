@@ -188,6 +188,12 @@ async function prepareOnWindows(): Promise<boolean> {
   return true;
 }
 
+/** Only the service it set up here has a kept proxy: a run started by hand has its own terminal's environment. */
+export async function takeUpWorkProxy(args: readonly string[]): Promise<void> {
+  if (args[0] === "run" && args.includes("--background"))
+    await takeUpCarriedProxy(workContext().place.dataDir);
+}
+
 /** `mainDir` is where the main process's built entries are, the task command's among them. */
 export function runWorkMode(args: readonly string[], mainDir: string): void {
   // No Dock icon, no menu bar, never brought forward: macOS lists it as
@@ -213,8 +219,6 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
   app.commandLine.appendSwitch("in-process-gpu");
   app.commandLine.appendSwitch("enable-features", "NetworkServiceInProcess2");
   const { place, launcher, serviceManager, backgroundEnv } = workContext();
-  // Only the service it set up here: a run started by hand has its own terminal's environment.
-  if (args[0] === "run" && args.includes("--background")) takeUpCarriedProxy(place.dataDir);
   readFoldersInUtilityProcess(mainDir);
   // Chromium's own files, which Electron makes even with no window, go in
   // the work folder, never in the app's own userData: the folder the work is

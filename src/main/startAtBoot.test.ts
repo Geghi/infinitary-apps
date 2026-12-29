@@ -860,7 +860,7 @@ describe("the proxy a start at login uses", () => {
       const used = async (off: boolean, proxy: BootContext["proxy"]) => {
         expect((await runStartAtBoot({ off }, { ...c, proxy })).code).toBe(0);
         const env: NodeJS.ProcessEnv = {};
-        takeUpCarriedProxy(c.dataDir, env);
+        await takeUpCarriedProxy(c.dataDir, env);
         return env.HTTPS_PROXY;
       };
       expect(await used(false, { HTTPS_PROXY })).toBe(HTTPS_PROXY);

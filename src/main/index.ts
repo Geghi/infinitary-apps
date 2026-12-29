@@ -140,7 +140,7 @@ if (word) {
   // reaches the uncaught-exception listeners, which log it (./processErrors.ts), and the
   // process stays running with nothing on stdout or in its work log.
   try {
-    const { prepareWorkMode, runWorkMode } = await import("./work");
+    const { prepareWorkMode, runWorkMode, takeUpWorkProxy } = await import("./work");
     // On Linux with no display, the work mode's own starts here, before
     // Chromium opens one (./ownDisplay.ts).
     if (await prepareWorkMode(work)) {
@@ -148,6 +148,7 @@ if (word) {
       // only once no early end is left: Electron on Linux can crash with a signal when the
       // process exits while the reading thread is still starting.
       await trustComputerRootsInBackground();
+      await takeUpWorkProxy(work);
       runWorkMode(work, dirname(fileURLToPath(import.meta.url)));
     }
   } catch (error) {
@@ -232,7 +233,7 @@ if (word) {
   try {
     // Only its own agent's run: one started by hand has its own terminal's environment.
     if (agentMark !== undefined || runOptions(run)?.agent !== undefined)
-      takeUpCarriedProxy(await commandDataDir());
+      await takeUpCarriedProxy(await commandDataDir());
     if (await finishAskedReset(true)) {
       // Armed before the app's own code loads; a window arms its own only as it starts its own core.
       (await import("./freezeArming")).armFreezeRecorder();

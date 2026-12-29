@@ -168,7 +168,7 @@ export async function handBackgroundOver(
   const background = options.background(dataDir, options.spelling);
   const label = workLabelOf(options.spelling, options.flavor);
   if (!installed.service || !background || installed.service.label === label) return false;
-  if (options.proxy) keepCarriedProxy(dataDir, options.proxy);
+  if (options.proxy) await keepCarriedProxy(dataDir, options.proxy);
   const moved = await moveInBackground(background, {
     label,
     launcher: fetchedLauncher(installed.app) ?? options.launcher,

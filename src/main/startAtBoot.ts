@@ -265,7 +265,7 @@ export async function runStartAtBoot(asked: BootAsked, context: BootContext): Pr
     askAgentRunStop(context.dataDir);
     const stopped = await systemd.stop(`${context.label}.service`);
     if (stopped.kept) return fail(1, BOOT_WORDS.linuxStopRefused(context.user, stopped.said));
-    forgetCarriedProxy(context.dataDir);
+    await forgetCarriedProxy(context.dataDir);
     const lines = was ? BOOT_WORDS.off(context.user) : BOOT_WORDS.wasOff(context.user);
     return {
       code: 0,
@@ -290,7 +290,7 @@ export async function runStartAtBoot(asked: BootAsked, context: BootContext): Pr
   if (typeof settings === "object") return settings;
   const lingers = await lingering(context);
   try {
-    keepCarriedProxy(context.dataDir, context.proxy);
+    await keepCarriedProxy(context.dataDir, context.proxy);
     // With the link that starts it at the next login or boot, even when this
     // user's systemd cannot be asked now.
     systemd.write(
@@ -384,7 +384,7 @@ async function macStartAtBoot(asked: BootAsked, context: BootContext): Promise<B
     rmSync(agent, { force: true });
     rmSync(prepared, { force: true });
     // The window's own agent in the data folder may still start its run again with it.
-    if (!existsSync(sessionAgentFile(context))) forgetCarriedProxy(context.dataDir);
+    if (!existsSync(sessionAgentFile(context))) await forgetCarriedProxy(context.dataDir);
     const lines = existsSync(placed)
       ? BOOT_WORDS.macOff(context.user, removal)
       : was
@@ -399,7 +399,7 @@ async function macStartAtBoot(asked: BootAsked, context: BootContext): Promise<B
   const log = join(context.homeDir, "Library", "Logs", `${context.label}.log`);
   try {
     mkdirSync(dirname(log), { recursive: true });
-    keepCarriedProxy(context.dataDir, context.proxy);
+    await keepCarriedProxy(context.dataDir, context.proxy);
     writeAgent(
       { label: context.label, file: agent },
       bootPlist({
@@ -483,7 +483,7 @@ async function windowsStartAtBoot(asked: BootAsked, context: BootContext): Promi
         error: said([error instanceof Error ? error.message : String(error)]),
       };
     }
-    forgetCarriedProxy(context.dataDir);
+    await forgetCarriedProxy(context.dataDir);
     const lines = was ? BOOT_WORDS.windowsOff(context.user) : BOOT_WORDS.wasOff(context.user);
     return { code: 0, out: said(lines), error: "" };
   }
@@ -498,7 +498,7 @@ async function windowsStartAtBoot(asked: BootAsked, context: BootContext): Promi
   });
   let registered: boolean;
   try {
-    keepCarriedProxy(context.dataDir, context.proxy);
+    await keepCarriedProxy(context.dataDir, context.proxy);
     registered = await registerRunTask(schtasks, { label: context.label, file, xml });
   } catch (error) {
     return {

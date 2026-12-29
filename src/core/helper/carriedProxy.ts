@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import http from "node:http";
 import { join } from "node:path";
 import { z } from "zod";
@@ -54,10 +54,10 @@ export function carriedProxy(
   return proxy;
 }
 
-function readKept(dataDir: string): Kept | null {
+async function readKept(dataDir: string): Promise<Kept | null> {
   let text: string;
   try {
-    text = readFileSync(join(dataDir, CARRIED_PROXY_FILE), "utf8");
+    text = await readFile(join(dataDir, CARRIED_PROXY_FILE), "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw new Error("The kept proxy settings could not be read.");
@@ -71,8 +71,8 @@ function readKept(dataDir: string): Kept | null {
   }
 }
 
-function writeKept(dataDir: string, kept: Kept): void {
-  mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+async function writeKept(dataDir: string, kept: Kept): Promise<void> {
+  await mkdir(dataDir, { recursive: true, mode: 0o700 });
   writePrivate(join(dataDir, CARRIED_PROXY_FILE), `${JSON.stringify({ version: 1, ...kept })}\n`);
 }
 
@@ -81,19 +81,19 @@ function writeKept(dataDir: string, kept: Kept): void {
  * of any earlier one: a start with none clears it, unless an update held it.
  * It throws where it cannot, so no program starts on another start's proxy.
  */
-export function keepCarriedProxy(dataDir: string, proxy: CarriedProxy): void {
+export async function keepCarriedProxy(dataDir: string, proxy: CarriedProxy): Promise<void> {
   if (Object.keys(proxy).length > 0) {
-    writeKept(dataDir, { proxy });
+    await writeKept(dataDir, { proxy });
     return;
   }
   let before: Kept | null = null;
   try {
-    before = readKept(dataDir);
+    before = await readKept(dataDir);
   } catch {
     // A file that cannot be read holds nothing to keep, and is cleared below.
   }
-  if (before?.held) writeKept(dataDir, { proxy: before.proxy });
-  else forgetCarriedProxy(dataDir);
+  if (before?.held) await writeKept(dataDir, { proxy: before.proxy });
+  else await forgetCarriedProxy(dataDir);
 }
 
 /**
@@ -101,18 +101,18 @@ export function keepCarriedProxy(dataDir: string, proxy: CarriedProxy): void {
  * installer opens the new copy's window without the environment the person
  * started the old one with (macOS's and Windows' installers both).
  */
-export function holdCarriedProxy(dataDir: string): void {
+export async function holdCarriedProxy(dataDir: string): Promise<void> {
   try {
-    const kept = readKept(dataDir);
-    if (kept) writeKept(dataDir, { proxy: kept.proxy, held: true });
+    const kept = await readKept(dataDir);
+    if (kept) await writeKept(dataDir, { proxy: kept.proxy, held: true });
   } catch (error) {
     // Never in the update's way: the new copy's start then keeps what it was started with.
     console.warn(`[proxy] the update could not hold it: ${(error as NodeJS.ErrnoException).code}`);
   }
 }
 
-export function forgetCarriedProxy(dataDir: string): void {
-  rmSync(join(dataDir, CARRIED_PROXY_FILE), { force: true });
+export async function forgetCarriedProxy(dataDir: string): Promise<void> {
+  await rm(join(dataDir, CARRIED_PROXY_FILE), { force: true });
 }
 
 /**
@@ -122,14 +122,14 @@ export function forgetCarriedProxy(dataDir: string): void {
  * none kept, the service manager's own stay. Loopback stays direct, since a
  * crewmate's commands reach servers on this computer.
  */
-export function takeUpCarriedProxy(
+export async function takeUpCarriedProxy(
   dataDir: string,
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = hostPlatform(),
-): void {
+): Promise<void> {
   let kept: Kept | null;
   try {
-    kept = readKept(dataDir);
+    kept = await readKept(dataDir);
   } catch (error) {
     console.warn(`[proxy] ${(error as Error).message}`);
     return;

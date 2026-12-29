@@ -5,6 +5,7 @@ import { windowsRunHolds } from "../placed/windowsProcesses";
 import { hostPlatformProfile } from "../platform";
 import { bootPlist, bootUnit, launchctlOf, runAgentEnv, type ServiceManager } from "./background";
 import {
+  CARRIED_PROXY_FILE,
   type CarriedProxy,
   forgetCarriedProxy,
   holdCarriedProxy,
@@ -279,7 +280,7 @@ export async function refreshRunAgentUnit(context: RunAgentContext): Promise<boo
  * `start-at-boot` gave it.
  */
 export async function startRunAgent(context: RunAgentContext): Promise<MacLoad> {
-  keepCarriedProxy(context.dataDir, context.proxy);
+  await keepCarriedProxy(context.dataDir, context.proxy);
   if ("schtasks" in context) {
     // Registered anew, so it runs the program this window is, keeping the
     // settings file and sign-in trigger the task in place had.
@@ -365,11 +366,14 @@ export function setRunAgentAtLogin(context: RunAgentContext, enabled: boolean): 
 export function forgetRunAgentFiles(
   context: Pick<RunAgentContext, "label" | "dataDir" | "homeDir" | "unitsDir">,
 ): void {
-  rmSync(loginAgentFile(context), { force: true });
-  rmSync(sessionAgentFile(context), { force: true });
-  rmSync(wantedBy(unitFile(context)), { force: true });
-  rmSync(unitFile(context), { force: true });
-  forgetCarriedProxy(context.dataDir);
+  for (const file of [
+    loginAgentFile(context),
+    sessionAgentFile(context),
+    wantedBy(unitFile(context)),
+    unitFile(context),
+    join(context.dataDir, CARRIED_PROXY_FILE),
+  ])
+    rmSync(file, { force: true });
 }
 
 /**
@@ -420,8 +424,8 @@ export async function stopRunAgent(
   options: { forget: boolean; force?: RunInstance; run?: RunInstance | null; replacing?: true },
 ): Promise<AgentRunEnd | undefined> {
   if (options.force) return await endAgentRun(context, options.force);
-  if (options.replacing) holdCarriedProxy(context.dataDir);
-  if (options.forget) forgetCarriedProxy(context.dataDir);
+  if (options.replacing) await holdCarriedProxy(context.dataDir);
+  if (options.forget) await forgetCarriedProxy(context.dataDir);
   if ("schtasks" in context) {
     // Task Scheduler's own end of a task ends its program with no clean stop,
     // so the run is asked to stop itself, as a signal asks it elsewhere. A
