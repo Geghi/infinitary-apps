@@ -1,4 +1,9 @@
-import { type LiveVoiceCatalog, type LiveVoiceView, liveVoiceViewSchema } from "@shared/liveVoice";
+import {
+  type LiveVoiceCatalog,
+  type LiveVoiceLock,
+  type LiveVoiceView,
+  liveVoiceViewSchema,
+} from "@shared/liveVoice";
 import { expect, it } from "vitest";
 import { connectClient } from "../../../tests/helpers/connectionClient";
 import { home } from "../../../tests/helpers/connectionHome";
@@ -12,10 +17,12 @@ const NAMES = [
   { model: "gpt-live-1.2", name: "GPT-Live 1.2", moves: "talks" },
   { model: "gpt-realtime-2.1", name: "GPT-Realtime-2.1", moves: "full" },
 ] as const;
-const openAi = (rest: Pick<LiveVoiceCatalog, "state" | "reason">): LiveVoiceCatalog => ({
+const openAi = (
+  now: { state: "ready" } | { state: "locked"; reason: LiveVoiceLock },
+): LiveVoiceCatalog => ({
   source: "openai",
   voices: [...NAMES],
-  ...rest,
+  ...now,
 });
 /** Google's own refused key, which an older view does read. */
 const GEMINI: LiveVoiceCatalog = {

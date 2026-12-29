@@ -180,9 +180,9 @@ async function opensWith(voices: LiveVoiceModels): Promise<string | undefined> {
   } catch (error) {
     if (!(error instanceof NoVoice)) throw error;
   }
-  const sent = openAi.headers.slice(before).map((headers) => headers.authorization);
-  expect(sent.length).toBeLessThanOrEqual(1);
-  return sent[0]?.replace("Bearer ", "");
+  const opened = openAi.headers.slice(before);
+  expect(opened.length).toBeLessThanOrEqual(1);
+  return opened[0] && String(opened[0].authorization).replace("Bearer ", "");
 }
 
 it(`opens OpenAI's voices with the right key after every order of up to ${BOUND} events`, async () => {
