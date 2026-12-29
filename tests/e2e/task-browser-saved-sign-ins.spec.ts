@@ -635,9 +635,7 @@ test("a site that keeps its sign-in in its own page storage stays signed in for 
       await (await openSite(section, site)).getByRole("button", { name: "Remove" }).click();
       await expect(section.locator(`[data-website-sign-in="${site}"]`)).toHaveCount(0);
       await closeSettings();
-      await expect
-        .poll(savedSignInFiles)
-        .toEqual([expect.objectContaining({ site: shopSite })]);
+      await expect.poll(savedSignInFiles).toEqual([expect.objectContaining({ site: shopSite })]);
       // The row goes at the press; the record's line is written last, once the browser is signed out,
       // and a page read while its browser moves out of the kept profile may never answer.
       await expect
