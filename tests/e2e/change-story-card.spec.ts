@@ -64,7 +64,7 @@ test.afterEach(async () => {
   hosted = undefined;
 });
 
-async function open(userDataDir: string, env: NodeJS.ProcessEnv = {}): Promise<LaunchedApp> {
+async function open(userDataDir: string, env: Record<string, string> = {}): Promise<LaunchedApp> {
   launched = await launchApp({
     withMockProvider: true,
     scenarios: [changeStoryCard],

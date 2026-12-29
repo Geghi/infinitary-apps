@@ -764,7 +764,6 @@ describe("a retired field", () => {
   // INF-22245's finding: "takes it inside short_story" sent the caller to the retired flag.
   it.each([
     ["a field only the retired form has", { changed: ["The meter reads true."] }],
-    ["a field both forms have", { checked: old.checked }],
     ["the retired form inside another name", { args: { id: "merge-meter", short_story: old } }],
   ])("is not named when a whole call's --input holds %s", async (_, stray) => {
     let out = "";

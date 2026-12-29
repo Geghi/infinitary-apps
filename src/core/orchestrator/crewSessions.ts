@@ -19,7 +19,11 @@ import { savedRunsIn } from "@shared/runsIn";
 import { type StayActor, StayRefused } from "@shared/stayDoors";
 import { planOf, type TaskPlan } from "@shared/taskPlan";
 import { renderSavedAppToolMentions } from "../axi/appToolWords";
-import { computerBehind, contractChange } from "../connection/contractChanges";
+import {
+  type ContractChangeName,
+  computerBehind,
+  contractChange,
+} from "../connection/contractChanges";
 import { containedOpen } from "../environments/containedOpen";
 import { containedFolders, crewmateSessionsDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
@@ -224,7 +228,7 @@ export class CrewSessions {
       provisionTaskTemp(join(this.core.options.paths.crewmatesDir, task.id));
     }
     /** Whether the app of the computer it runs on has the change. */
-    const lists = (change: string) =>
+    const lists = (change: ContractChangeName) =>
       crewmate.machineId === LOCAL_MACHINE_ID ||
       this.core.options.machines?.listsChange?.(crewmate.machineId, change) === true;
     const briefed = {
