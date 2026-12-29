@@ -294,7 +294,7 @@ async function bringStops(
  * and the service's folder goes aside with the work. Answers those tasks,
  * whose close reports the record names on the service's device.
  */
-async function bringFirstMateLeft(
+export async function bringFirstMateLeft(
   workDir: string,
   homeData: string,
   journal: HandOverJournal,

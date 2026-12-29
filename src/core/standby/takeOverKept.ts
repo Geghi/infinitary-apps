@@ -92,7 +92,11 @@ const RECORD_DATABASE = "firstmate.db";
 function nameReports(file: string, oldHome: OldHome): void {
   const db = new Database(file, { fileMustExist: true });
   try {
-    moveLeftoverNotes(db, null, oldHome.computer ?? "resolved");
+    // A record with no events yet holds no report to name.
+    const events = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'task_events'")
+      .get();
+    if (events) moveLeftoverNotes(db, null, oldHome.computer ?? "resolved");
   } finally {
     db.close();
   }
