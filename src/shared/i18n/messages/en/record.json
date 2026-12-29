@@ -651,6 +651,7 @@
   "recordNoteHostOverrideForTask": "Your words pass {holds} for the rest of this task: \"{words}\"",
   "recordNoteHostOverrideForVersion": "Your words pass {holds} for this version: \"{words}\"",
   "recordNoteHostOverrideTakenBack": "You took back your words on {holds}: they hold again.",
+  "recordNoteHostProgramAskLevels": "no model in your levels is available, so its question got no answer",
   "recordNoteHostProgramAsked": "asked: {prompt}",
   "recordNoteHostProgramBound": "held at its bound of {bound} parts",
   "recordNoteMergeApprovedApp": "The app approved merging {change} at {head}, because this task merges on its own.",

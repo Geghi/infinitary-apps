@@ -670,6 +670,7 @@
   "recordNoteHostOverrideForTask": "Tus palabras superan {holds} durante el resto de esta tarea: «{words}»",
   "recordNoteHostOverrideForVersion": "Tus palabras superan {holds} para esta versión: «{words}»",
   "recordNoteHostOverrideTakenBack": "Retiraste tus palabras sobre {holds}: vuelven a aplicarse.",
+  "recordNoteHostProgramAskLevels": "no hay ningún modelo de tus niveles disponible, así que su pregunta quedó sin respuesta",
   "recordNoteHostProgramAsked": "preguntó: {prompt}",
   "recordNoteHostProgramBound": "en espera al alcanzar su límite de {bound} partes",
   "recordNoteMergeApprovedApp": "La app aprobó fusionar {change} en {head}, porque esta tarea fusiona por su cuenta.",

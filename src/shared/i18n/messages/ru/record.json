@@ -689,6 +689,7 @@
   "recordNoteHostOverrideForTask": "Ваши слова снимают задержки ({holds}) до конца этой задачи: «{words}»",
   "recordNoteHostOverrideForVersion": "Ваши слова снимают задержки ({holds}) для этой версии: «{words}»",
   "recordNoteHostOverrideTakenBack": "Вы отозвали свои слова о задержках ({holds}): они снова действуют.",
+  "recordNoteHostProgramAskLevels": "ни одна модель на ваших уровнях не доступна, поэтому вопрос остался без ответа",
   "recordNoteHostProgramAsked": "задан вопрос: {prompt}",
   "recordNoteHostProgramBound": "задержана: достигнут предел частей ({bound})",
   "recordNoteMergeApprovedApp": "Приложение одобрило слияние {change} на версии {head}, потому что эта задача сливается сама.",

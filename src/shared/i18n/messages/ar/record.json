@@ -727,6 +727,7 @@
   "recordNoteHostOverrideForTask": "تتجاوز كلماتك {holds} طوال ما تبقّى من هذه المهمة: «{words}»",
   "recordNoteHostOverrideForVersion": "تتجاوز كلماتك {holds} في هذه النسخة: «{words}»",
   "recordNoteHostOverrideTakenBack": "سحبتَ كلماتك بشأن {holds}: صارت تُعلّق المهمة من جديد.",
+  "recordNoteHostProgramAskLevels": "لا يتوفر أي نموذج في مستوياتك، لذلك بقي سؤال البرنامج بلا إجابة",
   "recordNoteHostProgramAsked": "سأل البرنامج: {prompt}",
   "recordNoteHostProgramBound": "عُلّق البرنامج عند حدّه البالغ {bound} من الأجزاء",
   "recordNoteMergeApprovedApp": "وافق التطبيق على دمج {change} عند {head}، لأن هذه المهمة تدمج تلقائيًا.",

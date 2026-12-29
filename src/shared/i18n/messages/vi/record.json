@@ -632,6 +632,7 @@
   "recordNoteHostOverrideForTask": "Lời của bạn vượt qua {holds} trong phần còn lại của tác vụ này: “{words}”",
   "recordNoteHostOverrideForVersion": "Lời của bạn vượt qua {holds} cho phiên bản này: “{words}”",
   "recordNoteHostOverrideTakenBack": "Bạn đã rút lại lời của mình về {holds}: các mục đó lại tạm giữ như trước.",
+  "recordNoteHostProgramAskLevels": "không có mô hình nào ở các mức của bạn dùng được, nên câu hỏi không được trả lời",
   "recordNoteHostProgramAsked": "đã hỏi: {prompt}",
   "recordNoteHostProgramBound": "đã tạm giữ ở giới hạn {bound} phần của nó",
   "recordNoteMergeApprovedApp": "Ứng dụng đã phê duyệt gộp {change} ở {head}, vì tác vụ này tự động gộp.",

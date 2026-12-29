@@ -670,6 +670,7 @@
   "recordNoteHostOverrideForTask": "Vos mots lèvent {holds} pour le reste de cette tâche : « {words} »",
   "recordNoteHostOverrideForVersion": "Vos mots lèvent {holds} pour cette version : « {words} »",
   "recordNoteHostOverrideTakenBack": "Vous avez retiré vos mots sur {holds} : la tâche y est de nouveau soumise.",
+  "recordNoteHostProgramAskLevels": "aucun modèle de vos niveaux n’est disponible, sa question est donc restée sans réponse",
   "recordNoteHostProgramAsked": "a demandé : {prompt}",
   "recordNoteHostProgramBound": "retenu à sa limite de {bound} parties",
   "recordNoteMergeApprovedApp": "L’app a approuvé la fusion de {change} à {head}, car cette tâche fusionne seule.",

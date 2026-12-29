@@ -632,6 +632,7 @@
   "recordNoteHostOverrideForTask": "あなたの言葉により、このタスクは残りの期間、{holds}の保留を越えて進めます：「{words}」",
   "recordNoteHostOverrideForVersion": "あなたの言葉により、このバージョンは{holds}の保留を越えて進めます：「{words}」",
   "recordNoteHostOverrideTakenBack": "{holds}についてのあなたの言葉を取り消しました。これらの保留は再び有効です。",
+  "recordNoteHostProgramAskLevels": "レベルに置いたモデルがどれも使えないため、問い合わせに回答がありませんでした",
   "recordNoteHostProgramAsked": "問い合わせ：{prompt}",
   "recordNoteHostProgramBound": "パートの上限{bound}件で保留中",
   "recordNoteMergeApprovedApp": "このタスクは自動でマージするため、アプリが {change} のバージョン {head} のマージを承認しました。",
