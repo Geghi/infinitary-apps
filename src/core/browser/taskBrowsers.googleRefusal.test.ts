@@ -63,23 +63,37 @@ describe("Google's refusal of a sign-in in the built-in engine", () => {
     expect(look).toContain("installing or updating Google Chrome");
   });
 
-  // Careful review of #2235's fix: beside an installed Chrome its policy keeps
-  // out, the crewmate was told to report that installing Chrome helps.
+  // Careful review of #2235's fix: the engine says why the last installed
+  // browser was declined, not which one it was. With no Chrome there and only
+  // Edge under a policy, installing Chrome helps; with Chrome under one, it does not.
   it.each([
     ["sign-in-off", "allowing digest in AuthSchemes is enough"],
     ["guard-bypassed", "ProxySettings or ProxyMode"],
   ] as const)(
-    "names the policy, not an install, when Chrome is out as %s",
+    "names the policy and says when an install helps, when the last browser was out as %s",
     async (fallback, policy) => {
       const { browsers, browser, page, handle } = await held({ kind: "built-in", fallback });
       googleAnswers(page, REJECTED);
       await browsers.returnControl("t1", handle);
       const look = (await browser.inspect({})).text;
       expect(look).toContain(policy);
-      expect(look).toContain("installing or updating a browser cannot either");
-      expect(look).not.toContain("lets task browsers sign in to Google; once it is there");
+      expect(look).toContain("The last installed browser it tried");
+      expect(look).toContain("installing or updating Google Chrome");
+      expect(look).toContain("unless the organization's own policy keeps Chrome out");
     },
   );
+
+  it("still says a policy can keep Chrome out when Edge was declined after it for no policy", async () => {
+    const { browsers, browser, page, handle } = await held({
+      kind: "built-in",
+      fallback: "would-not-start",
+    });
+    googleAnswers(page, REJECTED);
+    await browsers.returnControl("t1", handle);
+    const look = (await browser.inspect({})).text;
+    expect(look).toContain("unless the organization's own policy keeps Chrome out");
+    expect(look).not.toContain("The last installed browser it tried");
+  });
 
   it("says nothing in an installed Google Chrome, which Google accepts", async () => {
     const { browsers, browser, page, handle } = await held(CHROME);
