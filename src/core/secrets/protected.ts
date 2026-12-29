@@ -3,7 +3,6 @@ import { join } from "node:path";
 import type { AllowWhy } from "@shared/allowMenu";
 import { canReplaceSeal } from "@shared/secretSeal";
 import type { PairedCopyAnswer, PairedCopyInput } from "@shared/secrets";
-import { requestAbort } from "../session/requestLimit";
 import { secretAllowsWhere } from "./approvalCard";
 import {
   type FreshAuthentication,
@@ -289,7 +288,7 @@ export class ProtectedSecrets implements SecretsBackend {
       options,
       stopped: () => this.recovering || this.retired,
       // A pre-check records and runs nothing, so one whose asker stopped waiting is dropped.
-      current: () => this.custodyCurrent({ leave: requestAbort().signal }),
+      current: (leave) => this.custodyCurrent({ leave }),
       canConfirm: () => this.canConfirm(),
       approvers: () => this.approvers(),
       crewEntries: (from, env) => this.crewEntries(from, env),
@@ -1401,8 +1400,8 @@ export class ProtectedSecrets implements SecretsBackend {
     });
   }
 
-  check(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck> {
-    return this.checks.check(input, asker);
+  check(input: UseCheckInput, asker?: UseAsker, leave?: AbortSignal): Promise<UseCheck> {
+    return this.checks.check(input, asker, leave);
   }
 
   checkElsewhere(
@@ -1410,8 +1409,9 @@ export class ProtectedSecrets implements SecretsBackend {
     facts: RecipientFacts,
     asker?: UseAsker,
     checkedAgain?: readonly string[],
+    leave?: AbortSignal,
   ): Promise<ElsewhereCheck> {
-    return this.checks.checkElsewhere(computer, facts, asker, checkedAgain);
+    return this.checks.checkElsewhere(computer, facts, asker, checkedAgain, leave);
   }
 
   rehearse(input: UseCheckInput): ReturnType<UseChecks["rehearse"]> {

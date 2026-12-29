@@ -604,7 +604,7 @@ function stallingValues(values: ForgeSignInValues) {
 // with the sign-in in hand for as long as that has time, and the renewal
 // finishes by itself once the keyring answers.
 describe("a renewal while the keyring stalls", () => {
-  async function stalling() {
+  async function stalling(sealed?: ForgeSignInValues) {
     const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
     const h = setup(github.provider);
     earlierFile(h.root, {
@@ -615,7 +615,7 @@ describe("a renewal while the keyring stalls", () => {
       createdAt: START - 1000,
       expiresAt: START + EIGHT_HOURS_S * 1000,
     });
-    const keyring = stallingValues(h.atHome());
+    const keyring = stallingValues(sealed ?? h.atHome());
     const signIns = h.service(keyring.values);
     await signIns.move();
     expect(await signIns.token(HOST)).toBe("gho_renewed_1");
@@ -656,6 +656,9 @@ describe("a renewal while the keyring stalls", () => {
     expect(h.onDisk()).not.toMatch(/gho_|ghr_/);
   });
 
+  const UNSERVED =
+    "github.com sign-in renewal unavailable (its kept sign-in could not be read: this computer's keyring is not answering)";
+
   it("says in the health log that the renewal was not served because the keyring gave no answer", async () => {
     const { h, keyring } = await stalling();
     const silent: ForgeSignInValues = {
@@ -664,9 +667,16 @@ describe("a renewal while the keyring stalls", () => {
     };
     // A restart holds no token, so its first request asks the keyring.
     expect(await h.service(silent).token(HOST)).toBeUndefined();
-    expect(readFileSync(join(h.root, "health.log"), "utf8")).toContain(
-      "github.com sign-in renewal unavailable (its kept sign-in could not be read: this computer's keyring is not answering)",
-    );
+    expect(readFileSync(join(h.root, "health.log"), "utf8")).toContain(UNSERVED);
+  });
+
+  it("says the same of a sign-in sealed on a computer that runs work", async () => {
+    const custody = disposableCustody();
+    const { h } = await stalling(sealedSignInValues(custody));
+    custody.state = "unavailable";
+    custody.silent = () => true;
+    expect(await h.service(sealedSignInValues(custody)).token(HOST)).toBeUndefined();
+    expect(readFileSync(join(h.root, "health.log"), "utf8")).toContain(UNSERVED);
   });
 });
 

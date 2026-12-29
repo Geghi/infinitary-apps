@@ -16,6 +16,7 @@ import {
 const STORE = "infinitary-probe";
 const COLLECTION = "/org/freedesktop/secrets/collection/login";
 const ROOT = Buffer.alloc(32, 5);
+const PASSWORD = "invented-login-password";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -41,7 +42,7 @@ function fixture() {
   let acceptUnlock = true;
   let presence: "running" | "startable" | "absent" = "running";
   // GNOME Keyring's own password for the login keyring, and whether the store answering is GNOME Keyring.
-  let keyringPassword = "invented-login-password";
+  let keyringPassword = PASSWORD;
   let gnome = true;
   // The store's new-keyring prompt: answered with a password, dismissed, or
   // never answered, as KWallet leaves a cancelled new-wallet prompt.
@@ -587,8 +588,6 @@ describe("a Linux store that lacks what a first key needs", () => {
 // store's own password methods and never a prompt; the lock state read after
 // is the answer, so a wrong password says so; any other store is unchanged.
 describe("a GNOME Keyring opened with its password", () => {
-  const PASSWORD = "invented-login-password";
-
   // The Linux seal recovery confirmation must not accept GNOME's already-open shortcut.
   it("requires a fresh password for the copy even when the keyring is already open", async () => {
     const f = fixture();
@@ -699,10 +698,12 @@ function stalling() {
       };
     },
   });
-  const custody = createLinuxSecretCustody(libsecretFromService(service), { store: STORE });
+  const api = libsecretFromService(service);
+  const custody = createLinuxSecretCustody(api, { store: STORE });
   return {
+    ...f,
+    api,
     custody,
-    items: f.items,
     calls: () => calls,
     slow: (ms: number) => {
       delay = ms;
@@ -722,7 +723,7 @@ function stalling() {
 }
 
 // Intent: issue #3433, a stalled Linux keyring stopped every kept secret and
-// GitHub sign-in until Infinitary restarted: one operation without an answer
+// GitHub sign-in until the keyring answered again: one operation without an answer
 // held the line for good, and a slow store served its waiting checks one by one.
 describe("a keyring that stops answering", () => {
   const inTime = async (work: () => Promise<void>) => {
@@ -774,30 +775,79 @@ describe("a keyring that stops answering", () => {
       expect(k.calls()).toBe(4);
     }));
 
-  // Every operation, with each service call it makes hung in its turn: the
+  // A write cut after it was sent has an unknown outcome, which stops Secrets until a restart.
+  it.each([
+    ["replacing write", "root", 20_000],
+    ["first write", "authority-head", 14_000],
+  ] as const)(
+    "stores a %s on a slow keyring whose calls together outlast one limit",
+    (_name, slot, each) =>
+      inTime(async () => {
+        const k = stalling();
+        k.slow(each);
+        const value = Buffer.alloc(32, 9);
+        const written = k.custody.write(slot, value).catch((error: Error) => error.message);
+        await vi.advanceTimersByTimeAsync(4 * each);
+        expect(await written).toBe("stored");
+        k.slow(0);
+        const read = k.custody.read(slot);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(await read).toEqual({ kind: "value", bytes: value });
+      }),
+  );
+
+  // Every operation the adapter has but the store's own prompt, whose unanswered
+  // case is tested with Unlock above, with each service call it makes hung in its turn: the
   // operation ends, the line is free, and the late answer sets off nothing more.
-  const operations: Record<string, (custody: ReturnType<typeof stalling>["custody"]) => unknown> = {
-    read: (custody) => custody.read("root"),
-    "replacing write": (custody) => custody.write("root", Buffer.alloc(32, 9)),
-    "first write": (custody) => custody.write("authority-head", Buffer.alloc(32, 9)),
-    remove: (custody) => custody.remove?.("root"),
-    setup: (custody) => custody.setup?.(),
-    unlock: (custody) => custody.unlock(),
-    "password form's check": (custody) => custody.keyringPassword.offered(),
+  type Stalling = ReturnType<typeof stalling>;
+  const operations: Record<
+    string,
+    { from?: (k: Stalling) => void; operate: (k: Stalling) => unknown }
+  > = {
+    read: { operate: (k) => k.custody.read("root") },
+    "replacing write": { operate: (k) => k.custody.write("root", Buffer.alloc(32, 9)) },
+    "first write": { operate: (k) => k.custody.write("authority-head", Buffer.alloc(32, 9)) },
+    remove: { operate: (k) => k.custody.remove?.("root") },
+    setup: { operate: (k) => k.custody.setup?.() },
+    unlock: { operate: (k) => k.custody.unlock() },
+    "password form's check": { operate: (k) => k.custody.keyringPassword.offered() },
+    "password's unlock": {
+      from: (k) => k.lock(),
+      operate: (k) => k.custody.keyringPassword.open(Buffer.from(PASSWORD), false),
+    },
+    "password's new keyring": {
+      from: (k) => {
+        k.items.clear();
+        k.noCollection();
+      },
+      operate: (k) => k.custody.keyringPassword.open(Buffer.from(PASSWORD), true),
+    },
+    "password's check of the root": {
+      operate: (k) => k.custody.keyringPassword.confirmRoot?.(Buffer.from(PASSWORD)),
+    },
+    "window key's removal": {
+      from: (k) => k.add("root", ROOT, "safe-storage:infinitary"),
+      operate: (k) => k.api.removeSafeStorage("infinitary"),
+    },
+    "removal of a window key that is not there": {
+      operate: (k) => k.api.removeSafeStorage("infinitary"),
+    },
   };
   it.each(Object.entries(operations))(
     "sends nothing more for a %s given up at any of its calls, and frees the line",
-    (name, operate) =>
+    (name, { from, operate }) =>
       inTime(async () => {
         const whole = stalling();
-        await operate(whole.custody);
+        from?.(whole);
+        await operate(whole);
         const positions = whole.calls();
         expect(positions).toBeGreaterThan(0);
         for (let at = 1; at <= positions; at += 1) {
           const k = stalling();
+          from?.(k);
           k.stall(at);
           let ended = false;
-          void Promise.resolve(operate(k.custody)).then(
+          void Promise.resolve(operate(k)).then(
             () => {
               ended = true;
             },

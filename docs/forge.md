@@ -283,7 +283,7 @@ GitHub, each GitLab host and each GitHub Enterprise host are shown in Settings -
   then goes on with that token,
   so a stalled keyring stops no request until the sign-in in hand runs out.
   A renewed token is in memory as soon as GitHub issues it, before Secrets has kept the new refresh token, and a store that fails after GitHub answered loses neither.
-  A renewal the store could not serve is a line in the health log, which says when the keyring gave no answer.
+  A renewal the store could not serve is a line in the health log, which says when the keyring gave no answer, for a sealed sign-in too.
   A refresh token works once and retires the access token it came with, so renewals run one at a time per host and never beside a move of the same sign-in ("Where a sign-in is kept"), and a renewal never writes over a sign-out or a new sign-in made while GitHub answered.
   A refused refresh token is dropped: from the file, or, for a sign-in kept in Secrets or sealed, the access token still in memory replaces it as the lasting value ("Where a sign-in is kept").
   A renewal fires `onRenewed`, which takes down a card a git refusal raised, dispatches the work held behind `forge-sign-in:<host>`, retries any waiting failed project-setup clone for that host once, and wakes the first mate once if a first-mate sign-in card is waiting on that host with no resumed setup.

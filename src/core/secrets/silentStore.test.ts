@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { Said } from "@shared/i18n/said";
+import { SECRETS_WORDS } from "@shared/secrets";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type DisposableCustody,
@@ -8,6 +9,7 @@ import {
 import { integrationKeys } from "../../../tests/helpers/integrationKeys";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { secretsSignInValues } from "../forge/signInValues";
+import { ask, boxes, fixture, scriptFolder } from "./settingsTestKit";
 import { startSecrets } from "./wiring";
 
 // Intent: issue #3433: a kept secret's use whose keyring stalls waits, asks again and goes on by itself; the time it spends waiting
@@ -161,6 +163,31 @@ describe("telling the person that the keyring is not answering", () => {
     expect(h.lines).toEqual([{ m: "secretsKeyringUnanswered", a: { computer: "Lab server" } }]);
     expect(h.pushed.filter((channel) => channel === "inf:secrets:changed")).toHaveLength(3);
   });
+
+  it.each([1, 2])(
+    "says on a card of %i waiting uses why Allow did nothing, and allows once it answers",
+    async (uses) => {
+      const f = fixture({ joined: { homeName: () => "Lab server" } });
+      await f.put("release-key");
+      const w = await scriptFolder();
+      const asked: string[] = [];
+      for (let n = 1; n <= uses; n += 1)
+        asked.push(
+          (await ask(f, w, `task-${n}`, `u${n}`, ["/bin/sh", w.script, `--n${n}`])).request,
+        );
+      const allow = () =>
+        f.click(SECRETS_WORDS.once, f.up()[0], uses > 1 ? boxes(asked) : undefined);
+      silence(f.custody, true);
+      await allow();
+      expect(f.up()[0]?.body).toContain("The keyring on Lab server is not answering.");
+      expect(f.up()[0]?.body).not.toContain("Unlock the system");
+      expect(f.confirms()).toBe(0);
+      silence(f.custody, false);
+      await allow();
+      for (const request of asked) await f.ended(request);
+      expect(await w.ran()).toEqual(asked.map((_request, index) => `--n${index + 1}`));
+    },
+  );
 
   it("shows Settings the silence without asking the store what else it lacks", async () => {
     const h = home();

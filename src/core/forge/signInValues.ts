@@ -279,7 +279,8 @@ export function sealedSignInValues(custody: SecretCustody): ForgeSignInValues {
     async use({ kept, work }) {
       if (!("sealed" in kept)) return { problem: "absent" };
       const opening = await keyFor(false);
-      if (opening === "unavailable") return { problem: "unavailable" };
+      if (opening === "unavailable")
+        return { problem: custody.silent?.() ? "silent" : "unavailable" };
       if (opening === "absent") return { problem: "absent" };
       const value = unseal(opening, kept.sealed);
       if (value === undefined) return { problem: "absent" };

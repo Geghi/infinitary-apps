@@ -1297,10 +1297,10 @@ export class SecretsSettings {
         ),
       list: async () => (await this.ready())?.protected.list() ?? [],
       // The crew's pre-check: the same checks a request meets, with no card or record.
-      check: async (input: UseCheckInput): Promise<UseCheck> => {
+      check: async (input: UseCheckInput, _asker, leave): Promise<UseCheck> => {
         const owner = await this.ready();
         if (!owner) return { problem: "unavailable" };
-        return owner.requests.check(structuredClone(input), { task: context.task });
+        return owner.requests.check(structuredClone(input), { task: context.task }, leave);
       },
       inject: async (input: Injection) => {
         const copied = structuredClone(input);

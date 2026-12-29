@@ -264,6 +264,9 @@ export function createLinuxSecretCustody(
   };
 }
 
+/** Where a write goes: over the slot's one item, or as a new one in the default collection. */
+type WritePlace = { kind: "item"; path: string } | { kind: "collection"; path: string };
+
 /** Shared with fake-store tests; task, renderer and saved data never supply this capability. */
 export function libsecretFromService(native: LibsecretService): LibsecretApi {
   const failure = (error: unknown): LibsecretAnswer => ({
@@ -276,8 +279,10 @@ export function libsecretFromService(native: LibsecretService): LibsecretApi {
   let told = false;
   let hearSilent: ((silent: boolean) => void) | undefined;
   let prompting: Promise<void> | undefined;
+  const step = <T>(operation: (service: LibsecretService) => Promise<T>): Promise<T> =>
+    answeredWithin(native, KEYRING_LIMIT_MS, operation, heard);
   const run = <T>(operation: (service: LibsecretService) => Promise<T>): Promise<T> =>
-    line.run(() => answeredWithin(native, KEYRING_LIMIT_MS, operation, heard).finally(tell));
+    line.run(() => step(operation).finally(tell));
   /** A person's own gesture, where the time may be theirs and says nothing about the store. */
   const withPerson = <T>(operation: (service: LibsecretService) => Promise<T>): Promise<T> =>
     line.run(() => answeredWithin(native, KEYRING_PROMPT_LIMIT_MS, operation));
@@ -336,13 +341,7 @@ export function libsecretFromService(native: LibsecretService): LibsecretApi {
       line.read(
         JSON.stringify([store, slot]),
         async () => {
-          const ask = () =>
-            answeredWithin(
-              native,
-              KEYRING_LIMIT_MS,
-              (service) => lookUp(service, store, slot),
-              heard,
-            );
+          const ask = () => step((service) => lookUp(service, store, slot));
           // A connection that hung may be all that is wrong, so a first silence
           // is asked again; a store known to be silent holds the line once.
           const again = !silent;
@@ -354,29 +353,43 @@ export function libsecretFromService(native: LibsecretService): LibsecretApi {
         leave,
       ),
     store: (store, slot, label, password) =>
-      run(async (service) => {
-        let attempted = false;
+      line.run(async () => {
         try {
-          const found = await service.search(store, slot);
-          if (found.locked.length) return { kind: "error", locked: true };
-          if (found.unlocked.length > 1) return { kind: "error", locked: false };
-          if (found.unlocked.length === 1) {
-            attempted = true;
-            await service.replace(found.unlocked[0] as string, password);
-            return { kind: "stored" };
-          }
-          const collection = await service.collection();
-          if (!collection) return { kind: "error", locked: false };
-          if (collection.locked) return { kind: "error", locked: true };
-          attempted = true;
-          if (await service.create(collection.path, store, slot, label, password))
-            return { kind: "stored" };
-          const current = await service.collection();
-          return { kind: "error", locked: current?.path === collection.path && current.locked };
-        } catch (error) {
-          if (attempted && !(error instanceof LibsecretFailure && error.locked))
-            throw new Error("The native Secrets write outcome is unknown.");
-          return failure(error);
+          const place = await step(async (service): Promise<LibsecretAnswer | WritePlace> => {
+            try {
+              const found = await service.search(store, slot);
+              if (found.locked.length) return { kind: "error", locked: true };
+              if (found.unlocked.length > 1) return { kind: "error", locked: false };
+              if (found.unlocked.length === 1)
+                return { kind: "item", path: found.unlocked[0] as string };
+              const collection = await service.collection();
+              if (!collection) return { kind: "error", locked: false };
+              if (collection.locked) return { kind: "error", locked: true };
+              return { kind: "collection", path: collection.path };
+            } catch (error) {
+              return failure(error);
+            }
+          });
+          if (place.kind !== "item" && place.kind !== "collection") return place;
+          // The send has a whole limit of its own: cut short, its outcome is
+          // unknown and stops Secrets, so slow searches must not use its time up.
+          return step(async (service): Promise<LibsecretAnswer> => {
+            try {
+              if (place.kind === "item") {
+                await service.replace(place.path, password);
+                return { kind: "stored" };
+              }
+              if (await service.create(place.path, store, slot, label, password))
+                return { kind: "stored" };
+              const current = await service.collection();
+              return { kind: "error", locked: current?.path === place.path && current.locked };
+            } catch (error) {
+              if (error instanceof LibsecretFailure && error.locked) return failure(error);
+              throw new Error("The native Secrets write outcome is unknown.");
+            }
+          });
+        } finally {
+          tell();
         }
       }),
     remove: (store, slot) => run((service) => removeFound(service, service.search(store, slot))),
@@ -550,8 +563,8 @@ export function libsecretFromService(native: LibsecretService): LibsecretApi {
 }
 
 /**
- * How long one operation may hold the line, its bus connection included: just
- * over GDBus's own 25 seconds for a call, so where the store refuses in that
+ * How long one operation may hold the line, its bus connection included, and
+ * for a write, how long its searches and then its send each may: just over GDBus's own 25 seconds for a call, so where the store refuses in that
  * time its answer is the one heard.
  */
 export const KEYRING_LIMIT_MS = 30_000;

@@ -229,7 +229,7 @@ export interface SecretsBackend {
    */
   prepare(input: Injection, request: string, expires: number, asker?: UseAsker): Promise<Prepared>;
   /** The same checks `prepare` makes, and nothing recorded, approved or run. */
-  check?(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck>;
+  check?(input: UseCheckInput, asker?: UseAsker, leave?: AbortSignal): Promise<UseCheck>;
   /** A use whose program runs on a computer that runs work, bound there; `asker` as for `prepare`. */
   prepareElsewhere?(
     use: ElsewhereUse,
@@ -247,6 +247,7 @@ export interface SecretsBackend {
     facts: RecipientFacts,
     asker?: UseAsker,
     checkedAgain?: readonly string[],
+    leave?: AbortSignal,
   ): Promise<ElsewhereCheck>;
   /** A registered trusted adapter, not an arbitrary value getter. */
   prepareBrokered?(
@@ -400,14 +401,15 @@ export class SecretRequests {
   /**
    * The crew's pre-check: what asking for this exact run would meet, before a
    * reason or an intent is spent on it. It records, approves and runs nothing.
+   * `leave` ends its wait on custody, once nobody waits for the answer.
    */
-  async check(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck> {
+  async check(input: UseCheckInput, asker?: UseAsker, leave?: AbortSignal): Promise<UseCheck> {
     const copied: UseCheckInput = JSON.parse(JSON.stringify(input));
     if (!validInjection({ ...copied, id: "check", reason: "Check before asking" }))
       throw new Error("Invalid check request.");
     if (this.paused || !this.backend.check) return { problem: "unavailable" };
     try {
-      return await this.backend.check(copied, asker);
+      return await this.backend.check(copied, asker, leave);
     } catch {
       // Backend errors may contain values; never serialize their text.
       return { problem: "unavailable" };
@@ -464,6 +466,7 @@ export class SecretRequests {
     facts: RecipientFacts,
     asker?: UseAsker,
     checkedAgain: readonly string[] = [],
+    leave?: AbortSignal,
   ): Promise<ElsewhereCheck> {
     if (this.paused || !this.backend.checkElsewhere) return { problem: "unavailable" };
     try {
@@ -472,6 +475,7 @@ export class SecretRequests {
         structuredClone(facts),
         asker ? { task: asker.task } : undefined,
         [...checkedAgain],
+        leave,
       );
     } catch {
       // Backend errors may contain values; never serialize their text.

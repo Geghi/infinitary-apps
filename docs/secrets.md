@@ -236,6 +236,8 @@ Check again only reads the store again, so a store installed since it was raised
 A keyring, or the session bus in front of it, can stop answering while its programs still run.
 Each operation on it, opening the bus connection included, has `KEYRING_LIMIT_MS` (30 seconds),
 and one that waits on a person's prompt or typed password has `KEYRING_PROMPT_LIMIT_MS`.
+A write's searches have one limit and its send another whole one,
+since a send cut short has an unknown outcome and stops Secrets until Infinitary restarts.
 At its limit an operation ends as unavailable, its native call is cancelled, nothing more of it is sent,
 and the next one takes its turn (`answeredWithin`).
 A read asks once more on a new connection before it calls the keyring silent;
@@ -245,10 +247,12 @@ Operations take turns in one line (`CustodyLine`).
 Reads of one slot that wait at the same moment share one reading,
 which always starts after the last of them asked and after every write asked before it,
 so custody is still read again at every use.
-A pre-check whose crew command stopped waiting leaves the line; a use stays in it, since its answer is kept for its intent.
+A pre-check leaves the line just before its crew command is stopped,
+and one asked from a computer that runs work leaves once the longest a command runs (`PROCESS_BOUND_MS`) has passed;
+a use stays in it, since its answer is kept for its intent.
 
 A use that meets a silent keyring, as it is asked or before it runs, asks again each second for up to five minutes, and goes on by itself once the keyring answers.
-A pre-check and Settings answer with the silence instead.
+A pre-check, Settings and an Allow on a waiting use's card answer with the silence instead: the card says the keyring is not answering and stays.
 Time a use spends waiting on custody is left out of its own time limit (`CustodyWait`).
 A locked or replaced root still ends it at once.
 
@@ -256,7 +260,8 @@ A locked or replaced root still ends it at once.
 Settings then shows that the keyring is not answering, with Check again in place of Unlock, from the view's `unanswered`,
 and the feed gets one line, at most once an hour.
 A sealed home reads its credential, not the keyring, so it is never silent.
-`linuxSecretCustody.unit.test.ts` hangs every call of every operation in its turn, and `custodyLine.test.ts` runs every order of six reads and writes.
+`linuxSecretCustody.unit.test.ts` hangs every call of every operation in its turn, the ones that take the keyring's password included; the store's own prompt left unanswered has its own case there.
+`custodyLine.test.ts` runs every order of six reads and writes.
 
 #### Opening GNOME Keyring with its password
 
