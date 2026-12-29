@@ -415,7 +415,8 @@ enum PhonePlanProgressRole: LayoutValueKey {
 /// the age under the name where the name would not keep its first letters beside it.
 struct PhonePlanProgressRow: Layout {
     static let leastLetters = 4
-    /// A subpixel of rounding is not a count that does not fit. The name has none: a fraction under its least is a letter cut.
+    /// A subpixel of rounding is not a count that does not fit. The name's choices take none, so it never stands in less
+    /// room than its least.
     private static let slack: CGFloat = 0.5
 
     /// The least of the name the row keeps beside the count: its first letters and an ellipsis, or the whole of a shorter name.
