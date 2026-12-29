@@ -420,8 +420,7 @@ Both loops run through `useAnimationLoop` (`character/motion.ts`), which stops a
 
 - **The page is hidden.**
   Chromium marks it so while the window is minimized, hidden, fully covered by another window or on another Space.
-- **The window is parked.**
-  macOS lets no program move a window wholly off the displays.
+- **The window is parked.** macOS lets no program move a window wholly off the displays.
   A window manager with workspaces of its own, such as AeroSpace, leaves an edge of each put away window on one.
   Chromium still marks that window's page visible.
   The captain's pick on INF-21934's plan is "Yes, stop at once when parked".
