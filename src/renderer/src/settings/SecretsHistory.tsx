@@ -174,6 +174,13 @@ export function History({ asking, refresh }: { asking: Asking; refresh: () => Pr
                       : m.settingsSecretsAllowedForItsTask()
                   }`
                 : ""}
+              {item.forProject
+                ? `${FACT_GAP}${
+                    item.computer
+                      ? m.settingsSecretsAllowedForItsProjectOn({ computer: item.computer })
+                      : m.settingsSecretsAllowedForItsProject()
+                  }`
+                : ""}
               {item.brought
                 ? `${FACT_GAP}${m.settingsSecretsBroughtFrom({ tool: item.brought })}`
                 : ""}
