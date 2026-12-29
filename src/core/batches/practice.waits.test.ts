@@ -247,6 +247,7 @@ describe("which changes one practice of the waiting line holds back", () => {
     const repo = { id: "repo-meter", path: "/tmp/repo", origin: null } as unknown as RepoView;
     const practice = new BatchPractice({
       options: {
+        repos: { get: () => repo },
         live: () => true,
         rebuild: () => {},
         stackReplay: () => ({

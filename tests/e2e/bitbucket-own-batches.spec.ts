@@ -9,9 +9,10 @@ import {
   BATCH_OWN_WORDS,
   BATCH_WAIT_WORDS,
 } from "../../src/renderer/src/settings/projectsWords";
-import { BATCH_BRANCH_PREFIX, mergeWait } from "../../src/shared/batches";
+import { mergeWait } from "../../src/shared/batches";
 import { changeNumberLabel } from "../../src/shared/forge";
 import { saidLine } from "../../src/shared/i18n/said";
+import { batchBranchName } from "../../src/shared/projectNames";
 import { scratchDir } from "../helpers/scratchDirs";
 import {
   BITBUCKET_STUB_PROJECT,
@@ -187,7 +188,7 @@ test("approved changes of a Bitbucket project merge in batches of the captain's 
     await expect.poll(() => bitbucket.pullRequests().length, { timeout: 30_000 }).toBe(1);
     const first = bitbucket.pullRequests()[0];
     expect(first).toMatchObject({ id: 1, title: ownBatchTitle("dates"), state: "OPEN" });
-    expect(first?.branch.startsWith(BATCH_BRANCH_PREFIX)).toBe(true);
+    expect(first?.branch.startsWith(batchBranchName("app", ""))).toBe(true);
     expect(first?.description).toContain(ownBatchChanged("dates"));
 
     await approve("export");

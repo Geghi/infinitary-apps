@@ -227,7 +227,7 @@ describe("comments on a Data Center pull request", () => {
   it("finds the app's own story comments by their opening words, and replaces one at the version read", async () => {
     const { fetcher, calls } = commentServer();
     const forge = forgeWith(fetcher);
-    expect(await forge.ownComments?.(7, "<!-- infinitary-story:")).toEqual([
+    expect(await forge.ownComments?.(7, "<!-- change-story:", "<!-- infinitary-story:")).toEqual([
       { id: 17, body: "<!-- infinitary-story: batch -->\n## Why" },
     ]);
     await forge.writeComment?.(7, "<!-- infinitary-story: batch -->\n## Why, again", 17);

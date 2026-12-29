@@ -634,6 +634,14 @@ describe("the batch's notes step", () => {
       return f;
     }
 
+    it("reads the line a project that keeps the app's name out has written the same way", () => {
+      const f = withContributor();
+      f.commit(OUTSIDE_MESSAGE.replace("Infinitary-", ""), {
+        "release-notes/changes/sorted.json": note("sorted"),
+      });
+      expect(f.cli("batch", "--base", "main")).toContain("each of this batch's 2 change(s)");
+    });
+
     it("passes with one note for all its commits, on the merge commit or on one of the contributor's", () => {
       const f = withContributor();
       f.commit(OUTSIDE_MESSAGE, { "release-notes/changes/sorted.json": note("sorted") });

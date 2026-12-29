@@ -12,6 +12,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { cardWordsMark, englishOf, said, saidMark } from "@shared/i18n/said";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import { AUTOMATIC_COMPUTER, AUTOMATIC_WORD, type PlacementRequirements } from "@shared/placement";
+import { neutralNamesOn } from "@shared/projectNames";
 import {
   opensPullRequest,
   type RepoMoveTarget,
@@ -430,6 +431,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     placementRequirements: "Computer requirements",
     requireChecks: "Require pull request checks",
     reviewGate: m.settingsProjectsReviewGate(),
+    neutralNames: m.settingsProjectsNeutralNames(),
     batchGap: BATCH_GAP_WORDS.title,
     contributorDisclosure: m.settingsProjectsDisclosure(),
     workingBranch: m.settingsProjectsWorkingBranch(),
@@ -441,9 +443,11 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
       ? !previous.noChecks
       : key === "reviewGate"
         ? reviewGateOn(previous)
-        : key === "mergeNotes"
-          ? previous.mergeNotes !== false
-          : previous[key as keyof typeof previous];
+        : key === "neutralNames"
+          ? neutralNamesOn(previous)
+          : key === "mergeNotes"
+            ? previous.mergeNotes !== false
+            : previous[key as keyof typeof previous];
   const words = (key: string, value: unknown): string => {
     if (key === "costLimit") {
       const limit = value as CostLimit | null | undefined;
@@ -456,7 +460,12 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     if (key === "rigor")
       return RIGOR_WORDS[(value ?? "standard") as NonNullable<RepoView["rigor"]>];
     if (key === "origin" && value === null) return "Kept on this computer";
-    if (key === "requireChecks" || key === "reviewGate" || key === "mergeNotes")
+    if (
+      key === "requireChecks" ||
+      key === "reviewGate" ||
+      key === "neutralNames" ||
+      key === "mergeNotes"
+    )
       return value ? "On" : "Off";
     if (key === "runsIn") return runsInLabel(value as string | null | undefined);
     if (key === "batchGap") return BATCH_GAP_WORDS.label(value as number | null | undefined);

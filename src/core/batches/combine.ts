@@ -8,8 +8,8 @@ import {
   creditValue,
   withCredit,
 } from "@shared/batches";
-import { OUTSIDE_PULL_REQUEST_TRAILER } from "../releaseNotes/catalog";
-import { resolveCommitName } from "../workspace/commitName";
+import { type NameForm, outsideLine, outsideLineForm } from "@shared/projectNames";
+import { type CommitName, resolveCommitName } from "../workspace/commitName";
 import {
   generatedPaths,
   git,
@@ -88,6 +88,10 @@ export type CombineInput = {
   stackReplay?: (child: BatchChange, parent: BatchChange) => StackReplay | undefined;
   /** The commits' date (epoch ms). */
   at: number;
+  /** The form of the line that names an outside pull request; absent, the app's own. */
+  outsideLine?: NameForm;
+  /** Whose name an outside pull request's merge commit carries; absent, Git's saved one. */
+  commitName?: () => Promise<CommitName>;
   /** Versions a requested retry must not reuse. */
   excludeHeads?: readonly string[];
   remote?: string;
@@ -721,7 +725,15 @@ export async function combine(input: CombineInput): Promise<Combined> {
       committedAt += 1_000;
       head =
         last.fork !== undefined
-          ? await outsideMerge(input.repoDir, tree, parent, last, input.at, committedAt)
+          ? await outsideMerge(
+              input.repoDir,
+              tree,
+              parent,
+              last,
+              await outsideWords(input),
+              input.at,
+              committedAt,
+            )
           : await commit(input.repoDir, tree, parent, last, input.at, last.credit, committedAt);
     } while (excluded.has(head));
     last.commit = head;
@@ -1240,27 +1252,48 @@ async function combineOutside(
   }
   if (tree === (await git(input.repoDir, ["rev-parse", `${head}^{tree}`])))
     return { reason: LEFT_OUT_WORDS.nothing };
-  return { commit: await outsideMerge(input.repoDir, tree, head, change, input.at) };
+  const words = await outsideWords(input);
+  return { commit: await outsideMerge(input.repoDir, tree, head, change, words, input.at) };
+}
+
+/** Under whose name, and with which form of its last line, an outside pull request's merge commit is written. */
+export type OutsideWords = { name: CommitName; line: NameForm };
+
+async function outsideWords(
+  input: Pick<CombineInput, "repoDir" | "commitName" | "outsideLine">,
+): Promise<OutsideWords> {
+  return {
+    name: await (input.commitName ?? (() => resolveCommitName(input.repoDir)))(),
+    line: input.outsideLine ?? "app",
+  };
+}
+
+/** The same of a merge commit already written, so writing it again changes neither. */
+export async function writtenOutsideWords(repoDir: string, commit: string): Promise<OutsideWords> {
+  const [name = "", email = "", ...message] = (
+    await git(repoDir, ["log", "-1", "--format=%an%n%ae%n%B", commit])
+  ).split("\n");
+  return { name: { name, email }, line: outsideLineForm(message.join("\n")) ?? "app" };
 }
 
 /**
  * The merge commit that carries an outside pull request: the batch so far
  * as its first parent and the approved head as its second, with the crew's
  * authored subject and body and a trailer naming the pull request. It is
- * written under the name of the person whose click approved it, read from
- * the project folder's own git settings, as the host's own merge commits
- * carry their merger's; the app's name where none is set.
+ * written under the name the crew's own commits carry in this project, as the
+ * host's own merge commits carry their merger's (docs/forge.md, "Commit
+ * identity on a connection").
  */
 export async function outsideMerge(
   repoDir: string,
   tree: string,
   parent: string,
   change: BatchChange,
+  { name: { name, email }, line }: OutsideWords,
   at: number,
   committedAt = at,
 ): Promise<string> {
-  const { name, email } = await resolveCommitName(repoDir);
-  const trailer = `${OUTSIDE_PULL_REQUEST_TRAILER}: ${change.fork}#${change.number}`;
+  const trailer = outsideLine(line, change.fork as string, change.number);
   const words = [commitSubject(change), change.body, trailer].filter(Boolean).join("\n\n");
   return git(repoDir, ["commit-tree", tree, "-p", parent, "-p", change.head, "-m", `${words}\n`], {
     env: {
@@ -1528,14 +1561,6 @@ export async function pushBatch(input: {
     network(input.timeoutMs),
   );
 }
-
-/**
- * Where the project lives, the ref a practice version of the next batch is
- * published under (docs/forge.md, "A change rebuilt while it waits"): outside
- * `refs/heads/` and `refs/tags/`, the only refs a host's branch and tag push
- * triggers watch, so publishing one starts no check run on any project.
- */
-export const PRACTICE_REF_PREFIX = "refs/infinitary/practice/";
 
 /** Publish `head` at `ref` where the project lives; refused when the ref is there already. */
 export async function pushRef(input: {

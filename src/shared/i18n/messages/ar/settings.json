@@ -2411,6 +2411,7 @@
     "many": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر {count} تغييرًا موافقًا عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
     "other": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها."
   },
+  "settingsProjectsBatchHeldNotStarted": "معلّقة منذ {since}: لم يبدأ {workflows} على فرع هذه الدفعة، {branch}. كان فرع الدفعة السابقة يبدأ بـ {before}، فقد تكون هناك قاعدة ما زالت تذكره. أضف الاسم الجديد إلى القاعدة، ثم حاول مجددًا.",
   "settingsProjectsBatchHeldRefused": "معلّقة منذ {since}: رُفض الدمج حيث يُستضاف المشروع: {detail}",
   "settingsProjectsBatchHeldRules": "معلّقة منذ {since}: نجحت فحوصاتها، لكن قاعدة حيث يُستضاف المشروع تُبقيها معلّقة، مثل مراجعة مطلوبة. تُدمج تلقائيًا حالما تسمح تلك القاعدة.",
   "settingsProjectsBatchHeldSince": {
@@ -2548,6 +2549,9 @@
   "settingsProjectsName": "الاسم",
   "settingsProjectsNameDescription": "يحتفظ مشروعك برمزه وسجله.",
   "settingsProjectsNameLabel": "اسم المشروع",
+  "settingsProjectsNeutralNames": "إبقاء اسم Infinitary خارج المشروع",
+  "settingsProjectsNeutralNamesKept": "تستخدم ملفات مشروعك {names}، لذلك يبقى كما هو.",
+  "settingsProjectsNeutralNamesNote": "عند التفعيل، تخلو فروع الدفعات وسطور الدمج وعلامات التعليقات المخفية التي يكتبها التطبيق حيث يُستضاف المشروع من اسم Infinitary، بدءًا من التالي منها. أما الدفعة المفتوحة فتحتفظ باسمها.",
   "settingsProjectsNone": "لا توجد مشاريع بعد",
   "settingsProjectsOrigin": "حيث يُستضاف",
   "settingsProjectsOriginDescription": "أدخل العنوان الذي يشير إليه مجلدك، أو اتركه فارغًا لـ{place}.",

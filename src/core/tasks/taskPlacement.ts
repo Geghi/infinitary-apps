@@ -819,6 +819,18 @@ export class TaskPlacement {
   }
 
   /**
+   * The name a start chose by the person's own naming words, kept before its working copy is made
+   * so a start that did not finish names the same one. A name already written stays.
+   */
+  recordBranchName(id: string, branch: string): void {
+    this.writer.write(() => {
+      const shape = this.writer.mustGet(id).shape ?? { kind: "unclear" as const };
+      if (shape.branch) return;
+      this.writer.patch(id, { shape: { ...shape, branch }, updatedAt: this.writer.now() });
+    })();
+  }
+
+  /**
    * The latest Automatic wait, on the record rather than in process memory,
    * so a restart keeps the words and does not say the line again. Not the
    * could-not-start notice. Null clears it once the task is no longer waiting.

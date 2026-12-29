@@ -25,6 +25,7 @@ Ajoutez un bloc `concurrency` au workflow qui lance vos vérifications.
 Le premier groupe arrête une version remplacée de la même branche : quand un équipier pousse à nouveau, l’exécution de l’ancienne version est annulée.
 Le second groupe, sur le job, laisse passer une exécution lourde à la fois et fait attendre les autres dans l’ordre.
 Les lots utilisent des branches dont le nom commence par `infinitary-batch/`, si bien qu’un lot a sa propre place et n’attend jamais derrière l’exécution d’une tâche.
+Les projets qui [n’écrivent pas le nom d’Infinitary](#keep-infinitarys-name-out-of-your-repository) peuvent utiliser `merge-batch/` ici à la place.
 
 ```yaml
 concurrency:
@@ -102,6 +103,25 @@ pipelines:
 Un pipeline dont les étapes n’ont pas démarré se lit comme en attente dans la file de sa CI.
 Les fichiers de Bitbucket n’ont aucune clé qui arrête une version remplacée d’une branche, si bien que le pipeline d’une ancienne version garde sa place jusqu’à ce qu’il se termine ou que quelqu’un l’arrête.
 Ces lignes suivent la documentation de Bitbucket et n’ont pas été exécutées sur un dépôt de test.
+
+## Garder le nom d’Infinitary hors de votre dépôt {#keep-infinitarys-name-out-of-your-repository}
+
+Les branches de lots commencent par `infinitary-batch/`, et les lignes de fusion et les marques masquées des commentaires de l’app portent aussi son nom.
+Pour garder ce nom hors d’un projet, ouvrez-le dans **Réglages → Projets** et activez **Ne pas écrire le nom d’Infinitary**, désactivé au départ.
+À partir du prochain lot, les branches de lots commencent par `merge-batch/` ; un lot déjà ouvert garde son nom.
+
+`infinitary-batch/` fonctionne toujours : tant qu’un fichier de votre branche principale l’utilise, comme les lignes ci-dessus, les lots gardent ce nom.
+Pour passer au nouveau nom, écrivez `merge-batch/` à sa place dans ces lignes et fusionnez ce changement.
+Infinitary ne peut pas lire une règle placée hors de vos fichiers, comme un ensemble de règles de branches ou un motif Jenkins : ajoutez-y `merge-batch/` avant d’activer ce réglage.
+
+### Ce qui peut encore montrer le nom {#what-can-still-show-the-name}
+
+- La ligne qui dit qu’un équipier a écrit un commentaire : désactivez **Signaler l’aide de l’IA** sur la page du projet, ou reformulez-la.
+- Un dossier `.infinitary` : gardez plutôt ces réglages dans l’app.
+- Un commit dont personne n’a nommé l’auteur : indiquez votre nom dans Git, ou dans **Commits au nom de** sous **Réglages → Intégrations**.
+- La page de GitHub où le propriétaire d’une organisation approuve l’app : choisissez plutôt **Utiliser GitHub CLI** pour vous connecter.
+
+Rien ne masque le nom dans l’historique que vous avez déjà, dans les journaux propres à votre hébergeur, ni dans ce qu’écrivent les gens et d’autres outils.
 
 ## Demander au second {#ask-the-first-mate}
 

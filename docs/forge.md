@@ -47,7 +47,8 @@ The private address is the one the host issues so a commit links to the account 
 A self-managed GitLab whose administrator renamed its private commit domain issues another address, which the app cannot read, so commits there link to no account until Commits as or Git's settings name one.
 GitHub documents the private address for github.com and GitHub Enterprise Cloud only, so on a GitHub Enterprise Server the address may link to no account; Commits as or Git's settings name one that does.
 The address is read with who the account is when the sign-in is made, and again on each health read, which also teaches it to a sign-in made by an earlier version and follows a renamed account; it is kept in the sign-in's file and never read when a session starts.
-A sign-in through GitHub CLI, a Bitbucket sign-in, and a sign-in whose host could not say who it is keep none, so their commits fall back to Infinitary.
+A sign-in through GitHub CLI keeps it too.
+A Bitbucket sign-in and a sign-in whose host could not say who it is keep none, so their commits fall back to Infinitary.
 The address is each account's own: a project on a host with several accounts commits under the address of the account serving it ("Several accounts on one host"), and each computer that runs work uses its own sign-in for the account its task's working copy was made for (`projectCommitNames` and `accountCommitNames`, `src/core/forge/commitAs.ts`).
 Each git that reads this name as a session opens has 10 seconds of its own to answer,
 counted on the programs' thread from the git's start,
@@ -55,7 +56,8 @@ so slow answers never add up to a stopped start and time the app's main thread i
 `src/core/workspace/git.ts`).
 A git that passes its 10 seconds is stopped and the open fails, saying that git took too long; no failed read falls back to another name.
 With nothing saved under Commits as, the row says Git's settings on that computer, else the account's name and private address where it has one.
-The app's own commits and a batch's scratch commits keep the Infinitary name (`APP_GIT_IDENTITY`, `src/core/workspace/git.ts`).
+The app's commits that stay in a project's history take their name in the same order (`firstCommitNames`, `src/core/forge/commitAs.ts`): its first commit and a batch's merge commits.
+The commits only this computer keeps carry the Infinitary name (`APP_GIT_IDENTITY`, `src/core/workspace/git.ts`).
 
 ## The working branch
 
@@ -80,7 +82,15 @@ Rules and settings from a repository's own `.infinitary` files are still read fr
 ## A task's own branch
 
 The first mate's `create_task`, `spawn_crewmate` and `update_task`, before the start, take `into`: the branch one task starts from and its change goes into, kept with the task's other asks.
-The call refuses, in words naming why, a branch that is not where the project lives (on origin, or in the folder of a project kept on this computer), one under `infinitary-batch/`, the task's own branch, a task with no project, and any task on the personal workspace; a refused call files and changes nothing.
+The call refuses,
+in words naming why,
+a branch that is not where the project lives (on origin,
+or in the folder of a project kept on this computer),
+a batch's (`isBatchBranch`),
+the task's own branch,
+a task with no project,
+and any task on the personal workspace;
+a refused call files and changes nothing.
 A branch that is already the project's own keeps nothing, so the task follows its project.
 Without a checker wired to the tool, `into` is refused rather than kept unchecked, and an unstarted task naming one cannot move to another repository or project until `into` is cleared, nor set `into` in the same update as such a move, since `into` is checked only in the repository the task is in; started work that names one keeps its repository.
 `branch_from` still sets only where the work starts.
@@ -132,7 +142,22 @@ The answer and the task's timeline say so, and the answer carries a fresh readin
 A task whose work merges locally (local-only delivery) declares a rebuild the same way, read in the project's folder alone with no forge or sign-in: its answer carries no reading, since such work has no checks, and says to prepare its story for the new branch, which its merge card and local merge then follow.
 No branch is pushed, renamed or deleted: the old branch stays where the project lives and, unmarked, as an ordinary branch in the working copy's repository, which no close or cleanup of the task's deletes.
 
-The declaration is refused in words, moving nothing, for a branch that is not checked out, the task's own branch, a name git refuses or one under `infinitary-batch/`, a branch the host keeps tasks from writing to (the host's default branch, the project's working branch and the branch the task or any other open task of the project goes into; for work that merges locally, the branch its local merge lands in and the default branch git names in the project's folder stand in for the host's), another task's saved branch, while another pull request is the task's current change, while the task's own pull request is open (push the rebuilt work to its branch instead; one closed without merging refuses nothing), while the captain's merge approval or a Careful approval stands, and when the working copy's repository could not take the new branch, naming why.
+The declaration is refused in words,
+moving nothing,
+for a branch that is not checked out,
+the task's own branch,
+a name git refuses or one starting as a batch's branch does,
+a branch the host keeps tasks from writing to (the host's default branch,
+the project's working branch and the branch the task or any other open task of the project goes into;
+for work that merges locally,
+the branch its local merge lands in and the default branch git names in the project's folder stand in for the host's),
+another task's saved branch,
+while another pull request is the task's current change,
+while the task's own pull request is open (push the rebuilt work to its branch instead;
+one closed without merging refuses nothing),
+while the captain's merge approval or a Careful approval stands,
+and when the working copy's repository could not take the new branch,
+naming why.
 Every read the declaration waits on comes before its checks, and its checks run again after the repository's record moved, with nothing in between them and the write.
 A check that refuses then, or a move that failed partway, puts the repository's record back on the old branch while the new one stays checked out (`adoptTaskBranch` with `restore`, which acts only where the new branch took the task's mark); an undo that fails is named in the refusal in place of "Nothing moved".
 Each order carries its own id, so the same move asked again, after an undo or a move back, reaches the computer again.
@@ -2446,7 +2471,10 @@ leaves the change out only when the list does not hold it,
 and otherwise fetches it once more before the pass fails (`fetchedCommit`,
 `src/core/batches/stackReplay.ts`).
 What a waiting change sits on and the commit a project's checks added on a batch are read the same way (`headHere`, `generatedOnTop`).
-The combined version is pushed with a lease to a branch the app owns, `infinitary-batch/<id>` (`BATCH_BRANCH_PREFIX`), and opened as one pull request with the captain's sign-in.
+The combined version is pushed with a lease to a branch the app owns,
+`infinitary-batch/<id>`,
+or `merge-batch/<id>` where the project keeps Infinitary's name out ("Infinitary's name in a project"),
+and opened as one pull request with the captain's sign-in.
 A batch of one carries its change's own title and story, so it reads as that change's pull request would.
 So confirming a story on the pushed branch counts it, the words around it included, against the host's limit on a description, as a pull request of the change's own is counted before publishing, and refuses one the limit cannot hold (`ChangePresentations.confirmBranch`).
 A batch of several is titled in the app's plain words, `merge N approved changes`, with no convention added (`batchTitle`), and its description holds each change's story under its title (`ChangePresentations.batchRegion`).
@@ -2518,7 +2546,10 @@ The order rules are checked over every sequence of up to six events in `turns.bo
 On `Batches` itself, `batches.offers.bounded.test.ts` and `batches.serial.test.ts` check them.
 Checks all passed or skipped, with the host reading the pull request as mergeable, merge it; a reading where no check ran, none at all or only skipped ones, counts as passed only on a host that runs no checks, or in a project recorded as running none a minute after the batch's push ("A project with no checks"); a member's declaration for its own branch never counts for the batch.
 A held batch's early run reads its run's commit by the same rule, from that run's push.
-On GitHub the batch's checks are the runs its pull request and the push of its own branch started, so a project can check a batch by either, telling it by the branch's `infinitary-batch/` prefix (`GitHubChecks.scopeWorkflows`).
+On GitHub the batch's checks are the runs its pull request and the push of its own branch started,
+so a project can check a batch by either,
+telling it by the start of the branch's name,
+in either form (`GitHubChecks.scopeWorkflows`).
 A version missing a workflow the project's last finished batch ran stays pending for a while after its push ("A batch's own workflows").
 A pull request the host reads as behind or conflicting is combined again onto the default branch as it is now.
 The merge keeps one commit per change (`mergeWayFor`, `src/shared/batches.ts`); a batch holding an outside pull request takes a merge commit ("An outside pull request in a batch").
@@ -2690,7 +2721,14 @@ It names no task to go behind (`BatchChange.after`), even when the review's work
 A project that stopped allowing merge commits by the click merges it alone, with no approving review.
 
 The combine reads its approved head from the host's own pull request ref (`refs/pull/<n>/head`) and leaves it out as moved unless the ref is at that version (`combineOutside` in `combine.ts`).
-It writes one merge commit on the batch so far: the batch as its first parent, the approved head as its second, the crew's title and story words and a trailer naming the pull request (`Infinitary-Outside-Pull-Request: owner/name#n`, `OUTSIDE_PULL_REQUEST_TRAILER`), under the name the project folder's own git settings give, as GitHub's merge commits carry their merger's.
+It writes one merge commit on the batch so far:
+the batch as its first parent,
+the approved head as its second,
+the crew's title and story words and a trailer naming the pull request (`Infinitary-Outside-Pull-Request: owner/name#n`,
+or `Outside-Pull-Request:` where the project keeps Infinitary's name out,
+`outsideLine`),
+under the name the crew's commits carry in the project ("Commit identity on a connection"),
+as GitHub's merge commits carry their merger's.
 None of its author's commits is written again, so each keeps its id, author, message, date and any signature.
 A clash leaves it out as with any change, never rebuilt on the batch, which would put the batch's commits on its author's branch; its review crewmate brings it up to date on the author's branch, where the author allows edits, and declares that update with `check_change conflictRepair`, impact none.
 A project that stops allowing merge commits while the change waits, even after the combine, has the batch combined again without it (`LEFT_OUT_WORDS.outsideNoMergeCommit`), marked as merging alone (`BatchLeftOut.alone`): no batch carries it, so its reading has no batch check, and its kept approval then merges it alone while the rest of the batch goes on.
@@ -3002,7 +3040,8 @@ Once its base merged:
 
 That practice version is published at its own ref only then,
 one that is no branch or tag (`refs/infinitary/practice/…`,
-`PRACTICE_REF_PREFIX`),
+or `refs/merge-batch/practice/…` where the project keeps Infinitary's name out,
+`practiceRef`),
 the captain's choice:
 a host's push triggers watch branches and tags alone,
 so it starts no check run on any project and shows in no branch list.
@@ -3170,6 +3209,7 @@ it sends two things in the background:
 
 - the tip's commits,
   to one ref a project that is no branch or tag (`refs/infinitary/waiting/…`,
+  or `refs/merge-batch/waiting/…` where the project keeps Infinitary's name out,
   `SentAhead`,
   `src/core/batches/sentAhead.ts`),
   so it starts no check run;
@@ -4013,7 +4053,63 @@ and the deletion names the version it listed,
 so a branch that moved meanwhile stays.
 Each removal is one log line, and a look that fails ends nothing: the next hour looks again.
 
-Evidence: `src/core/batches/leftovers.test.ts`, on a real bare repository.
+A `merge-batch/` branch ("Infinitary's name in a project") is never found by its pattern,
+since a teammate may use the same plain words.
+The project's record keeps the name of each one with the address it goes to,
+saved in the same write as its push (`BatchRecord.ownBranches`, `withOwnBranch`),
+and a look reads those branches alone, by their whole names and by the same rules.
+A name leaves the list once the look removed its branch,
+or once the host has no such branch a day after it was saved, when a push cut on its way can no longer land.
+
+Evidence: `src/core/batches/leftovers.test.ts`, on a real bare repository: every mix of the facts a removal rests on, under each form of the name.
+
+### Infinitary's name in a project
+
+Settings → Projects' Keep Infinitary's name out is off until a person turns it on (`RepoView.neutralNames`, `inf:repos:configure`).
+While it is on, what the app writes where the project lives says nothing of Infinitary in four places:
+
+| What | Off | On |
+| --- | --- | --- |
+| A batch's branch | `infinitary-batch/<id>` | `merge-batch/<id>` |
+| The refs that are no branch, for practice versions and the waiting batch | `refs/infinitary/` | `refs/merge-batch/` |
+| The line on an outside pull request's merge commit | `Infinitary-Outside-Pull-Request:` | `Outside-Pull-Request:` |
+| The hidden marks around a story and on a batch's story comments | `infinitary-story:`, `infinitary-batch-stories` | `change-story:`, `batch-stories` |
+
+`src/shared/projectNames.ts` holds both forms, writes every one of them and recognizes either,
+so a reader never asks what the setting is.
+
+**An old name a project's own files use stays.**
+A check may start on `infinitary-batch/**`, and under another name it would stop without a word.
+So the app reads the files of the branch batches go into and keeps each of the four names it finds there, each on its own (`ProjectNaming`, `NAMES_IN_FILES`).
+They are read as the setting is turned on.
+The answer is kept with the commit it was read at; a batch about to form reads again, and other passes at most every five minutes.
+A read that fails keeps the answer last read, and until the first one every name stays as it is with the setting off.
+Settings names what a project's files keep.
+
+**A batch keeps its names to its end.**
+Its branch and the line on its merge commits are the ones it opened with (`OpenBatch.branch`, `OpenBatch.outsideLine`), however often the setting changes while it is open, held or rebuilt.
+The next batch, ref or comment takes the present names, and a story comment already posted is rewritten in place under the present mark.
+
+**A workflow that does not start under the new name holds the batch.**
+A rule outside the project's files, such as a branch rule set, may name the old branches too.
+On the first batch named the other way than the last finished one (`BatchRecord.workflowsOn`),
+a workflow the last one ran that has not started after the ten-minute wait ("A batch's own workflows") counts as failed,
+so the batch holds, naming the workflow and both branch names (`BatchHold.notStarted`).
+It is answered as any hold is, and whoever repairs it, the first mate or a batch of one's own crewmate, is told that cause (`notStartedCause`).
+A host whose checks name no workflow, as GitLab's and Bitbucket's do not, gives nothing to compare, so nothing holds there.
+
+What stays whatever the setting says:
+the line Disclose AI assistance adds, which has its own switch;
+the project's `.infinitary` folder;
+a commit where no name of the person's is known, which carries Infinitary's ("Commit identity on a connection");
+GitHub's own page asking an organization's owner to approve the app;
+and names in history, a host's own logs and words people write.
+Refs and marks that never leave this computer keep their names too.
+
+Evidence:
+`src/shared/projectNames.test.ts` (every written form recognized),
+`src/core/batches/neutralNames.test.ts` (an open batch across every order of switches, holds and restarts; the hold),
+`src/core/batches/neutralNames.git.test.ts` (a batch's refs and commits on a real bare repository, searched for the name).
 
 ### Batch controls
 

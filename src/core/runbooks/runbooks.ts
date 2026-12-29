@@ -130,6 +130,9 @@ type Scan = { entries: Entry[]; unreadable: RunbookView[] };
 
 const MAP_PART_FILE = "skills/advanced-architecture/parts/map.html";
 
+/** The built-in whose replacement holds a person's own naming words (`Runbooks.ownNaming`). */
+const NAMING_RUNBOOK = "naming";
+
 /** The captain's common-to-niche order, shared by every reader and joined guidance. */
 export const BUILTIN_RUNBOOK_ORDER = [
   "sequences",
@@ -907,6 +910,23 @@ export class Runbooks {
       name: entry.manifest.name,
       text: this.read(entry, entry.manifest.firstmate),
     };
+  }
+  /**
+   * The naming words a person or a project wrote in place of the built-in's, for a task of
+   * `project`: the first-mate guide, or else the crew's, of each on runbook that replaces it.
+   * Undefined while the built-in's own stand, or none do.
+   */
+  ownNaming(project: string, serving: CrewServing = {}): string | undefined {
+    const words = this.active(project, false, serving)
+      .filter((entry) => entry.source !== "builtin" && entry.manifest.replaces === NAMING_RUNBOOK)
+      .flatMap((entry) => {
+        const { firstmate } = entry.manifest;
+        const files = firstmate
+          ? [firstmate]
+          : crewSectionsOf(entry.manifest).map((section) => section.file);
+        return files.map((file) => this.read(entry, file));
+      });
+    return words.join("\n\n") || undefined;
   }
   /** The on runbooks that have a first-mate guide, in the served order, every project's own last. */
   private guideEntries(): (Entry | ProjectEntry)[] {

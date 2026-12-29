@@ -1,11 +1,15 @@
 import type { BatchHoldRow } from "@shared/batches";
 import type { PresentationFile } from "@shared/changePresentation";
 import type { FmEvent } from "@shared/events";
+import { forgeOf } from "@shared/forge";
 import { englishOf, saidLine } from "@shared/i18n/said";
 import { PULL_REQUEST_COMMENTS_WAKE } from "@shared/pullComments";
-import { fileSettingsSaid, noChecksSaid, repoConfiguredEvent } from "@shared/repos";
+import { fileSettingsSaid, noChecksSaid, type RepoView, repoConfiguredEvent } from "@shared/repos";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import { pushBatch } from "../batches/combine";
+import { ProjectNaming } from "../batches/projectNaming";
 import { batchesViewOf } from "../batches/viewSources";
+import type { CommitNamesOn } from "../forge/commitAs";
 import type { StepRunner } from "../freeze/passSteps";
 import type { StandingDirections } from "../knowledge/directions";
 import {
@@ -19,6 +23,11 @@ import type { PlacedSessions } from "../placed/placedSessions";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { InboxStore } from "../storage/inboxStore";
 import type { TaskService } from "../tasks/taskService";
+import {
+  CREW_FALLBACK_COMMIT_NAME,
+  NO_HOST_NAMES,
+  personsCommitName,
+} from "../workspace/commitName";
 import type { ProjectContributions } from "../workspace/projectContributions";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { ChangeDeliveryOptions } from "./changeContext";
@@ -55,6 +64,7 @@ export function startHomeChangeDelivery({
   step,
   holdUpdates,
   boardRows,
+  commitNamesFor,
   forgeAccounts,
   theirStories,
 }: {
@@ -84,6 +94,8 @@ export function startHomeChangeDelivery({
   beforeAct: () => Promise<void>;
   /** The board's rows, which the stuck rule reads of a held batch's repair (`batchHoldFactsOf`); null before the board is built. */
   boardRows: () => readonly BatchHoldRow[] | null;
+  /** The names the account serving a project gives a commit on a host (`projectCommitNames`). */
+  commitNamesFor: (repo: RepoView) => CommitNamesOn;
   /** Owners built after this one, read when a callback runs. */
   later: {
     supervisor: () => Pick<CrewSupervisor, "settling" | "reportIntake" | "mergeDirections">;
@@ -104,11 +116,21 @@ export function startHomeChangeDelivery({
     fileElsewhere: (taskId, deviceId, name, file) =>
       placed.copies.writeEvidenceFile(taskId, deviceId, name, file),
   });
+  const naming = new ProjectNaming({
+    repos,
+    branch: (repo) => resolvedWorkBranch(repo.workingBranch, () => forgeFor(repo).defaultBranch()),
+    now: ticker.now,
+  });
   const presentations: ChangePresentations = new ChangePresentations({
     tasks,
     mediaDir: (taskId) => crewmateCardPicturesDir(paths, taskId),
     head: (taskId) => changeDelivery.publication.presentationHead(taskId),
     branch: (taskId) => changeDelivery.publication.presentationBranch(taskId),
+    storyMarks: async (taskId) => {
+      const repoId = tasks.get(taskId)?.repoId;
+      const repo = repoId ? repos.get(repoId) : undefined;
+      return repo ? (await naming.names(repo)).marks : "app";
+    },
     mapPart: () => runbooks.mapPart(),
     cardSection: (taskId, id) => runbooks.cardSection(id, tasks.get(taskId)?.repoId ?? undefined),
     retakeFiles: homeStoryFileRetake(tasks, placed, (taskId) =>
@@ -123,6 +145,12 @@ export function startHomeChangeDelivery({
     ticker,
     tasks,
     presentations,
+    naming: (repo, fresh) => naming.names(repo, fresh),
+    commitName: async (repo) => {
+      const { host } = forgeOf(repo.origin);
+      const named = host ? commitNamesFor(repo)(host) : NO_HOST_NAMES;
+      return (await personsCommitName(repo.path, named)) ?? CREW_FALLBACK_COMMIT_NAME;
+    },
     inbox,
     late: () => ({
       comments: changeDelivery.comments,
@@ -184,6 +212,9 @@ export function startHomeChangeDelivery({
   });
   // A project's batch changed (docs/forge.md, "Batches of your own"): Settings reads it again.
   repos.onBatch((repo) => broadcastEvent({ type: "repo_batch", repoId: repo.id }));
+  // Which of the app's names a project keeps may have changed (docs/forge.md, "Infinitary's name
+  // in a project"): Settings reads it again.
+  naming.follow((repo) => broadcastEvent({ type: "repo_batch", repoId: repo.id }));
   // Which runbooks are on may have changed: a window reads them again for the
   // panels a built-in runbook shows (docs/runbooks.md, "Panels").
   runbooks.subscribe(() => broadcastEvent({ type: "runbooks_changed" }));

@@ -136,7 +136,7 @@ export function combineKey({ at: _at, changes, fixTasks, ...input }: CombineInpu
  * batch's tip, every one of them is called as it is.
  */
 export function turnOptions(options: BatchesOptions): BatchesOptions {
-  const { unnamedBase, comments } = options;
+  const { unnamedBase, comments, naming } = options;
   const combineNow = options.combine ?? combine;
   const builtOnVersion = options.builtOnVersion ?? batchVersionIn;
   const landed = options.landed ?? landedCommits;
@@ -188,6 +188,15 @@ export function turnOptions(options: BatchesOptions): BatchesOptions {
               () => unnamedBase(change, repo),
               () =>
                 `unnamed-base:${JSON.stringify([repo.origin, change.taskId, change.head, versions(repo.id)])}`,
+            ),
+        }
+      : {}),
+    ...(naming
+      ? {
+          naming: (repo, fresh) =>
+            turnRead(
+              () => naming(repo, fresh),
+              () => `names:${JSON.stringify([repo.id, repo.origin, fresh])}`,
             ),
         }
       : {}),

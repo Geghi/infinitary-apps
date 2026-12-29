@@ -130,7 +130,7 @@ describe("a legacy naming manifest loads but only the written guide is used", ()
       {},
     );
     const { repo } = await repos.setup({ kind: "init", name: "meter" });
-    expect(await subject(repo.path)).toBe("initialize fleet project");
+    expect(await subject(repo.path)).toBe("initialize project");
 
     const paths = appPathsFor(scratchDir("inf-team-workspace-"));
     const workspace = new WorkspaceService(paths, { pool: false });

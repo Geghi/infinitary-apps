@@ -25,6 +25,7 @@ Thêm một khối `concurrency` vào workflow chạy các kiểm tra của bạ
 Nhóm thứ nhất dừng một phiên bản đã bị thay thế của cùng nhánh: khi một thủy thủ đẩy lên lần nữa, lần chạy ở phiên bản cũ hơn bị hủy.
 Nhóm thứ hai, đặt trên job, cho mỗi lúc một lần chạy nặng đi qua và giữ các lần khác chờ theo thứ tự.
 Các lô dùng những nhánh có tên bắt đầu bằng `infinitary-batch/`, nên một lô có chỗ riêng và không bao giờ chờ sau lần chạy của một tác vụ.
+Các dự án [không ghi tên Infinitary](#keep-infinitarys-name-out-of-your-repository) có thể dùng `merge-batch/` ở đây thay cho tên đó.
 
 ```yaml
 concurrency:
@@ -102,6 +103,25 @@ pipelines:
 Một pipeline có các step chưa bắt đầu được đọc là đang chờ trong hàng đợi CI.
 Các tệp của Bitbucket không có thiết lập nào dừng phiên bản đã bị thay thế của một nhánh, nên pipeline của phiên bản cũ hơn giữ chỗ cho đến khi nó kết thúc hoặc có người dừng nó.
 Các dòng này theo tài liệu của Bitbucket và chưa được chạy trên một kho lưu trữ thử nghiệm.
+
+## Không để tên Infinitary trong kho lưu trữ của bạn {#keep-infinitarys-name-out-of-your-repository}
+
+Các nhánh của lô bắt đầu bằng `infinitary-batch/`, và các dòng gộp cùng dấu ẩn trong bình luận của ứng dụng cũng mang tên nó.
+Để không ghi tên đó vào một dự án, hãy mở dự án trong **Cài đặt → Dự án** và bật **Không ghi tên Infinitary**; mục này ban đầu tắt.
+Kể từ lô tiếp theo, các nhánh của lô bắt đầu bằng `merge-batch/`; lô đang mở vẫn giữ tên của nó.
+
+`infinitary-batch/` vẫn dùng được: khi một tệp trên nhánh chính của bạn còn dùng tên này, như các dòng ở trên, các lô vẫn giữ tên đó.
+Để chuyển sang tên mới, hãy viết `merge-batch/` thay cho nó trong các dòng ấy rồi gộp thay đổi đó.
+Infinitary không đọc được quy tắc nằm ngoài các tệp của bạn, như bộ quy tắc nhánh hoặc một mẫu của Jenkins, nên hãy thêm `merge-batch/` vào đó trước khi bật mục này.
+
+### Những gì vẫn có thể cho thấy tên {#what-can-still-show-the-name}
+
+- Dòng cho biết một thủy thủ đã viết bình luận: hãy tắt **Công khai sự hỗ trợ của AI** trên trang của dự án hoặc viết lại dòng đó.
+- Thư mục `.infinitary`: hãy giữ các cài đặt đó trong ứng dụng.
+- Một commit không có ai được nêu tên là tác giả: hãy đặt tên của bạn trong Git, hoặc ở **Commit với tên** trong **Cài đặt → Tích hợp**.
+- Trang của GitHub nơi chủ sở hữu tổ chức phê duyệt ứng dụng: hãy chọn **Dùng GitHub CLI** để đăng nhập.
+
+Không gì che được tên trong lịch sử bạn đã có, trong nhật ký của chính nơi lưu trữ, hay trong những gì con người và công cụ khác viết.
 
 ## Nhờ thuyền phó {#ask-the-first-mate}
 

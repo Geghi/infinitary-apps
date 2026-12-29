@@ -38,12 +38,16 @@ The app's identity as a system knows it - its bundle id, data folders, backgroun
 | The design skill | `.claude/skills/infinitary-design/` | `firstmate-3000-design`, which a personal workspace seed takes away |
 
 Names nothing outside one run reads - scratch and socket folder prefixes and log prefixes - are renamed outright.
-The app's git author is `Infinitary <infinitary@localhost>` since step 9, one constant in `src/core/workspace/git.ts` (`APP_GIT_NAME`, `APP_GIT_EMAIL`) for every commit the app makes for itself and for a batch's scratch commits; the address has no account behind it on any forge, so no one else's profile is linked to those commits.
-A project's empty first commit is the one exception:
-when the person's git signs commits and names them,
-it is theirs and signed (`docs/fleet.md`,
-"A new project's first commit");
-a folder without git copied from another computer keeps its first commit under the app's name.
+The app's git author is `Infinitary <infinitary@localhost>` since step 9,
+one constant in `src/core/workspace/git.ts` (`APP_GIT_NAME`,
+`APP_GIT_EMAIL`) for a batch's scratch commits and every other commit the app makes for itself;
+the address has no account behind it on any forge,
+so no one else's profile is linked to those commits.
+A commit that stays in a project's history is the exception:
+its first commit (`docs/fleet.md`, "A new project's first commit"),
+the first commit of a folder without git copied from another computer,
+and a batch's merge commit for an outside pull request carry the person's own name wherever one is known,
+in the order the crew's commits use.
 A repository the app made before keeps the author it was given.
 Unless its connection has an explicit commit identity, a crewmate's commits carry the name the computer's saved git settings give; when they give none, the signed-in GitHub, GitHub Enterprise or GitLab account's private commit address, and the same `Infinitary <infinitary@localhost>` only when there is none either (`docs/forge.md`, "Commit identity on a connection"): its session's shell carries that name in `GIT_AUTHOR_*` and `GIT_COMMITTER_*` (`src/core/workspace/commitName.ts`).
 

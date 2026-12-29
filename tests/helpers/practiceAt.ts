@@ -1,4 +1,4 @@
-import { type CombineInput, combine, PRACTICE_REF_PREFIX } from "../../src/core/batches/combine";
+import { type CombineInput, combine } from "../../src/core/batches/combine";
 import { enqueue } from "../../src/core/batches/line";
 import { BatchPractice, type PracticeOwner } from "../../src/core/batches/practice";
 import { BatchRebuilds, type RebuildOwner } from "../../src/core/batches/rebuild";
@@ -10,6 +10,7 @@ import {
   EMPTY_BATCH_RECORD,
 } from "../../src/shared/batches";
 import type { Said } from "../../src/shared/i18n/said";
+import { practiceRef } from "../../src/shared/projectNames";
 import type { RepoView } from "../../src/shared/repos";
 import { AT, change, type Host, run } from "./combineHost";
 
@@ -80,6 +81,7 @@ export function practiceAt(
     ...(branchTask ? { branchTask: (_repo, branch) => branchTask(branch) } : {}),
     ...(checksRunning ? { checksRunning } : {}),
     now: () => AT,
+    repos: { get: () => repo },
     rebuild: ({ change: c, reason, told: t, carries, early }) =>
       told.push({
         taskId: c.taskId,
@@ -142,7 +144,7 @@ export function practiceAt(
     },
     /** The refs where the project lives that a practice published. */
     published: () =>
-      run(at.bare, "for-each-ref", "--format=%(refname)", PRACTICE_REF_PREFIX)
+      run(at.bare, "for-each-ref", "--format=%(refname)", practiceRef("app", ""))
         .split("\n")
         .filter(Boolean),
     /** The project's branches where it lives. */

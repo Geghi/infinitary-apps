@@ -6,6 +6,7 @@ import type {
 } from "@shared/changePresentation";
 import { type ChangeRequestKind, changeRequestHost, changeRequestHostAt } from "@shared/forgeKinds";
 import { hostedPresentation, presentationFormat } from "@shared/presentationDestination";
+import { bothStoryMarks } from "@shared/projectNames";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
 import type { AttachmentMediaType } from "./attachments";
 import {
@@ -13,7 +14,6 @@ import {
   presentationCommandMarkdown,
   presentationHtmlText,
   presentationLines,
-  presentationRegionMarkers,
 } from "./presentationText";
 import { tieredPresentationCardBody, tieredPresentationMarkdown } from "./presentationTiers";
 import { githubAttachmentUrl } from "./providers/github/attachments";
@@ -22,11 +22,9 @@ import type { RecordSectionLookup } from "./recordSections";
 import { storyLineBounds } from "./storyLines";
 
 export {
-  BATCH_STORIES_MARKER,
   presentationHtmlText,
   presentationLines,
   presentationMarkdownText,
-  presentationRegionMarkers,
 } from "./presentationText";
 
 const versionWords = (story: ChangePresentation) =>
@@ -354,17 +352,15 @@ function presentationBounds(
     const found = storyLineBounds(body, region);
     if (found) return found;
   }
-  const { start, end } = presentationRegionMarkers(taskId);
-  const first = body.indexOf(start);
-  const last = body.indexOf(end);
-  if (
-    first < 0 ||
-    last < first ||
-    body.indexOf(start, first + start.length) >= 0 ||
-    body.indexOf(end, last + end.length) >= 0
-  )
-    return undefined;
-  return { first, end: last + end.length };
+  // One story carries one form of its marks: with either mark twice, in one form or both, none is told.
+  const starts = bothStoryMarks(taskId).filter(({ start }) => body.includes(start));
+  const ends = bothStoryMarks(taskId).filter(({ end }) => body.includes(end));
+  const [marks] = starts;
+  if (!marks || starts.length > 1 || ends.length > 1) return undefined;
+  const first = once(marks.start);
+  const last = once(marks.end);
+  if (first < 0 || last < first) return undefined;
+  return { first, end: last + marks.end.length };
 }
 
 /** Read the exact review text, including the whole body when the story cannot be found. */
@@ -403,8 +399,9 @@ ${old}`);
   if (bounds) return body.slice(0, bounds.first) + next + body.slice(bounds.end);
   // With no story found, no prose is ours to delete: keep every word, even
   // the old story's, and append the story again.
-  const { start, end } = presentationRegionMarkers(taskId);
-  const preserved = body.replaceAll(start, "").replaceAll(end, "");
+  const preserved = bothStoryMarks(taskId)
+    .flatMap(({ start, end }) => [start, end])
+    .reduce((words, mark) => words.replaceAll(mark, ""), body);
   return [preserved, next].filter(Boolean).join("\n\n");
 }
 

@@ -2,10 +2,9 @@ import { chmodSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BatchChange } from "@shared/batches";
 import { describe, expect, it, vi } from "vitest";
-import { BatchHostForge } from "../../../tests/helpers/batchHost";
+import { GitBatchHost } from "../../../tests/helpers/batchHost";
 import { change, type Host, host, run, write } from "../../../tests/helpers/combineHost";
 import { freshDatabase } from "../../../tests/helpers/database";
-import { ForgeBranchMissing } from "../forge";
 import { RepoRegistry } from "../workspace/repoRegistry";
 import { seedProject } from "../workspace/seedProject";
 import { Batches } from "./batches";
@@ -26,24 +25,6 @@ vi.setConfig({ testTimeout: 20_000 });
 const REPO = "repo-meter";
 const AHEAD = "refs/infinitary/waiting/";
 const BRANCH = "refs/heads/infinitary-batch/";
-
-/** Where the project lives, its branches read from the bare repository itself. */
-class GitHost extends BatchHostForge {
-  constructor(private readonly at: Host) {
-    super();
-  }
-  override async branchHead(branch: string): Promise<string> {
-    try {
-      return run(this.at.bare, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`);
-    } catch {
-      throw new ForgeBranchMissing("GitHub");
-    }
-  }
-  override async openChange(input: { branch: string; title: string; body: string }) {
-    this.batchHead = await this.branchHead(input.branch);
-    return super.openChange(input);
-  }
-}
 
 /** Have the host write down what each push moves and holds, then answer it with `answer`. */
 function answers(at: Host, answer = ""): void {
@@ -137,7 +118,7 @@ async function home() {
     origin: at.bare,
     delivery: "queue-pr",
   });
-  const forge = new GitHost(at);
+  const forge = new GitBatchHost(at);
   const approved = new Set<string>();
   /** The tasks whose pictures went up, in order, each once as its receipt keeps it. */
   const pictures: string[] = [];

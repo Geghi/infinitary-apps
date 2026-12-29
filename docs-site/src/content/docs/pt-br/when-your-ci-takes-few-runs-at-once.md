@@ -25,6 +25,7 @@ Adicione um bloco `concurrency` ao workflow que executa suas verificações.
 O primeiro grupo para uma versão substituída do mesmo branch: quando um tripulante faz push de novo, a execução da versão mais antiga é cancelada.
 O segundo grupo, no job, deixa passar uma execução pesada por vez e mantém as outras esperando em ordem.
 Os lotes usam branches cujos nomes começam com `infinitary-batch/`, então um lote ganha um lugar próprio e nunca espera atrás da execução de uma tarefa.
+Projetos que [deixam o nome do Infinitary de fora](#keep-infinitarys-name-out-of-your-repository) podem usar `merge-batch/` aqui no lugar dele.
 
 ```yaml
 concurrency:
@@ -102,6 +103,25 @@ pipelines:
 Um pipeline cujos steps não começaram aparece como aguardando na fila do seu CI.
 Os arquivos do Bitbucket não têm nenhuma chave que pare uma versão substituída de um branch, então o pipeline de uma versão mais antiga mantém o lugar até terminar ou até alguém pará-lo.
 Estas linhas seguem a documentação do Bitbucket e não foram executadas em um repositório de teste.
+
+## Deixe o nome do Infinitary fora do seu repositório {#keep-infinitarys-name-out-of-your-repository}
+
+Os branches de lote começam com `infinitary-batch/`, e as linhas de mesclagem e as marcas ocultas de comentários do app também levam o nome dele.
+Para deixar o nome fora de um projeto, abra-o em **Ajustes → Projetos** e ligue **Deixar o nome do Infinitary de fora**, que começa desligado.
+A partir do próximo lote, os branches de lote começam com `merge-batch/`; um lote já aberto mantém o nome.
+
+`infinitary-batch/` continua funcionando: enquanto um arquivo do seu branch principal usar esse nome, como as linhas acima, os lotes o mantêm.
+Para passar ao nome novo, escreva `merge-batch/` no lugar dele nessas linhas e mescle essa mudança.
+O Infinitary não consegue ler uma regra fora dos seus arquivos, como um conjunto de regras de branches ou um padrão do Jenkins, então adicione `merge-batch/` a ela antes de ligar isto.
+
+### O que ainda pode mostrar o nome {#what-can-still-show-the-name}
+
+- A linha que diz que um tripulante escreveu um comentário: desligue **Informar a ajuda de IA** na página do projeto ou mude o texto dela.
+- Uma pasta `.infinitary`: guarde esses ajustes no app.
+- Um commit cujo autor ninguém informou: defina seu nome no Git ou em **Commits como**, em **Ajustes → Integrações**.
+- A página do GitHub em que o proprietário de uma organização aprova o app: escolha **Usar o GitHub CLI** para entrar.
+
+Nada esconde o nome no histórico que você já tem, nos registros do próprio host ou no que pessoas e outras ferramentas escrevem.
 
 ## Peça ao imediato {#ask-the-first-mate}
 

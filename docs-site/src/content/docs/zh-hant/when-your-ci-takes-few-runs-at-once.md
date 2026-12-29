@@ -25,6 +25,7 @@ Infinitary 自己不設限制：限制寫在專案的 CI 檔案中，由你的 C
 第一個群組會停止同一分支被取代的版本：船員再次推送時，舊版本上的執行會被取消。
 第二個群組設在 job 上，一次只放行一個繁重的執行，讓其他執行依序等待。
 批次使用名稱以 `infinitary-batch/` 開頭的分支，因此批次有自己的位置，永遠不會排在任務的執行後面。
+[不寫入 Infinitary 的名稱](#keep-infinitarys-name-out-of-your-repository)的專案在這裡可以改用 `merge-batch/`。
 
 ```yaml
 concurrency:
@@ -102,6 +103,25 @@ pipelines:
 step 尚未開始的管線會顯示為在 CI 佇列中等待。
 Bitbucket 的檔案中沒有能停止分支被取代版本的設定項，因此舊版本的管線會一直占著位置，直到它結束或有人停止它。
 這些設定行依照 Bitbucket 的文件撰寫，尚未在測試存放庫中執行過。
+
+## 不讓 Infinitary 的名稱進入你的存放庫 {#keep-infinitarys-name-out-of-your-repository}
+
+批次的分支以 `infinitary-batch/` 開頭，App 寫入的合併行和留言中的隱藏標記也帶有它的名稱。
+要讓某個專案不出現這個名稱，請在 **設定 → 專案** 中打開該專案，再開啟 **不寫入 Infinitary 的名稱**；它一開始是關閉的。
+從下一個批次起，批次的分支以 `merge-batch/` 開頭；已經開啟的批次保留原來的名稱。
+
+`infinitary-batch/` 仍然有效：只要主要分支上有檔案用到它，例如上面的設定行，批次就保留這個名稱。
+要改用新名稱，請在這些行裡把它換成 `merge-batch/`，然後合併這項變更。
+Infinitary 讀不到你檔案之外的規則，例如分支規則集或 Jenkins 的比對模式，所以請先把 `merge-batch/` 加進去，再開啟這項設定。
+
+### 哪些地方仍可能出現這個名稱 {#what-can-still-show-the-name}
+
+- 說明留言由船員撰寫的那一行：在專案頁面關閉 **說明 AI 協助**，或改寫這行文字。
+- `.infinitary` 資料夾：改為把這些設定放在 App 裡。
+- 沒有指明作者的提交：在 Git 中設定你的名稱，或在 **設定 → 整合** 的 **提交身分** 中設定。
+- 組織擁有者核准 App 的 GitHub 頁面：改用 **使用 GitHub CLI** 登入。
+
+已有的歷史、託管處自己的記錄，以及人和其他工具寫下的文字，其中的名稱都無法隱藏。
 
 ## 請大副來做 {#ask-the-first-mate}
 

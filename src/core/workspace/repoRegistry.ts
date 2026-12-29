@@ -34,6 +34,7 @@ import {
   sameSettings,
   settingKeysOf,
 } from "@shared/projectFiles";
+import { type NeutralNames, neutralNamesOn } from "@shared/projectNames";
 import {
   BATCH_HOST_REFUSAL,
   BATCHES_OFF_REFUSAL,
@@ -74,6 +75,7 @@ import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
 import { branchWhereProjectLives } from "./branchWhereProjectLives";
 import { cloneProject } from "./clone";
+import type { FirstCommitProject, HostCommitNames } from "./commitName";
 import { writeFirstCommit } from "./firstCommit";
 import { FolderArrivals } from "./folderArrivals";
 import { git, isGitRepo } from "./git";
@@ -222,6 +224,7 @@ export class RepoRegistry {
   private readonly costLimits: CostLimitStore;
   private readonly accounts: RepoAccounts;
   private readonly arrivals = new FolderArrivals();
+  private accountNames?: (project: FirstCommitProject) => HostCommitNames;
   /** Who hears a project's Runs on change (`onRunsOn`). */
   private readonly runsOnListeners = new Set<(repo: RepoView) => void>();
   /** Who hears a project renamed or removed (`onNames`). */
@@ -229,6 +232,10 @@ export class RepoRegistry {
   private readonly addressListeners = new Set<(former: RepoView, origin: string | null) => void>();
   /** Who hears a project's line of approved changes or its open batch change (`onBatch`). */
   private readonly batchListeners = new Set<(repo: RepoView) => void>();
+  /** Who hears a project's Keep Infinitary's name out change, or its files read for it (`onNeutralNames`). */
+  private readonly neutralNamesListeners = new Set<
+    (repo: RepoView, by: "switch" | "read") => void
+  >();
   /** Who hears the app start or end a project's no-checks record (`onNoChecks`). */
   private readonly noChecksListeners = new Set<(repo: RepoView, change: NoChecksChange) => void>();
   /** Who hears a repository's settings from its own file change or wait (`onFileSettings`). */
@@ -574,6 +581,11 @@ export class RepoRegistry {
     if (spec.computer !== undefined)
       return this.bringOver(spec.computer, spec.path, spec.name, into);
     return this.adopt(spec.path, spec.name, into);
+  }
+
+  /** Binds the names this computer's sign-ins give a new project's first commit, once they are up. */
+  bindAccountNames(names: (project: FirstCommitProject) => HostCommitNames): void {
+    this.accountNames = names;
   }
 
   /** Binds the computers a folder may be added from, once the computer port is up. */
@@ -926,6 +938,8 @@ export class RepoRegistry {
             at: Date.now(),
             from: "person",
           });
+        if (changes.neutralNames !== undefined && changes.neutralNames !== neutralNamesOn(repo))
+          this.writeNeutralNames(id, { ...repo.neutralNames, on: changes.neutralNames });
         if (changes.batchGap !== undefined)
           this.db
             .prepare("UPDATE repos SET batch_gap_minutes = ? WHERE id = ?")
@@ -977,6 +991,7 @@ export class RepoRegistry {
     const next = this.get(id) as RepoView;
     if (next.runsOn !== repo.runsOn)
       for (const listener of [...this.runsOnListeners]) listener(next);
+    if (neutralNamesOn(next) !== neutralNamesOn(repo)) this.neutralNamesMoved(next, "switch");
     if (next.name !== repo.name) this.namesMoved();
     return next;
   }
@@ -1235,6 +1250,32 @@ export class RepoRegistry {
     return this.get(id);
   }
 
+  /**
+   * Record which of the app's own names a project's files were read using (docs/forge.md,
+   * "Infinitary's name in a project"). Only `ProjectNaming` reads them, and only while the
+   * setting is on; one turned off meanwhile keeps what it had.
+   */
+  recordNamesRead(id: string, read: NonNullable<NeutralNames["read"]>): RepoView | undefined {
+    const repo = this.get(id);
+    if (!repo?.neutralNames?.on) return repo;
+    this.writeNeutralNames(id, { on: true, read });
+    this.projection?.delete(id);
+    const next = this.get(id) as RepoView;
+    this.neutralNamesMoved(next, "read");
+    return next;
+  }
+
+  private neutralNamesMoved(repo: RepoView, by: "switch" | "read"): void {
+    for (const listener of [...this.neutralNamesListeners]) listener(repo, by);
+  }
+
+  private writeNeutralNames(id: string, names: NeutralNames): void {
+    // i18n-exempt: SQL, never shown
+    this.db
+      .prepare("UPDATE repos SET neutral_names_json = ? WHERE id = ?")
+      .run(JSON.stringify(names), id);
+  }
+
   private writeReviewGate(id: string, record: ReviewGateRecord): void {
     // i18n-exempt: SQL, never shown
     this.db
@@ -1283,6 +1324,14 @@ export class RepoRegistry {
     this.runsOnListeners.add(listener);
     return () => {
       this.runsOnListeners.delete(listener);
+    };
+  }
+
+  /** Hears a project's Keep Infinitary's name out change, or its files read for it, after it is written. */
+  onNeutralNames(listener: (repo: RepoView, by: "switch" | "read") => void): () => void {
+    this.neutralNamesListeners.add(listener);
+    return () => {
+      this.neutralNamesListeners.delete(listener);
     };
   }
 
@@ -1412,7 +1461,7 @@ export class RepoRegistry {
     if (left) {
       const index = join(this.fleetRoot, left.name);
       if (left.path !== index) linkFolder(left.path, index);
-      const firstCommit = await this.ensureInitialCommit(left.path);
+      const firstCommit = await this.ensureInitialCommit(left.path, into.account);
       const repo = await this.insertReading({
         name: left.name,
         path: left.path,
@@ -1436,7 +1485,7 @@ export class RepoRegistry {
     );
     this.linkFromFleetRoot(parent, repoName);
     // An empty remote's answer here: seed it like init so task worktrees can branch.
-    const firstCommit = cloned.empty ? await this.ensureInitialCommit(target) : {};
+    const firstCommit = cloned.empty ? await this.ensureInitialCommit(target, into.account) : {};
     const repo = await this.insertReading({
       name: repoName,
       path: target,
@@ -1642,8 +1691,15 @@ export class RepoRegistry {
   /** The first commit `writeFirstCommit` wrote, as a setup's answer says it. */
   private async ensureInitialCommit(
     dir: string,
+    /** The account it was added with, by its permanent number. */
+    account?: string,
   ): Promise<Pick<RepoSetupResult, "createdInitialCommit" | "firstCommitNotSigned">> {
-    const first = await writeFirstCommit(dir, this.options.signingWaitMs);
+    const origin = await git(dir, ["config", "--get", "remote.origin.url"]).catch(() => "");
+    const first = await writeFirstCommit(
+      dir,
+      this.options.signingWaitMs,
+      this.accountNames?.({ host: forgeOf(origin).host, account }),
+    );
     if (!first.created) return {};
     return {
       createdInitialCommit: true,

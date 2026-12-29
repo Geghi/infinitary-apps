@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { changePageUrl } from "@shared/forgeKinds";
 import { isForkReview, type MergeReview } from "@shared/mergeReview";
+import { bothStoryMarks } from "@shared/projectNames";
 import {
   API_PER_PAGE_MAX,
   API_RESPONSE_MAX_BYTES,
@@ -13,7 +14,7 @@ import {
 } from "./api";
 import type { Forge, ForgeChange } from "./forge";
 import { ForgeError, ForgeWriteError } from "./forge";
-import { presentationLines, presentationRegionMarkers } from "./presentation";
+import { presentationLines } from "./presentation";
 
 /**
  * Where each kind keeps a change's comments, and how one is rewritten.
@@ -73,7 +74,7 @@ export function forkStoryForge(
   if (!storyComments)
     throw new ForgeError("unsupported", "This host cannot publish a review story comment.");
   const root = storyComments.list(project, review.number);
-  const marker = presentationRegionMarkers(taskId).start;
+  const marks = bothStoryMarks(taskId);
   type Comment = { id: number; body: string };
   const call = async (method: "GET" | "POST" | "PATCH" | "PUT", path: string, body?: string) => {
     const answer = await api.call(
@@ -120,7 +121,7 @@ export function forkStoryForge(
         if (
           typeof row?.id !== "number" ||
           typeof row.body !== "string" ||
-          !row.body.includes(marker)
+          !marks.some(({ start }) => (row.body as string).includes(start))
         )
           continue;
         if (found)

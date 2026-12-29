@@ -38,7 +38,6 @@ import { TaskService } from "../tasks/taskService";
 import { UNCONFIRMED_START_RETURNED } from "../tasks/taskStarts";
 import { ForgeAuthRequiredError, OrganizationBlocksError } from "../workspace/forgeAuth";
 import { taskRemoteName } from "../workspace/git";
-import { type TaskBranchStem, taskBranchStem } from "../workspace/taskBranches";
 import type { DispatchBase, WorktreeAcquisition } from "../workspace/workspaceService";
 import { briefCarriesPictures, type CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
@@ -58,6 +57,7 @@ import { unnamedBackgroundWork } from "./jobWakes";
 import { heldForLevels, LevelsWait } from "./levelsHold";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
+import { builtInStem, stemByOwnWords } from "./ownBranchName";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
@@ -401,35 +401,6 @@ export class CrewStarts {
   }
 
   /**
-   * What a new task's branch is named from (docs/architecture.md, "A
-   * task's branch"): the first mate's written name or `inf/` and its
-   * title's slug, and the names its project's other tasks saved.
-   */
-  private branchStem(
-    taskId: string,
-    record: TaskRecord | undefined,
-    title: string,
-  ): TaskBranchStem {
-    return {
-      ...(record?.shape?.branch
-        ? { name: record.shape.branch }
-        : {
-            stem: taskBranchStem({
-              id: taskId,
-              key: record?.key || taskId,
-              title: record?.title ?? title,
-            }),
-          }),
-      savedByAnother: (branch) =>
-        this.core.options.tasks.starts.branchSavedByAnother(
-          record?.repoId ?? null,
-          branch,
-          taskId,
-        ) !== undefined,
-    };
-  }
-
-  /**
    * Start (or dispatch) one task: worktree, routing, account, session,
    * first turn. Shared by immediate commissions and the ready sweep.
    */
@@ -642,7 +613,9 @@ export class CrewStarts {
           (await this.core.options.workspace.taskBranchName(
             taskId,
             repoDir,
-            this.branchStem(taskId, record, title),
+            reads
+              ? builtInStem(this.core, taskId, record, title)
+              : await stemByOwnWords(this.core, taskId, record, title, repoDir),
           ));
         this.core.options.tasks.placement.beginPlacementPreparation(taskId);
         step = "working-copy";
@@ -695,6 +668,11 @@ export class CrewStarts {
           ? { fromSource: false }
           : await this.branchFromBase(record, repoDir, restart?.ref);
         fromSource = branchFrom.fromSource;
+        const named =
+          record?.branch ||
+          (headSha
+            ? builtInStem(this.core, taskId, record, title)
+            : await stemByOwnWords(this.core, taskId, record, title, repoDir));
         this.core.options.tasks.placement.beginPlacementPreparation(taskId);
         step = "working-copy";
         task.workspace = await this.core.options.workspace.createTaskWorktree(
@@ -702,7 +680,7 @@ export class CrewStarts {
           repoDir,
           headSha ? { headSha } : branchFrom.base,
           preparedPublicationRemote(this.core.options.tasks.get(taskId)),
-          record?.branch || this.branchStem(taskId, record, title),
+          named,
         );
       }
       cwd ??= task.workspace?.cwd ?? "";

@@ -1,3 +1,4 @@
+import { holdsStory } from "@shared/projectNames";
 import type { CommentRelation } from "@shared/pullComments";
 import type { ForgePullComment } from "../../forge";
 
@@ -16,9 +17,6 @@ const PAGE = 100;
 
 /** Pages read per reading; a pull request with more comments is read up to here. */
 const PAGES = 10;
-
-/** The marker the app's own story comment opens with (`presentationRegionMarkers`). */
-const STORY_MARKER = "<!-- infinitary-story:";
 
 /** The repository permissions that can push: Bitbucket folds every grant into these. */
 const WRITE_ROLES = new Set(["write", "admin"]);
@@ -94,7 +92,7 @@ export async function readBitbucketPullComments(
       ...(inline?.path ? { path: inline.path } : {}),
       ...(typeof line === "number" ? { line } : {}),
       ...(typeof row.parent?.id === "number" ? { replyTo: row.parent.id } : {}),
-      ...((row.content?.raw ?? "").includes(STORY_MARKER) ? { story: true as const } : {}),
+      ...(holdsStory(row.content?.raw) ? { story: true as const } : {}),
     };
   });
 }

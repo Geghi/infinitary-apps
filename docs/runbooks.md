@@ -480,7 +480,14 @@ Its review section, served to every review in a project, makes a rule that resta
 Its first-mate guide relays an ask to prove or check every case into the task's brief, sends the same ask about existing code to one read-only research task, and repeats a proof claim only from a report that names a machine-checked proof of the real code.
 Its `formal-verification` skill holds whether a change has a rule, writing it plainly, choosing the method, the break check, checking existing code from a read-only task without changing the project, and the words for the card, with one file per method: `proofs.md` (first, where a prover reads the project's own language, never a copy, falling back to the next method when a proof does not finish), `models.md` (a spec check for orders of events, each failing order turned into a test of the real code, the model kept in the task's evidence) and `property-tests.md` (the fallback when no earlier method applies, the report saying why), with a bounded check written as a loop over every case in the project's test runner; checkers and provers install into the task's temporary folder, and a property-test library is the one test-only package a change may add.
 Commit and PR naming supplies defaults in its written guide, not a convention the app tests.
-The first mate chooses the final branch before starting work, from the destination base's instructions and applicable standing directions; the crewmate chooses commit subjects, pull request titles and squash text independently the same way.
+The first mate chooses the final branch before starting work,
+from the destination base's instructions and applicable standing directions;
+a task it left unnamed takes its name from a runbook that replaces this one,
+read by a model at the start (`Runbooks.ownNaming`,
+`docs/architecture.md`,
+"A task's branch");
+the crewmate chooses commit subjects,
+pull request titles and squash text independently the same way.
 The guide fills gaps, so a project may require an exact ticket branch and a ticket-first commit without changing the default for pull request titles.
 Git ref validity, ownership, occupied branches and repository checks still apply (`docs/architecture.md`, "A task's branch").
 Older personal and installed manifests still load.

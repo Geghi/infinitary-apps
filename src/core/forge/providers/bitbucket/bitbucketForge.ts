@@ -4,6 +4,7 @@ import { branchComparePage, forgePlace } from "@shared/forge";
 import type { ForgeProject } from "@shared/forges";
 import { pullAuthor, withAuthor } from "@shared/mergeReview";
 import type { PresentationDestination } from "@shared/presentationDestination";
+import { opensWithMark } from "@shared/projectNames";
 import type { PullReviewer } from "@shared/pullReview";
 import type { ForgeApi } from "../../api";
 import type { ForgeComment, ForgePullComment } from "../../forge";
@@ -677,10 +678,10 @@ export class BitbucketForge implements Forge {
 
   /**
    * The signed-in account's comments on the pull request that open with
-   * `marker`, oldest first: the app's own comments that carry a batch's
+   * one of `marks`, oldest first: the app's own comments that carry a batch's
    * stories past its description. A deleted comment is left out.
    */
-  async ownComments(number: number, marker: string): Promise<ForgeComment[]> {
+  async ownComments(number: number, ...marks: string[]): Promise<ForgeComment[]> {
     const viewer = await this.viewerAccount();
     const found: ForgeComment[] = [];
     let link: string | undefined =
@@ -707,7 +708,7 @@ export class BitbucketForge implements Forge {
           !comment.parent &&
           comment.user?.account_id === viewer &&
           typeof comment.content?.raw === "string" &&
-          comment.content.raw.startsWith(marker)
+          opensWithMark(comment.content.raw, marks)
         )
           found.push({ id: comment.id, body: comment.content.raw });
       link = typeof read.next === "string" && read.next ? read.next : undefined;

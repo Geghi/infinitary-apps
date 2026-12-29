@@ -2219,6 +2219,7 @@
     "one": "Held since {since}: a change could not be carried, so one approved change waits. Changes you approve meanwhile wait in line behind it.",
     "other": "Held since {since}: a change could not be carried, so {count} approved changes wait. Changes you approve meanwhile wait in line behind it."
   },
+  "settingsProjectsBatchHeldNotStarted": "Held since {since}: {workflows} did not start on this batch's branch, {branch}. The last batch's branch started with {before}, so a rule may still name that. Add the new name to the rule, then try again.",
   "settingsProjectsBatchHeldRefused": "Held since {since}: the merge was refused where the project lives: {detail}",
   "settingsProjectsBatchHeldRules": "Held since {since}: its checks passed, and a rule where the project lives holds it, such as a required review. It merges by itself once that rule lets it through.",
   "settingsProjectsBatchHeldSince": {
@@ -2344,6 +2345,9 @@
   "settingsProjectsName": "Name",
   "settingsProjectsNameDescription": "Your project keeps its key and history.",
   "settingsProjectsNameLabel": "Project name",
+  "settingsProjectsNeutralNames": "Keep Infinitary's name out",
+  "settingsProjectsNeutralNamesKept": "Your project's own files use {names}, so that stays as it is.",
+  "settingsProjectsNeutralNamesNote": "On, the batch branches, merge lines and hidden comment marks the app writes where the project lives leave Infinitary's name out, from the next one on. A batch already open keeps its name.",
   "settingsProjectsNone": "No projects yet",
   "settingsProjectsOrigin": "Where it lives",
   "settingsProjectsOriginDescription": "Enter the address your folder points at, or leave it empty for {place}.",

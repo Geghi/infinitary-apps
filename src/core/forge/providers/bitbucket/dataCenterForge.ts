@@ -307,15 +307,15 @@ export class DataCenterForge implements Forge {
 
   /**
    * The signed-in user's comments on the pull request that open with
-   * `marker`, oldest first: the app's own comments that carry a batch's
+   * one of `marks`, oldest first: the app's own comments that carry a batch's
    * stories past its description.
    */
-  async ownComments(number: number, marker: string): Promise<ForgeComment[]> {
+  async ownComments(number: number, ...marks: string[]): Promise<ForgeComment[]> {
     const { comments, complete } = await ownDataCenterComments(
       (path) => this.read(path),
       this.pullRequestPath(number),
       () => this.viewerName(),
-      marker,
+      marks,
     );
     if (!complete) throw unreadableError(this.place, `every comment on pull request #${number}`);
     return comments;

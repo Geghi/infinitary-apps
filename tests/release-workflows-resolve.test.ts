@@ -719,6 +719,10 @@ describe("resolving a release", () => {
     expect(resolve(clone, { CANDIDATE: fixed }).outputs.version).toBe("0.1.26-alpha.7");
     const broke = outside("feat(cards)!: sort cards by their project", TRAILER);
     expect(resolve(clone, { CANDIDATE: broke }).outputs.version).toBe("0.2.0-alpha.7");
+    // The same line as a project that keeps the app's name out has it written.
+    const neutral = TRAILER.replace("Infinitary-", "");
+    const named = outside("fix(cards): sort cards by their project", neutral);
+    expect(resolve(clone, { CANDIDATE: named }).outputs.version).toBe("0.1.26-alpha.7");
     // Only the trailer makes it one change: an ordinary merge's commits each count.
     const ordinary = outside("Merge branch 'contributor'", "");
     expect(resolve(clone, { CANDIDATE: ordinary }).outputs.version).toBe("0.2.0-alpha.7");

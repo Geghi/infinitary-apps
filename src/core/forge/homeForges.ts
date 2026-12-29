@@ -17,7 +17,9 @@ import type { FirstmateAgentOptions } from "../orchestrator/firstmateAgent";
 import type { AppPaths } from "../paths";
 import type { TrackingStore } from "../releaseTracking";
 import type { TaskService } from "../tasks/taskService";
+import type { FirstCommitProject, HostCommitNames } from "../workspace/commitName";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import { firstCommitNames } from "./commitAs";
 import { FIRST_READS_FILE, FirstReads } from "./firstReads";
 import {
   type Forge,
@@ -83,6 +85,8 @@ export type HomeForges = {
   access: NonNullable<FirstmateAgentOptions["forges"]>;
   /** The person's open proposed changes where their projects live: the `forge.changes` read. */
   changes: () => Promise<ForgeChangesView>;
+  /** The names the sign-ins here give a new project's first commit (`firstCommitNames`). */
+  firstCommitNames: (project: FirstCommitProject) => HostCommitNames;
   /** The projects on a host the app knows, as its sign-in lists them. */
   projects: (host: string) => Promise<ForgeProject[]>;
   /** The same, and whether the listing read every project or stopped at its page budget. */
@@ -177,6 +181,9 @@ export function startHomeForges(options: {
   // How many calls each sign-in has left, from every answer the forges below hear.
   // Each hour's highest count goes to a file: a packaged app's console reaches none.
   const signInStore = new ForgeSignInStore(paths.forgesDir);
+  const namesForFirstCommit = (project: FirstCommitProject) =>
+    firstCommitNames(signInStore, project);
+  repos.bindAccountNames(namesForFirstCommit);
   const hostCalls = new HostCalls({
     log: (line) => {
       try {
@@ -564,6 +571,7 @@ export function startHomeForges(options: {
       const block = readings.find((each) => each !== undefined);
       return { kind: "none", host: forgeHost, ...(block ? { block } : {}) };
     },
+    firstCommitNames: namesForFirstCommit,
     readStar: async () => {
       await starRead?.read();
     },

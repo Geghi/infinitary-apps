@@ -1341,9 +1341,9 @@ describe("a sign-in through GitHub CLI", () => {
     );
   });
 
-  // SCR-2867's approved plan, part account-address: a GitHub CLI sign-in
-  // keeps Infinitary, even when GitHub answers the account's address.
-  it("keeps no private commit address, whatever GitHub answers or the file holds", async () => {
+  // INF-23041, "A GitHub CLI sign-in keeps the private address too": before it, a commit
+  // through one carried Infinitary where nothing else named the person.
+  it("keeps the account's private commit address, as a sign-in in the browser does", async () => {
     const h = cliHarness({
       whoAmI: async () => ({
         state: "ok",
@@ -1356,17 +1356,10 @@ describe("a sign-in through GitHub CLI", () => {
     const signIns = h.service();
     await signIns.signInWithCli("github.com");
     await signIns.checkHealth();
-    expect(signIns.commitNames("github.com").account).toBeNull();
-    const file = join(h.root, "github.com", "sign-in.json");
-    writeFileSync(
-      file,
-      JSON.stringify({
-        ...JSON.parse(readFileSync(file, "utf8")),
-        address: { name: "The Octocat", email: "583231+octocat@users.noreply.github.com" },
-      }),
-    );
-    expect(h.store.accountAddress("github.com")).toBeNull();
-    expect(signIns.view().signIns[0]).not.toHaveProperty("accountAddress");
+    const address = { name: "The Octocat", email: "583231+octocat@users.noreply.github.com" };
+    expect(signIns.commitNames("github.com").account).toEqual(address);
+    // Read back from the file, as after a restart.
+    expect(h.store.accountAddress("github.com")).toEqual(address);
   });
 
   it("asks GitHub CLI once a minute, and again at once after GitHub refuses a request", async () => {

@@ -6,6 +6,7 @@ import {
   type BatchRecord,
   repairTrialOf,
 } from "@shared/batches";
+import { type NameForm, namesOf, type ProjectNames, practiceRef } from "@shared/projectNames";
 import type { RepoView } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
 import { gitFailure } from "../workspace/git";
@@ -21,11 +22,11 @@ import {
   fetchDefault,
   LEFT_OUT_WORDS,
   mergedBaseIn,
-  PRACTICE_REF_PREFIX,
   pushRef,
   readable,
   versionsClash,
 } from "./combine";
+import { outsideInput } from "./combineInput";
 import { readingApprovals } from "./heldAnswers";
 import {
   carried,
@@ -138,6 +139,7 @@ export type PracticeOwner = {
     | "forgeFor"
     | "branchTask"
     | "checksRunning"
+    | "commitName"
     | "live"
     | "merged"
     | "mergedBase"
@@ -148,7 +150,7 @@ export type PracticeOwner = {
     | "rebuild"
     | "taskNote"
     | "unmergedBase"
-  >;
+  > & { repos: Pick<BatchesOptions["repos"], "get"> };
   approved?: BatchesOptions["approved"];
   record: (repoId: string) => BatchRecord;
   save: (repoId: string, record: BatchRecord) => BatchRecord;
@@ -193,6 +195,8 @@ type Plan = {
   coming: readonly BatchChange[];
   /** The approved ones, in the order a batch takes them, less each that waits for another. */
   line: readonly BatchChange[];
+  /** The merge line the next batch takes, which its outside pull requests are tried with. */
+  outsideLine: NameForm;
   waiting: ReadonlyMap<string, { change: BatchChange; key: string }>;
   /** Approved changes whose own checks still run: tried on the tip, never put on it. */
   early: ReadonlyMap<string, { change: BatchChange; key: string }>;
@@ -240,7 +244,7 @@ type State = {
  * One that clashes has its crewmate told once to rebuild it (docs/forge.md, "A change rebuilt
  * while it waits"): on the default branch for a clash with it alone while no batch is open, on
  * the open batch's version while the tip holds nothing more, and otherwise on the tip, which the
- * app publishes for it under a ref that is no branch (`PRACTICE_REF_PREFIX`), and deletes
+ * app publishes for it under a ref that is no branch (`practiceRef`), and deletes
  * once no told rebuild names it. A batch forms from the tip (`form`). An approved change whose own
  * checks still run is tried and told the same way (`tryEarly`), and is kept here alone, never in
  * the record's line: so no tip, batch or version told to another change can carry it.
@@ -477,6 +481,11 @@ export class BatchPractice {
     return state;
   }
 
+  /** The project's names now: a run may have begun before a person changed the setting. */
+  private names(repo: RepoView): ProjectNames {
+    return namesOf(this.host.options.repos.get(repo.id) ?? repo);
+  }
+
   private merged = (taskId: string): string | undefined => this.host.options.merged?.(taskId);
 
   /**
@@ -497,6 +506,7 @@ export class BatchPractice {
     const coming = carried({ ...record, open: undefined }, "none", closed).filter(
       (change) => declarationsOf(record, change).length === 0,
     );
+    const { outsideLine } = this.names(repo);
     return this.reading(() => {
       const approved = (change: BatchChange) =>
         this.approved(repo, change.taskId, change.head) === true;
@@ -516,16 +526,17 @@ export class BatchPractice {
         stackKey: this.key(repo, record),
         coming,
         line,
+        outsideLine,
         waiting: new Map(
           line.map((change) => [
             change.taskId,
-            { change, key: triedKey(record, change, this.merged) },
+            { change, key: triedKey(record, change, this.merged, outsideLine) },
           ]),
         ),
         early: new Map(
           this.earlyOf(repo, record, line, closed).map((change) => [
             change.taskId,
-            { change, key: triedKey(record, change, this.merged) },
+            { change, key: triedKey(record, change, this.merged, outsideLine) },
           ]),
         ),
         heldBack: standing(record, closed).practice(line),
@@ -841,6 +852,7 @@ export class BatchPractice {
       repoDir: repo.path,
       defaultBranch: ground.defaultBranch,
       ...(repo.origin ? { remote: repo.origin } : {}),
+      ...outsideInput(options.commitName, repo, plan.outsideLine),
       priorMembers: plan.onMembers,
       defaultTip: ground.main,
       stackReplay: (child, parent) => options.stackReplay?.(repo, child, parent),
@@ -1128,7 +1140,7 @@ export class BatchPractice {
     }
     let branch = ground.defaultBranch;
     if (members.length) {
-      branch = `${PRACTICE_REF_PREFIX}${randomBytes(4).toString("hex")}`;
+      branch = practiceRef(this.names(repo).refs, randomBytes(4).toString("hex"));
       await nextTurn();
       // Kept to delete before the push, so a push that never comes back is still deleted.
       const named = await this.turn(repo, () => {

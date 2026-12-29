@@ -152,6 +152,43 @@ describe("bringing a folder over from the computer it is on", () => {
     expect(await git(target, ["ls-files"])).toBe(".gitignore\ncakes/lemon.md");
     expect(await git(target, ["status", "--porcelain"])).toBe("");
     expect(existsSync(join(target, "oven.log"))).toBe(false);
+    // Nothing names the person here, so only the app's own name is left.
+    expect(await git(target, ["log", "-1", "--format=%an <%ae>|%cn <%ce>"])).toBe(
+      "Infinitary <infinitary@localhost>|Infinitary <infinitary@localhost>",
+    );
+  });
+
+  // Intent: INF-23041, the person's answer to whose name a first commit carries: "The person's
+  // own name, whenever one is known". A folder without git keeps this commit as its history.
+  it("brings a folder without git under the person's own name, Git's saved one before their account's", async () => {
+    const root = scratchDir("infinitary-folder-bundle-named-");
+    const folder = join(root, "recipes");
+    mkdirSync(folder);
+    writeFileSync(join(folder, "lemon.md"), "# Lemon cake\n");
+    const account = { name: "samr", email: "77+samr@users.noreply.github.com" };
+    const author = async (copy: string) => {
+      const file = join(root, `${copy}.bundle`);
+      const { bundled, ...made } = await bundleFolder(
+        folder,
+        join(root, `${copy}.work`),
+        file,
+        undefined,
+        () => ({ commitsAs: null, account }),
+      );
+      expect(bundled).toBeTruthy();
+      const target = join(root, copy);
+      await landFolder(target, made, file, made.facts.remotes);
+      return git(target, ["log", "-1", "--format=%an <%ae>|%cn <%ce>"]);
+    };
+
+    expect(await author("by-account")).toBe(
+      "samr <77+samr@users.noreply.github.com>|samr <77+samr@users.noreply.github.com>",
+    );
+    await git(root, ["config", "--global", "user.name", "Sam Rivera"]);
+    await git(root, ["config", "--global", "user.email", "sam@example.com"]);
+    expect(await author("by-git")).toBe(
+      "Sam Rivera <sam@example.com>|Sam Rivera <sam@example.com>",
+    );
   });
 
   it("brings a detached checkout at its commit, and a repository with no commit yet with its files", async () => {

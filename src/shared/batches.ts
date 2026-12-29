@@ -27,9 +27,6 @@ export { creditable } from "./creditable.ts";
  * row; nothing here is written where the project lives.
  */
 
-/** Every batch branch the app pushes starts with this, so a person and a rule can name them. */
-export const BATCH_BRANCH_PREFIX = "infinitary-batch/";
-
 /** An approved change, as the line holds it: a pushed branch at the approved version. */
 export const batchChangeSchema = z.object({
   taskId: z.string(),
@@ -205,8 +202,25 @@ export const batchHoldSchema = z.object({
    * not known, none failed, or the host does not say which was first.
    */
   firstFailed: z.string().optional(),
+  /**
+   * Workflows the last finished batch ran that never started on this one, the first whose branch
+   * is named the other way (docs/forge.md, "Infinitary's name in a project"), with both names:
+   * `branch` is the held batch's and `before` the start of the last one's. Their rows are among
+   * `checks`, so the hold is answered as any other. An older app shows only those rows.
+   */
+  notStarted: z
+    .object({ workflows: z.array(z.string()), branch: z.string(), before: z.string() })
+    .optional(),
 });
 export type BatchHold = z.infer<typeof batchHoldSchema>;
+
+/** The workflows a hold is for, where their not starting on its branch is all that holds it. */
+export function onlyNotStarted(
+  hold: Pick<BatchHold, "checks" | "notStarted"> | undefined,
+): BatchHold["notStarted"] {
+  const missing = hold?.notStarted;
+  return missing && new Set(hold.checks).size === missing.workflows.length ? missing : undefined;
+}
 
 /**
  * A held batch's early run with its declared fix (docs/forge.md, "A held batch"):
@@ -306,6 +320,12 @@ export const openBatchSchema = z.object({
   origin: z.string().nullable().optional(),
   /** The batch branch the app owns. */
   branch: z.string(),
+  /**
+   * Set where its merge commits name an outside pull request in the line that says nothing of
+   * Infinitary (`outsideLine`, `projectNames.ts`): a batch keeps the line it opened with, whatever
+   * the project's setting becomes. Absent, the app's own line.
+   */
+  outsideLine: z.literal("neutral").optional(),
   /** Its version: the last member's commit, or the generated commit on top of it (`generated`). */
   head: z.string(),
   /** The default branch's commit it was combined onto. */
@@ -702,6 +722,8 @@ export const batchPushingSchema = z.object({
   at: z.number(),
   /** The open batch combined again, rather than a new batch from the line. */
   again: z.literal(true).optional(),
+  /** As the open batch's own (`OpenBatch.outsideLine`), which this push becomes. */
+  outsideLine: z.literal("neutral").optional(),
   members: z.array(batchMemberSchema),
   /** Each change the combine left out, with why, as `Combined.leftOut` (src/core/batches/combine.ts). */
   leftOut: z.array(
@@ -832,6 +854,21 @@ const batchRecordShape = z.object({
    */
   workflows: z
     .array(z.object({ workflow: z.number(), event: z.string(), name: z.string() }))
+    .optional(),
+  /**
+   * Set where that reading's batch branch said nothing of Infinitary; absent, it carried the
+   * app's own name. A batch named the other way holds on a workflow that never starts, since a
+   * rule on the old name may be all that kept it from starting.
+   */
+  workflowsOn: z.literal("neutral").optional(),
+  /**
+   * Each batch branch this home was about to push under a name that says nothing of Infinitary,
+   * saved before its push, until the host was read without it: the only such branches the
+   * leftover look may remove, since a teammate may use the same plain words. `origin` is the
+   * address it went to. An older app drops the list, and then removes none of them.
+   */
+  ownBranches: z
+    .array(z.object({ branch: z.string(), origin: z.string().nullable(), at: z.number() }))
     .optional(),
   /**
    * The refs, outside the project's branches, where the app published a

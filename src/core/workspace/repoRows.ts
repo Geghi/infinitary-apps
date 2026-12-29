@@ -8,6 +8,7 @@ import { contributionRouteSchema } from "@shared/contributions";
 import { decisionCardsOf } from "@shared/decisionCards";
 import { forgeOf, type KnownForgeHost } from "@shared/forge";
 import { AUTOMATIC_COMPUTER, placementRequirementsSchema } from "@shared/placement";
+import { type NeutralNames, neutralNamesSchema } from "@shared/projectNames";
 import {
   type NoChecksRecord,
   noChecksRecordSchema,
@@ -51,6 +52,7 @@ export type Row = HostRow & {
   runs_in?: string | null;
   file_settings_json?: string | null;
   review_gate_json?: string | null;
+  neutral_names_json?: string | null;
   working_branch?: string | null;
 };
 
@@ -58,7 +60,7 @@ export type Row = HostRow & {
 // `typeof` reads that from the row's header, where `IS NOT NULL` loads the whole text first.
 // i18n-exempt: a database statement's columns, read by no person
 export const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, merge_notes, runs_in, working_branch, forge_account";
+  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, neutral_names_json, decision_cards, merge_notes, runs_in, working_branch, forge_account";
 
 export function fromRow(row: Row, batch: { batch?: BatchRecord }): RepoView {
   const contribution = row.contribution_json ? JSON.parse(row.contribution_json) : null;
@@ -94,6 +96,7 @@ export function fromRow(row: Row, batch: { batch?: BatchRecord }): RepoView {
       ? { contributorDisclosure: row.contributor_disclosure }
       : {}),
     ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
+    ...(row.neutral_names_json ? neutralNamesOf(row.neutral_names_json) : {}),
     decisionCards: decisionCardsOf(row.decision_cards),
     mergeNotes: row.merge_notes !== 0,
     runsIn: row.runs_in ?? null,
@@ -106,6 +109,16 @@ export function reviewGateOf(json: string): { reviewGate?: ReviewGateRecord } {
   try {
     const parsed = reviewGateRecordSchema.safeParse(JSON.parse(json));
     return parsed.success ? { reviewGate: parsed.data } : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Whether the app keeps its name out of the project; a garbled value reads as off, today's names. */
+export function neutralNamesOf(json: string): { neutralNames?: NeutralNames } {
+  try {
+    const parsed = neutralNamesSchema.safeParse(JSON.parse(json));
+    return parsed.success ? { neutralNames: parsed.data } : {};
   } catch {
     return {};
   }

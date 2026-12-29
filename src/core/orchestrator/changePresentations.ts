@@ -28,6 +28,7 @@ import {
   storyAtOrigin,
   widenedAudience,
 } from "@shared/presentationDestination";
+import { type NameForm, storyMarks } from "@shared/projectNames";
 import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { appTool } from "../axi/appToolWords";
 import {
@@ -45,7 +46,6 @@ import {
   presentationLines,
   presentationMarkdown,
   presentationMarkdownText,
-  presentationRegionMarkers,
   presentationSizingUrl,
   readPresentationRegion,
   replaceAroundPresentation,
@@ -131,6 +131,11 @@ export class ChangePresentations {
        * is prepared for (INF-2490); undefined for the task's current change.
        */
       branch?: (taskId: string) => Promise<string | undefined>;
+      /**
+       * The form of the hidden marks around a story in a fork review's
+       * comment (`storyMarks`); absent, the app's own.
+       */
+      storyMarks?: (taskId: string) => Promise<NameForm>;
       /**
        * The map part a story's map view draws in on the merge card
        * (`docs/forge.md`, "A map view"); undefined where it cannot be read,
@@ -626,13 +631,16 @@ export class ChangePresentations {
       destination.host === "github.com" &&
       attests &&
       (ledger.pipelineRecord === true || ((await forge.checksReadRecord?.()) ?? false));
+    const marks = forge.storyInComment
+      ? ((await this.options.storyMarks?.(taskId)) ?? "app")
+      : "app";
     const attested = (rendered: string): string => {
       const region = recorded
         ? `${rendered}\n\n${pipelineAttestationSection(story.head, story.liveValidation)}`
         : rendered;
       if (!forge.storyInComment) return region;
       // The native title belongs to the contributor. Only the hidden markers identify the review comment as ours.
-      const { start, end } = presentationRegionMarkers(taskId);
+      const { start, end } = storyMarks(marks, taskId);
       const title = `# ${presentationMarkdownText(story.title)}`;
       return [start, forge.storyDisclosure, title, region, end].filter(Boolean).join("\n\n");
     };

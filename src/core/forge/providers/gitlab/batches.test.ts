@@ -1,6 +1,6 @@
+import { BATCH_STORIES_MARKS, batchStoriesMark } from "@shared/projectNames";
 import { describe, expect, it, vi } from "vitest";
 import { passed, REPO, setup } from "../../../../../tests/helpers/batchesHarness";
-import { BATCH_STORIES_MARKER } from "../../presentationText";
 import { GitLabForge } from "./gitlabForge";
 
 // Intent: the captain's approved plan for batches of their own, piece 1, on GitLab: a
@@ -272,9 +272,10 @@ describe("clearing up after a batch on GitLab", () => {
 // description limit". The stories past the description are the app's own notes, read,
 // written and deleted by id with the captain's sign-in, and never a person's or GitLab's own.
 describe("the notes that carry a batch's stories on GitLab", () => {
-  const stories = `${BATCH_STORIES_MARKER}\n\nStories of this batch's changes that did not fit in its description.`;
+  const stories = `${batchStoriesMark("app")}\n\nStories of this batch's changes that did not fit in its description.`;
+  const renamed = stories.replace(batchStoriesMark("app"), batchStoriesMark("neutral"));
 
-  it("reads only the signed-in person's notes that open with the app's mark, oldest first", async () => {
+  it("reads only the signed-in person's notes that open with either of the app's marks, oldest first", async () => {
     const { forge, calls } = forgeAnswering(({ path }) =>
       path === "/api/v4/user"
         ? Response.json({ id: 41, username: "captain" })
@@ -283,9 +284,13 @@ describe("the notes that carry a batch's stories on GitLab", () => {
             { id: 502, system: false, author: { id: 41 }, body: stories },
             { id: 503, system: false, author: { id: 41 }, body: "Merging after the release." },
             { id: 504, system: false, author: { id: 77 }, body: stories },
+            { id: 505, system: false, author: { id: 41 }, body: renamed },
           ]),
     );
-    expect(await forge.ownComments(12, BATCH_STORIES_MARKER)).toEqual([{ id: 502, body: stories }]);
+    expect(await forge.ownComments(12, ...BATCH_STORIES_MARKS)).toEqual([
+      { id: 502, body: stories },
+      { id: 505, body: renamed },
+    ]);
     expect(calls.map((call) => [call.method, call.path, call.query])).toEqual([
       ["GET", "/api/v4/user", ""],
       [

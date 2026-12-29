@@ -1,5 +1,5 @@
+import { BATCH_STORIES_MARKS, batchStoriesMark } from "@shared/projectNames";
 import { describe, expect, it, vi } from "vitest";
-import { BATCH_STORIES_MARKER } from "../../presentationText";
 import { GitHubForge } from "./githubForge";
 
 // Intent: the captain's approved plan for batches of their own, piece 1: a batch merges
@@ -353,9 +353,10 @@ describe("approving an outside pull request on GitHub", () => {
 // description limit". The stories past the description are the app's own comments, read,
 // written and deleted by id with the captain's sign-in, and never a person's.
 describe("the comments that carry a batch's stories on GitHub", () => {
-  const stories = `${BATCH_STORIES_MARKER}\n\nStories of this batch's changes that did not fit in its description.`;
+  const stories = `${batchStoriesMark("app")}\n\nStories of this batch's changes that did not fit in its description.`;
+  const renamed = stories.replace(batchStoriesMark("app"), batchStoriesMark("neutral"));
 
-  it("reads only the signed-in person's comments that open with the app's mark", async () => {
+  it("reads only the signed-in person's comments that open with either of the app's marks", async () => {
     const { forge, calls } = forgeAnswering(({ path }) =>
       path === "/user"
         ? Response.json({ login: "Octo-Owner" })
@@ -363,10 +364,12 @@ describe("the comments that carry a batch's stories on GitHub", () => {
             { id: 9001, user: { login: "octo-owner" }, body: stories },
             { id: 9002, user: { login: "octo-owner" }, body: "Merging after the release." },
             { id: 9003, user: { login: "drive-by" }, body: stories },
+            { id: 9004, user: { login: "octo-owner" }, body: renamed },
           ]),
     );
-    expect(await forge.ownComments(31, BATCH_STORIES_MARKER)).toEqual([
+    expect(await forge.ownComments(31, ...BATCH_STORIES_MARKS)).toEqual([
       { id: 9001, body: stories },
+      { id: 9004, body: renamed },
     ]);
     expect(calls.map((call) => [call.method, call.path])).toEqual([
       ["GET", "/user"],

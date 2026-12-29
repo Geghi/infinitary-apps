@@ -1,5 +1,9 @@
-import { signInServingProject } from "@shared/forgeAccounts";
-import { type HostCommitNames, NO_HOST_NAMES } from "../workspace/commitName";
+import { hostOfSignInKey, signInServingProject } from "@shared/forgeAccounts";
+import {
+  type FirstCommitProject,
+  type HostCommitNames,
+  NO_HOST_NAMES,
+} from "../workspace/commitName";
 import type { ForgeSignInStore, ForgeSignIns } from "./signIns";
 
 /** The names a commit on one host can carry, from that host's account for the task. */
@@ -37,4 +41,33 @@ export function accountCommitNames(
     const key = signInServingProject({ host, account }, store.accounts(host));
     return key ? store.commitNames(key) : NO_HOST_NAMES;
   };
+}
+
+/**
+ * The names a new project's first commit can carry (docs/fleet.md, "A new project's first
+ * commit"): those of the account serving it on its host, else the first name any account signed
+ * in here has. That one stands behind Git's saved name even where it is a Commits as, since the
+ * person set it for another host.
+ */
+export function firstCommitNames(
+  store: Pick<ForgeSignInStore, "keys" | "accounts" | "commitNames">,
+  { host, account }: FirstCommitProject,
+): HostCommitNames {
+  const namesOf = (key: string) => {
+    try {
+      return store.commitNames(key);
+    } catch {
+      // An unreadable Commits as stops a crewmate's session; it never stops a project being added.
+      return NO_HOST_NAMES;
+    }
+  };
+  const serving = host && signInServingProject({ host, account }, store.accounts(host));
+  const own = serving ? namesOf(serving) : NO_HOST_NAMES;
+  if (own.commitsAs || own.account) return own;
+  for (const key of store.keys()) {
+    if (hostOfSignInKey(key) === host) continue;
+    const { commitsAs, account: address } = namesOf(key);
+    if (commitsAs || address) return { commitsAs: null, account: commitsAs ?? address };
+  }
+  return NO_HOST_NAMES;
 }

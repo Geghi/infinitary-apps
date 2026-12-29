@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { BatchRecord } from "@shared/batches";
+import { isWaitingRef, namesOf, waitingRefStart } from "@shared/projectNames";
 import type { RepoView } from "@shared/repos";
-import { resolveCommitName } from "../workspace/commitName";
+import { type CommitName, resolveCommitName } from "../workspace/commitName";
 import { fetchFailureKind } from "../workspace/fetchFailure";
 import { git, gitFailure } from "../workspace/git";
 import { contains, pushAhead } from "./combine";
@@ -17,13 +18,6 @@ import { contains, pushAhead } from "./combine";
  * This clone keeps a ref of the same name at what the host took. It is written only after the
  * host took it and dropped before the host's ref is deleted, so whatever it names is there.
  */
-
-/**
- * Outside `refs/heads/` and `refs/tags/`, as a practice version is (`PRACTICE_REF_PREFIX`), so it
- * starts no check run; and beside the practice versions rather than among them, since a project's
- * own checks may fetch each of those and would take all of this along.
- */
-const AHEAD_REF_PREFIX = "refs/infinitary/waiting/";
 
 /** Nobody waits for a send ahead, and the first one carries everything that waits. */
 const AHEAD_TIMEOUT_MS = 5 * 60_000;
@@ -50,12 +44,21 @@ export type AheadOwner = {
   /** One short turn at a project's record (`PracticeOwner.turn`). */
   turn: <T>(repoId: string, work: () => Promise<T>) => Promise<T>;
   now: () => number;
+  /** Whose name the kept commit carries (`BatchesOptions.commitName`). */
+  commitName?: (repo: RepoView) => Promise<CommitName>;
 };
 
-/** The start of a project's ref names at its present address: at another, nothing was sent. */
+/**
+ * The start of a project's ref names at its present address and under its present naming: at
+ * another address nothing was sent, and once the naming changed the waiting commits go to a new
+ * ref while the old one is deleted. Outside `refs/heads/` and `refs/tags/`, as a practice version
+ * is (`practiceRef`), so it starts no check run; and beside the practice versions rather than
+ * among them, since a project's own checks may fetch each of those and would take all of this
+ * along.
+ */
 function addressPrefix(repo: RepoView): string {
   const address = createHash("sha256").update(repo.origin ?? "");
-  return `${AHEAD_REF_PREFIX}${address.digest("hex").slice(0, 8)}-`;
+  return `${waitingRefStart(namesOf(repo).refs)}${address.digest("hex").slice(0, 8)}-`;
 }
 
 const refOf = (record: BatchRecord, repo: RepoView): string | undefined =>
@@ -63,7 +66,7 @@ const refOf = (record: BatchRecord, repo: RepoView): string | undefined =>
 
 /** Read nothing more as sent to `ref`, before the host's own is deleted; any other ref is left. */
 export async function forgetAhead(repoDir: string, ref: string): Promise<void> {
-  if (ref.startsWith(AHEAD_REF_PREFIX)) await git(repoDir, ["update-ref", "-d", ref]);
+  if (isWaitingRef(ref)) await git(repoDir, ["update-ref", "-d", ref]);
 }
 
 type Sending = { next?: { repo: RepoView; head: string } | undefined; done: Promise<void> };
@@ -171,7 +174,7 @@ export class SentAhead {
 
   /** `head`'s own files on `head`, with each of `replaced` named behind it. */
   private async keep(repo: RepoView, head: string, replaced: readonly string[]): Promise<string> {
-    const { name, email } = await resolveCommitName(repo.path);
+    const { name, email } = await (this.host.commitName?.(repo) ?? resolveCommitName(repo.path));
     const date = `${Math.floor(this.host.now() / 1000)} +0000`;
     return git(
       repo.path,

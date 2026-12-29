@@ -26,16 +26,16 @@ import {
 import type { MergeWait } from "../../src/core/storage/taskRecordTypes";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import { seedProject } from "../../src/core/workspace/seedProject";
-import {
-  BATCH_BRANCH_PREFIX,
-  type BatchChange,
-  type BatchCredit,
-  type BatchMember,
-  type CreditPerson,
-  type MergeWay,
-  type MergeWays,
+import type {
+  BatchChange,
+  BatchCredit,
+  BatchMember,
+  CreditPerson,
+  MergeWay,
+  MergeWays,
 } from "../../src/shared/batches";
 import type { Said } from "../../src/shared/i18n/said";
+import { batchBranchName, type NameForm, opensWithMark } from "../../src/shared/projectNames";
 import { freshDatabase } from "./database";
 
 /**
@@ -425,9 +425,9 @@ function standInHost(ways: MergeWays) {
         state: pull?.state ?? "open",
       });
     },
-    ownComments: async (number: number, marker: string) =>
+    ownComments: async (number: number, ...marks: string[]) =>
       (host.comments.get(number) ?? [])
-        .filter((comment) => comment.author === APP_ACCOUNT && comment.body.startsWith(marker))
+        .filter((comment) => comment.author === APP_ACCOUNT && opensWithMark(comment.body, marks))
         .map(({ id, body }) => ({ id, body })),
     writeComment: async (number: number, body: string, id?: number) => {
       refuseTooLong(
@@ -620,6 +620,8 @@ export function setup(
     combinedOn: [] as (readonly string[] | undefined)[],
     /** Whether each combine settles a clash only in generated files (`CombineInput.regenerates`). */
     combinedRegenerates: [] as (boolean | undefined)[],
+    /** The line each combine writes on an outside pull request's merge (`CombineInput.outsideLine`). */
+    combinedLines: [] as CombineInput["outsideLine"][],
     /** Whether each line pass try did (`clashesWithBatch`'s `regenerates`). */
     triedRegenerates: [] as (boolean | undefined)[],
     excludedHeads: [] as (readonly string[] | undefined)[],
@@ -646,9 +648,10 @@ export function setup(
    * the tests name them, then more of the same form. A supply that ran out would name a later
    * batch's branch undefined, and a second opening would pass unseen.
    */
-  const branchName = () => {
+  const branchName = (form: NameForm) => {
     named += 1;
-    return names[named - 1] ?? `${BATCH_BRANCH_PREFIX}${id(`batch ${named}`).slice(0, 8)}`;
+    const [app] = form === "app" ? [names[named - 1]] : [];
+    return app ?? batchBranchName(form, id(`batch ${named}`).slice(0, 8));
   };
   let clock = 10_000;
   /** Something that happens while the app combines a batch at home. */
@@ -751,6 +754,7 @@ export function setup(
         duringCombine = undefined;
         heard.combinedOn.push(input.held);
         heard.combinedRegenerates.push(input.regenerates);
+        heard.combinedLines.push(input.outsideLine);
         heard.excludedHeads.push(input.excludeHeads);
         await slowReads.get("combine");
         const base = host.branches.get(input.defaultBranch) as string;
@@ -848,7 +852,7 @@ export function setup(
       leftovers: async (input) => {
         heard.leftoverLooks.push([...input.named]);
         if (looksHeld) await new Promise<void>((resolve) => looks.push(resolve));
-        return [];
+        return { removed: [], gone: [] };
       },
       startFailed: ({ reason }) => heard.startFailed.push(reason),
       push: async (input) => {

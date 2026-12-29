@@ -5,7 +5,7 @@ import {
   neutralizePipelineAttestation,
   pipelineAttestationSection,
 } from "../src/core/forge/pipelineAttestation";
-import { presentationRegionMarkers } from "../src/core/forge/presentation";
+import { storyMarks } from "../src/shared/projectNames";
 import { firstTry, loadYamlFile } from "./helpers/releaseWorkflows";
 
 // INF-6302 builds piece 1 of INF-6297's approved plan (the captain: "for
@@ -28,7 +28,7 @@ const newer = "bed13ef93a8a685b38c9fff6000ecd4a2806f07f";
  * once the review and live proof cover `head` (changePresentations.ts).
  */
 function story(head: string | null, above = "Fixes the typo in the keyboard page.") {
-  const { start, end } = presentationRegionMarkers("1ba0d5a0");
+  const { start, end } = storyMarks("app", "1ba0d5a0");
   const record = head
     ? `\n\n${pipelineAttestationSection(head, {
         label: "Passed live",

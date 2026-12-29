@@ -1236,7 +1236,7 @@ export class GitHubForge implements Forge {
     );
   }
 
-  async ownComments(number: number, marker: string): Promise<ForgeComment[]> {
+  async ownComments(number: number, ...marks: string[]): Promise<ForgeComment[]> {
     const viewer = await this.viewerLogin();
     // With no account to match, every comment would read as someone else's and be written again.
     if (!viewer)
@@ -1246,7 +1246,7 @@ export class GitHubForge implements Forge {
       this.repoPath(),
       number,
       viewer,
-      marker,
+      marks,
     );
   }
 

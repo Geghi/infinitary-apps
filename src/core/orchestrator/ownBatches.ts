@@ -1,6 +1,5 @@
 import { setImmediate as nextTurn } from "node:timers/promises";
 import {
-  BATCH_BRANCH_PREFIX,
   type BatchChange,
   type BatchesView,
   type BatchHoldRow,
@@ -10,6 +9,7 @@ import {
 } from "@shared/batches";
 import { currentCheckStatus } from "@shared/checkSnapshot";
 import { type Said, saidPart } from "@shared/i18n/said";
+import { isBatchBranch } from "@shared/projectNames";
 import type { RepoView } from "@shared/repos";
 import { Batches, type BatchesOptions } from "../batches/batches";
 import { headHere } from "../batches/combine";
@@ -92,6 +92,9 @@ export function createOwnBatches(owners: {
   note: (fact: Said) => void;
   /** The open batch's checks reading changed (`Batches.checksReading`). */
   checksRead?: (repoId: string) => void;
+  /** The names each project's next batch takes (`ProjectNaming.names`), and whose the app's commits there are. */
+  naming?: BatchesOptions["naming"];
+  commitName?: BatchesOptions["commitName"];
   /** The combine, the push and the read of merged commits; git's own where left out. */
   git?: Pick<
     BatchesOptions,
@@ -191,6 +194,8 @@ export function createOwnBatches(owners: {
     forgeFor,
     now: owners.ticker.now,
     request: currentRequest,
+    ...(owners.naming ? { naming: owners.naming } : {}),
+    ...(owners.commitName ? { commitName: owners.commitName } : {}),
     // A pass asks the merge question for every approved change, and each answer reads the
     // project, whose row holds the whole batch, and its standing directions: one projection
     // reads each once for the pass.
@@ -663,6 +668,7 @@ export function createOwnBatches(owners: {
             ...(batch.url ? { url: batch.url } : {}),
             head: batch.head,
             checks: batch.hold?.checks ?? [],
+            ...(batch.hold?.notStarted ? { notStarted: batch.hold.notStarted } : {}),
             members: batch.members.map((member) => {
               const earlier = sentBack.filter((entry) => entry.taskId === member.taskId);
               return {
@@ -757,7 +763,7 @@ export function runBatchFacts(
   taskId: string,
   run: Pick<WorkflowRun, "branch" | "headSha">,
 ): RunBatchFacts | undefined {
-  if (!run.branch?.startsWith(BATCH_BRANCH_PREFIX)) return undefined;
+  if (!isBatchBranch(run.branch)) return undefined;
   const repoId = owners.tasks.get(taskId)?.repoId;
   const repo = repoId ? owners.repos.get(repoId) : undefined;
   const open = repo ? owners.batches.record(repo.id).open : undefined;

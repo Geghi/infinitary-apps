@@ -15,6 +15,7 @@ import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/d
 import { forgeOf, hasChangeRequests } from "@shared/forge";
 import type { ForgesView } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
+import { neutralNamesOn } from "@shared/projectNames";
 import {
   hostTakesBatches,
   ownsBatches,
@@ -774,6 +775,21 @@ function RepositorySettings({
               checked={reviewGateOn(repo)}
               aria-label={PROJECT_POLICY_WORDS.reviewGateTitle}
               onChange={(reviewGate) => onPatch({ reviewGate })}
+            />
+          }
+        />
+      )}
+      {!personal && repo.host && (
+        <PolicyRow
+          title={PROJECT_POLICY_WORDS.neutralNamesTitle}
+          note={PROJECT_POLICY_WORDS.neutralNames}
+          line={PROJECT_POLICY_WORDS.neutralNamesKept(repo.neutralNames)}
+          wrapsBesideControl
+          control={
+            <Switch
+              checked={neutralNamesOn(repo)}
+              aria-label={PROJECT_POLICY_WORDS.neutralNamesTitle}
+              onChange={(neutralNames) => onPatch({ neutralNames })}
             />
           }
         />

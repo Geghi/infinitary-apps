@@ -836,12 +836,12 @@ export interface Forge {
   commitFiles?(sha: string): Promise<string[]>;
   /**
    * The comments on the pull request that the signed-in account wrote and
-   * whose words open with `marker`, oldest first: the app's own comments
+   * whose words open with one of `marks`, oldest first: the app's own comments
    * that carry a batch's stories past its description (docs/forge.md,
    * "Batches of your own"). Absent, with `writeComment` and
    * `deleteComment`, on a host the app writes no comments on.
    */
-  ownComments?(number: number, marker: string): Promise<ForgeComment[]>;
+  ownComments?(number: number, ...marks: string[]): Promise<ForgeComment[]>;
   /** Post a comment on the pull request, or with `id` replace that comment's words. */
   writeComment?(number: number, body: string, id?: number): Promise<void>;
   /** Delete a comment on the pull request; one already gone is not an error. */

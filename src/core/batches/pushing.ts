@@ -64,7 +64,7 @@ export function withoutPushing(record: BatchRecord): BatchRecord {
 /** The push a combine is about to send, as the record keeps it. */
 export function pushingOf(
   result: Combined,
-  push: Pick<BatchPushing, "branch" | "expected" | "at" | "origin" | "again">,
+  push: Pick<BatchPushing, "branch" | "expected" | "at" | "origin" | "again" | "outsideLine">,
 ): BatchPushing {
   return {
     ...push,
@@ -91,7 +91,7 @@ export type PushOwner = {
     repo: RepoView,
     record: BatchRecord,
     result: Combined,
-    push: Pick<BatchPushing, "branch" | "at">,
+    push: Pick<BatchPushing, "branch" | "at" | "outsideLine">,
     forge: Forge,
   ) => Promise<BatchRecord>;
 };

@@ -12,8 +12,8 @@ import { appOfLine } from "./public-release.mjs";
 
 const LINE = /^Outside-issue: #([1-9]\d*)(?: ([1-9]\d*) of ([1-9]\d*))?(?: on (iPhone|Android))?$/;
 const MEANT = /^[ \t]*outside-issue[ \t]*:/i;
-/** The batch's merge commit for an outside pull request carries this (`OUTSIDE_PULL_REQUEST_TRAILER`, src/core/releaseNotes/catalog.ts). */
-const OUTSIDE_MERGE = "^Infinitary-Outside-Pull-Request: ";
+/** The batch's merge commit for an outside pull request carries one of these (`OUTSIDE_PULL_REQUEST_TRAILERS`, src/core/releaseNotes/catalog.ts). */
+const OUTSIDE_MERGES = ["^Infinitary-Outside-Pull-Request: ", "^Outside-Pull-Request: "];
 
 /**
  * The lines of one commit message: `lines` read whole, and `broken`, the issues a line that starts
@@ -54,7 +54,7 @@ const gitIn = (cwd) => (args) => execFileSync("git", args, { cwd, encoding: "utf
 export function outsideIssueWork({ cwd = process.cwd(), ref = "HEAD" } = {}) {
   const git = gitIn(cwd);
   const theirs = new Set();
-  const merges = git(["log", "--topo-order", "--merges", `--grep=${OUTSIDE_MERGE}`, "--format=%H", ref, "--"]).split("\n").filter(Boolean);
+  const merges = git(["log", "--topo-order", "--merges", ...OUTSIDE_MERGES.map((line) => `--grep=${line}`), "--format=%H", ref, "--"]).split("\n").filter(Boolean);
   for (const merge of merges) {
     if (theirs.has(merge)) continue;
     for (const commit of git(["rev-list", `${merge}^2`, "--not", `${merge}^1`]).split("\n")) if (commit) theirs.add(commit);

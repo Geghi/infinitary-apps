@@ -624,10 +624,21 @@ A task's branch is named once, when its working copy is first made, and its reco
 The `branch` the first mate writes when filing or starting the task is final: the app neither slugs it nor appends a code.
 The first mate reads the destination's instructions through the plan or a crewmate, applies the relevant standing directions and uses its runbook's words for gaps (`docs/runbooks.md`, "Built-ins").
 A task with no written name starts with `inf/` and a slug of its title: Latin letters, accents dropped, and digits, lowercased and joined by hyphens, at most 48 characters cut at a hyphen, and the task's key when the title has none.
-Only for an unnamed task the app adds a hyphen and a code from the task's id, its first four characters, and one more for as long as that name is taken: by a branch or a remote-tracking branch of the repository, or as the saved branch of another task of the same project, closed ones included.
+Where a person or a project wrote their own naming words in place of the built-in's (`Runbooks.ownNaming`),
+a model reads them and names the unnamed task by them,
+within 20 seconds (`src/core/orchestrator/ownBranchName.ts`);
+the name is kept only when git takes it,
+no batch or legacy task reserves it and nothing has it,
+and the built-in name stands otherwise.
+Only for an unnamed task under the built-in name the app adds a hyphen and a code from the task's id,
+its first four characters,
+and one more for as long as that name is taken:
+by a branch or a remote-tracking branch of the repository,
+or as the saved branch of another task of the same project,
+closed ones included.
 A branch the repository already marks as the task's, left by a start that did not finish or whose answer was lost, is the name chosen then, whatever name a later attempt sends.
 Under the restart rule, a start marks a branch Git made but the previous start did not mark only when it is checked out in the task's own working copy of the same project, no other task's mark or saved name claims it, and it is the name that start would choose; any other branch is left as it was (`branchForWorktree`).
-The filing tool refuses invalid Git names and the names reserved for batches (`infinitary-batch` and `infinitary-batch/…`) or legacy tasks (`fm/task-…`).
+The filing tool refuses invalid Git names and the names reserved for batches (`infinitary-batch` and `merge-batch`, alone or with anything under them) or legacy tasks (`fm/task-…`).
 At start, the allocator refuses a written name that is already taken, conflicts with an existing ref, or names the branch work goes into.
 It explains the refusal instead of rewriting the name.
 A computer that runs work makes the branch the home names, or answers the copy it already made on the branch it marks as the task's, and one from before names were sent makes `fm/task-<id>`; the home saves the branch the computer answers as the task's branch (`docs/helper.md`, "Its working copies").

@@ -1,4 +1,5 @@
-import { BATCH_STORIES_MARKER, presentationMarkdownText } from "../forge";
+import { batchStoriesMark, type NameForm } from "@shared/projectNames";
+import { presentationMarkdownText } from "../forge";
 
 /**
  * The most characters a host keeps in a pull request's description and in
@@ -83,7 +84,10 @@ export function batchDescription(
    * (`BATCH_DESCRIPTION_WORDS.outside`) and the generated files it kept (`generatedKept`).
    */
   notes: readonly string[] = [],
+  /** The form of the mark its comments open with (`batchStoriesMark`). */
+  marks: NameForm = "app",
 ): BatchDescription {
+  const mark = batchStoriesMark(marks);
   const head = [
     BATCH_DESCRIPTION_WORDS.opening(entries.length),
     batchList(entries),
@@ -115,7 +119,7 @@ export function batchDescription(
 
   // Each comment opens with the marker and the part it is; sized at the most parts there can be.
   const opening = length(
-    [BATCH_STORIES_MARKER, BATCH_DESCRIPTION_WORDS.part(rest.length, rest.length)].join(SEPARATOR),
+    [mark, BATCH_DESCRIPTION_WORDS.part(rest.length, rest.length)].join(SEPARATOR),
   );
   const parts: { texts: string[]; size: number }[] = [];
   const unplaced: number[] = [];
@@ -144,11 +148,7 @@ export function batchDescription(
       ...stories.slice(0, shown).map((story) => story.text),
     ].join(SEPARATOR),
     comments: parts.map((part, index) =>
-      [
-        BATCH_STORIES_MARKER,
-        BATCH_DESCRIPTION_WORDS.part(index + 1, parts.length),
-        ...part.texts,
-      ].join(SEPARATOR),
+      [mark, BATCH_DESCRIPTION_WORDS.part(index + 1, parts.length), ...part.texts].join(SEPARATOR),
     ),
     unplaced,
     tooLong,

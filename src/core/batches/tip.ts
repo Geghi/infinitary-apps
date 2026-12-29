@@ -4,6 +4,7 @@ import {
   type BatchRecord,
   batchMemberSchema,
 } from "@shared/batches";
+import type { NameForm } from "@shared/projectNames";
 import { z } from "zod";
 import { git } from "../workspace/git";
 import { type Combined, contains, readable } from "./combine";
@@ -60,12 +61,15 @@ export const tipHead = (tip: WaitingTip): string => tip.members.at(-1)?.member.c
  * What a try of `change` reads of it, so a change that moved is tried again: its version, where
  * it goes and what it builds on. The change it is built on counts by version, whether that one is
  * in line, in the open batch or merged, so a batch merging moves none of those behind it. Its
- * `onBatch` is left out: a pass may mark it after the try read the same from the branch.
+ * `onBatch` is left out: a pass may mark it after the try read the same from the branch. An outside
+ * pull request's merge commit carries `outsideLine`, so a project whose naming changed tries it
+ * again; the app's own form adds nothing, as a tip kept before there were two reads.
  */
 export function triedKey(
   record: BatchRecord,
   change: BatchChange,
   merged: (taskId: string) => string | undefined,
+  outsideLine: NameForm = "app",
 ): string {
   const { taskId, head, branch, base, after, heldBase, fork, number, admission } = change;
   const parent = after
@@ -76,6 +80,7 @@ export function triedKey(
   return JSON.stringify([
     ...[taskId, head, branch, base, after, parent, heldBase],
     ...[fork, number, ways, admission],
+    ...(fork !== undefined && outsideLine === "neutral" ? [outsideLine] : []),
   ]);
 }
 

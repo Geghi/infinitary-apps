@@ -3,6 +3,7 @@ import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { branchComparePage, forgePlace } from "@shared/forge";
 import type { ForgeProject } from "@shared/forges";
 import { pullAuthor, withAuthor } from "@shared/mergeReview";
+import { opensWithMark } from "@shared/projectNames";
 import type { ForgeApi } from "../../api";
 import {
   checkTimes,
@@ -802,7 +803,7 @@ export class GitLabForge implements Forge {
     await this.close(change);
   }
 
-  async ownComments(number: number, marker: string): Promise<ForgeComment[]> {
+  async ownComments(number: number, ...marks: string[]): Promise<ForgeComment[]> {
     this.userId ??= (this.read("/user") as Promise<{ id?: number } | null>).then(
       (user) => user?.id,
     );
@@ -824,7 +825,7 @@ export class GitLabForge implements Forge {
           note.system !== true &&
           note.author?.id === me &&
           typeof note.body === "string" &&
-          note.body.startsWith(marker)
+          opensWithMark(note.body, marks)
         )
           found.push({ id: note.id, body: note.body });
       if (notes.length < 100) return found;

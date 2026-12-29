@@ -33,22 +33,27 @@ an empty clone or a folder without history,
 gets one empty commit so task worktrees can branch (`writeFirstCommit`,
 `src/core/workspace/firstCommit.ts`);
 the person's staged files stay staged.
-When the person's git signs commits (`commit.gpgsign`) and names them with `user.name` and `user.email`,
-that commit is theirs and signed,
+It is the person's own whenever a name of theirs is known, in the order the crew's commits use (`personsCommitName`, `docs/forge.md`, "Commit identity on a connection"):
+the Commits as of the account serving the project,
+Git's saved `user.name` and `user.email`,
+then that account's private commit address.
+A folder with no host yet takes the first name an account signed in here has, behind Git's saved one (`firstCommitNames`, `src/core/forge/commitAs.ts`).
+Where nothing names the person, it carries the name Infinitary.
+When the person's git signs commits (`commit.gpgsign`), it is signed too,
 with their signing program asking in its own window for at most 60 seconds,
 the time a local merge gives it (`docs/architecture.md`,
 §2,
 `MergeSigner`).
 It is signed off to the side (`git commit-tree`), and HEAD moves to it only while no commit is there yet, so a git the time limit ends leaves no index lock behind.
 A signature that fails or never comes still adds the project:
-the commit is written unsigned under the name Infinitary,
+the commit is written unsigned, under the same name,
 and Activity says which of the two it was (`projectsFirstCommitNotSigned`,
 `projectsFirstCommitSigningUnanswered`).
 A refusal would leave the folder made and the project not added, and the next try would meet that folder as already there.
-Anyone else's first commit is the app's own, unsigned, under the name Infinitary, as every other commit the app writes for itself.
+Anyone else's first commit is unsigned.
 A folder without git copied from another computer arrives with its files already in a first commit of its own,
 "The folder's files",
-unsigned under the name Infinitary ("A folder on another computer");
+unsigned under the same name ("A folder on another computer");
 it gets no empty commit,
 and nothing says it is unsigned.
 

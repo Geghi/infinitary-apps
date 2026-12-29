@@ -37,6 +37,7 @@ import { startHomeFeedback } from "./feedback/feedbackHost";
 import { homeCardFileReads } from "./files/cardFileReads";
 import { startHomeFiles } from "./files/homeFiles";
 import { startFirstLaunch } from "./firstLaunch";
+import { projectCommitNames } from "./forge/commitAs";
 import { startHomeForges } from "./forge/homeForges";
 import { startHomeSignIns } from "./forge/signInValues";
 import { startHomeAccounts } from "./homeAccountStartup";
@@ -685,6 +686,7 @@ async function buildServices(
     beforeAct,
     boardRows: () => taskProtocol.builtBoard()?.tasks ?? null,
     forgeAccounts: (at) => forges.signIns.accounts(at),
+    commitNamesFor: (repo) => projectCommitNames(forges.signIns, repo),
     theirStories,
     later: {
       supervisor: () => supervisor,
@@ -845,6 +847,7 @@ async function buildServices(
     tasks,
     crew: () => supervisor,
     ...(host.setAsideProcess ? { setAsideProcess: host.setAsideProcess } : {}),
+    commitNames: forges.firstCommitNames,
   });
   // A computer connected on an older Firstmate takes no new work: answered
   // by the devices list, which is made after the supervisor.

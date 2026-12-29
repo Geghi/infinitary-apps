@@ -5,8 +5,8 @@ import { batchTitle } from "../../src/core/batches/batches";
 import { openDatabase } from "../../src/core/storage/db";
 import { TaskStore } from "../../src/core/storage/taskRecords";
 import { BATCH_HOLD_WORDS, BATCH_OWN_WORDS } from "../../src/renderer/src/settings/projectsWords";
-import { BATCH_BRANCH_PREFIX } from "../../src/shared/batches";
 import { changeNumberLabel } from "../../src/shared/forge";
+import { batchBranchName } from "../../src/shared/projectNames";
 import { scratchDir } from "../helpers/scratchDirs";
 import {
   DATA_CENTER_ORIGIN,
@@ -176,7 +176,7 @@ test("approved changes of a Bitbucket Data Center project merge in batches of th
     await expect.poll(() => bitbucket.pullRequests().length, { timeout: 30_000 }).toBe(1);
     const first = bitbucket.pullRequests()[0];
     expect(first).toMatchObject({ id: 1, title: ownBatchTitle("dates"), state: "OPEN" });
-    expect(first?.branch.startsWith(BATCH_BRANCH_PREFIX)).toBe(true);
+    expect(first?.branch.startsWith(batchBranchName("app", ""))).toBe(true);
     expect(first?.description).toContain(ownBatchChanged("dates"));
 
     // The two approved while its build runs wait in line, in approval order.

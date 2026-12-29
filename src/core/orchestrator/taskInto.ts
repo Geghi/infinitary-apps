@@ -1,4 +1,4 @@
-import { BATCH_BRANCH_PREFIX } from "@shared/batches";
+import { isBatchBranch } from "@shared/projectNames";
 import type { RepoView } from "@shared/repos";
 import { isWorkingBranchName } from "@shared/workingBranch";
 import type { IntoChecker } from "../pi/crewTools";
@@ -42,10 +42,10 @@ export async function checkTaskInto(input: {
   if (!isWorkingBranchName(into))
     // i18n-exempt: served to the first mate's tool, never shown to a person
     return { refused: `into "${into}" is not a branch name git takes.` };
-  if (into.startsWith(BATCH_BRANCH_PREFIX))
+  if (isBatchBranch(into))
     return {
       // i18n-exempt: served to the first mate's tool, never shown to a person
-      refused: `into "${into}" starts with ${BATCH_BRANCH_PREFIX}, which the app keeps for its batches; work never goes into one.`,
+      refused: `into "${into}" is named as the app names its batches' branches; work never goes into one.`,
     };
   const own = input.ownBranches?.map((name) => name?.trim()).filter(Boolean) ?? [];
   if (own.includes(into))

@@ -1,11 +1,9 @@
+import { holdsStory, opensWithMark } from "@shared/projectNames";
 import type { CommentRelation } from "@shared/pullComments";
 import type { ForgeComment, ForgePullComment } from "../../forge";
 
 /** The page size each list is read at: GitHub's largest. */
 const PAGE = 100;
-
-/** The marker the app's own story comment opens with (`presentationRegionMarkers`). */
-const STORY_MARKER = "<!-- infinitary-story:";
 
 /** The associations GitHub gives a person the project may let write to it. */
 const WRITERS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
@@ -141,8 +139,7 @@ export async function readPullComments(
     author: row.user?.login ?? "",
     relation: relationOf(row.user, row.author_association, viewer, roles),
   });
-  const story = (row: CommentJson) =>
-    (row.body ?? "").includes(STORY_MARKER) ? { story: true as const } : {};
+  const story = (row: CommentJson) => (holdsStory(row.body) ? { story: true as const } : {});
   return [
     ...comments.map((row) => ({ ...author(row), kind: "comment" as const, ...story(row) })),
     ...lines.map((row) => {
@@ -175,11 +172,11 @@ export async function readOwnComments(
   repoPath: string,
   number: number,
   viewer: string,
-  marker: string,
+  marks: readonly string[],
 ): Promise<ForgeComment[]> {
   const rows = await pages(get, `${repoPath}/issues/${number}/comments`);
   return rows.flatMap((row) =>
-    row.user?.login?.toLowerCase() === viewer.toLowerCase() && (row.body ?? "").startsWith(marker)
+    row.user?.login?.toLowerCase() === viewer.toLowerCase() && opensWithMark(row.body, marks)
       ? [{ id: row.id, body: row.body as string }]
       : [],
   );

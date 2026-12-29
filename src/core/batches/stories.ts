@@ -1,8 +1,8 @@
 import type { BatchChange, BatchMember, BatchRecord, OpenBatch } from "@shared/batches";
 import type { Said } from "@shared/i18n/said";
+import { BATCH_STORIES_MARKS, namesOf } from "@shared/projectNames";
 import type { RepoView } from "@shared/repos";
 import {
-  BATCH_STORIES_MARKER,
   type Forge,
   type ForgeChange,
   ForgeWriteError,
@@ -139,12 +139,13 @@ export class BatchStories {
   }
 
   async openRequest(
+    repo: RepoView,
     open: OpenBatch,
     forge: Forge,
     /** The branch the batch is offered onto; absent, the host's default branch. */
     into?: string,
   ): Promise<{ change: ForgeChange; comments: string[]; uncarried: Uncarried }> {
-    const { body, comments, uncarried } = await this.body(open, forge);
+    const { body, comments, uncarried } = await this.body(repo, open, forge);
     const change = await forge.openChange({
       branch: open.branch,
       title: this.title(open.members),
@@ -171,7 +172,7 @@ export class BatchStories {
     if (!forge.updateChangeBody || open.number === undefined) return;
     const held = await forge.changeFor(open.branch, { number: open.number });
     if (!held || held.number !== open.number || held.headSha !== open.head) return;
-    const { body, comments, uncarried } = await this.body(open, forge, trial);
+    const { body, comments, uncarried } = await this.body(repo, open, forge, trial);
     const title = this.title(open.members);
     if ((held.body ?? "") !== body || held.title !== title) {
       try {
@@ -208,7 +209,7 @@ export class BatchStories {
     if (!keepsComments(forge)) return true;
     if (opened && comments.length === 0) return true;
     try {
-      const held = opened ? [] : await forge.ownComments(number, BATCH_STORIES_MARKER);
+      const held = opened ? [] : await forge.ownComments(number, ...BATCH_STORIES_MARKS);
       for (const [index, body] of comments.entries()) {
         const kept = held[index];
         if (kept?.body !== body) await forge.writeComment(number, body, kept?.id);
@@ -273,6 +274,7 @@ export class BatchStories {
    * the host's limits (`batchDescription`).
    */
   private async body(
+    repo: RepoView,
     open: OpenBatch,
     forge: Forge,
     trial = false,
@@ -325,6 +327,7 @@ export class BatchStories {
       this.limits(forge),
       trial ? open.members.at(-1)?.title : undefined,
       notes,
+      namesOf(repo).marks,
     );
     return {
       body,

@@ -25,6 +25,7 @@ Add a `concurrency` block to the workflow that runs your checks.
 The first group stops a replaced version of the same branch: when a crewmate pushes again, the run at the older version is cancelled.
 The second group, on the job, lets one heavy run go at a time and keeps the others waiting in order.
 Batches use branches whose names start with `infinitary-batch/`, so a batch gets a place of its own and never waits behind a task's run.
+Projects that [keep Infinitary's name out](#keep-infinitarys-name-out-of-your-repository) can use `merge-batch/` here instead.
 
 ```yaml
 concurrency:
@@ -102,6 +103,25 @@ pipelines:
 A pipeline whose steps have not started reads as waiting in its CI's queue.
 Bitbucket's files have no key that stops a replaced version of a branch, so an older version's pipeline keeps its place until it ends or someone stops it.
 These lines follow Bitbucket's documentation and have not been run on a test repository.
+
+## Keep Infinitary's name out of your repository
+
+Batch branches start with `infinitary-batch/`, and the app's merge lines and hidden comment marks carry its name too.
+To leave the name out of a project, open it in **Settings → Projects** and turn on **Keep Infinitary's name out**, which starts off.
+From the next batch on, batch branches start with `merge-batch/`; a batch already open keeps its name.
+
+`infinitary-batch/` still works: while a file on your main branch uses it, such as the lines above, batches keep that name.
+To move to the new name, write `merge-batch/` in its place in those lines and merge that change.
+Infinitary cannot read a rule outside your files, such as a branch rule set or a Jenkins pattern, so add `merge-batch/` to it before you turn this on.
+
+### What can still show the name
+
+- The line that says a crewmate wrote a comment: turn off or reword **Disclose AI assistance** on the project's page.
+- A `.infinitary` folder: keep those settings in the app instead.
+- A commit whose author nobody named: set your name in Git, or in **Commits as** under **Settings → Integrations**.
+- GitHub's page where an organization's owner approves the app: choose **Use GitHub CLI** to sign in instead.
+
+Nothing hides the name in history you already have, in your host's own logs, or in words people and other tools write.
 
 ## Ask the first mate
 

@@ -1,10 +1,11 @@
-import type { BatchHold, BatchHoldState } from "@shared/batches";
+import { type BatchHold, type BatchHoldState, onlyNotStarted } from "@shared/batches";
 import { shortCommit } from "@shared/buildIdentity";
 import { type RedChecks, redChecks } from "@shared/checkNames";
 import { formatDate, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import { PROJECT_SETTINGS_PATH } from "@shared/projectFiles";
+import { appNameIn, type NeutralNames } from "@shared/projectNames";
 import {
   type NoChecksRecord,
   type RepoView,
@@ -95,6 +96,20 @@ export const PROJECT_POLICY_WORDS = {
       ? m.settingsProjectsReviewGatePull({ date, task: record.task })
       : undefined;
   },
+  /** The Keep Infinitary's name out row's name and its switch's (docs/forge.md, "Infinitary's name in a project"). */
+  get neutralNamesTitle() {
+    return m.settingsProjectsNeutralNames();
+  },
+  get neutralNames() {
+    return m.settingsProjectsNeutralNamesNote();
+  },
+  /** The app's names the project's own files use, which stay while it is on. */
+  neutralNamesKept: (setting: NeutralNames | undefined) =>
+    setting?.on && setting.read?.kept.length
+      ? m.settingsProjectsNeutralNamesKept({
+          names: formatList(setting.read.kept.map(appNameIn)),
+        })
+      : undefined,
   /** The Disclose AI assistance row's name and its switch's (docs/forge.md, "Disclosing AI assistance"). */
   get disclosureTitle() {
     return m.settingsProjectsDisclosure();
@@ -160,6 +175,14 @@ export const BATCH_HOLD_WORDS = {
    */
   summary: (hold: BatchHold, since: string, changes: number): string => {
     if (hold.reason === "checks") {
+      const missing = onlyNotStarted(hold);
+      if (missing)
+        return m.settingsProjectsBatchHeldNotStarted({
+          since,
+          workflows: formatList(missing.workflows),
+          branch: missing.branch,
+          before: missing.before,
+        });
       if (hold.checks.length === 0 && hold.detail)
         return BATCH_HOLD_WORDS.notCarried(since, changes);
       return heldChecksList(hold)

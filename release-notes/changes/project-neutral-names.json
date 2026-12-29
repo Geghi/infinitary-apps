@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "id": "project-neutral-names",
+      "kind": "feature",
+      "area": "projects",
+      "title": "Keep Infinitary's name out of a project",
+      "body": "Settings, Projects has a new switch on each project's page, Keep Infinitary's name out, off until you turn it on. From the next batch on, the batch branches, merge lines and hidden comment marks the app writes where the project lives use neutral names, and a batch already open keeps its name to its end. A name your own files use, such as infinitary-batch/ in a CI file, stays until you change it there. If a rule outside your files names infinitary-batch/, such as a branch rule set or a Jenkins pattern, add merge-batch/ to it first: on GitHub, a workflow that does not start on the first batch with the new name holds that batch and says so.",
+      "docsSite": ["when-your-ci-takes-few-runs-at-once"],
+      "picture": {
+        "dark": "project-neutral-names-dark.webp",
+        "light": "project-neutral-names-light.webp",
+        "alt": "A project's settings with Keep Infinitary's name out turned on."
+      },
+      "provenance": { "origin": "change" }
+    },
+    {
+      "id": "first-commit-under-your-name",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "A new project's first commit is under your own name",
+      "body": "When you add a project that has no commits yet, or copy a folder without Git from another computer, its first commit now carries the name your crew's commits use: Commits as, the name saved in Git, or your account's private address. An outside contributor's merge commit in a batch does too. Before, these said Infinitary. A task nobody named also follows your own branch naming runbook, when you have one.",
+      "noPicture": "This changes the author Git records and a branch's name, not a view.",
+      "docsSite": ["when-your-ci-takes-few-runs-at-once"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

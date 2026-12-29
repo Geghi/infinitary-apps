@@ -12,14 +12,17 @@ import { RepoRegistry } from "./repoRegistry";
  * person's git signs commits and has a name and email, the first commit the
  * app writes in an empty project is theirs and signed; when signing fails or
  * gets no answer in time, the project is still added, its first commit
- * unsigned under the app's name, and the answer says why. Anyone whose git
- * does not sign, or names nobody, gets the app's unsigned commit and no word.
+ * unsigned, and the answer says why. Signed or not, the commit is under the
+ * person's own name wherever one is known, the first of Commits as, Git's
+ * saved name and the account's private address, and under the app's only
+ * where none is (the captain's choice on INF-22268).
  *
  * Outside issue #3318 names every first commit a project gets: a new project,
  * an empty repository cloned, and a folder added with no git history.
  *
  * A bounded check: every signing setting, with and without a name and an
- * email, by every way below for a signer to answer. Real git signs with an
+ * email, by every way below for a signer to answer; and every set of known
+ * names, signing and not. Real git signs with an
  * SSH key made for the case, and git's own `verify-commit` reads it.
  */
 
@@ -149,12 +152,55 @@ describe("a new project's first commit, when the person's git signs", () => {
         expect(result.firstCommitNotSigned).toBeUndefined();
         return;
       }
-      const app = `${APP_GIT_NAME} <${APP_GIT_EMAIL}>`;
-      expect(author).toBe(`${app}|${app}`);
+      const expected =
+        one.named && one.addressed
+          ? `${PERSON.name} <${PERSON.email}>`
+          : `${APP_GIT_NAME} <${APP_GIT_EMAIL}>`;
+      expect(author).toBe(`${expected}|${expected}`);
       expect(await git(dir, ["cat-file", "commit", "HEAD"])).not.toContain("gpgsig");
       expect(result.firstCommitNotSigned).toEqual(
         asks ? { unanswered: one.signer === "never answers" } : undefined,
       );
+    },
+  );
+});
+
+const COMMITS_AS = { name: "Countess Lovelace", email: "countess@example.org" };
+const ACCOUNT = { name: "ada", email: "1815+ada@users.noreply.github.com" };
+
+const nameCases = [true, false].flatMap((commitsAs) =>
+  [true, false].flatMap((saved) =>
+    [true, false].flatMap((account) =>
+      (["true", "false"] as const).map((setting) => ({ commitsAs, saved, account, setting })),
+    ),
+  ),
+);
+
+describe("whose name a new project's first commit carries", () => {
+  it.each(nameCases)(
+    "Commits as $commitsAs, Git's saved name $saved, an account's address $account, signing $setting",
+    async ({ commitsAs, saved, account, setting }) => {
+      personsGit({ setting, named: saved, addressed: saved, signer: "signs" });
+      const registry = new RepoRegistry(freshDatabase(), scratchDir("infinitary-fleet-"));
+      registry.bindAccountNames(() => ({
+        commitsAs: commitsAs ? COMMITS_AS : null,
+        account: account ? ACCOUNT : null,
+      }));
+
+      const { repo } = await registry.setup({ kind: "init", name: "observatory" });
+
+      const known = [
+        ...(commitsAs ? [COMMITS_AS] : []),
+        ...(saved ? [PERSON] : []),
+        ...(account ? [ACCOUNT] : []),
+      ];
+      const first = known[0] ?? { name: APP_GIT_NAME, email: APP_GIT_EMAIL };
+      const whose = `${first.name} <${first.email}>`;
+      expect(await git(repo.path, ["log", "-1", "--format=%an <%ae>|%cn <%ce>"])).toBe(
+        `${whose}|${whose}`,
+      );
+      const signed = (await git(repo.path, ["cat-file", "commit", "HEAD"])).includes("gpgsig");
+      expect(signed).toBe(setting === "true" && known.length > 0);
     },
   );
 });
@@ -189,7 +235,7 @@ describe("every first commit a setup writes", () => {
       const dir = result.repo.path;
       const person = `${PERSON.name} <${PERSON.email}>`;
       expect(await git(dir, ["log", "-1", "--format=%an <%ae>|%cn <%ce>|%s"])).toBe(
-        `${person}|${person}|initialize fleet project`,
+        `${person}|${person}|initialize project`,
       );
       await expect(git(dir, ["verify-commit", "HEAD"])).resolves.toBeDefined();
     },

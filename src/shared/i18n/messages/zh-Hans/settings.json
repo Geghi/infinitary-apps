@@ -2171,6 +2171,7 @@
     "plural": "count",
     "other": "自 {since} 起暂缓：有改动无法纳入，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。"
   },
+  "settingsProjectsBatchHeldNotStarted": "自 {since} 起暂缓：{workflows} 没有在这个批量拉取请求的分支 {branch} 上启动。上一个批量拉取请求的分支以 {before} 开头，可能还有规则写着那个名字。请把新名字加进规则，然后重试。",
   "settingsProjectsBatchHeldRefused": "自 {since} 起暂缓：合并在项目托管处被拒绝：{detail}",
   "settingsProjectsBatchHeldRules": "自 {since} 起暂缓：检查已通过，但项目托管处的一条规则暂缓了它，例如必需的审查。等这条规则放行后，它会自行合并。",
   "settingsProjectsBatchHeldSince": {
@@ -2293,6 +2294,9 @@
   "settingsProjectsName": "名称",
   "settingsProjectsNameDescription": "你的项目会保留它的任务编号前缀和历史。",
   "settingsProjectsNameLabel": "项目名称",
+  "settingsProjectsNeutralNames": "不写入 Infinitary 的名字",
+  "settingsProjectsNeutralNamesKept": "你的项目文件用到了 {names}，所以它保持不变。",
+  "settingsProjectsNeutralNamesNote": "开启后，应用在项目托管处写入的批量拉取请求分支、合并行和评论中的隐藏标记，从下一次起都不带 Infinitary 的名字。已经打开的批量拉取请求保留原来的名字。",
   "settingsProjectsNone": "还没有项目",
   "settingsProjectsOrigin": "项目托管处",
   "settingsProjectsOriginDescription": "输入你的文件夹指向的地址，或留空以使用 {place}。",

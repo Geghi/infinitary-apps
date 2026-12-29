@@ -219,7 +219,7 @@ export class ForgeSignInStore {
           : {}),
         ...(typeof parsed.id === "string" && parsed.id ? { id: parsed.id } : {}),
         ...(typeof parsed.user === "string" && parsed.user ? { user: parsed.user } : {}),
-        ...(address?.success && !cli ? { address: address.data } : {}),
+        ...(address?.success ? { address: address.data } : {}),
         token: cli ? "" : token,
         ...(cli ? {} : { ...(secret ? { secret } : {}), ...(sealed ? { sealed } : {}) }),
         ...(!cli && parsed.renews === true ? { renews: true as const } : {}),
@@ -267,7 +267,7 @@ export class ForgeSignInStore {
   /**
    * The name a crew commit through this account's sign-in carries when
    * neither Commits as nor Git's settings give one: the account's kept
-   * private address, none for GitHub CLI's sign-in or an unreadable file.
+   * private address, none for an unreadable file.
    */
   accountAddress(key: string): CommitIdentity | null {
     return this.readable(key)?.address ?? null;

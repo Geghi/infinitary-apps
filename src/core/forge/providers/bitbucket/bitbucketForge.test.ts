@@ -1,3 +1,4 @@
+import { BATCH_STORIES_MARKS } from "@shared/projectNames";
 import { describe, expect, it, vi } from "vitest";
 import { ForgeBaseMoved, type ForgeChange, ForgeError } from "../../forge";
 import { BitbucketForge } from "./bitbucketForge";
@@ -899,8 +900,8 @@ describe("a Bitbucket Cloud batch merge", () => {
     });
   });
 
-  it("reads only the signed-in account's own top comments that open with the marker", async () => {
-    const MARKER = "<!-- infinitary:batch-stories -->";
+  it("reads only the signed-in account's own top comments that open with either marker", async () => {
+    const [MARKER, NEUTRAL] = BATCH_STORIES_MARKS as [string, string];
     const { forge, sent } = standIn({
       "GET /user?fields=account_id": () => Response.json({ account_id: "557058:crew" }),
       [`GET ${REPO}/pullrequests/7/comments?pagelen=100&sort=id&fields=next,values.id,values.deleted,values.user.account_id,values.content.raw,values.inline,values.parent.id`]:
@@ -922,16 +923,16 @@ describe("a Bitbucket Cloud batch merge", () => {
                 content: { raw: `${MARKER} reply` },
                 parent: { id: 1 },
               },
-              { id: 6, user: { account_id: "557058:crew" }, content: { raw: `${MARKER} six` } },
+              { id: 6, user: { account_id: "557058:crew" }, content: { raw: `${NEUTRAL} six` } },
             ],
           }),
       [`POST ${REPO}/pullrequests/7/comments`]: () => Response.json({ id: 7 }, { status: 201 }),
       [`PUT ${REPO}/pullrequests/7/comments/6`]: () => Response.json({ id: 6 }),
       [`DELETE ${REPO}/pullrequests/7/comments/1`]: () => new Response(null, { status: 204 }),
     });
-    expect(await forge.ownComments(7, MARKER)).toEqual([
+    expect(await forge.ownComments(7, MARKER, NEUTRAL)).toEqual([
       { id: 1, body: `${MARKER} one` },
-      { id: 6, body: `${MARKER} six` },
+      { id: 6, body: `${NEUTRAL} six` },
     ]);
     await forge.writeComment(7, `${MARKER} new`);
     await forge.writeComment(7, `${MARKER} six again`, 6);

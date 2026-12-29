@@ -1,5 +1,5 @@
-import { BATCH_BRANCH_PREFIX } from "@shared/batches";
 import { checkSnapshotSummary, noCheckRan } from "@shared/checkSnapshot";
+import { isBatchBranch } from "@shared/projectNames";
 import { awaitingWorkflows, type HostWorkflow, mayStillRegister } from "../../awaitedWorkflows";
 import {
   allowanceResetOf,
@@ -152,7 +152,7 @@ export class GitHubChecks {
     const sha = encodeURIComponent(head);
     // A batch's own pull request waits by its batch's record instead (`Batches.follow`).
     const firstRead =
-      change.number !== undefined && !change.branch.startsWith(BATCH_BRANCH_PREFIX)
+      change.number !== undefined && !isBatchBranch(change.branch)
         ? await this.options.firstRead?.(`${change.number} ${head}`, Date.now())
         : undefined;
     const runs = known
@@ -213,7 +213,7 @@ export class GitHubChecks {
       return false;
     });
     const recovered =
-      change.branch.startsWith(BATCH_BRANCH_PREFIX) && change.number !== undefined
+      isBatchBranch(change.branch) && change.number !== undefined
         ? await this.readAllocationRecovery(jobs, scoped)
         : new Map<number, ForgeCheckState>();
     let rules: Promise<BranchCheckRules> | undefined;
@@ -436,7 +436,7 @@ export class GitHubChecks {
     const { source } = this.options;
     const sameSource = (repo: string | undefined) => repo?.toLowerCase() === source.toLowerCase();
     const [owner] = source.split("/");
-    const batch = change.branch.startsWith(BATCH_BRANCH_PREFIX);
+    const batch = isBatchBranch(change.branch);
     const matched: SuiteRunJson[] = [];
     const unlinked: SuiteRunJson[] = [];
     let ambiguous = false;

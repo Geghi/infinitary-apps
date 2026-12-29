@@ -1,7 +1,7 @@
 import { existsSync, realpathSync } from "node:fs";
-import { BATCH_BRANCH_PREFIX } from "@shared/batches";
 import { type SaidPart, saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
+import { batchBranchStart } from "@shared/projectNames";
 import { defaultBranchName, isAncestor, resolveCommit } from "./changeReading";
 import { configMatching, git, withWorktreeFiles } from "./git";
 
@@ -47,6 +47,11 @@ const SLUG_MAX = 48;
 /** How many characters of the task's id its branch's code starts with. */
 const CODE_START = 4;
 
+/** The short code of a task, as its generated branch name first carries it. */
+export function taskBranchCode(taskId: string): string {
+  return taskId.slice(0, CODE_START);
+}
+
 /**
  * A title's words as a branch slug: Latin letters (accents dropped) and
  * digits, lowercased, joined by hyphens, cut at a hyphen to `SLUG_MAX`
@@ -91,8 +96,8 @@ function gitRefusal(name: string): string | undefined {
 }
 
 /**
- * Filing checks Git syntax and reserves `fm/task-` names, `infinitary-batch`
- * and its descendants. Ownership and collisions need the destination at start.
+ * Filing checks Git syntax and reserves `fm/task-` names and both
+ * starts a batch's branch can have. Ownership and collisions need the destination at start.
  */
 export function branchNameRefusal(name: string): string | undefined {
   const refused = gitRefusal(name);
@@ -100,8 +105,9 @@ export function branchNameRefusal(name: string): string | undefined {
   if (name.startsWith(TASK_BRANCH_PREFIX))
     // i18n-exempt: the agent receives this refusal when filing a branch or declaring a rebuild.
     return `The branch name "${name}" starts with ${TASK_BRANCH_PREFIX}, which the app keeps for existing tasks.`;
-  if (name === BATCH_BRANCH_PREFIX.slice(0, -1) || name.startsWith(BATCH_BRANCH_PREFIX))
-    return `The branch name "${name}" starts with ${BATCH_BRANCH_PREFIX}, which the app keeps for its batches.`;
+  const batches = batchBranchStart(name);
+  if (batches)
+    return `The branch name "${name}" starts with ${batches}, which the app keeps for its batches.`;
   return undefined;
 }
 
@@ -111,7 +117,11 @@ export function taskBranchStem(task: { id: string; key: string; title: string })
 }
 
 /** What a new task's branch is named from: its stem, and the names other tasks of its project saved. */
-export type TaskBranchStem = ({ name: string } | { stem: string }) & {
+export type TaskBranchStem = (
+  | { name: string }
+  /** `first` is tried before the stem's own names, and passed over when it is taken. */
+  | { stem: string; first?: string }
+) & {
   savedByAnother: (branch: string) => boolean;
 };
 
@@ -314,6 +324,13 @@ async function unusedTaskBranch(
     if (!available(input.name))
       throw new Error(`The branch ${input.name} is taken. Give this task another branch name.`);
     return input.name;
+  }
+  if (input.first && !branchNameRefusal(input.first)) {
+    try {
+      if (available(input.first)) return input.first;
+    } catch {
+      // A branch in its way: the stem's names stand.
+    }
   }
   for (const name of generatedNames(input.stem, taskId)) if (available(name)) return name;
   throw new Error(

@@ -371,6 +371,7 @@ async function practiced(
       live: (taskId) => !merged.has(taskId),
       merged: (taskId) => merged.get(taskId),
       now: () => AT,
+      repos: { get: () => repo },
       rebuild: ({ change: { taskId, head }, told: { members, branch, on } }) => {
         const before = told.filter((one) => one.taskId === taskId && one.head === head).at(-1);
         // Told again only once what it was told to carry, or to build on, no longer stands.

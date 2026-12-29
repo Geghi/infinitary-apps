@@ -26,9 +26,11 @@ import {
   type GitHubCli,
   githubCliFor,
 } from "../forge";
+import { firstCommitNames } from "../forge/commitAs";
 import type { GitSignInSource } from "../forge/gitEndpoint/openGitRoute";
 import { ProjectBlocks } from "../forge/projectBlocks";
 import type { ForgeSignInValues } from "../forge/signInValues";
+import type { FirstCommitProject, HostCommitNames } from "../workspace/commitName";
 
 /**
  * A computer that runs work's own sign-in where projects live (docs/forge.md,
@@ -126,6 +128,12 @@ export function computerKnownHosts(dataDir: string, packaged = true): KnownForge
     providers: forgeSignInProviders({ packaged }),
     servers: forgeSignInServers({ packaged }),
   });
+}
+
+/** The names this computer's own sign-ins give the first commit of a folder brought over from it. */
+export function computerFirstCommitNames(dataDir: string) {
+  const store = new ForgeSignInStore(computerForgesDir(dataDir));
+  return (project: FirstCommitProject): HostCommitNames => firstCommitNames(store, project);
 }
 
 /**

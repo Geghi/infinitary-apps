@@ -2,6 +2,14 @@ import { copyFile, mkdir, rm } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { FOLDER_WORKTREE_REF, type FolderBundle, type FolderFacts } from "@shared/files";
 import { isFolderRemote, withoutSignIn } from "@shared/forge";
+import {
+  CREW_FALLBACK_COMMIT_NAME,
+  commitNameEnv,
+  type FirstCommitProject,
+  type HostCommitNames,
+  NO_HOST_NAMES,
+  personsCommitName,
+} from "../workspace/commitName";
 import { git, isGitRepo } from "../workspace/git";
 
 /**
@@ -17,14 +25,6 @@ import { git, isGitRepo } from "../workspace/git";
  * would touch them: git freshens the time of every object it finds already
  * there.
  */
-
-/** Who the commits made for a folder's changed files name. */
-const FOLDER_COMMITTER = {
-  GIT_AUTHOR_NAME: "Infinitary",
-  GIT_AUTHOR_EMAIL: "infinitary@localhost",
-  GIT_COMMITTER_NAME: "Infinitary",
-  GIT_COMMITTER_EMAIL: "infinitary@localhost",
-};
 
 /** The branch a folder without git arrives on. */
 const PLAIN_FOLDER_BRANCH = "main";
@@ -71,8 +71,16 @@ export async function bundleFolder(
   file: string,
   /** Throws to refuse the folder, given every path its bundle's checkout and changed files hold. */
   holds: (paths: readonly string[]) => Promise<void> = async () => {},
+  /** The names this computer's sign-ins give a commit where Git's settings hold none. */
+  names: (project: FirstCommitProject) => HostCommitNames = () => NO_HOST_NAMES,
 ): Promise<Omit<FolderBundle, "copy"> & { bundled: boolean }> {
   const facts = await lookFolder(folder);
+  // A folder without git keeps this commit as its history, so it is the person's where they are known.
+  const named = names({ host: null });
+  const who = commitNameEnv(
+    (await personsCommitName(folder, named).catch(() => named.account)) ??
+      CREW_FALLBACK_COMMIT_NAME,
+  );
   const gitDir = join(work, "folder.git");
   await mkdir(work, { recursive: true });
   try {
@@ -84,7 +92,7 @@ export async function bundleFolder(
           GIT_DIR: gitDir,
           GIT_WORK_TREE: folder,
           GIT_INDEX_FILE: join(work, "index"),
-          ...FOLDER_COMMITTER,
+          ...who,
           ...env,
         },
       });

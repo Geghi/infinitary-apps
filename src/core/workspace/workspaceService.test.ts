@@ -10,7 +10,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { BATCH_BRANCH_PREFIX } from "@shared/batches";
 import { said } from "@shared/i18n/said";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { giveToAnother, takeBack } from "../../../tests/helpers/anothersFolders";
@@ -409,8 +408,8 @@ describe("a new task's branch name (INF-4195's plan, piece 2)", () => {
     expect(branchNameRefusal("a b")).toBe(
       'The branch name "a b" has a space or a control character; git takes no such branch name.',
     );
-    expect(branchNameRefusal(`${BATCH_BRANCH_PREFIX}mine`)).toBe(
-      `The branch name "${BATCH_BRANCH_PREFIX}mine" starts with ${BATCH_BRANCH_PREFIX}, which the app keeps for its batches.`,
+    expect(branchNameRefusal(`infinitary-batch/mine`)).toBe(
+      `The branch name "infinitary-batch/mine" starts with infinitary-batch/, which the app keeps for its batches.`,
     );
   });
 });

@@ -18,6 +18,7 @@ import type { HostChildSpawner } from "../host";
 import { readableAppPath, readableWorkPath } from "../paths";
 import { hostPlatform } from "../platform";
 import { sha256OfFile } from "../tasks/handoverFiles";
+import type { FirstCommitProject, HostCommitNames } from "../workspace/commitName";
 import { locateProject } from "../workspace/projectLocator";
 import { bundleFolder, lookFolder } from "./folderBundle";
 import {
@@ -137,6 +138,8 @@ export type FileReachOptions = {
    * lock on the files it copies leaves it out.
    */
   setAsideProcess?: HostChildSpawner;
+  /** The names this computer's sign-ins give the first commit of a folder without git (`bundleFolder`). */
+  commitNames?: (project: FirstCommitProject) => HostCommitNames;
   now?: () => number;
 };
 
@@ -287,9 +290,15 @@ export class FileReach {
     const staged = join(staging, id);
     let made: Awaited<ReturnType<typeof bundleFolder>>;
     try {
-      made = await bundleFolder(real, join(staging, `${id}.work`), staged, async (inside) => {
-        if (await this.bundlesProtected(real, inside)) throw holdsProtectedRefusal(path);
-      });
+      made = await bundleFolder(
+        real,
+        join(staging, `${id}.work`),
+        staged,
+        async (inside) => {
+          if (await this.bundlesProtected(real, inside)) throw holdsProtectedRefusal(path);
+        },
+        this.options.commitNames,
+      );
       await stillChecked(path, real, checked);
     } catch (error) {
       await rm(staged, { force: true });

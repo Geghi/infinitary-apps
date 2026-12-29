@@ -2267,6 +2267,7 @@
     "many": "Retenu depuis {since} : une modification n’a pas pu être reprise, donc {count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.",
     "other": "Retenu depuis {since} : une modification n’a pas pu être reprise, donc {count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite."
   },
+  "settingsProjectsBatchHeldNotStarted": "Retenu depuis {since} : {workflows} n’a pas démarré sur la branche de ce lot, {branch}. La branche du lot précédent commençait par {before}, une règle la nomme donc peut-être encore ainsi. Ajoutez le nouveau nom à la règle, puis réessayez.",
   "settingsProjectsBatchHeldRefused": "Retenu depuis {since} : la fusion a été refusée là où le projet est hébergé : {detail}",
   "settingsProjectsBatchHeldRules": "Retenu depuis {since} : ses vérifications ont réussi, mais une règle le retient là où le projet est hébergé, par exemple une revue requise. Il sera fusionné tout seul dès que cette règle le laissera passer.",
   "settingsProjectsBatchHeldSince": {
@@ -2395,6 +2396,9 @@
   "settingsProjectsName": "Nom",
   "settingsProjectsNameDescription": "Votre projet garde sa clé et son historique.",
   "settingsProjectsNameLabel": "Nom du projet",
+  "settingsProjectsNeutralNames": "Ne pas écrire le nom d’Infinitary",
+  "settingsProjectsNeutralNamesKept": "Les fichiers de votre projet utilisent {names}, qui reste donc tel quel.",
+  "settingsProjectsNeutralNamesNote": "Activé : les branches de lots, les lignes de fusion et les marques masquées des commentaires que l’app écrit là où le projet est hébergé ne portent plus le nom d’Infinitary, à partir des prochains. Un lot déjà ouvert garde son nom.",
   "settingsProjectsNone": "Pas encore de projet",
   "settingsProjectsOrigin": "Où il est hébergé",
   "settingsProjectsOriginDescription": "Saisissez l’adresse vers laquelle pointe votre dossier, ou laissez vide pour {place}.",

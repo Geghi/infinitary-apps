@@ -10,6 +10,7 @@ import { changeRequestHost, serverFactsAt } from "./forgeKinds";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
 import { placementRequirementsSchema } from "./placement";
 import { repoFileSettingsSchema } from "./projectFiles";
+import { neutralNamesSchema } from "./projectNames";
 import { rigorSchema } from "./rigor";
 import { runsInSchema } from "./runsIn";
 import { goesIntoOwnBranch, type WorkingBranchProject, workingBranchSchema } from "./workingBranch";
@@ -411,6 +412,12 @@ export const repoPolicyPatchSchema = z
      */
     reviewGate: z.boolean().optional(),
     /**
+     * Settings → Projects' Keep Infinitary's name out (docs/forge.md, "Infinitary's
+     * name in a project"): whether the names the app writes where the project lives
+     * leave it out, from its next batch and comment on.
+     */
+    neutralNames: z.boolean().optional(),
+    /**
      * Settings → Projects' Working branch: the branch new work starts from,
      * is brought up to date with, and is offered onto. Null clears it, and
      * an empty setting keeps the host's default branch.
@@ -430,7 +437,7 @@ export const repoPolicyPatchSchema = z
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, decisionCards, mergeNotes, runsIn, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several",
+      "pass delivery, autonomy, decisionCards, mergeNotes, runsIn, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, neutralNames, workingBranch, forgeAccount, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -608,6 +615,8 @@ export const repoViewSchema = z.object({
    * found (`reviewGateRecordSchema`); absent while nothing says so.
    */
   reviewGate: reviewGateRecordSchema.optional(),
+  /** Whether the app keeps Infinitary's name out of what it writes there; absent, it does not. */
+  neutralNames: neutralNamesSchema.optional(),
   /**
    * The branch new work starts from, is brought up to date with, and is
    * offered onto; absent, the host's default branch.

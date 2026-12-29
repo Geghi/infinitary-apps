@@ -25,6 +25,7 @@ Füge dem Workflow, der deine Überprüfungen ausführt, einen `concurrency`-Blo
 Die erste Gruppe stoppt eine ersetzte Version desselben Branches: Pusht ein Crewmitglied erneut, wird der Lauf auf der älteren Version abgebrochen.
 Die zweite Gruppe, am Job, lässt jeweils einen schweren Lauf durch und lässt die anderen der Reihe nach warten.
 Bündel verwenden Branches, deren Namen mit `infinitary-batch/` beginnen, also bekommt ein Bündel einen eigenen Platz und wartet nie hinter dem Lauf einer Aufgabe.
+Projekte, die [den Namen Infinitary weglassen](#keep-infinitarys-name-out-of-your-repository), können hier stattdessen `merge-batch/` verwenden.
 
 ```yaml
 concurrency:
@@ -102,6 +103,25 @@ pipelines:
 Eine Pipeline, deren Steps noch nicht gestartet sind, gilt als wartend in der Warteschlange ihrer CI.
 Die Dateien von Bitbucket haben keinen Eintrag, der eine ersetzte Version eines Branches stoppt, also behält die Pipeline einer älteren Version ihren Platz, bis sie endet oder jemand sie stoppt.
 Diese Zeilen folgen der Dokumentation von Bitbucket und liefen noch nicht auf einem Test-Repository.
+
+## Den Namen Infinitary aus deinem Repository heraushalten {#keep-infinitarys-name-out-of-your-repository}
+
+Bündel-Branches beginnen mit `infinitary-batch/`, und auch die Merge-Zeilen und versteckten Kommentarmarken der App tragen ihren Namen.
+Um den Namen aus einem Projekt herauszuhalten, öffne es unter **Einstellungen → Projekte** und schalte **Den Namen Infinitary weglassen** ein; anfangs ist das aus.
+Ab dem nächsten Bündel beginnen Bündel-Branches mit `merge-batch/`; ein schon offenes Bündel behält seinen Namen.
+
+`infinitary-batch/` funktioniert weiter: Solange eine Datei auf deinem Haupt-Branch es verwendet, etwa die Zeilen oben, behalten Bündel diesen Namen.
+Um zum neuen Namen zu wechseln, schreib in diesen Zeilen `merge-batch/` an seine Stelle und führ die Änderung zusammen.
+Eine Regel außerhalb deiner Dateien, etwa ein Regelsatz für Branches oder ein Muster in Jenkins, kann Infinitary nicht lesen; ergänze dort `merge-batch/`, bevor du das einschaltest.
+
+### Was den Namen noch zeigen kann {#what-can-still-show-the-name}
+
+- Die Zeile, die sagt, dass ein Crewmitglied einen Kommentar geschrieben hat: Schalte **KI-Unterstützung offenlegen** auf der Seite des Projekts aus oder formuliere sie um.
+- Ein Ordner `.infinitary`: Behalte diese Einstellungen stattdessen in der App.
+- Ein Commit, dessen Autor niemand benannt hat: Leg deinen Namen in Git fest oder in **Commits als** unter **Einstellungen → Integrationen**.
+- Die GitHub-Seite, auf der die Inhaberin oder der Inhaber einer Organisation die App freigibt: Melde dich stattdessen über **GitHub CLI verwenden** an.
+
+Nichts verbirgt den Namen im Verlauf, den du schon hast, in den eigenen Protokollen deines Hosts oder in dem, was Menschen und andere Werkzeuge schreiben.
 
 ## Frag den ersten Offizier {#ask-the-first-mate}
 

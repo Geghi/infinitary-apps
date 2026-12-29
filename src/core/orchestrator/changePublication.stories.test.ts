@@ -6,6 +6,7 @@ import type { ChangePresentation } from "@shared/changePresentation";
 import { softHoldWords } from "@shared/holds";
 import type { MergeReview } from "@shared/mergeReview";
 import type { HostedPresentationDestination } from "@shared/presentationDestination";
+import { storyMarks } from "@shared/projectNames";
 import { describe, expect, it, vi } from "vitest";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { insertDirectPrTask, insertTask, setup } from "../../../tests/helpers/prCiHarness";
@@ -30,7 +31,6 @@ import {
   presentationCommitMessage,
   presentationContentHash,
   presentationMarkdown,
-  presentationRegionMarkers,
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeAuthorization } from "../storage/taskRecords";
@@ -1668,7 +1668,7 @@ describe("shared story delivery boundaries", () => {
         whatChanged: ["The reviewed contribution keeps its own story."],
       };
       // A review story comment keeps its hidden first line, by which the app finds it.
-      const { start, end } = presentationRegionMarkers(task.id);
+      const { start, end } = storyMarks("app", task.id);
       const region = [start, presentationMarkdown(story, new Map(), "passed"), end].join("\n\n");
       const publication = {
         ...own.published,

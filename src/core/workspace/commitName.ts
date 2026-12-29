@@ -56,8 +56,7 @@ async function savedCommitName(cwd: string): Promise<CommitName | null> {
 
 /**
  * Git's saved name in `cwd`, else Infinitary's, with neither a connection's
- * Commits as nor an account's address: a folder repair's commits and a
- * batch's own merge commit.
+ * Commits as nor an account's address: a folder repair's commits.
  */
 export async function resolveCommitName(cwd: string): Promise<CommitName> {
   return (await savedCommitName(cwd)) ?? CREW_FALLBACK_COMMIT_NAME;
@@ -69,15 +68,40 @@ export async function resolveCommitName(cwd: string): Promise<CommitName> {
  */
 export type HostCommitNames = { commitsAs: CommitName | null; account: CommitName | null };
 
+/** Where a new project lives, by its host's name, and the account it was added with. */
+export type FirstCommitProject = { host: string | null; account?: string | undefined };
+
 /** No account for the task on its host. */
 export const NO_HOST_NAMES: HostCommitNames = { commitsAs: null, account: null };
 
 /**
- * The name a crewmate session commits under (`docs/forge.md`, "Commit
- * identity on a connection"), highest first: the task's host connection's
- * Commits as, Git's saved settings, the account's private commit address,
- * then Infinitary. Git's settings outrank the address because a person who
- * saved a name there chose it, and the address only stands in for no choice.
+ * The first name known of a person's own (`docs/forge.md`, "Commit identity
+ * on a connection"), highest first: Commits as, Git's saved settings in
+ * `dir`, the account's private commit address. Null where nothing names them.
+ * Git's settings outrank the address because a person who saved a name there
+ * chose it, and the address only stands in for no choice.
+ */
+export async function personsCommitName(
+  dir: string,
+  named: HostCommitNames,
+): Promise<CommitName | null> {
+  return named.commitsAs ?? (await savedCommitName(dir)) ?? named.account;
+}
+
+/** Git's variables for a commit written under one name, author and committer alike. */
+export function commitNameEnv({ name, email }: CommitName) {
+  return {
+    GIT_AUTHOR_NAME: name,
+    GIT_AUTHOR_EMAIL: email,
+    GIT_COMMITTER_NAME: name,
+    GIT_COMMITTER_EMAIL: email,
+  };
+}
+
+/**
+ * The name a crewmate session commits under: the person's own first known
+ * one (`personsCommitName`), from the account on the task's host, then
+ * Infinitary's.
  */
 export async function sessionCommitName(
   cwd: string,
@@ -100,8 +124,7 @@ export async function sessionCommitName(
   if (remote && remote !== "." && !url) throw new Error("The task's saved remote has no address.");
   const host = forgeOf(url).host;
   const named = host && isForgeHostName(host) ? names(host) : NO_HOST_NAMES;
-  if (named.commitsAs) return named.commitsAs;
-  return (await savedCommitName(from)) ?? named.account ?? CREW_FALLBACK_COMMIT_NAME;
+  return (await personsCommitName(from, named)) ?? CREW_FALLBACK_COMMIT_NAME;
 }
 
 /**
@@ -116,10 +139,7 @@ export function withCommitName(shell: TaskShell | undefined, commit: CommitName)
     ...shell,
     env: {
       ...shell?.env,
-      GIT_AUTHOR_NAME: commit.name,
-      GIT_AUTHOR_EMAIL: commit.email,
-      GIT_COMMITTER_NAME: commit.name,
-      GIT_COMMITTER_EMAIL: commit.email,
+      ...commitNameEnv(commit),
     },
     path: shell?.path ?? [],
   };

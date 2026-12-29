@@ -119,7 +119,7 @@ brought_in() {
   local merge message
   for merge in $(git rev-list --min-parents=2 "${1:+$1..}$2"); do
     message="$(git log -1 --format=%B "$merge")"
-    grep -Eq '^Infinitary-Outside-Pull-Request: [^[:space:]/]+/[^[:space:]#]+#[1-9][0-9]*$' <<<"$message" || continue
+    grep -Eq '^(Infinitary-)?Outside-Pull-Request: [^[:space:]/]+/[^[:space:]#]+#[1-9][0-9]*$' <<<"$message" || continue
     git rev-list "$merge^2" "^$merge^1" ${1:+"^$1"}
   done
 }

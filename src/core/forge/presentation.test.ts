@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ChangePresentation } from "@shared/changePresentation";
 import type { HostedPresentationDestination } from "@shared/presentationDestination";
+import { storyMarks } from "@shared/projectNames";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { DomUtils, parseDocument } from "htmlparser2";
 import { describe, expect, it } from "vitest";
@@ -18,7 +19,6 @@ import {
   presentationCardBody,
   presentationCommitMessage,
   presentationMarkdown,
-  presentationRegionMarkers,
   readPresentationRegion,
   replaceAroundPresentation,
   replacePresentationRegion,
@@ -707,7 +707,7 @@ describe("finding the story by the text the app wrote", () => {
   });
 
   it("still finds a story published with hidden lines, and its rewrite drops them", () => {
-    const { start, end } = presentationRegionMarkers(task);
+    const { start, end } = storyMarks("app", task);
     const old = `${start}\n\n${written}\n\n${end}`;
     const marked = `Closes #24\n\n${old}\n\nA person's closing note.`;
     const rewritten = replacePresentationRegion(marked, old, next, task, [old]);

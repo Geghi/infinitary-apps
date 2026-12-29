@@ -1,9 +1,9 @@
 import type { MergeReview } from "@shared/mergeReview";
+import { storyMarks } from "@shared/projectNames";
 import { describe, expect, it } from "vitest";
 import { API_PER_PAGE_MAX, API_RESPONSE_MAX_BYTES } from "./api";
 import type { Forge } from "./forge";
 import { forkStoryForge } from "./forkStory";
-import { presentationRegionMarkers } from "./presentation";
 import { GitHubForge } from "./providers/github/githubForge";
 import { GitLabForge } from "./providers/gitlab/gitlabForge";
 
@@ -32,7 +32,7 @@ describe("fork story comment paging", () => {
         method: "squash",
         at: 1,
       };
-      const marker = presentationRegionMarkers("thread-review");
+      const marker = storyMarks("app", "thread-review");
       const body = `${marker.start}\nThe crew's reviewed contribution.\n${marker.end}`;
       // A documented result and its review discussion, not a huge single
       // comment: every comment fits, while the first full page does not.

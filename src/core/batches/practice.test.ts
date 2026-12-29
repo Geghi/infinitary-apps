@@ -6,6 +6,7 @@ import {
   type BatchRecord,
   EMPTY_BATCH_RECORD,
 } from "@shared/batches";
+import { practiceRef } from "@shared/projectNames";
 import type { RepoView } from "@shared/repos";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -19,7 +20,7 @@ import {
 } from "../../../tests/helpers/combineHost";
 import { practiceAt, report, SHARED, type Told } from "../../../tests/helpers/practiceAt";
 import type { Forge } from "../forge/forge";
-import { type CombineInput, combine, LEFT_OUT_WORDS, PRACTICE_REF_PREFIX } from "./combine";
+import { type CombineInput, combine, LEFT_OUT_WORDS } from "./combine";
 import { combined, pruned, toldRebuild } from "./line";
 import { BatchPractice } from "./practice";
 import { BatchRebuilds } from "./rebuild";
@@ -103,7 +104,7 @@ describe("a practice combine of the changes waiting in line", () => {
     // The practice version carries the first change on the default branch, published only
     // now, under a ref that is no branch, so no check run starts on it.
     expect(home.published()).toEqual([told.branch]);
-    expect(told.branch.startsWith(PRACTICE_REF_PREFIX)).toBe(true);
+    expect(told.branch.startsWith(practiceRef("app", ""))).toBe(true);
     expect(home.branches()).toEqual(["fm/task-first", "fm/task-second", "main"]);
     expect(run(at.bare, "rev-parse", told.branch)).toBe(told.on);
     expect(run(at.home, "rev-parse", `${told.on}^`)).toBe(run(at.bare, "rev-parse", "main"));
@@ -625,7 +626,7 @@ describe("a practice combine of the changes waiting in line", () => {
       practice: true,
       members: [{ taskId: parser.taskId, head: parser.head }],
     });
-    expect(told.branch.startsWith(PRACTICE_REF_PREFIX)).toBe(true);
+    expect(told.branch.startsWith(practiceRef("app", ""))).toBe(true);
     expect(run(at.home, "rev-parse", `${told.on}^`)).toBe(main);
   });
 
@@ -1073,7 +1074,7 @@ describe("a practice combine of the changes waiting in line", () => {
     const [{ told, carries }] = home.told as [Told];
     expect(told.taskId).toBe("task-json");
     expect(told.practice).toBe(true);
-    expect(told.branch.startsWith(PRACTICE_REF_PREFIX)).toBe(true);
+    expect(told.branch.startsWith(practiceRef("app", ""))).toBe(true);
     expect(carries).toEqual([button.title, csv.title, title.title]);
     expect(run(at.bare, "rev-parse", "refs/heads/infinitary-batch/521")).toBe(heldBatch.head);
     expect(home.snapshot()).toEqual({
@@ -1172,7 +1173,7 @@ describe("a practice combine of the changes waiting in line", () => {
     expect(approved.told).toHaveLength(1);
     const obsoleteTarget = approved.told[0]?.told;
     if (!obsoleteTarget) throw new Error("expected obsolete rebuild target");
-    expect(obsoleteTarget.branch.startsWith(PRACTICE_REF_PREFIX)).toBe(true);
+    expect(obsoleteTarget.branch.startsWith(practiceRef("app", ""))).toBe(true);
 
     // Held batch sends back m2 (snapshot changes to only m1); a late repair built on the old
     // snapshot carrying m1+m2 is invalidated and retold against the new snapshot.
@@ -1426,6 +1427,7 @@ describe("a practice combine of the changes waiting in line", () => {
         forgeFor: () => forge,
         live: () => true,
         now: () => AT,
+        repos: { get: () => repo },
         rebuild: ({ change: c, reason, told: t, carries }) =>
           told.push({ taskId: c.taskId, reason, told: t, carries: carries.map((x) => x.title) }),
         taskNote: () => {},
@@ -1472,6 +1474,7 @@ describe("a version rebuilt on a practice version when the open batch drops a ch
       live: () => true,
       now: () => AT,
       practice: true,
+      repos: { get: () => repo },
       rebuild: ({ told: t, reason }) => {
         told.push(t);
         reasons.push(reason);

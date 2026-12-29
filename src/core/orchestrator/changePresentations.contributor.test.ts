@@ -1,10 +1,11 @@
 import { DEFAULT_CONTRIBUTOR_DISCLOSURE } from "@shared/contributorDisclosure";
 import type { MergeReview } from "@shared/mergeReview";
+import { storyMarks } from "@shared/projectNames";
 import { describe, expect, it } from "vitest";
 import { arrange, BRANCH, HEAD, TASK } from "../../../tests/helpers/changePresentationsHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { type ForgeApi, type ForgePull, forkStoryForge, parseApiRequest } from "../forge";
-import { presentationMarkdownText, presentationRegionMarkers } from "../forge/presentation";
+import { presentationMarkdownText } from "../forge/presentation";
 
 // Accepted contributor plan, piece A: preserve the contributor's words and
 // reuse the publication owner's confirmed and uncertain-write lifecycle.
@@ -112,7 +113,7 @@ describe("contributor review stories", () => {
       );
       // The captain's ask: a reply to an outside contributor always says an
       // Infinitary crewmate made it. The line opens the crew's story, above its title.
-      const { start } = presentationRegionMarkers(TASK);
+      const { start } = storyMarks("app", TASK);
       expect(c.comments[0]?.body).toContain(
         `${start}\n\n_Written by an Infinitary crewmate, an AI agent working for this project's maintainer._\n\n` +
           `# ${presentationMarkdownText(c.at.draft.title)}`,
@@ -151,7 +152,7 @@ describe("contributor review stories", () => {
     async ({ disclosure, shown }) => {
       const c = await contributor("github", disclosure);
       await c.publish();
-      const { start } = presentationRegionMarkers(TASK);
+      const { start } = storyMarks("app", TASK);
       const title = `# ${presentationMarkdownText(c.at.draft.title)}`;
       expect(c.comments[0]?.body).toContain(
         shown ? `${start}\n\n${shown}\n\n${title}` : `${start}\n\n${title}`,

@@ -1,3 +1,4 @@
+import { outsideLine } from "@shared/projectNames";
 import { describe, expect, it } from "vitest";
 import { PNG_BASE64, webpBytes } from "../../../tests/helpers/images";
 import {
@@ -10,6 +11,7 @@ import {
   MAX_HERO_BYTES,
   membership,
   type NoteEntry,
+  OUTSIDE_PULL_REQUEST_TRAILERS,
   parseManifest,
   parseNoteFile,
   pickHighlights,
@@ -752,4 +754,12 @@ describe("a stable's picked highlights", () => {
       ).problems.join(),
     ).toContain("highlights");
   });
+});
+
+// Intent: INF-23041, the release tools read both lines the app may write. The notes step runs
+// before any install, so it says both lines again.
+it("knows an outside pull request's merge by either line a batch writes", () => {
+  expect(
+    (["app", "neutral"] as const).map((form) => outsideLine(form, "lin/meter", 7).split(":")[0]),
+  ).toEqual([...OUTSIDE_PULL_REQUEST_TRAILERS]);
 });

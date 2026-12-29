@@ -852,19 +852,23 @@ export function coveredCommits(
 }
 
 /**
- * The trailer the app writes on the merge commit that carries an outside
+ * The trailers the app writes on the merge commit that carries an outside
  * contributor's pull request into a merge batch, naming it as
- * `<owner>/<repo>#<number>`. The contributor's own commits arrive unchanged
+ * `<owner>/<repo>#<number>`: the second in a project that keeps the app's
+ * name out of what it writes there. The contributor's own commits arrive unchanged
  * through that merge's second parent, so this trailer, not their subjects, is
  * what marks them as one change (docs/release-notes.md "The release
- * check"). The batch's combine writes it from here, since the notes step
- * runs under plain Node before any install and reads no app module;
- * scripts/resolve-release.sh repeats it in its own pattern.
+ * check"). The notes step runs under plain Node before any install and reads
+ * no app module, so src/shared/projectNames.ts, which the combine writes them
+ * from, and scripts/resolve-release.sh each say them again.
  */
-export const OUTSIDE_PULL_REQUEST_TRAILER = "Infinitary-Outside-Pull-Request";
+export const OUTSIDE_PULL_REQUEST_TRAILERS = [
+  "Infinitary-Outside-Pull-Request",
+  "Outside-Pull-Request",
+] as const;
 
 const OUTSIDE_PULL_REQUEST_LINE = new RegExp(
-  `^${OUTSIDE_PULL_REQUEST_TRAILER}: [^\\s/]+/[^\\s#]+#[1-9][0-9]*$`,
+  `^(?:${OUTSIDE_PULL_REQUEST_TRAILERS.join("|")}): [^\\s/]+/[^\\s#]+#[1-9][0-9]*$`,
 );
 
 /** Whether a commit's words carry the outside pull request trailer on a line of its own. */

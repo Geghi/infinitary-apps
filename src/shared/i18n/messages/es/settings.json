@@ -2267,6 +2267,7 @@
     "many": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
     "other": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él."
   },
+  "settingsProjectsBatchHeldNotStarted": "Retenido desde las {since}: {workflows} no se inició en la rama de este lote, {branch}. La rama del lote anterior empezaba por {before}, así que puede que una regla aún la nombre así. Añade el nombre nuevo a la regla y vuelve a intentarlo.",
   "settingsProjectsBatchHeldRefused": "Retenido desde las {since}: la fusión se rechazó donde se aloja el proyecto: {detail}",
   "settingsProjectsBatchHeldRules": "Retenido desde las {since}: sus comprobaciones se superaron, pero lo retiene una regla donde se aloja el proyecto, como una revisión obligatoria. Se fusiona solo en cuanto esa regla lo permita.",
   "settingsProjectsBatchHeldSince": {
@@ -2395,6 +2396,9 @@
   "settingsProjectsName": "Nombre",
   "settingsProjectsNameDescription": "Tu proyecto conserva su clave y su historial.",
   "settingsProjectsNameLabel": "Nombre del proyecto",
+  "settingsProjectsNeutralNames": "Dejar fuera el nombre de Infinitary",
+  "settingsProjectsNeutralNamesKept": "Los archivos de tu proyecto usan {names}, así que eso se queda como está.",
+  "settingsProjectsNeutralNamesNote": "Activado: las ramas de los lotes, las líneas de fusión y las marcas ocultas de los comentarios que la app escribe donde se aloja el proyecto dejan fuera el nombre de Infinitary, a partir de lo próximo que escriba. Un lote ya abierto conserva su nombre.",
   "settingsProjectsNone": "Aún no hay proyectos",
   "settingsProjectsOrigin": "Dónde se aloja",
   "settingsProjectsOriginDescription": "Escribe la dirección a la que apunta tu carpeta, o déjala vacía para {place}.",

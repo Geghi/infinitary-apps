@@ -1,3 +1,4 @@
+import { holdsStory, opensWithMark } from "@shared/projectNames";
 import type { CommentRelation } from "@shared/pullComments";
 import { type ForgeComment, ForgeError, type ForgePullComment } from "../../forge";
 
@@ -18,9 +19,6 @@ const PAGE = 100;
 
 /** Pages read per reading; a pull request with more activity is read up to here. */
 const PAGES = 10;
-
-/** The marker the app's own story comment opens with (`presentationRegionMarkers`). */
-const STORY_MARKER = "<!-- infinitary-story:";
 
 /** The permissions that can push, on the repository or its project. */
 const WRITE_PERMISSIONS = new Set(["REPO_WRITE", "REPO_ADMIN", "PROJECT_WRITE", "PROJECT_ADMIN"]);
@@ -161,7 +159,7 @@ export async function readDataCenterPullComments(
       ...(anchor?.path ? { path: anchor.path } : {}),
       ...(typeof line === "number" ? { line } : {}),
       ...(parent !== undefined ? { replyTo: parent } : {}),
-      ...((comment.text ?? "").includes(STORY_MARKER) ? { story: true as const } : {}),
+      ...(holdsStory(comment.text) ? { story: true as const } : {}),
     };
   });
 }
@@ -175,7 +173,7 @@ export async function ownDataCenterComments(
   get: Get,
   pullRequestPath: string,
   viewerName: () => Promise<string | null>,
-  marker: string,
+  marks: readonly string[],
 ): Promise<{ comments: ForgeComment[]; complete: boolean }> {
   const { comments, complete } = await listDataCenterComments(get, pullRequestPath);
   const viewer = (await viewerName())?.toLowerCase();
@@ -188,7 +186,7 @@ export async function ownDataCenterComments(
           parent === undefined &&
           comment.author?.name?.toLowerCase() === viewer &&
           typeof comment.text === "string" &&
-          comment.text.startsWith(marker),
+          opensWithMark(comment.text, marks),
       )
       .sort((a, b) => a.comment.id - b.comment.id)
       .map(({ comment }) => ({ id: comment.id, body: comment.text as string })),

@@ -908,6 +908,7 @@ export class ForgeSignIns {
       scopes: reading.scopes ?? [],
       login: reading.login,
       ...(reading.user ? { user: reading.user } : {}),
+      ...(reading.address ? { address: reading.address } : {}),
       createdAt: this.now(),
       ...(offered || !server ? {} : { kind: server.kind, gitUser: server.gitUser }),
       way: "cli",

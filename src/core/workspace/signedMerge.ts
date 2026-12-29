@@ -1,5 +1,6 @@
 import { englishOf, type SaidPart, saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
+import { type CommitName, commitNameEnv } from "./commitName";
 import { git } from "./git";
 
 /**
@@ -41,6 +42,8 @@ export class MergeSigner {
     /** Hears that the person's signing program is about to be asked. */
     private readonly onSigning: () => void = () => {},
     private readonly waitMs = SIGNING_WAIT_MS,
+    /** Who the commit names, where not whom Git's settings do. */
+    private readonly as?: CommitName,
   ) {}
 
   /** Exits 1 when nothing sets it; any other failure is no answer, so it refuses the merge. */
@@ -69,7 +72,10 @@ export class MergeSigner {
   private async ask(args: string[]): Promise<string> {
     this.onSigning();
     try {
-      return await git(this.repoDir, args, { timeoutMs: this.waitMs });
+      return await git(this.repoDir, args, {
+        timeoutMs: this.waitMs,
+        ...(this.as ? { env: commitNameEnv(this.as) } : {}),
+      });
     } catch (caught) {
       const { killed, stderr } = caught as { killed?: unknown; stderr?: unknown };
       throw new MergeNotSigned(killed === true, String(stderr || caught));

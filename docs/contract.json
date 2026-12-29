@@ -4994,6 +4994,10 @@
                     "branch": {
                       "type": "string"
                     },
+                    "outsideLine": {
+                      "type": "string",
+                      "const": "neutral"
+                    },
                     "head": {
                       "type": "string"
                     },
@@ -5264,6 +5268,28 @@
                         },
                         "firstFailed": {
                           "type": "string"
+                        },
+                        "notStarted": {
+                          "type": "object",
+                          "properties": {
+                            "workflows": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "branch": {
+                              "type": "string"
+                            },
+                            "before": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "workflows",
+                            "branch",
+                            "before"
+                          ]
                         }
                       },
                       "required": [
@@ -6931,6 +6957,39 @@
                     ]
                   }
                 },
+                "workflowsOn": {
+                  "type": "string",
+                  "const": "neutral"
+                },
+                "ownBranches": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "branch": {
+                        "type": "string"
+                      },
+                      "origin": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "at": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "branch",
+                      "origin",
+                      "at"
+                    ]
+                  }
+                },
                 "practiced": {
                   "type": "array",
                   "items": {
@@ -7037,6 +7096,10 @@
                     "again": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "outsideLine": {
+                      "type": "string",
+                      "const": "neutral"
                     },
                     "members": {
                       "type": "array",
@@ -7840,6 +7903,41 @@
                 "from"
               ]
             },
+            "neutralNames": {
+              "type": "object",
+              "properties": {
+                "on": {
+                  "type": "boolean"
+                },
+                "read": {
+                  "type": "object",
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kept": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "batchBranch",
+                          "refs",
+                          "outsideLine",
+                          "marks"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "commit",
+                    "kept"
+                  ]
+                }
+              },
+              "required": [
+                "on"
+              ]
+            },
             "workingBranch": {
               "type": "string",
               "minLength": 1,
@@ -8601,6 +8699,10 @@
                       "branch": {
                         "type": "string"
                       },
+                      "outsideLine": {
+                        "type": "string",
+                        "const": "neutral"
+                      },
                       "head": {
                         "type": "string"
                       },
@@ -8871,6 +8973,28 @@
                           },
                           "firstFailed": {
                             "type": "string"
+                          },
+                          "notStarted": {
+                            "type": "object",
+                            "properties": {
+                              "workflows": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "branch": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "workflows",
+                              "branch",
+                              "before"
+                            ]
                           }
                         },
                         "required": [
@@ -10538,6 +10662,39 @@
                       ]
                     }
                   },
+                  "workflowsOn": {
+                    "type": "string",
+                    "const": "neutral"
+                  },
+                  "ownBranches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "branch": {
+                          "type": "string"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "at": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "branch",
+                        "origin",
+                        "at"
+                      ]
+                    }
+                  },
                   "practiced": {
                     "type": "array",
                     "items": {
@@ -10644,6 +10801,10 @@
                       "again": {
                         "type": "boolean",
                         "const": true
+                      },
+                      "outsideLine": {
+                        "type": "string",
+                        "const": "neutral"
                       },
                       "members": {
                         "type": "array",
@@ -11447,6 +11608,41 @@
                   "from"
                 ]
               },
+              "neutralNames": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "boolean"
+                  },
+                  "read": {
+                    "type": "object",
+                    "properties": {
+                      "commit": {
+                        "type": "string"
+                      },
+                      "kept": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "batchBranch",
+                            "refs",
+                            "outsideLine",
+                            "marks"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "commit",
+                      "kept"
+                    ]
+                  }
+                },
+                "required": [
+                  "on"
+                ]
+              },
               "workingBranch": {
                 "type": "string",
                 "minLength": 1,
@@ -12114,6 +12310,9 @@
               "reviewGate": {
                 "type": "boolean"
               },
+              "neutralNames": {
+                "type": "boolean"
+              },
               "workingBranch": {
                 "anyOf": [
                   {
@@ -12616,6 +12815,10 @@
                   "branch": {
                     "type": "string"
                   },
+                  "outsideLine": {
+                    "type": "string",
+                    "const": "neutral"
+                  },
                   "head": {
                     "type": "string"
                   },
@@ -12886,6 +13089,28 @@
                       },
                       "firstFailed": {
                         "type": "string"
+                      },
+                      "notStarted": {
+                        "type": "object",
+                        "properties": {
+                          "workflows": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "branch": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "workflows",
+                          "branch",
+                          "before"
+                        ]
                       }
                     },
                     "required": [
@@ -14553,6 +14778,39 @@
                   ]
                 }
               },
+              "workflowsOn": {
+                "type": "string",
+                "const": "neutral"
+              },
+              "ownBranches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branch": {
+                      "type": "string"
+                    },
+                    "origin": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "branch",
+                    "origin",
+                    "at"
+                  ]
+                }
+              },
               "practiced": {
                 "type": "array",
                 "items": {
@@ -14659,6 +14917,10 @@
                   "again": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "outsideLine": {
+                    "type": "string",
+                    "const": "neutral"
                   },
                   "members": {
                     "type": "array",
@@ -15460,6 +15722,41 @@
               "state",
               "at",
               "from"
+            ]
+          },
+          "neutralNames": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean"
+              },
+              "read": {
+                "type": "object",
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "kept": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "batchBranch",
+                        "refs",
+                        "outsideLine",
+                        "marks"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "commit",
+                  "kept"
+                ]
+              }
+            },
+            "required": [
+              "on"
             ]
           },
           "workingBranch": {
@@ -16091,6 +16388,10 @@
                   "branch": {
                     "type": "string"
                   },
+                  "outsideLine": {
+                    "type": "string",
+                    "const": "neutral"
+                  },
                   "head": {
                     "type": "string"
                   },
@@ -16361,6 +16662,28 @@
                       },
                       "firstFailed": {
                         "type": "string"
+                      },
+                      "notStarted": {
+                        "type": "object",
+                        "properties": {
+                          "workflows": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "branch": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "workflows",
+                          "branch",
+                          "before"
+                        ]
                       }
                     },
                     "required": [
@@ -18028,6 +18351,39 @@
                   ]
                 }
               },
+              "workflowsOn": {
+                "type": "string",
+                "const": "neutral"
+              },
+              "ownBranches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branch": {
+                      "type": "string"
+                    },
+                    "origin": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "branch",
+                    "origin",
+                    "at"
+                  ]
+                }
+              },
               "practiced": {
                 "type": "array",
                 "items": {
@@ -18134,6 +18490,10 @@
                   "again": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "outsideLine": {
+                    "type": "string",
+                    "const": "neutral"
                   },
                   "members": {
                     "type": "array",
@@ -18935,6 +19295,41 @@
               "state",
               "at",
               "from"
+            ]
+          },
+          "neutralNames": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean"
+              },
+              "read": {
+                "type": "object",
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "kept": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "batchBranch",
+                        "refs",
+                        "outsideLine",
+                        "marks"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "commit",
+                  "kept"
+                ]
+              }
+            },
+            "required": [
+              "on"
             ]
           },
           "workingBranch": {
@@ -32740,6 +33135,10 @@
                   "branch": {
                     "type": "string"
                   },
+                  "outsideLine": {
+                    "type": "string",
+                    "const": "neutral"
+                  },
                   "head": {
                     "type": "string"
                   },
@@ -33010,6 +33409,28 @@
                       },
                       "firstFailed": {
                         "type": "string"
+                      },
+                      "notStarted": {
+                        "type": "object",
+                        "properties": {
+                          "workflows": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "branch": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "workflows",
+                          "branch",
+                          "before"
+                        ]
                       }
                     },
                     "required": [
@@ -34677,6 +35098,39 @@
                   ]
                 }
               },
+              "workflowsOn": {
+                "type": "string",
+                "const": "neutral"
+              },
+              "ownBranches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branch": {
+                      "type": "string"
+                    },
+                    "origin": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "branch",
+                    "origin",
+                    "at"
+                  ]
+                }
+              },
               "practiced": {
                 "type": "array",
                 "items": {
@@ -34783,6 +35237,10 @@
                   "again": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "outsideLine": {
+                    "type": "string",
+                    "const": "neutral"
                   },
                   "members": {
                     "type": "array",
@@ -35584,6 +36042,41 @@
               "state",
               "at",
               "from"
+            ]
+          },
+          "neutralNames": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean"
+              },
+              "read": {
+                "type": "object",
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "kept": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "batchBranch",
+                        "refs",
+                        "outsideLine",
+                        "marks"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "commit",
+                  "kept"
+                ]
+              }
+            },
+            "required": [
+              "on"
             ]
           },
           "workingBranch": {

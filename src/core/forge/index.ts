@@ -114,7 +114,6 @@ export {
   pipelineAttestationSection,
 } from "./pipelineAttestation";
 export {
-  BATCH_STORIES_MARKER,
   messageWithoutPresentation,
   PresentationAroundError,
   presentationAround,
@@ -127,7 +126,6 @@ export {
   presentationLines,
   presentationMarkdown,
   presentationMarkdownText,
-  presentationRegionMarkers,
   presentationSizingUrl,
   readPresentationRegion,
   replaceAroundPresentation,

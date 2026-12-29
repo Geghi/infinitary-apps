@@ -2267,6 +2267,7 @@
     "many": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
     "other": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele."
   },
+  "settingsProjectsBatchHeldNotStarted": "Retido desde as {since}: {workflows} não começou no branch deste lote, {branch}. O branch do lote anterior começava com {before}, então uma regra talvez ainda use esse nome. Adicione o novo nome à regra e tente de novo.",
   "settingsProjectsBatchHeldRefused": "Retido desde as {since}: a mesclagem foi recusada onde o projeto fica: {detail}",
   "settingsProjectsBatchHeldRules": "Retido desde as {since}: as verificações passaram, mas uma regra onde o projeto fica o retém, como uma revisão obrigatória. Ele é mesclado sozinho assim que essa regra permitir.",
   "settingsProjectsBatchHeldSince": {
@@ -2395,6 +2396,9 @@
   "settingsProjectsName": "Nome",
   "settingsProjectsNameDescription": "Seu projeto mantém a chave e o histórico.",
   "settingsProjectsNameLabel": "Nome do projeto",
+  "settingsProjectsNeutralNames": "Deixar o nome do Infinitary de fora",
+  "settingsProjectsNeutralNamesKept": "Os arquivos do seu projeto usam {names}, então isso continua como está.",
+  "settingsProjectsNeutralNamesNote": "Ativado: os branches de lote, as linhas de mesclagem e as marcas ocultas de comentários que o app grava onde o projeto fica deixam o nome do Infinitary de fora, a partir dos próximos. Um lote já aberto mantém o nome.",
   "settingsProjectsNone": "Ainda não há projetos",
   "settingsProjectsOrigin": "Onde fica",
   "settingsProjectsOriginDescription": "Informe o endereço para onde sua pasta aponta, ou deixe vazio para {place}.",

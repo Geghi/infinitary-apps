@@ -1144,6 +1144,17 @@ export class CrewBrief {
     );
   }
 
+  /** The naming words written in place of the built-in's for this task's project (`Runbooks.ownNaming`). */
+  ownNaming(taskId: string, repoId: string): string | undefined {
+    try {
+      return this.options.runbooks?.ownNaming(repoId, this.runbookServing(taskId));
+    } catch (caught) {
+      // A runbook edited into something unreadable never stops a start.
+      console.warn("[crew] reading the naming runbook:", caught);
+      return undefined;
+    }
+  }
+
   /**
    * The runbook sections the changed policies select that the earlier ones
    * did not (INF-1868, piece 5): a crewmate's instructions were served at

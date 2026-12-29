@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { accountCommitNames, projectCommitNames } from "./commitAs";
+import { accountCommitNames, firstCommitNames, projectCommitNames } from "./commitAs";
 import { commitIdentityRevision } from "./signInStore";
 import { type ForgeServer, ForgeSignInStore, ForgeSignIns, type ForgeWhoAmI } from "./signIns";
 
@@ -107,5 +107,32 @@ describe("the private commit address on a project's commits", () => {
       commitsAs: null,
       account: PERSONAL.address,
     });
+  });
+});
+
+// Intent: INF-23041, the person's answer to whose name a new project's first commit carries:
+// "The person's own name, whenever one is known".
+describe("the names a new project's first commit can carry", () => {
+  it("are those of the account serving the project on its host", async () => {
+    const { store } = await twoAccounts();
+    expect(firstCommitNames(store, { host: HOST, account: WORK.user }).commitsAs).toEqual(
+      WORK_NAME,
+    );
+    expect(firstCommitNames(store, { host: HOST, account: PERSONAL.user }).commitsAs).toEqual(
+      PERSONAL_NAME,
+    );
+  });
+
+  it("stand behind Git's saved name when they come from another host's sign-in", async () => {
+    const { store } = await twoAccounts();
+    const names = firstCommitNames(store, { host: null });
+    // Only a Commits as outranks Git's settings, and this person set theirs for another host.
+    expect(names.commitsAs).toBeNull();
+    expect([PERSONAL_NAME, WORK_NAME]).toContainEqual(names.account);
+  });
+
+  it("are none with nobody signed in", () => {
+    const store = new ForgeSignInStore(join(scratchDir("infinitary-commit-as-"), "forges"));
+    expect(firstCommitNames(store, { host: HOST })).toEqual({ commitsAs: null, account: null });
   });
 });

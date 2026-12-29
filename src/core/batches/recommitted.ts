@@ -1,6 +1,6 @@
 import type { BatchMember } from "@shared/batches";
 import { git } from "../workspace/git";
-import { commit, outsideMerge } from "./combine";
+import { commit, outsideMerge, writtenOutsideWords } from "./combine";
 
 /**
  * `members`' commits written again in order on `onto`, with none merged again: each with the tree
@@ -24,7 +24,14 @@ export async function recommitted(input: {
     const tree = input.trees?.[index] ?? `${member.commit}^{tree}`;
     head =
       member.fork !== undefined
-        ? await outsideMerge(repoDir, tree, head, member, at)
+        ? await outsideMerge(
+            repoDir,
+            tree,
+            head,
+            member,
+            await writtenOutsideWords(repoDir, member.commit),
+            at,
+          )
         : await commit(repoDir, tree, head, member, at, member.credit);
     written.push({ ...member, commit: head });
   }

@@ -137,7 +137,12 @@ import { deleteTree } from "../workspace/workspaceService";
 import { readAutomaticStartup, retireStrays, separateMac } from "./background";
 import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
 import type { Conversations } from "./conversations";
-import { computerGitSource, computerKnownHosts, holdsForgeSignIn } from "./forges";
+import {
+  computerFirstCommitNames,
+  computerGitSource,
+  computerKnownHosts,
+  holdsForgeSignIn,
+} from "./forges";
 import { HandOverEnd } from "./handOverEnd";
 import { homePlace, workKindsOf } from "./homePlace";
 import { homeDialAddress } from "./join";
@@ -512,6 +517,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     }),
     stagingDir: join(dataDir, "file-reach"),
     ...(options.setAsideProcess ? { setAsideProcess: options.setAsideProcess } : {}),
+    commitNames: computerFirstCommitNames(dataDir),
   });
   let name = joined.name;
   let onHomeMac = joined.grant.onHomeMac ?? null;

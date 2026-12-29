@@ -1,4 +1,5 @@
 import type { BatchChange } from "@shared/batches";
+import { batchStoriesMark } from "@shared/projectNames";
 import { describe, expect, it, vi } from "vitest";
 import {
   APP_ACCOUNT,
@@ -8,7 +9,7 @@ import {
   type StandInPull,
   setup,
 } from "../../../tests/helpers/batchesHarness";
-import { BATCH_STORIES_MARKER, presentationBodyLimit } from "../forge";
+import { presentationBodyLimit } from "../forge";
 import { BATCH_WORDS } from "./batches";
 import { BATCH_DESCRIPTION_WORDS } from "./description";
 
@@ -45,7 +46,7 @@ function approvedBatch(changes: readonly BatchChange[] = CHANGES) {
 
 const storyComments = (comments: readonly StandInComment[] = []) =>
   comments.filter(
-    (comment) => comment.author === APP_ACCOUNT && comment.body.startsWith(BATCH_STORIES_MARKER),
+    (comment) => comment.author === APP_ACCOUNT && comment.body.startsWith(batchStoriesMark("app")),
   );
 
 /** The changes whose story the pull request carries, in reading order: its description, then those comments. */

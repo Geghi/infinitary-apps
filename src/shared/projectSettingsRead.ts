@@ -1,3 +1,4 @@
+import { neutralNamesOn } from "./projectNames";
 import { type RepoView, reviewGateOn } from "./repos";
 
 /** The project list a settings read shows, including the working branch. */
@@ -24,6 +25,7 @@ export function projectSettingsRead(projects: RepoView[]): Record<string, unknow
       contributorDisclosure,
       fileSettings,
       reviewGate,
+      neutralNames,
       workingBranch,
     }) => ({
       id,
@@ -43,6 +45,7 @@ export function projectSettingsRead(projects: RepoView[]): Record<string, unknow
       placementRequirements,
       requireChecks: !noChecks,
       reviewGate: reviewGateOn({ reviewGate }),
+      neutralNames: neutralNamesOn({ neutralNames }),
       batchGap: batchGap ?? null,
       contributorDisclosure: contributorDisclosure ?? null,
       ...(fileSettings ? { fileSettings } : {}),

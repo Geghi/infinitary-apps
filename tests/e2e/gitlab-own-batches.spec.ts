@@ -5,8 +5,8 @@ import { batchTitle } from "../../src/core/batches/batches";
 import { openDatabase } from "../../src/core/storage/db";
 import { TaskStore } from "../../src/core/storage/taskRecords";
 import { BATCH_HOLD_WORDS, BATCH_OWN_WORDS } from "../../src/renderer/src/settings/projectsWords";
-import { BATCH_BRANCH_PREFIX } from "../../src/shared/batches";
 import { changeNumberLabel } from "../../src/shared/forge";
+import { batchBranchName } from "../../src/shared/projectNames";
 import { scratchDir } from "../helpers/scratchDirs";
 import { GITLAB_STUB_PROJECT, seedGitLabSignIn, startGitLabStub } from "./gitlabStub";
 import { launchApp, SHORT_TICK } from "./launch";
@@ -153,7 +153,7 @@ test("approved changes of a GitLab project merge in batches of the captain's own
     await expect.poll(() => gitlab.mergeRequests().length, { timeout: 30_000 }).toBe(1);
     const first = gitlab.mergeRequests()[0];
     expect(first).toMatchObject({ iid: 1, title: ownBatchTitle("dates"), state: "opened" });
-    expect(first?.branch.startsWith(BATCH_BRANCH_PREFIX)).toBe(true);
+    expect(first?.branch.startsWith(batchBranchName("app", ""))).toBe(true);
     expect(first?.description).toContain(ownBatchChanged("dates"));
 
     // The two approved while its pipeline runs wait in line, in approval order.

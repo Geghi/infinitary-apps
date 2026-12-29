@@ -8,21 +8,17 @@ import * as panelWords from "../../resources/runbooks/batches/panel/messages.gen
 import { batchTitle } from "../../src/core/batches/batches";
 import { BATCH_DESCRIPTION_WORDS } from "../../src/core/batches/description";
 import { BATCH_WORDS } from "../../src/core/batches/words";
-import {
-  BATCH_STORIES_MARKER,
-  presentationBodyLimit,
-  presentationMarkdownText,
-} from "../../src/core/forge/presentation";
+import { presentationBodyLimit, presentationMarkdownText } from "../../src/core/forge/presentation";
 import { BATCH_SENT_BACK_WORDS } from "../../src/core/orchestrator/deliveryWakes";
 import { COVERED_BATCH_STEP } from "../../src/core/orchestrator/mergeAuthorization";
 import { BATCH_HELD_OPENING } from "../../src/core/orchestrator/noticeWakes";
 import { openDatabase } from "../../src/core/storage/db";
 import { TaskStore } from "../../src/core/storage/taskRecords";
 import { BATCH_HOLD_WORDS, BATCH_OWN_WORDS } from "../../src/renderer/src/settings/projectsWords";
-import { BATCH_BRANCH_PREFIX } from "../../src/shared/batches";
 import { branchComparePage, changeNumberLabel } from "../../src/shared/forge";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { saidLine } from "../../src/shared/i18n/said";
+import { batchBranchName, batchStoriesMark } from "../../src/shared/projectNames";
 import { BATCH_CHECK_WORDS, MERGE_WORDS } from "../../src/shared/vocabulary";
 import { scratchDir } from "../helpers/scratchDirs";
 import { batchesPanel, PANEL, REAL_CANCELLED, REAL_FAILED, REAL_RED } from "./batchPanelFixtures";
@@ -203,7 +199,7 @@ test("approved changes of a batched project merge in batches of the captain's ow
     await expect.poll(() => github.pulls().length, { timeout: 30_000 }).toBe(1);
     const first = github.pulls()[0];
     expect(first).toMatchObject({ number: 100, title: ownBatchTitle("dates"), merged: false });
-    expect(first?.branch.startsWith(BATCH_BRANCH_PREFIX)).toBe(true);
+    expect(first?.branch.startsWith(batchBranchName("app", ""))).toBe(true);
     expect(first?.body).toContain(ownBatchChanged("dates"));
 
     // Changes approved while that batch's checks run wait in line, in approval order.
@@ -327,7 +323,7 @@ test("approved changes of a batched project merge in batches of the captain's ow
     expect(third?.body).toContain(`- ${ownBatchTitle("axis")}\n- ${ownBatchTitle("grid")}`);
     expect(third?.body).toContain(BATCH_DESCRIPTION_WORDS.continued(1));
     expect(third?.body).toContain(ownBatchChanged("axis"));
-    expect(told.startsWith(BATCH_STORIES_MARKER)).toBe(true);
+    expect(told.startsWith(batchStoriesMark("app"))).toBe(true);
     expect(told).toContain(ownBatchChanged("grid"));
     expect([storiesOf("axis"), storiesOf("grid")]).toEqual([1, 1]);
     github.setPullChecks(102, FAILED);

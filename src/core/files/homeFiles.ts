@@ -6,7 +6,7 @@ import { hostEnv } from "../hostEnv";
 import type { AppPaths } from "../paths";
 import type { CrewMachines } from "../placed/crewMachines";
 import { LOCAL_MACHINE_ID } from "../session/session";
-import { FileReach, privateFolders, protectedPlaces } from "./fileReach";
+import { FileReach, type FileReachOptions, privateFolders, protectedPlaces } from "./fileReach";
 import { type FileComputer, FileRouter } from "./fileRouter";
 import { readsThisDisk } from "./sameDisk";
 
@@ -50,6 +50,8 @@ export function startHomeFiles(options: {
    * app's own locks (`FileReachOptions.setAsideProcess`).
    */
   setAsideProcess?: HostChildSpawner;
+  /** The names this computer's sign-ins give a commit (`FileReachOptions.commitNames`). */
+  commitNames?: FileReachOptions["commitNames"];
   /** The crew, set up after this. */
   crew: () => {
     sessions: {
@@ -71,6 +73,7 @@ export function startHomeFiles(options: {
     privatePlaces: privateFolders(home),
     stagingDir: join(fileReachDir(paths), "set-aside"),
     ...(options.setAsideProcess ? { setAsideProcess: options.setAsideProcess } : {}),
+    ...(options.commitNames ? { commitNames: options.commitNames } : {}),
   });
   const computers = (): FileComputer[] =>
     machines.computers().map((id) => {
