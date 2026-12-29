@@ -709,14 +709,14 @@ async function readRunningRuns(title: string): Promise<{ outcome: string; watche
       { timeout: 45_000 },
     )
     .toContain("Run 10:");
-  const delivery = readSavedData(
+  const evidence = readSavedData(
     userDataDir,
     (db) =>
-      db.prepare("SELECT delivery_json AS json FROM tasks WHERE id = ?").get(id) as {
-        json: string | null;
-      },
+      db
+        .prepare("SELECT evidence_json AS json FROM task_delivery_evidence WHERE task_id = ?")
+        .get(id) as { json: string | null } | undefined,
   );
-  const watches: { runId: number }[] = JSON.parse(delivery.json ?? "{}").runWatches ?? [];
+  const watches: { runId: number }[] = JSON.parse(evidence?.json ?? "{}").runWatches ?? [];
   return { outcome, watched: watches.map((watch) => watch.runId) };
 }
 
