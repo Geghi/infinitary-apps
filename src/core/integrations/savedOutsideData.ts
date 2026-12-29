@@ -200,11 +200,12 @@ export class SavedOutsideData {
       await this.oweStores();
       // The delete reads every saved output it reaches, so the next sweep owes only what it left.
       this.oweOutputs();
-      this.keptThere?.settleList();
-      this.keptThere?.owe();
+      const cutoff = this.cutoff();
+      if (cutoff !== undefined) this.keptThere?.settleList(cutoff, true);
       const readers = [FIRSTMATE_READER, ...this.options.tasks().map((task) => task.id)];
       const visits = await this.visitAll(readers, { full: true });
-      const kept = (due && (await this.keptThere?.visit(due))) ?? [];
+      const kept =
+        (due && cutoff !== undefined && (await this.keptThere?.visit(due, cutoff))) || [];
       return {
         visits: [
           ...visits.map((visit, index) => ({ reader: readers[index] ?? "", visit })),
@@ -248,14 +249,11 @@ export class SavedOutsideData {
         FIRSTMATE_READER,
         ...this.options.openTasks(),
       ]);
-      this.keptThere?.settleList();
+      this.keptThere?.settleList(cutoff);
       const readers = this.options.reads.due(cutoff, this.cutoffs());
-      const wordsDue = readers.filter(
-        (reader) => this.options.reads.earliestDue(reader, cutoff) !== undefined,
-      );
-      if (wordsDue.length) this.keptThere?.owe(new Set(wordsDue));
       if (readers.length) await this.visitAll(readers, { full: false });
-      if (due) await this.keptThere?.visit(due);
+      const dueNow = this.due();
+      if (dueNow) await this.keptThere?.visit(dueNow, cutoff);
     });
     await places;
   }

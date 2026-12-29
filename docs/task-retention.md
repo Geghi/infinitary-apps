@@ -779,11 +779,16 @@ by the list its last answer gave (`KeptFilesElsewhere`).
 It sends the same `inf:session:delete-outside` order,
 which reads a task's kept files there whether or not the task ever ran as that computer's work,
 and what that computer still has of the task itself.
-The ledger names the listed files that held nothing due when last read (`keptRead`),
+The ledger names each listed entry with the moment up to which it was read (`keptRead`),
 so files that computer lists only after their task was cleaned are read on the next pass,
 and every listed one is read once after an update.
-A task whose words come due, and each delete, has its files there read again.
-Files new on the computer the record does name are read with their task's own visit.
+Its files there are read again when words the task read come due after that moment,
+and on each delete.
+A home that took over began from a copy of the ledger,
+which may lack words the one before it noted,
+so every entry is also read once more when 30 days have passed since its task closed:
+words no ledger names go then at the latest.
+Files the record's own computer lists are read with their task's own visit.
 A computer out of reach, or one that must be updated first, is asked once it can answer,
 and a delete says so in its answer.
 `src/core/integrations/keptOutsideThere.bounded.test.ts` runs every order of listing,
@@ -792,7 +797,8 @@ deleting,
 sweeping,
 losing reach and restarting:
 of four steps where the record names no computer,
-and of three where it names one.
+and of three where it names one,
+each for a home that recorded the words and for one that took over without a record of them.
 
 A question a place asks on a card is kept once,
 in its ask;
