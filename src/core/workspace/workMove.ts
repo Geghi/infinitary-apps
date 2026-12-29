@@ -390,16 +390,21 @@ async function unpackFiles(
   withWork: boolean,
 ): Promise<void> {
   const rootOf = (area: MoveEntry["area"]) => (area === "work" ? cwd : folders[area]);
-  const strayLogs = new Set<string>();
-  for (const area of ["work", ...MOVED_FOLDERS] as const) {
-    const root = rootOf(area);
-    // An untracked log a first unpack left beside a kept database is that database's own.
-    if (!root || (area === "work" && !withWork)) continue;
-    const arriving = manifest.entries
+  const areas = ["work", ...MOVED_FOLDERS] as const;
+  const arrivingIn = (area: MoveEntry["area"]) =>
+    manifest.entries
       .filter((entry) => entry.area === area && (area !== "work" || entry.ignored))
       .map((entry) => entry.path);
+  const strayLogs = new Set<string>();
+  for (const area of areas) {
+    const root = rootOf(area);
+    const arriving = arrivingIn(area);
+    if (!root || arriving.length === 0) continue;
     for (const path of arriving) refuseLinkAbove(root, inside(root, path), path);
-    const stray = await clearOlderPieces(arriving, root);
+    // The checkout, the patches or a first unpack put every file git does not
+    // ignore here, so a log among them is the newer database's own.
+    const landed = area === "work" ? (names: string[]) => unignoredAmong(cwd, names) : undefined;
+    const stray = await clearOlderPieces(arriving, root, landed);
     // A log kept in the working copy can belong to a database git tracks, which the checkout holds.
     if (area !== "work") for (const path of stray) strayLogs.add(`${area}/${path}`);
   }
@@ -434,15 +439,33 @@ async function unpackFiles(
   } finally {
     await fd.close();
   }
-  for (const area of MOVED_FOLDERS) {
+  for (const area of areas) {
     const root = rootOf(area);
-    const arrived = manifest.entries.filter((entry) => entry.area === area);
-    if (root)
-      await completeGitFolders(
-        arrived.map((entry) => entry.path),
-        root,
-      );
+    if (root) await completeGitFolders(arrivingIn(area), root);
   }
+}
+
+/** Which of these files at `cwd`, given relative to it, git tracks or would offer to add. */
+async function unignoredAmong(cwd: string, files: string[]): Promise<ReadonlySet<string>> {
+  const found = new Set<string>();
+  // In parts, since Windows takes no command line past 32,767 characters.
+  for (let at = 0; at < files.length; at += 50) {
+    const listed = await git(
+      cwd,
+      [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--",
+        ...files.slice(at, at + 50),
+      ],
+      { env: { GIT_LITERAL_PATHSPECS: "1" }, trim: false },
+    );
+    for (const file of listed.split("\0").filter(Boolean)) found.add(file);
+  }
+  return found;
 }
 
 /** The submodules the index at `cwd` names, by path. */

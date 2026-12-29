@@ -120,6 +120,21 @@ describe("a database in a task's folder keeps its newest rows", () => {
 
     expect(stepsRead(join(here.cwd, "notes.db"), root)).toBe(NEWER);
   });
+
+  // A lost answer has the same move unpacked a second time (`unpackWork`).
+  it("keeps its own log when the move is unpacked twice", async () => {
+    const { root, here, there } = await tripOutAndBack();
+    for (const { cwd } of [here, there])
+      writeFileSync(join(cwd, ".git", "info", "exclude"), "notes.db\n");
+    writeSteps(join(there.cwd, "notes.db"), 1, 111, "its log");
+    const pack = join(root, "move.pack");
+    await packWork(there.cwd, BRANCH, {}, pack, ["notes.db"]);
+    await unpackWork(here.cwd, pack, {});
+
+    await unpackWork(here.cwd, pack, {});
+
+    expect(stepsRead(join(here.cwd, "notes.db"), root)).toBe(NEWER);
+  });
 });
 
 // The log is the tracked database's own: only the two together hold the newest rows.
@@ -261,4 +276,21 @@ describe("a git repository in a task's folder crosses whole", () => {
       expect(await git(home, ["log", "-1", "--format=%s", onlyHere])).toBe("made here meanwhile");
     },
   );
+
+  it("moved as a folder its project ignores, a bare repository points at its newest commit", async () => {
+    const { root, here, there } = await tripOutAndBack();
+    for (const { cwd } of [here, there]) {
+      writeFileSync(join(cwd, ".git", "info", "exclude"), "site.git/\n");
+      await git(cwd, ["init", "--quiet", "--initial-branch=main", "--bare", "site.git"]);
+    }
+    await commit(join(here.cwd, "site.git"), "older work");
+    await commit(join(there.cwd, "site.git"), "newer work");
+    await git(join(there.cwd, "site.git"), ["pack-refs", "--all"]);
+    const pack = join(root, "move.pack");
+    await packWork(there.cwd, BRANCH, {}, pack, ["site.git"]);
+
+    await unpackWork(here.cwd, pack, {});
+
+    expect(await historyOf(join(here.cwd, "site.git"))).toBe("newer work");
+  });
 });

@@ -71,15 +71,19 @@ export async function olderPieces(arriving: readonly string[], dir: string): Pro
  * Clears `olderPieces` from `dir`, for a copy whose every file already
  * crossed to where the newer one was made. A git folder keeps its `objects`,
  * which are named by their content and so never disagree with the newer
- * ones: a commit only the older copy holds stays readable. Answers the
+ * ones: a commit only the older copy holds stays readable. A side file
+ * `landed` answers is already the newer copy's and stays. Answers the
  * arriving logs to leave out.
  */
 export async function clearOlderPieces(
   arriving: readonly string[],
   dir: string,
+  landed?: (sideFiles: string[]) => Promise<ReadonlySet<string>>,
 ): Promise<ReadonlySet<string>> {
   const { sideFiles, gitFolders, strayLogs } = await olderPieces(arriving, dir);
-  for (const name of sideFiles) await rm(join(dir, ...name.split("/")), { force: true });
+  const kept = sideFiles.length > 0 ? await landed?.(sideFiles) : undefined;
+  for (const name of sideFiles)
+    if (!kept?.has(name)) await rm(join(dir, ...name.split("/")), { force: true });
   for (const folder of gitFolders) {
     const at = join(dir, ...folder.split("/"));
     for (const entry of await entriesOf(at))

@@ -10,6 +10,7 @@ All three take one rule from `src/core/files/heldTogether.ts`, before the first 
   The older one's log (`-wal`), shared index (`-shm`) and undo journal (`-journal`) go with it.
   SQLite opens them by name, and would apply an older log to the newer file: its newest rows go, and SQLite's own check may still pass.
   A `-journal` file goes only when it starts as SQLite's does, since a person's own file can end that way.
+  In a working copy, a side file git does not ignore stays: the checkout, the moved edits or a first unpacking put it there with the newer file.
 - **A log without its database.**
   One that arrives while its database does not stays out of the older database standing there, to which it does not belong.
 - **A git folder, bare or not.**
