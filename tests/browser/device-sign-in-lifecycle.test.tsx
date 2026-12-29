@@ -366,15 +366,18 @@ const NOT_STARTED = "Work computer is out of reach, so no sign-in started.";
 // throughout the app as well": a press shows at once, and a refusal says why.
 test("adding an account on a computer reads as connecting at the press, and a refusal says why at its foot", async () => {
   const at = gitHubAccounts([OCTO]);
-  const refusal = Promise.withResolvers<never>();
-  at.bridge.answer("inf:forges:sign-in", () => refusal.promise);
+  let refuse: (reason: Error) => void = () => {};
+  const answer = new Promise<never>((_resolve, reject) => {
+    refuse = reject;
+  });
+  at.bridge.answer("inf:forges:sign-in", () => answer);
   try {
     const foot = await shown('[data-device-forge-servers="work"]');
     const chip = () => foot.querySelector<HTMLButtonElement>("[data-forge-chip]");
     await userEvent.click(chip() as HTMLElement);
     await expect.poll(() => chip()?.textContent).toContain("Connecting");
     expect(chip()?.disabled).toBe(true);
-    refusal.reject(refusedAs("inf:forges:sign-in", NOT_STARTED));
+    refuse(refusedAs("inf:forges:sign-in", NOT_STARTED));
     const problem = await shown('[data-device-forge-problem="work"]');
     expect(problem.textContent).toBe(NOT_STARTED);
     expect(foot.contains(problem)).toBe(true);
