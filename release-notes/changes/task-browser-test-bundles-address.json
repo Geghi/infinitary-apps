@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "task-browser-test-bundles-address",
+      "reason": "Tests only: the task browser's Windows picture test and its journeys give their one-file bundles the file address the folder reads need as they load; nothing the app ships is built that way."
+    }
+  ]
+}
