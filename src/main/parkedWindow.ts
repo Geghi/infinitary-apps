@@ -25,8 +25,10 @@ export type ParkingWindow = {
   once(event: "closed", listener: () => void): unknown;
 };
 
+type Shown = { bounds: Rectangle; workArea: Rectangle };
+
 export type Displays = {
-  getAllDisplays(): { workArea: Rectangle }[];
+  getAllDisplays(): Shown[];
   // biome-ignore lint/suspicious/noExplicitAny: Screen types each event's listener on its own
   on(event: any, listener: () => void): unknown;
   // biome-ignore lint/suspicious/noExplicitAny: Screen types each event's listener on its own
@@ -39,15 +41,17 @@ function overlap(from: number, length: number, otherFrom: number, otherLength: n
 }
 
 /**
- * Read against each display's work area, never its whole area: AeroSpace
- * parks at the work area's corner, so with the Dock on that side the rest of
- * the strip runs on behind the Dock.
+ * Width is read against each display's work area: AeroSpace parks at the work
+ * area's corner, so with the Dock on that side the rest of the strip runs on
+ * behind the Dock. Height is read against the whole display: a Dock at the
+ * bottom covers only the middle of its band, so a window dragged down into it
+ * still shows beside the Dock, and a parked strip is thin across anyway.
  */
-function parkedAt(window: Rectangle, areas: readonly Rectangle[]): boolean {
-  return !areas.some(
-    (area) =>
-      overlap(window.x, window.width, area.x, area.width) >= THIN_STRIP &&
-      overlap(window.y, window.height, area.y, area.height) >= THIN_STRIP,
+function parkedAt(window: Rectangle, displays: readonly Shown[]): boolean {
+  return !displays.some(
+    ({ bounds, workArea }) =>
+      overlap(window.x, window.width, workArea.x, workArea.width) >= THIN_STRIP &&
+      overlap(window.y, window.height, bounds.y, bounds.height) >= THIN_STRIP,
   );
 }
 
@@ -61,8 +65,8 @@ export function parkedWindow(
   chromiumPlatform: string,
 ): ParkedWindow {
   if (chromiumPlatform === "wayland" || win.isDestroyed()) return { parked: false };
-  const areas = displays.getAllDisplays().map((display) => display.workArea);
-  return { parked: areas.length > 0 && parkedAt(win.getBounds(), areas) };
+  const shown = displays.getAllDisplays();
+  return { parked: shown.length > 0 && parkedAt(win.getBounds(), shown) };
 }
 
 /** Tells each change, as the window moves or the displays do; the page reads where it starts itself. */

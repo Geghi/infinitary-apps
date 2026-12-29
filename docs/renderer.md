@@ -424,11 +424,15 @@ Both loops run through `useAnimationLoop` (`character/motion.ts`), which stops a
   A window manager with workspaces of its own, such as AeroSpace, leaves an edge of each put away window on one.
   Chromium still marks that window's page visible.
   The captain's pick on INF-21934's plan is "Yes, stop at once when parked".
-  The main process (`src/main/parkedWindow.ts`) reads the window as parked while no display's work area shows 8 points of it both across and down.
+  The main process (`src/main/parkedWindow.ts`) reads the window as parked while no display shows 8 points of it both across and down.
+  Across counts only the display's work area, since AeroSpace leaves its strip beside a Dock on that side and the rest runs on behind it.
+  Down counts the whole display, since a window dragged into the band of a Dock at the bottom still shows beside the Dock.
+  One limit follows: a window that shows only in the band of a Dock on the left or right reads as parked.
   It reads again at each move, resize and change of the displays, and tells the page over `inf:window:parked`.
   AeroSpace and PaperWM leave 1 point by default and Paneru 5, while a crewmate's mark is 13 points across at rest.
   So the figures keep moving in a window dragged mostly off an edge while a person can see one.
   A Wayland desktop tells no window where it stands, so none reads as parked there, nor does a browser's page.
+  The top bar's sound mark rests with the figures there while the music plays on (`docs/ambient-music.md`).
   The phone apps have no such window.
 - **Nobody is present.**
   On a locked screen, a sleeping display or a screen saver Chromium marks no window hidden, so the loops follow the main process's presence reading (`src/main/presence.ts`, `ambient/presence.ts`), which reads a lock already in place when the app starts and ends a sleeping display or screen saver at the first touch or unlock even when its own end never arrives (`docs/ambient-music.md`, "When nobody is at the computer").
