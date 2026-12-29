@@ -1,13 +1,26 @@
-import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it } from "vitest";
+import { Objects } from "../scripts/intake/basics";
+import { listTrial } from "../scripts/intake/review/list";
+import type { GitHubReader } from "../scripts/intake/shadow/github.mjs";
 import { nodeLoads } from "../scripts/node-imports.ts";
+import { facts, review, second } from "./helpers/outsideReview";
 import { loadYamlFile } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
+import { AUTHOR, MAINTAINER } from "./helpers/turnWorld";
 
-type Step = { run?: string; with?: Record<string, unknown> };
+type Step = { name?: string; run?: string; with?: Record<string, unknown> };
 const ROOT = resolve(import.meta.dirname, "..");
 const { jobs } = loadYamlFile(".github/workflows/outside-review.yml") as {
   jobs: Record<string, { steps: Step[] }>;
@@ -84,5 +97,167 @@ it.each(Object.entries(jobs))(
           pathToFileURL(join(checkout, file)).href,
         ]);
     }
+  },
+);
+
+// INF-20364's approved plan scores the review "on versions the crew already answered". A change merged
+// since is in today's main, so a reader given that main would find the answer there.
+it("gives a trial's readers main and the change as they were, though main holds the change now", async () => {
+  const repo = scratchDir("outside-review-trial-");
+  const temp = scratchDir("outside-review-trial-out-");
+  const git = (time: string, ...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-C", repo, "-c", "user.name=A", "-c", "user.email=a@example.com", ...args],
+      {
+        encoding: "utf8",
+        env: { ...process.env, GIT_AUTHOR_DATE: time, GIT_COMMITTER_DATE: time },
+      },
+    ).trim();
+  const commit = (time: string, wait: number) => {
+    writeFileSync(join(repo, "reader.ts"), `export const WAIT = ${wait};\n`);
+    git(time, "add", ".");
+    git(time, "commit", "-qm", `wait ${wait}`);
+    return git(time, "rev-parse", "HEAD");
+  };
+  const [filed, pushed, moment, answered] = [13, 14, 15, 16].map(
+    (hour) => `2026-12-20T${hour}:00:00Z`,
+  ) as [string, string, string, string];
+  git(filed, "init", "-qb", "main");
+  git(filed, "remote", "add", "origin", repo);
+  const before = commit(filed, 60);
+  git(pushed, "switch", "-qc", "change");
+  const head = commit(pushed, 15);
+  git(answered, "switch", "-q", "main");
+  git(answered, "merge", "-q", "--no-ff", "-m", "merge", "change");
+
+  const comment = (id: number, user: object, created_at: string, body: string) => ({
+    id,
+    node_id: `C${id}`,
+    user,
+    body,
+    created_at,
+    updated_at: created_at,
+    author_association: user === MAINTAINER ? "OWNER" : "NONE",
+  });
+  const pull = {
+    number: 50,
+    node_id: "P50",
+    user: AUTHOR,
+    title: "fix: close an idle reader sooner",
+    body: "It waits too long.",
+    created_at: pushed,
+    closed_at: answered,
+    head: { sha: head },
+  };
+  const world: Record<string, unknown> = {
+    "/{repo}/pulls/50": pull,
+    "/{repo}/pulls?state=all&per_page=100": [pull],
+    "/{repo}/issues/50/comments?per_page=100": [
+      comment(1, AUTHOR, pushed, "Ready for a look."),
+      comment(2, MAINTAINER, answered, "Merged, thank you."),
+    ],
+    "/{repo}/issues/50/timeline?per_page=100": [
+      { event: "labeled", created_at: answered, label: { name: "accepted" } },
+    ],
+  };
+  const read = async (path: string) => (world[path] ?? []) as never;
+  const list = (room: number, versions: string) =>
+    listTrial({
+      gh: { calls: 0, read, readAll: read } as GitHubReader,
+      edits: async () => [],
+      objects: new Objects(repo),
+      project: "infinitary-labs/infinitary-apps",
+      versions,
+      room,
+      out: temp,
+    });
+  const named = `50@${head}@first@${moment}`;
+  const { picks, decided, waiting } = await list(1, `${named} ${named}`);
+  expect(picks).toEqual([
+    { index: 1, number: 50, key: `trial:${head}:first:${Date.parse(moment)}`, main: before },
+  ]);
+  expect(decided).toEqual([]);
+  expect(waiting).toEqual([{ number: 50, why: "this run has no room for it" }]);
+  const text = readFileSync(join(temp, "material/1/text.txt"), "utf8");
+  for (const held of ["-export const WAIT = 60;", "+export const WAIT = 15;", "Ready for a look."])
+    expect(text).toContain(held);
+  expect(text).not.toContain("Merged, thank you.");
+  expect(JSON.parse(readFileSync(join(temp, "material/1/facts.json"), "utf8")).accepted).toBe(
+    false,
+  );
+  // While issues are read, or once the day's reviews are used, none starts.
+  expect((await list(0, named)).picks).toEqual([]);
+
+  for (const id of ["review", "second"]) {
+    const step = jobs[id]?.steps.find(
+      ({ name }) => name === "Name the files of main the reader may open",
+    );
+    const files = (then: string) => {
+      const runner = scratchDir("outside-review-trial-runner-");
+      const { status, stderr } = spawnSync(
+        "bash",
+        ["-eo", "pipefail", "-c", step?.run ?? "exit 1"],
+        {
+          cwd: repo,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            GITHUB_WORKSPACE: repo,
+            RUNNER_TEMP: runner,
+            GITHUB_ENV: join(runner, "env"),
+            MAIN_THEN: then,
+          },
+        },
+      );
+      expect(status, stderr).toBe(0);
+      return readFileSync(join(runner, "env"), "utf8").trim().replace("READER_FILES=", "");
+    };
+    const then = files(before);
+    expect(readdirSync(then), id).toEqual(["reader.ts"]);
+    expect(readFileSync(join(then, "reader.ts"), "utf8"), id).toBe("export const WAIT = 60;\n");
+    // Any other run's reader opens the checkout, as before.
+    expect(files(""), id).toBe(repo);
+  }
+});
+
+// INF-20447's goal: "run the trial on main, posting nothing".
+it.each([true, false])(
+  "has something to post and to record only outside a trial (a trial: %s)",
+  (trial) => {
+    const folder = scratchDir("outside-review-trial-");
+    const write = (path: string, value: unknown) =>
+      writeFileSync(join(folder, path), JSON.stringify(value));
+    for (const each of ["material/1", "answers"])
+      mkdirSync(join(folder, each), { recursive: true });
+    const { key, number } = facts();
+    write("list.json", {
+      trial,
+      picks: [{ index: 1, number, key }],
+      held: [],
+      open: [number],
+      read: {},
+    });
+    write("material/1/facts.json", facts());
+    write("answers/review-1.json", { review: review() });
+    write("answers/second-1.json", { second: second() });
+    const given = { list: "list.json", material: "material", answers: "answers", out: "out" };
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        join(ROOT, "scripts/intake/review/gate.ts"),
+        "decide",
+        ...Object.entries(given).flatMap(([option, path]) => [`--${option}`, join(folder, path)]),
+      ],
+      {
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_OUTPUT: join(folder, "output"), GITHUB_STEP_SUMMARY: "" },
+      },
+    );
+    expect(status, stderr).toBe(0);
+    const { decisions } = JSON.parse(readFileSync(join(folder, "out/decisions.json"), "utf8"));
+    expect(decisions).toMatchObject([{ number, outcome: "pass" }]);
+    expect(readFileSync(join(folder, "output"), "utf8")).toBe(`posts=${!trial}\n`);
+    expect(existsSync(join(folder, "out/read.json"))).toBe(!trial);
   },
 );

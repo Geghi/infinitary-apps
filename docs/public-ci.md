@@ -371,6 +371,8 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   A script with no model decides from both answers.
   The posting job alone holds a write, to issues and pull requests, on `main` and with no key, and reads the setting on `main` before each write.
   A run starts at most 3 reviews and a day 60.
+  A run started by hand with `versions` reads up to 15 past versions for scoring, never reaches the posting job and records none as read (`docs/outside-intake.md`,
+  "Reviewed on GitHub").
 - **Fixed and repeated issues found on GitHub.**
   `intake-closing.yml` looks for welcomed issues that a release already fixed or an older open issue covers,
   every hour and by hand,
