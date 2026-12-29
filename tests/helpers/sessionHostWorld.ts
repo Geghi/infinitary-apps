@@ -307,7 +307,7 @@ export function folderCopies(dataDir: string): WorkingCopies {
 export async function placed(
   options: {
     /** True for `folderCopies`, or what of `WorkingCopies` stands in with it. */
-    copies?: true | Pick<WorkingCopies, "retire">;
+    copies?: true | Partial<Pick<WorkingCopies, "keep" | "retire">>;
     mediaProbe?: MediaProbe;
     typefaceProbe?: TypefaceProbe;
     /** The contract the home's welcome says, in place of the one the link heard. */

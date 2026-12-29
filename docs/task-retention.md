@@ -352,7 +352,7 @@ A mount made after the check and before the delete is not seen.
 | A resting task's marked cache | It stays and the other caches go. The record says why once, or for a task on another computer that computer's log does, and each later look at the resting task tries again. |
 | A purged task's folder | The purge answers the refusal, and the folder is held for the next start, which tries again. |
 | A folder in the trash | It stays there, the log says why, and each start's trash sweep tries again. |
-| The whole data folder, at a reset | The folder the reset renamed aside stays, and so does an older copy beside it that holds a mount. The log says why, and up to three starts try again (`docs/reset.md`, "At the next start"). |
+| The whole data folder, at a reset | The folder the reset renamed aside stays, and so does an older copy beside it that holds a mount. The log says why. Up to three starts try both again while a folder renamed aside is still there; an older copy alone is not tried again (`docs/reset.md`, "At the next start"). |
 
 A disk mounted on a working copy itself hides its checkout, so the copy reads as empty, or as no working copy at all.
 What could not be read or saved there is then told as what is mounted, on every computer.
