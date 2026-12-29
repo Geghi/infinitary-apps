@@ -467,6 +467,7 @@ export class Calls {
     this.turn(call, [{ at: this.clock(call), kind: "end" }]);
     clearTimeout(call.turnTimer);
     call.ended = true;
+    // Named whole, `limited` included: `call-end-limited` came first, so every reader of `inf:call:now` knows it.
     this.lastEnd = { callId: call.id, reason };
     delete call.arm;
     call.unsubscribe();

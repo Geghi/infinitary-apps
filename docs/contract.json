@@ -99733,7 +99733,8 @@
                   "busy",
                   "failed",
                   "provider-closed",
-                  "listener-gone"
+                  "listener-gone",
+                  "limited"
                 ]
               }
             },
@@ -225322,7 +225323,8 @@
                   "busy",
                   "failed",
                   "provider-closed",
-                  "listener-gone"
+                  "listener-gone",
+                  "limited"
                 ]
               }
             },
