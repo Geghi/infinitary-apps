@@ -36,7 +36,7 @@ it("sends a first mate only a return its version takes, at every length up to 16
       }
       const right = takes
         ? refusal === null
-        : refusal?.includes("Update Infinitary there, then connect again") === true;
+        : refusal?.includes("on Mac mini. Update Infinitary there, then connect again") === true;
       if (!right) wrong.push(`${length} to ${homeChanges[0] ?? "an older one"}: ${refusal}`);
     }
   expect(wrong.slice(0, 3)).toEqual([]);

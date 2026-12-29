@@ -15,6 +15,8 @@ import {
 } from "@shared/signInAddress";
 import { ReturnTooLongThere } from "./olderHomeRefusal";
 
+type ReturnAnswer = InvokeResponse<"inf:integrations:sign-in-return">;
+
 /** A sign-in's return this computer waits for, its listeners while it has any, and why its last return was not taken. */
 type Waiting = {
   id: string;
@@ -57,7 +59,7 @@ export class HomePages {
   }
 
   dispose(): void {
-    for (const server of this.signInReturn?.servers ?? []) server.close();
+    if (this.signInReturn) stopListening(this.signInReturn);
     this.signInReturn = null;
   }
 
@@ -131,39 +133,63 @@ export class HomePages {
     address: string,
   ): Promise<{ status: number; page: string }> {
     try {
-      if (address.length > SIGN_IN_ADDRESS_MAX) throw new ReturnTooLong();
-      const answer = (await this.options.invoke("inf:integrations:sign-in-return", [
-        { id: waiting.id, address },
-      ])) as InvokeResponse<"inf:integrations:sign-in-return">;
-      // Taken once: nothing else reaches the other computer through here.
-      if (answer.status === 200) {
-        for (const server of waiting.servers.splice(0)) server.close();
-        if (waiting.refused) this.refused(waiting, undefined);
-      } else if (isReturn(address)) {
-        console.warn(
-          `[view] a sign-in's return of ${address.length} characters was turned away with ${answer.status}`,
-        );
+      const answer = await this.handOver(waiting.id, address);
+      if (answer.status !== 200 && isReturn(address)) {
+        logRefused(address, `turned away with ${answer.status}`);
         this.refused(waiting, "not-taken");
       }
       return answer;
     } catch (refusal) {
-      // The address holds a one-time code, so the line says only its length.
-      console.warn(
-        `[view] a sign-in's return of ${address.length} characters was not taken: ${(refusal as Error).message}`,
-      );
+      const { message } = refusal as Error;
+      logRefused(address, `not taken: ${message}`);
       const tooLong =
         refusal instanceof ReturnTooLongThere
           ? "older-there"
           : refusal instanceof ReturnTooLong && "too-long";
       this.refused(waiting, tooLong || "not-taken");
-      return { status: 502, page: returnLostPage((refusal as Error).message, !tooLong) };
+      return { status: 502, page: returnLostPage(message, !tooLong) };
     }
   }
 
+  /** Hands over the address a person pasted in Settings, whose form says any refusal itself. */
+  async paste(id: string, address: string): Promise<ReturnAnswer> {
+    try {
+      const answer = await this.handOver(id, address);
+      if (answer.status !== 200) logRefused(address, `turned away with ${answer.status}`);
+      return answer;
+    } catch (refusal) {
+      logRefused(address, `not taken: ${(refusal as Error).message}`);
+      throw refusal;
+    }
+  }
+
+  /** The one way a return, caught or pasted, reaches the other computer. */
+  private async handOver(id: string, given: string): Promise<ReturnAnswer> {
+    // A first mate that does not list `long-sign-in-returns` takes a loopback address only over
+    // http. Only the path and query are used there, so every one is sent the form all of them take.
+    const address = given.replace(/^https:/i, "http:");
+    if (address.length > SIGN_IN_ADDRESS_MAX) throw new ReturnTooLong();
+    const answer = (await this.options.invoke("inf:integrations:sign-in-return", [
+      { id, address },
+    ])) as ReturnAnswer;
+    const waiting = this.signInReturn;
+    // Taken once: nothing else reaches the other computer through here.
+    if (answer.status === 200 && waiting?.id === id) {
+      stopListening(waiting);
+      if (waiting.refused) {
+        waiting.refused = undefined;
+        // Uncaught, the window would ask for an address again until the sign-in's end arrives.
+        waiting.caught = true;
+        this.options.changed();
+      }
+    }
+    return answer;
+  }
+
   /** Why the last return was not taken, which Settings says as it asks for the address. */
-  private refused(waiting: Waiting, why: ReturnRefusal | undefined): void {
+  private refused(waiting: Waiting, why: ReturnRefusal): void {
     waiting.refused = why;
-    if (why) waiting.caught = false;
+    waiting.caught = false;
     if (this.signInReturn === waiting) this.options.changed();
   }
 
@@ -177,13 +203,22 @@ export class HomePages {
     const waiting = this.signInReturn;
     if (!waiting) return;
     this.signInReturn = null;
-    // A quick sign-in ends before the answer to its return is back: the browser still gets its page.
-    for (const server of waiting.servers) {
-      server.close();
-      server.closeIdleConnections();
-    }
+    stopListening(waiting);
     this.options.changed();
   }
+}
+
+/**
+ * Never cuts a connection still being answered: a quick sign-in ends before the answer to its
+ * return is back, and the browser still gets its page.
+ */
+function stopListening(waiting: Waiting): void {
+  for (const server of waiting.servers.splice(0)) server.close();
+}
+
+/** The address holds a one-time code, so the line says only its length. */
+function logRefused(address: string, why: string): void {
+  console.warn(`[view] a sign-in's return of ${address.length} characters was ${why}`);
 }
 
 /** An address over what any first mate takes (`SIGN_IN_ADDRESS_MAX`). */

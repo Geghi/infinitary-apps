@@ -646,12 +646,15 @@ The browser then shows the sign-in's own page, passed back as it answered, and t
 
 When the view cannot listen on that port, such as when the first mate runs on the same computer, or the first mate's computer refused what it passed on, Settings → Integrations asks for the address the browser ended on (`RETURN_PASTE_WORDS`, `src/renderer/src/devices/viewWords.ts`).
 An MCP server's wait shows that field from its start, caught or not, since a server may send the browser back in a way no listener sees; Google's shows it only when the return is not caught.
-When a return was refused,
+When a caught return was refused,
 the field leads with why (`signInReturn.refused` in `src/shared/thisMac.ts`),
-and the view logs the refusal with the address's length,
+and a pasted one's refusal shows under the field.
+The view logs either refusal with the address's length,
 never the address,
 which holds the one-time code.
 A pasted address gives only its path and query; its host and port are never used, and anything but an `http` or `https` loopback address is refused.
+The view sends an `https` one as `http`,
+the only form a first mate that does not list `long-sign-in-returns` takes.
 An address may be 16,384 characters long (`SIGN_IN_ADDRESS_MAX`,
 `src/shared/signInAddress.ts`),
 checked on both computers,

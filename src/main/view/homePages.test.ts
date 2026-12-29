@@ -110,7 +110,7 @@ it("says a return the waiting sign-in turned away was refused, but not a browser
   // It still listens, and the right return clears the refusal.
   const right = await fetch(`http://127.0.0.1:${port}/callback?state=s1&code=c`);
   expect(right.status).toBe(200);
-  expect(pages.waiting()).not.toHaveProperty("refused");
+  expect(pages.waiting()).toEqual({ id: pages.waiting()?.id, caught: true });
 });
 
 it("opens a sign-in page whose own address is over 4,096 characters", async () => {

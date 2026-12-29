@@ -107,20 +107,20 @@ export function ReturnPaste({
   const [refusal, setRefusal] = useState<string | null>(null);
   const send = () => {
     if (!typed.trim() || sending) return;
-    if (typed.trim().length > SIGN_IN_ADDRESS_MAX) {
-      setRefusal(RETURN_PASTE_WORDS.notTaken(mac, "too-long"));
-      return;
-    }
+    const address = typed.trim();
     setSending(true);
     setRefusal(null);
     window.infinitary.integrations
-      .signInReturn(id, typed.trim())
+      .signInReturn(id, address)
       .then(({ status }) => {
         if (status !== 200) setRefusal(RETURN_PASTE_WORDS.refused);
       })
-      .catch((caught: unknown) =>
-        setRefusal(caught instanceof Error ? caught.message : String(caught)),
-      )
+      .catch((caught: unknown) => {
+        // In a web browser the request check answers a too long address, in words for no person.
+        if (address.length > SIGN_IN_ADDRESS_MAX)
+          setRefusal(RETURN_PASTE_WORDS.notTaken(mac, "too-long"));
+        else setRefusal(caught instanceof Error ? caught.message : String(caught));
+      })
       .finally(() => setSending(false));
   };
   return (

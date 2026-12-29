@@ -38,13 +38,23 @@ test("an MCP server's wait takes the address the browser ended on and says a ret
     .element(form.getByText("Mac mini did not take the sign-in your browser brought back"))
     .toBeVisible();
 
+  // In a web browser the request check alone answers a too long address, in words for no person.
+  bridge.answer("inf:integrations:sign-in-return", () => {
+    throw new Error("Rejected inf:integrations:sign-in-return: address is longer than 16384");
+  });
+  await userEvent.fill(field, `http://127.0.0.1:53817/callback?code=${"c".repeat(17_000)}`);
+  await userEvent.keyboard("{Enter}");
+  await expect
+    .element(form.getByRole("alert"))
+    .toHaveTextContent("longer than 16,384 characters, more than Infinitary takes");
+
   bridge.answer("inf:integrations:sign-in-return", { status: 200, page: "Signed in." });
   const address = `https://127.0.0.1:53817/callback?state=s1&code=${"c".repeat(6_000)}`;
   await userEvent.fill(field, address);
   await userEvent.keyboard("{Enter}");
   await expect
-    .poll(() => bridge.requests("inf:integrations:sign-in-return"))
-    .toEqual([[{ id: "return-1", address }]]);
+    .poll(() => bridge.requests("inf:integrations:sign-in-return").at(-1))
+    .toEqual([{ id: "return-1", address }]);
   expect(bridge.requests("inf:integrations:add")).toHaveLength(1);
   expect(bridge.requests("inf:integrations:add")[0]?.[0]).toMatchObject({ name: EU.name });
 });
