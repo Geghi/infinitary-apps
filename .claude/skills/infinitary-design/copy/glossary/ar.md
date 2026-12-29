@@ -130,6 +130,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | folder picker (the computer's own) | نافذة اختيار المجلد | What Work in a folder on my computer opens; plainer than a word for picker. |
 | font (Settings → Appearance) | خط | |
 | form (a dialog to fill in) | استمارة | Never "نموذج", which names a model. |
+| forward (another computer's connection passed on) | إعادة التوجيه | In the administrator guide's section on remote access by kind. |
 | frame (a frame inside a web page) | إطار | Plural "إطارات"; in the administrator guide's section on the crew's browser. |
 | Full access | وصول كامل | a Crew actions mode |
 | gate (the checks work passes before it merges) | بوابة | As in "بوابة الجودة", the usual Arabic for a quality gate. |

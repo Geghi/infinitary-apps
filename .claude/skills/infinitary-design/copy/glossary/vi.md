@@ -131,6 +131,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | folder picker | trình chọn thư mục | The system window for choosing a folder. |
 | font (Settings → Appearance) | phông chữ | |
 | forget (a computer, on the phone) | Quên | Pairs with "Rời khỏi" for Leave. |
+| forward (another computer's connection passed on) | chuyển tiếp | In the administrator guide's section on remote access by kind. |
 | frame (a frame inside a web page) | khung | In the administrator guide's section on the crew's browser. |
 | From your projects (Settings, Runbooks group) | Từ các dự án của bạn | Runbooks a repository keeps in its own `.infinitary/runbooks` folder. |
 | Full access | Toàn quyền | a Crew actions mode |
