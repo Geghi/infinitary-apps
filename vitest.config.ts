@@ -85,6 +85,9 @@ const isolatedUnit = [
   // Reads as Windows by mocking ../platform, which a shared worker may
   // already hold through another file's import.
   "src/core/claude/claudeCli.windowsHome.test.ts",
+  // Reads as a Mac by mocking @core/platform, which a shared worker may
+  // already hold through another file's import.
+  "src/main/reset/atStart.test.ts",
   // Runs as Windows with its saved Path stood in for by mocking ./platform and
   // ./windowsSavedPath, which a shared worker may already hold through hostEnv.
   "src/core/hostEnv.windowsSavedPath.test.ts",
