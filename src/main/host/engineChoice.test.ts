@@ -116,6 +116,7 @@ describe("under the managed key no outcome lands on the built-in engine", () => 
     "would-not-start",
     "debugging-off",
     "sign-in-off",
+    "guard-bypassed",
     "extension-missing",
   ];
   const OUTCOMES = ["opens", ...REASONS] as const;
@@ -199,7 +200,7 @@ describe("under the managed key no outcome lands on the built-in engine", () => 
             ).toEqual(opener ? tries.slice(0, tries.indexOf(opener) + 1) : tries);
             cases++;
           }
-    // 3 orders x 7 Chrome outcomes x 7 Edge outcomes x with and without the key.
-    expect(cases).toBe(3 * 7 * 7 * 2);
+    // 3 orders x 8 Chrome outcomes x 8 Edge outcomes x with and without the key.
+    expect(cases).toBe(3 * 8 * 8 * 2);
   });
 });

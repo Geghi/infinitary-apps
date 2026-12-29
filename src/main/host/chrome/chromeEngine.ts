@@ -25,6 +25,7 @@ import { type ChromePage, type ChromePageInput, driveChromePage } from "./chrome
 import type { InstalledBrowserPolicy } from "./chromePolicy";
 import { ComputerCalls } from "./computerCalls";
 import { browserNames } from "./findChrome";
+import { askGuard } from "./guardSignInCheck";
 import { CLIPBOARD_SITE, type ClipboardPage, ownClipboard } from "./ownClipboard";
 
 /**
@@ -35,8 +36,8 @@ import { CLIPBOARD_SITE, type ClipboardPage, ownClipboard } from "./ownClipboard
  * private pipe. Each browser is a separate empty context of that Chrome,
  * with its own minimized window and the browser's connection guard as its
  * proxy, and goes with everything it holds when it closes; Chrome stops
- * once no browser is open. The kept profile's Chrome is the exception: it
- * runs until the app quits or Remove all empties it.
+ * once no browser is open. The kept profile's Chrome is the exception: once a
+ * browser opened in it, it runs until the app quits or Remove all empties it.
  */
 
 /**
@@ -382,6 +383,8 @@ type Running = {
   extensionsReady?: Promise<void>;
   /** The proxy the kept profile's Chrome started with. */
   proxy?: string;
+  /** Whether a browser of it ever signed in to its guard; false once one was asked to and none has. */
+  signedIn?: boolean;
   /** The kept profile's permissions and downloads, set once for its default context. */
   keptReady?: Promise<void>;
   /** Kept browsers whose first page Chrome has not attached yet, oldest first. */
@@ -677,10 +680,12 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
    * Chrome, once it started for a browser behind the kept guard, runs until
    * the app quits or Remove all empties it, as the built-in engine's kept
    * partition does: a sign-in a site keeps only in a cookie for the browser's
-   * session lives in that Chrome's memory, and would go with it.
+   * session lives in that Chrome's memory, and would go with it. One that
+   * never signed in to its guard opened no browser, so it stops too.
    */
   const stopIfIdle = (state: Running): void => {
-    if (options.kept && !options.fresh && state.proxy !== NOWHERE_PROXY) return;
+    const keepsSignIns = options.kept && !options.fresh && state.proxy !== NOWHERE_PROXY;
+    if (keepsSignIns && state.signedIn !== false) return;
     if (state.contexts.size === 0 && opening === 0 && current === state) {
       current = undefined;
       running = undefined;
@@ -1463,15 +1468,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
     throw new Error("Chrome lent the engine no page of its own");
   };
 
-  /**
-   * The browser signs in to its guard once before the core has it, from a
-   * blank page of the engine's own, or it is declined: an organization's
-   * policy may leave it no sign-in the guard offers, and then every page
-   * would fail. Asked for from script, since a policy's URLBlocklist refuses
-   * a page's address and never a request its script makes. Signed in here,
-   * Chrome sends the sign-in with every later connection, those it answers no
-   * challenge for among them, such as a service worker's (outside issue #2334).
-   */
+  /** The browser signs in to its guard before the core has it, or it is declined. */
   const signInToGuard = async (
     state: Running,
     proxy: HostBrowserProxy,
@@ -1479,59 +1476,19 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
   ): Promise<void> => {
     const check = proxy.checkSignIn?.();
     if (!check) return;
-    let close: (() => Promise<unknown>) | undefined;
-    let timer: NodeJS.Timeout | undefined;
-    let stopHearing: (() => void) | undefined;
-    try {
-      const { targetId, sessionId } = await ownPage(state, browserContextId);
-      close = () => state.pipe.send("Target.closeTarget", { targetId });
-      const send = (method: string, params: Record<string, unknown> = {}): Promise<unknown> =>
-        state.pipe.send(method, params, sessionId);
-      stopHearing = state.pipe.on((method, params, from) => {
-        if (from !== sessionId) return;
-        const { requestId } = params;
-        if (method === "Fetch.requestPaused") {
-          void send("Fetch.continueRequest", { requestId }).catch(() => undefined);
-        } else if (method === "Fetch.authRequired") {
-          void send("Fetch.continueWithAuth", {
-            requestId,
-            authChallengeResponse: {
-              response: "ProvideCredentials",
-              username: proxy.username,
-              password: proxy.password,
-            },
-          }).catch(() => undefined);
-        }
-      });
-      await send("Fetch.enable", { handleAuthRequests: true, patterns: [{ urlPattern: "*" }] });
-      await send("Runtime.runIfWaitingForDebugger");
-      // The guard answers with no tunnel, so the request ends in an error, as it should.
-      const asked = send("Runtime.evaluate", {
-        expression: `fetch(${JSON.stringify(check.url)}, { mode: "no-cors" }).catch(() => undefined)`,
-        awaitPromise: true,
-      });
-      asked.catch(() => undefined);
-      await Promise.race([
-        asked,
-        new Promise((resolve) => {
-          timer = setTimeout(resolve, START_MS);
-        }),
-      ]);
-      const answer = check.answer();
-      if (answer === "signed-in") return;
-      throw new ChromeUnavailable(
-        answer === "unanswered" ? "sign-in-off" : "would-not-start",
-        // i18n-exempt: a log detail; the person reads the catalog words for its reason
-        answer === "unanswered"
-          ? `${name} answered no sign-in its connection guard offers (BasicAuthOverHttpEnabled, AuthSchemes)`
-          : `${name} never reached its connection guard`,
-      );
-    } finally {
-      clearTimeout(timer);
-      stopHearing?.();
-      check.end();
-      await close?.().catch(() => undefined);
+    state.signedIn ??= false;
+    const answer = await askGuard({
+      pipe: state.pipe,
+      page: () => ownPage(state, browserContextId),
+      proxy,
+      check,
+      waitMs: START_MS,
+    });
+    if (answer !== "signed-in") {
+      // i18n-exempt: a log detail; the person reads the catalog words for its reason
+      throw new ChromeUnavailable(answer, `${name} did not sign in to its connection guard`);
     }
+    state.signedIn = true;
   };
 
   /** The page Chrome's own clipboard is read and written through, at an address the engine answers itself. */

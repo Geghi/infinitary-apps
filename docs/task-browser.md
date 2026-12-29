@@ -1729,13 +1729,15 @@ Neither browser is downloaded by Infinitary, and no app setting chooses one.
 An installed browser is skipped if it is missing, too old, or cannot start, answer or sign in to its connection guard, including when a company policy prevents it.
 As it opens,
 the browser asks its guard once for a name made for that one check,
-from a blank page of the engine's own (`signInToGuard`,
-`src/main/host/chrome/chromeEngine.ts`;
+from a blank page of the engine's own (`askGuard`,
+`src/main/host/chrome/guardSignInCheck.ts`;
 `checkSignIn`,
 `src/core/browser/connectionGuard.ts`),
 and the guard says whether the name was asked for signed in.
 Asked for only without the sign-in, the browser is declined as `sign-in-off`, as under an `AuthSchemes` of `ntlm,negotiate`;
-never asked for, as `would-not-start`, since its connections do not reach the guard.
+never asked for, as `guard-bypassed`, since its connections go around the guard:
+in a profile of its own, the kept one included, a policy that sets the proxy (`ProxySettings`, `ProxyMode`) wins over the guard Chrome is started with.
+The guard's own sign-in answers the guard's challenge alone, so that proxy never gets it (`challengeAnswer`, `src/main/host/chrome/chromePage.ts`).
 What the browser does decides, never its policy file, so a policy managed from the cloud counts too.
 No browser opens a page through the guard without the sign-in.
 The check also signs Chrome in before its first page,
@@ -1764,7 +1766,12 @@ It uses its installed browser identity and does not suppress its automation indi
   It keeps its disk cache, the pages and scripts sites sent it, inside the profile folder (`--disk-cache-dir`), as it does on Windows: left to itself on a Mac, or on Linux under `~/.config`, it keeps a profile's cache at the same path under `~/Library/Caches` or `~/.cache` (`chromeCacheFolder`), outside the profile the files command refuses, Remove all deletes and a fresh profile's stop removes.
   Chrome still makes an empty folder there for each profile: the app removes a fresh profile's once its Chrome exits ("Under the organization's policy"), and every profile's when it starts, the cache an older version left there included (`removeCachesOutside`).
   It stops once no browser is open, an open that failed included, and when the app quits; the quit waits until Chrome has exited, so nothing writes in the app's data after it.
-  The kept profile's Chrome is the exception: once a browser opened in it, it runs until the app quits or Remove all, as the built-in engine's kept partition does, so a sign-in a site keeps only in a cookie for the browser's session lasts for a later task allowed it.
+  The kept profile's Chrome is the exception:
+  once a browser opened in it,
+  which is one that signed in to its guard,
+  it runs until the app quits or Remove all,
+  as the built-in engine's kept partition does,
+  so a sign-in a site keeps only in a cookie for the browser's session lasts for a later task allowed it.
 - Each browser outside the kept profile is a separate empty context of its engine,
   in memory only,
   whose one proxy is the browser's connection guard,
@@ -1875,6 +1882,7 @@ So a Google sign-in in a task browser needs Google Chrome on the computer the br
 
 While a page rests on that refusal and the browser's first page runs the built-in engine (`onGoogleRefusal`, `src/core/browser/googleRefusal.ts`), its fact carries `googleRefused` (`browser-google-refused` in `src/shared/contract-changes/`), and the view's line under the row says Google refuses browsers built into apps and that task browsers use Google Chrome once it is on the browser's computer; while the captain holds the page, it says to install Chrome there and return control.
 The crewmate's first look after the return says the same in its words: asking the captain again in this browser cannot help, its report names installing or updating Chrome, and once Chrome is there a stopped and reopened browser uses it.
+Where the organization's own policy keeps the installed browser from being used, its words name that policy instead (`policyInTheWay`, `src/core/browser/engineRefusal.ts`).
 An installed engine on that page shows no line, since nothing has shown Google refusing one.
 
 ### The person's own browser on a Mac
@@ -1941,6 +1949,9 @@ An older computer that runs work never asks, so its browsers keep the built-in e
 - A browser whose policy leaves it no sign-in the guard offers is refused as it opens (`sign-in-off`),
   naming `BasicAuthOverHttpEnabled` and `AuthSchemes`;
   its administrator needs only to allow `digest` in `AuthSchemes`.
+- A browser whose connections go around the guard is refused as it opens (`guard-bypassed`),
+  naming `ProxySettings` and `ProxyMode`:
+  no page opens where the guard cannot check its address.
 - A download goes through the browser's own download handling (`Browser.setDownloadBehavior` `default`, with events), so the organization's download rules apply, and lands where the core says once it completes.
 - The refusal names the organization and the reason: the crewmate's tool answer says it in English (`src/core/browser/engineRefusal.ts`), and the browser view says it in the captain's language when they open the page again or open a project page.
 - A journey or test sets the browser's policy through `installed-browsers/<chrome|edge>/*.json` in its stand-in policy folder; a packaged app never reads it.

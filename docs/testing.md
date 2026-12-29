@@ -2009,8 +2009,9 @@ The policy test checks the forced extension's start before the first page,
 `DownloadRestrictions`,
 `RemoteDebuggingAllowed` set to `false`,
 a forced extension that cannot install,
-and the policies on sign-ins (`BasicAuthOverHttpEnabled`,
-`AuthSchemes`).
+the policies on sign-ins (`BasicAuthOverHttpEnabled`,
+`AuthSchemes`),
+and `ProxySettings`.
 
 ## The Claude managed tier check on request
 

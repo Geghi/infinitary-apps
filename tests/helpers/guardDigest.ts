@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 /**
  * A browser's Digest answer (RFC 7616) to a task browser's connection guard,
  * worked out from the RFC's own sum apart from the guard's, for the guard's
- * tests. Chrome itself answers in chromeEngine.guardSignIn.integration.test.ts.
+ * tests. Chrome itself answers in chromeEngine.profiles.integration.test.ts.
  */
 export type DigestAnswer = {
   username: string;

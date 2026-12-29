@@ -63,6 +63,24 @@ describe("Google's refusal of a sign-in in the built-in engine", () => {
     expect(look).toContain("installing or updating Google Chrome");
   });
 
+  // Careful review of #2235's fix: beside an installed Chrome its policy keeps
+  // out, the crewmate was told to report that installing Chrome helps.
+  it.each([
+    ["sign-in-off", "allowing digest in AuthSchemes is enough"],
+    ["guard-bypassed", "ProxySettings or ProxyMode"],
+  ] as const)(
+    "names the policy, not an install, when Chrome is out as %s",
+    async (fallback, policy) => {
+      const { browsers, browser, page, handle } = await held({ kind: "built-in", fallback });
+      googleAnswers(page, REJECTED);
+      await browsers.returnControl("t1", handle);
+      const look = (await browser.inspect({})).text;
+      expect(look).toContain(policy);
+      expect(look).toContain("installing or updating a browser cannot either");
+      expect(look).not.toContain("lets task browsers sign in to Google; once it is there");
+    },
+  );
+
   it("says nothing in an installed Google Chrome, which Google accepts", async () => {
     const { browsers, browser, page, handle } = await held(CHROME);
     googleAnswers(page, REJECTED);

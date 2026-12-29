@@ -1,6 +1,7 @@
 import { HERE } from "@shared/deviceNames";
 import type { HostBrowserEngine } from "../host";
 import { browserCommand } from "./commandWords";
+import { policyInTheWay } from "./engineRefusal";
 
 /**
  * Google's own page refusing a sign-in ("Couldn't sign you in: This browser
@@ -37,9 +38,19 @@ export function onGoogleRefusal(url: string, engine: HostBrowserEngine | undefin
  * What the crewmate's first look after the captain returned its browser
  * says when the page is Google's refusal in the built-in engine: asking the
  * captain again on this browser cannot help, and the captain needs to hear
- * that Google Chrome on the browser's computer is the way.
+ * that Google Chrome on the browser's computer is the way, or, where the
+ * organization's policy keeps the installed browser out, that policy.
  */
-export function googleRefusalPageWords(): string {
+export function googleRefusalPageWords(engine: HostBrowserEngine | undefined): string {
+  const policy =
+    engine?.kind === "built-in" && engine.fallback
+      ? // i18n-exempt: served only to the crewmate's model
+        policyInTheWay(engine.fallback, "the installed Google Chrome or Microsoft Edge")
+      : undefined;
+  if (policy) {
+    // i18n-exempt: served only to the crewmate's model
+    return `This page is Google's refusal of the sign-in: Google refuses browsers built into apps, and this browser on ${HERE.this} runs Infinitary's built-in engine because ${policy}. Asking the captain to sign in again in this browser cannot help, and installing or updating a browser cannot either. Say in your report that task browsers can sign in to Google there once the organization's administrator changes that policy for Google Chrome; then stop this browser with ${browserCommand("stop")} and open the page again with ${browserCommand("open <url>")}.`;
+  }
   // i18n-exempt: served only to the crewmate's model
   return `This page is Google's refusal of the sign-in: Google refuses browsers built into apps, and this browser runs Infinitary's built-in engine because no Google Chrome it can use is on ${HERE.this}. Asking the captain to sign in again in this browser cannot help. Say in your report that installing or updating Google Chrome on ${HERE.this} lets task browsers sign in to Google; once it is there, stop this browser with ${browserCommand("stop")} and open the page again with ${browserCommand("open <url>")}, and the new browser uses Chrome.`;
 }

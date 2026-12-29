@@ -642,7 +642,9 @@ export type HostBrowserPage = {
  * `debugging-off` when that browser's own managed policy sets
  * RemoteDebuggingAllowed to false, `sign-in-off` when the browser answers no
  * sign-in its connection guard offers, as a policy on BasicAuthOverHttpEnabled
- * or AuthSchemes makes it, `extension-missing` when an extension its policy
+ * or AuthSchemes makes it, `guard-bypassed` when its requests never
+ * reach that guard, as a policy that sets its proxy makes it (ProxySettings,
+ * ProxyMode), `extension-missing` when an extension its policy
  * force-installs did not start in time.
  */
 export type HostChromeFallback =
@@ -651,6 +653,7 @@ export type HostChromeFallback =
   | "would-not-start"
   | "debugging-off"
   | "sign-in-off"
+  | "guard-bypassed"
   | "extension-missing";
 export type InstalledBrowser = "chrome" | "edge";
 

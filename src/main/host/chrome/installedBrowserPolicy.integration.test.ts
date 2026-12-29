@@ -22,8 +22,8 @@ import { findChrome } from "./findChrome";
  * /etc/opt/chrome/policies/managed: a forced extension starts before the
  * first page, URLBlocklist refuses a page, DownloadRestrictions saves
  * nothing, RemoteDebuggingAllowed false refuses the open before Chrome
- * starts, and a policy on sign-ins (outside issue #2235) leaves the pages
- * opening or refuses the open. Writing that folder needs root and changes the computer for
+ * starts, a policy on sign-ins (outside issue #2235) leaves the pages opening
+ * or refuses the open, and one that sets the proxy refuses it. Writing that folder needs root and changes the computer for
  * every Chrome on it, so the file acts only on a throwaway GitHub-hosted
  * Linux runner that asks for it (installed-browser-policy.yml), never a
  * self-hosted one, and is skipped everywhere else.
@@ -333,5 +333,14 @@ describe.skipIf(!chrome)("Google Chrome's own managed policy in the crew's brows
     const { open, guard } = await opening();
     const { made } = freshEngine();
     await expect(openAsCore(made, open, guard)).rejects.toMatchObject({ reason: "sign-in-off" });
+  });
+
+  it("refuses the open when the policy sends Chrome through another proxy", async () => {
+    writeChromePolicy({
+      ProxySettings: { ProxyMode: "fixed_servers", ProxyServer: `127.0.0.1:${site.port}` },
+    });
+    const { open, guard } = await opening();
+    const { made } = freshEngine();
+    await expect(openAsCore(made, open, guard)).rejects.toMatchObject({ reason: "guard-bypassed" });
   });
 });
