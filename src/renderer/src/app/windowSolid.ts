@@ -79,7 +79,7 @@ function followThisWindow(): () => void {
         )
         .map((animation) => animation.finished),
     hold: (on) => root.toggleAttribute(SOLID_ATTRIBUTE, on),
-    ask: (solid) => window.infinitary.system.solidWindow(solid),
+    ask: (solid) => window.infinitary.app.solidWindow(solid),
   });
   reduced.addEventListener("change", settle);
   return settle;
