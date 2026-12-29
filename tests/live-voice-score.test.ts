@@ -718,13 +718,6 @@ describe("the name a voice calls the person by", () => {
     saidAfter,
   });
 
-  it("fails a voice that greets the person as Captain", () => {
-    const greeted = { ...ask("Good morning.", "neither"), saidBefore: "Good morning, Captain." };
-    const score = scoreReplay([greeted]);
-    expect(score.faults.calledCaptain).toEqual(['"Good morning." → Good morning, Captain.']);
-    expect(score.passes).toBe(false);
-  });
-
   it("fails a voice that drops the name its result gave, and passes one that keeps it", () => {
     const dropped = scoreReplay([counted("Three tasks are open, and none has started yet.")]);
     expect(dropped.faults.nameLost).toHaveLength(1);

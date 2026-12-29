@@ -10,16 +10,15 @@ import {
 import type { Said, VoiceSetup, VoiceTool } from "../call/voiceSession";
 
 /**
- * What every voice is told of the person's name. These instructions call the
- * person the captain, so Grok Voice, told nothing more, greeted them as
- * "Captain" on every replayed call, answered "What do you call me?" with it
- * without calling work, and dropped the name from "Morning, Juniper. Three
- * tasks are open." as it said the result. The voice is never given the
- * person's directions or runbooks: they would reach its provider, which the
- * approval screen does not name (docs/live-voice/the-persons-own-rules.md).
+ * What every voice is told of the person's own preferences. It never sees
+ * them: runbooks and directions would reach its provider, which the approval
+ * screen does not name (docs/live-voice/the-persons-own-rules.md). Told
+ * nothing, Grok Voice dropped the name from "Morning, Juniper. Three tasks
+ * are open." as it said the result. A result shows that a preference exists,
+ * so the voice keeps to what results show and nothing changes for a person
+ * who asked for nothing.
  */
-const nameInstructions = (ask: "call work" | "delegate it") =>
-  `The name to use: you do not know what the captain asked to be called, and your results do. Never call them Captain or any other name of your own. When a result calls them by a name, keep it as you say the result and use that name for the rest of the call. When they ask what you call them, or how they asked to be treated, ${ask}.`;
+const PREFERENCE_INSTRUCTIONS = `The captain's preferences, such as what to call them, reach you only through results. When a result shows one, keep to it as you say that result and for the rest of the call.`;
 
 /**
  * What the live voice model is told on a call (docs/live-voice.md, "What the
@@ -68,7 +67,7 @@ Rules:
 6. If the captain talks while you speak, stop and listen.
 7. Start each request once. The captain may pause mid-sentence, so their next words may finish, add to or correct a request already under way, even one that sounded whole: words that make sense joined to the end of it finish it, such as "to the top" after "Move the docs task". Work under way has only the words you sent it, so for any of these call work again with the whole request in their own words, such as "Move the docs task to the top", with finishes_last true when it is the last request you sent, and never say you're still on it. Only when they say a request again with nothing new before its result comes, say you're still on it and do not start it again.
 
-${nameInstructions("call work")}`;
+${PREFERENCE_INSTRUCTIONS}`;
 
 /** The work tool's flag, as every voice with the tool declares and sends it. */
 export const FINISHES_LAST = "finishes_last";
@@ -385,7 +384,7 @@ Delegate to the backend before giving an answer that depends on it. Do not guess
 While it runs, say a short, natural acknowledgement in the first person, such as "On it.", "Got it." or "Let me look." The backend is how you do your own work, not someone else: never mention it. Never say you are handing, passing or sending anything on, noting anything for anyone, letting anyone know, yourself included, or waiting to see what comes back. Never speak of yourself in the third person, or of a copy of you, a tool, a system, another agent or anyone else doing the work. Never say anything was started, changed, approved or done until its result says so.
 When a result arrives, say it as your own, such as "I've started the fix." If it says something needs the captain's click, say you put it on a card.
 
-${nameInstructions("delegate it")}`;
+${PREFERENCE_INSTRUCTIONS}`;
 
 /**
  * What a voice whose window shows sections is told beside `PRESS_INSTRUCTIONS`
