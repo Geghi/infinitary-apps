@@ -23,22 +23,25 @@
  * it, two such cards bring nothing over, and nothing an agent reads changes.
  *
  * Bounded over the same writers with `CarriedPicks`: every pair of up to two
- * ended cards over eight ways to ask and four entries, against each of the
- * eight on the new card, by either author on either of two tasks, and under
+ * ended cards over nine ways to ask and four entries, against each of the
+ * nine on the new card, by either author on either of two tasks, and under
  * the first ended card's own id; each new card one ended card was read for,
- * rewritten to each of the eight before the captain saw it; and every order
+ * rewritten to each of the nine before the captain saw it; and every order
  * of up to five of a pick, the other pick, a withdrawal, asking again,
  * clearing, a restart and a Close, on one question that stays as it was.
  */
 import { broughtOverCleared } from "@shared/cardDrafts";
 import type { Card } from "@shared/cards";
 import type { FrameAnswer } from "@shared/plugins/bridge";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CardStore } from "../storage/cardStore";
 import { openInMemoryDatabase } from "../storage/db";
 import { CardDrafts } from "./cardDrafts";
 import { CarriedPicks } from "./carriedPicks";
 import { EndedCards } from "./endedCards";
+
+// The longest check, 39,020 orders, took 30 s on a hosted Linux machine.
+vi.setConfig({ testTimeout: 120_000 });
 
 const ENTERED = ["thursday", "friday", "words", "withdraw", "restart", "close"] as const;
 const MOVED = [
@@ -95,6 +98,12 @@ function* orders(): Generator<Step[]> {
   }
 }
 
+/**
+ * better-sqlite3 frees a collected statement's memory only on a later turn of the event loop, so a
+ * loop over every case that never yields keeps each statement it compiled: 13.8 GB for this file.
+ */
+const freeStatements = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 /** Every table but the drafts' own, whole: a card's row, its evidence, its events and every published view. */
 function expectOnlyDraftsHoldIt(db: ReturnType<typeof openInMemoryDatabase>) {
   const tables = db
@@ -109,7 +118,7 @@ function expectOnlyDraftsHoldIt(db: ReturnType<typeof openInMemoryDatabase>) {
 }
 
 describe("what the captain entered on a card that ended", () => {
-  it("reads back as last entered until they close it, then nothing, and only the drafts hold it", () => {
+  it("reads back as last entered until they close it, then nothing, and only the drafts hold it", async () => {
     // One store for every order, each on a card of its own: migrating a database per order takes too long.
     const db = openInMemoryDatabase();
     let cases = 0;
@@ -117,6 +126,7 @@ describe("what the captain entered on a card that ended", () => {
     let movedAside = 0;
     for (const place of PLACES)
       for (const steps of orders()) {
+        await freeStatements();
         const id = `card-${cases}`;
         const label = `${place}: ${steps.join(", ")}`;
         const shown = card(id, place === "put aside");
@@ -257,6 +267,8 @@ const ASKS: readonly Ask[] = [
   { name: "day", options: D, as: "checkbox", writeIn: true },
   { name: "day", options: ["thursday"], as: "radio", writeIn: true },
   { name: "day", options: ["thursday", "friday", "monday"], as: "radio", writeIn: true },
+  // Sorted, D is its start: only the count of options tells the two apart.
+  { name: "day", options: ["thursday", "friday", "wednesday"], as: "radio", writeIn: true },
   { name: "day", options: ["thursday", "Friday"], as: "radio", writeIn: true },
   { name: "start-day", options: D, as: "radio", writeIn: true },
   { name: "Day", options: D, as: "radio", writeIn: true },
@@ -352,7 +364,7 @@ function carrying(db: ReturnType<typeof openInMemoryDatabase>, open: readonly Ca
 }
 
 describe("a new card that asks what an ended one asked", () => {
-  it("takes a value only for the same name and options, from one ended card of its author and task", () => {
+  it("takes a value only for the same name and options, from one ended card of its author and task", async () => {
     const db = openInMemoryDatabase();
     const app = carrying(db);
     const none: Left[] = [];
@@ -376,6 +388,7 @@ describe("a new card that asks what an ended one asked", () => {
       for (const pair of author === "crewmate" && taskId === "survey"
         ? pairs
         : pairs.filter((one) => one.length < 2)) {
+        await freeStatements();
         const ended = pair.map(({ ask, entry }, at) => {
           const id = `ended-${cases}-${at}`;
           app.raise({ ...card(id, false), actions: [], body: bodyOf(ask) });
@@ -443,14 +456,14 @@ describe("a new card that asks what an ended one asked", () => {
         for (const one of ended) app.ended.closedByCaptain(one.id);
       }
     // Fresh ids for one author and task, the first ended card's own id, then the other author or task.
-    expect(cases).toBe(8 * (1 + 32 + 32 ** 2) + 8 * (32 + 32 ** 2) + 8 * (1 + 32) + 8 * (1 + 64));
+    expect(cases).toBe(9 * (1 + 36 + 36 ** 2) + 9 * (36 + 36 ** 2) + 9 * (1 + 36) + 9 * (1 + 72));
     expect(brought).toBeGreaterThan(0);
     expect(rewrites).toBeGreaterThan(dropped);
     expect(dropped).toBeGreaterThan(0);
     expectOnlyDraftsHoldIt(db);
   });
 
-  it("moves one pick from card to card in any order of steps, counted unsent on one card at most", () => {
+  it("moves one pick from card to card in any order of steps, counted unsent on one card at most", async () => {
     const db = openInMemoryDatabase();
     const steps = ["thursday", "friday", "withdraw", "ask", "clear", "restart", "close"] as const;
     const body = bodyOf(ASKS[0] as Ask);
@@ -469,6 +482,7 @@ describe("a new card that asks what an ended one asked", () => {
     for (let length = 1; length <= 5; length += 1) {
       last = last.flatMap((before) => steps.map((step) => [...before, step]));
       for (const order of last) {
+        await freeStatements();
         const label = order.join(", ");
         const task = `survey-${cases}`;
         const cardOf = (at: number) => ({ ...card(`${task}-${at}`, false), taskId: task, body });
