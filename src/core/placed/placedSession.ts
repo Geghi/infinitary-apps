@@ -170,6 +170,13 @@ export class PlacedSession implements ModelSession {
   private lastEnded = 0;
   private undelivered: string[] = [];
   private heardFailure: string | undefined;
+  /**
+   * A turn's closing words taken while this session follows no turn: the
+   * home kept its place past that turn's start, then restarted, so the turn
+   * is first known at its end (`ended`). Said once that end starts it, since
+   * the start empties what the turn said so far.
+   */
+  private closedUnfollowed: Extract<SessionEvent, { type: "turn_closed" }> | undefined;
   private unreadPrompt = false;
   /** Orders the computer could not be reached for, asked again in order once it is back. */
   private waiting: Waiting[] = [];
@@ -495,6 +502,10 @@ export class PlacedSession implements ModelSession {
       case "turn_ended":
         await this.ended(event);
         return;
+      case "turn_closed":
+        if (this.isStreaming()) this.emit(event);
+        else this.closedUnfollowed = event;
+        return;
       case "input_read":
         for (const asked of this.prompts.values())
           if (asked.sha === event.textSha256) asked.unread = false;
@@ -660,6 +671,9 @@ export class PlacedSession implements ModelSession {
     }
     this.running = { turn, orderId, adopted: true, seen: true };
     this.emit({ type: "continuation_started", order: orderId });
+    const closed = this.closedUnfollowed;
+    this.closedUnfollowed = undefined;
+    if (closed) this.emit(closed);
   }
 
   private async ended(
@@ -669,6 +683,7 @@ export class PlacedSession implements ModelSession {
     // A bare interruption leaves stranded rows to catch-up, not the provider retry lane.
     if (event.orderId && !this.running && (event.outcome !== "interrupted" || event.failure))
       this.started(event.turn, event.orderId);
+    this.closedUnfollowed = undefined;
     const knownFailure = event.failure?.error ?? this.heardFailure;
     if (event.failure && this.heardFailure !== event.failure.error) this.emit(event.failure);
     this.heardFailure = undefined;
