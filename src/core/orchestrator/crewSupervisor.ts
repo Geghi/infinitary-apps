@@ -58,7 +58,7 @@ import { InPlaceWork } from "./inPlaceWork";
 import { TaskIntake } from "./intake";
 import { IntegrationAsks } from "./integrationAsks";
 import { boundJob, crewJob } from "./jobWakes";
-import { messageHoldingAnswer } from "./keepsOpen";
+import { crewMessageHolding } from "./keepsOpen";
 import { LiveTaskNotices } from "./liveTaskNotices";
 import { standingAuthorization } from "./mergeAuthorization";
 import { MergeDirections } from "./mergeDirections";
@@ -447,7 +447,7 @@ export class CrewSupervisor {
       },
       closeAnsweredTask: (card, resolved, by, carried) =>
         this.settling.declared.closeAnsweredTask(card, resolved, by, carried),
-      messageHolding: (taskId, answered) => messageHoldingAnswer(options.inbox, taskId, answered),
+      messageHolding: (taskId, answered) => crewMessageHolding(core, taskId, answered),
       settleFacts: (taskId, part, target) => this.settleFacts.strip(taskId, part, target),
       theirMark: (card) => this.settleFacts.theirMark(card),
       withTheirStory: (card) =>

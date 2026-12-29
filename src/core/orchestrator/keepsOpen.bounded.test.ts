@@ -21,10 +21,13 @@ import {
 import { APPROVED, approved } from "../../../tests/helpers/crewHarnessGit";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { REPORT_TOOL } from "../pi/crewmateTaskTools";
+import { bindTool } from "../session/tools";
 import { FROM_FIRSTMATE, InboxStore } from "../storage/inboxStore";
 import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
 import { SUPERVISOR_STEER } from "./crewRuntime";
+import type { CrewmateSpec } from "./crewSession";
 import { messageHoldingAnswer } from "./keepsOpen";
 import type { WakeBody } from "./wakes";
 
@@ -231,18 +234,29 @@ const ANSWER = {
 /** A message to the crewmate sent after its card went up. */
 type Newer = {
   what: string;
-  /** Holds the task once its crewmate's turn has read it to the end, and before that. */
+  /**
+   * Holds the task once its crewmate's turn has read it to the end, and before
+   * that, which is also while what that turn left for it goes on.
+   */
   holds: { read: boolean; unread: boolean };
   send: (h: Harness, taskId: string) => unknown;
+};
+/** What its crewmate leaves going when the turn that read the newer message ends. */
+type Left = {
+  what: string;
+  goesOn: boolean;
+  run: (h: Harness, jobs: { running: boolean }) => unknown;
 };
 type Started = Awaited<ReturnType<typeof started>>;
 async function started(
   waiting: Waiting,
   given: { answer: boolean; card?: object; decisionCards?: DecisionCards },
   newer?: Newer,
+  left?: Left,
 ) {
   const crewmate = fakeCrewmate();
-  const h = setup(crewmate);
+  const jobs = { running: false };
+  const h = setup(crewmate, { hasRunningJobs: () => jobs.running });
   // The app chooses only on a project's task (`decisionCards`).
   if (given.decisionCards) {
     seedProject(h.db, {
@@ -280,9 +294,15 @@ async function started(
     await tick();
   };
   if (given.decisionCards) await send();
+  if (given.decisionCards) await left?.run(h, jobs);
   await endTurn(crewmate, taskId, "The cards are up.");
   await tick();
   if (!given.decisionCards) await send();
+  if (!given.decisionCards && left) {
+    await left.run(h, jobs);
+    await endTurn(crewmate, taskId, "Read.");
+    await tick();
+  }
   return { ...h, crewmate, taskId, cardId };
 }
 
@@ -302,15 +322,15 @@ const settle = async () => {
 
 /** Where the task stands after a way ran, and what the way did: how its card ended, or whether the drop took. */
 type Outcome = { status: string | undefined; did: unknown };
-type Way = { how: string; run: (waiting: Waiting, newer?: Newer) => Promise<Outcome> };
+type Way = { how: string; run: (waiting: Waiting, newer?: Newer, left?: Left) => Promise<Outcome> };
 const onAnswerTask = (
   how: string,
   given: { card: object; decisionCards?: DecisionCards },
   end: (h: Started) => unknown,
 ): Way => ({
   how,
-  run: async (waiting, newer) => {
-    const h = await started(waiting, { answer: true, ...given }, newer);
+  run: async (waiting, newer, left) => {
+    const h = await started(waiting, { answer: true, ...given }, newer, left);
     await end(h);
     await settle();
     return { status: h.tasks.get(h.taskId)?.status, did: h.cardStore.ending(h.cardId) };
@@ -514,7 +534,8 @@ const NEWER: readonly Newer[] = [
  * that answer when nothing newer waits (INF-1736).
  *
  * A bounded check of every message above beside every way an answer ends, on
- * the real supervisor, then of every kind of lane row at every age and state. An answer covers only
+ * the real supervisor, unread and read by a turn that left nothing, a job or a
+ * check-back going, then of every kind of lane row at every age and state. An answer covers only
  * what its crewmate was handed by the time it was written.
  */
 describe("a task stays open while a newer question to its crewmate has no answer", () => {
@@ -529,6 +550,37 @@ describe("a task stays open while a newer question to its crewmate has no answer
         });
       });
     }
+
+  const LEFT: readonly Left[] = [
+    { what: "nothing", goesOn: false, run: () => undefined },
+    {
+      what: "a background job",
+      goesOn: true,
+      run: (_h, jobs) => {
+        jobs.running = true;
+      },
+    },
+    {
+      what: "a check-back",
+      goesOn: true,
+      run: (h) =>
+        bindTool(REPORT_TOOL, h.specs[0] as CrewmateSpec).run({
+          text: "The offline run is going; I look again in 20 minutes.",
+          check_back: { minutes: 20, waiting_for: "the offline run" },
+        }),
+    },
+  ];
+  for (const newer of NEWER)
+    for (const left of LEFT)
+      for (const { way, ending } of ANSWERS) {
+        const held = left.goesOn ? newer.holds.unread : newer.holds.read;
+        it(`after a turn read ${newer.what} and left ${left.what} going, on ${way.how}`, async () => {
+          expect(await way.run(NOTE_UP, newer, left)).toEqual({
+            status: held ? "active" : "done",
+            did: ending,
+          });
+        });
+      }
 
   const LINES: readonly { what: string; asks: boolean; put: (inbox: InboxStore) => number }[] = [
     {
@@ -623,7 +675,12 @@ describe("a task stays open while a newer question to its crewmate has no answer
           const id = line.put(inbox);
           now = WRITTEN + (handed ?? sent);
           move(inbox, id);
-          const holding = messageHoldingAnswer(inbox, "split", { id: "answer", written: WRITTEN });
+          const holding = messageHoldingAnswer(
+            inbox,
+            "split",
+            { id: "answer", written: WRITTEN },
+            { works: true, awaitsReply: () => true },
+          );
           expect(holding !== undefined).toBe(line.asks && waits && (handed ?? 1) > 0);
         });
 });

@@ -10,6 +10,7 @@ import { LaneRefusals } from "./laneRefusals";
 import { outsideMarkIn, type RowScrub } from "./outsideDataScrub";
 import { placeholders } from "./placeholders";
 import { presentationRead } from "./presentationReads";
+import { ReadQuestions } from "./readQuestions";
 import {
   type ResponseRequestRow,
   responseRequestOf,
@@ -408,6 +409,7 @@ export class InboxStore {
   readonly laneRefusals: LaneRefusals;
   /** The heartbeat's looks and the first mate's waits, beside the once-names in `inbox_once`. */
   readonly looks: HeartbeatLooks;
+  readonly readQuestions: ReadQuestions;
 
   constructor(
     private readonly db: AppDatabase,
@@ -424,6 +426,7 @@ export class InboxStore {
     );
     this.laneRefusals = new LaneRefusals(db, () => this.changed(), inboxContentHash);
     this.looks = new HeartbeatLooks(db);
+    this.readQuestions = new ReadQuestions(db, () => this.changed());
   }
 
   /**
