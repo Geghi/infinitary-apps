@@ -30,5 +30,6 @@ it(
       await new Promise(() => {});
     }
   },
-  process.env.INFINITARY_FIXTURE_WAIT ? 120_000 : undefined,
+  // The controlling test owns the deadline for its live contender.
+  process.env.INFINITARY_FIXTURE_WAIT ? 0 : undefined,
 );

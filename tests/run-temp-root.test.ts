@@ -80,7 +80,7 @@ function fixtureCommand(
       // the hold of this run's gate group, so a Playwright fixture starts at
       // once, as in CI (docs/testing.md).
       env: withoutLoadLine(childEnv),
-      timeout: 90_000,
+      timeout: env.INFINITARY_FIXTURE_WAIT ? undefined : 90_000,
     },
   };
 }
@@ -201,9 +201,9 @@ function stopFixturePids(file: string): void {
 
 describe("the run's private temp root", () => {
   // The disk cleanup found both Vitest's transforms and scratch fixtures left by interrupted runs.
-  it.skipIf(process.platform === "win32").each(["SIGINT", "SIGTERM", "SIGHUP"] as const)(
-    "clears the interrupted run's caches and scratch on %s without touching a live run",
-    async (signal) => {
+  it.skipIf(process.platform === "win32")(
+    "clears interrupted runs' caches and scratch without touching a live run",
+    async () => {
       const shared = scratchDir("infinitary-cancel-runs-");
       const waiting = async () => {
         const mark = join(scratchDir("infinitary-cancel-mark-"), "ready");
@@ -219,24 +219,28 @@ describe("the run's private temp root", () => {
         return { ...run, home: readFileSync(mark, "utf8") };
       };
       const live = await waiting();
-      const interrupted = await waiting();
       const cacheFolders = () => readdirSync(join(shared, "infinitary-runs")).sort();
       const own = (pid: number | undefined) =>
         cacheFolders().filter((name) => name.split("-")[1] === String(pid));
       const liveFolders = own(live.child.pid);
-      expect(own(interrupted.child.pid).some((name) => name.startsWith("vitest-"))).toBe(true);
-      interrupted.child.kill(signal);
-      const ended = await interrupted.ended;
-      expect(ended.status, ended.output).not.toBe(0);
-      expect(own(interrupted.child.pid)).toEqual([]);
-      expect(existsSync(interrupted.home)).toBe(false);
-      expect(own(live.child.pid)).toEqual(liveFolders);
-      expect(existsSync(live.home)).toBe(true);
+      for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) {
+        const interrupted = await waiting();
+        expect(own(interrupted.child.pid).some((name) => name.startsWith("vitest-"))).toBe(true);
+        interrupted.child.kill(signal);
+        const ended = await interrupted.ended;
+        expect(ended.status, ended.output).not.toBe(0);
+        expect(live.child.exitCode, `live fixture ended during ${signal}`).toBeNull();
+        expect(live.child.signalCode, `live fixture was killed during ${signal}`).toBeNull();
+        expect(own(interrupted.child.pid), signal).toEqual([]);
+        expect(existsSync(interrupted.home), signal).toBe(false);
+        expect(own(live.child.pid), signal).toEqual(liveFolders);
+        expect(existsSync(live.home), signal).toBe(true);
+      }
       live.child.kill("SIGTERM");
       await live.ended;
       expect(readdirSync(shared)).toEqual([]);
     },
-    120_000,
+    240_000,
   );
 
   it("passes a run whose scratch directories were all removed, and leaves the shared temp dir as it found it", () => {
