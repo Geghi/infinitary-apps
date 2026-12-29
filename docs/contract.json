@@ -93659,6 +93659,10 @@
           "upgradeCommand": {
             "type": "string"
           },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
+          },
           "install": {
             "type": "object",
             "properties": {
@@ -93872,6 +93876,10 @@
           },
           "upgradeCommand": {
             "type": "string"
+          },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
           },
           "install": {
             "type": "object",
@@ -94096,6 +94104,10 @@
           },
           "upgradeCommand": {
             "type": "string"
+          },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
           },
           "install": {
             "type": "object",
@@ -94393,6 +94405,10 @@
           "upgradeCommand": {
             "type": "string"
           },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
+          },
           "install": {
             "type": "object",
             "properties": {
@@ -94606,6 +94622,10 @@
           },
           "upgradeCommand": {
             "type": "string"
+          },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
           },
           "install": {
             "type": "object",
@@ -184167,6 +184187,10 @@
                       },
                       "upgradeCommand": {
                         "type": "string"
+                      },
+                      "nixConfiguration": {
+                        "type": "boolean",
+                        "const": true
                       },
                       "install": {
                         "type": "object",
