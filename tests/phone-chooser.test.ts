@@ -831,6 +831,7 @@ describe("the approved phone-check cuts", () => {
     ).toEqual([
       "cards-form",
       "cards-merge",
+      "cards-stack",
       "cards-swipe",
       "join-read",
       "panels",
