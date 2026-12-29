@@ -71,7 +71,7 @@ async function wrongIn(tasks: TaskService, taskId: string, root: string, steps: 
         conversations: { busy: () => false, release: async () => true, held: () => false },
         placed: async (record, due) => (record.deviceId === LEFT ? clean(due) : "unchanged"),
         keptThere: {
-          listed: () => (listed ? { [LEFT]: [{ task: taskId, key: "INV-2" }] } : {}),
+          listed: () => ({ [LEFT]: listed ? [{ task: taskId, key: "INV-2" }] : [] }),
           clean: (_deviceId, _taskId, due) => clean(due),
         },
         places: outsidePlaces(),
