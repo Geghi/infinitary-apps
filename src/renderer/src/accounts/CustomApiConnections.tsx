@@ -30,7 +30,7 @@ import { type DeviceSignIns, signInPlace, wordedPlace } from "@shared/signIns";
 import { useFirstMatePlace } from "../devices/useFirstMatePlace";
 import { closeReaderSheet, useReaderSheet } from "../settings/AllowanceReaderSheet";
 import { ACCOUNT_DRAWS, CUSTOM_DRAWS } from "../settings/accountPresses";
-import type { SettingDraw } from "../settings/settingSave";
+import { rowAt, type SettingDraw } from "../settings/settingSave";
 import { useDeviceSignIns } from "../settings/useDeviceSignIns";
 import { useSettingSave } from "../settings/useSettingSave";
 import { CustomApiFileRow, FileApproval, FileConnectionRow, FileWarnings } from "./CustomApiFile";
@@ -583,7 +583,7 @@ export function CustomApiAccountsSection() {
     accountId: string,
     write: () => Promise<unknown>,
     draw: SettingDraw<AccountView[]>,
-    at = accountId,
+    at: string,
     drawViews: SettingDraw<CustomApiView[]> = (views) => views,
   ) => {
     const made = save.send(
@@ -662,7 +662,7 @@ export function CustomApiAccountsSection() {
                 accountId,
                 () => window.infinitary.accounts.setEnabled(accountId, enabled),
                 ACCOUNT_DRAWS.setEnabled(accountId, enabled),
-                accountId,
+                rowAt(accountId, "on"),
                 CUSTOM_DRAWS.setEnabled(accountId, enabled),
               )
             }
@@ -674,7 +674,7 @@ export function CustomApiAccountsSection() {
                   accountId,
                   () => window.infinitary.accounts.remove(accountId),
                   ACCOUNT_DRAWS.remove(accountId),
-                  accountId,
+                  rowAt(accountId, "remove"),
                   CUSTOM_DRAWS.remove(accountId),
                 ),
             }}
