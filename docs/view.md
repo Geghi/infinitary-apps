@@ -269,6 +269,10 @@ whether a run holds it,
 and `own-abilities.json`,
 which a run writes only after its home let it in.
 A run that stops or never hears its home is named after the same wait the home gives it (`WORK_REACH_GRACE_MS`), as `not-running`, `local-network` or `not-reached`.
+Such a window is never welcomed, so it never hears its home's name either:
+it names the home as that home's welcome told its work (`name` in the work's `home.json`), read from the same folder for the same device id only (`ViewWorkHere.homeName`, `ViewBackend.homeName`),
+and its pill, top line, work notice and its row in Settings → Devices, while another first mate is shown, follow that name once the work saves it (`Shell.keptName`).
+Until its work is first welcomed, which a computer added to take work only waits for only while that work starts, nothing on it knows the name, and these say the address it dials.
 Such a window has no input to carry the notice of work that cannot run, so the notice stands at the window's foot, with Try again and Not now (`ControlOffNotes`; below, "Setting its work up again").
 A computer added to take work only is refused from its first dial on,
 and a refusal answers every read that waited for that dial,
