@@ -6,6 +6,7 @@ import {
   fakeCrewTimersEachTest,
   handedCard,
   intentOf,
+  readSteers,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
@@ -278,6 +279,40 @@ describe("an answer with a newer question still waiting", () => {
       h.supervisor.pressNote(h.idOf(ANSWER.title));
       await settle();
       expect(h.status()).toEqual({ status: "done", closedReason: "answered" });
+    });
+
+  /** A question sent while the answer is being written reaches the model at its next request, after that card. */
+  for (const readFirst of [true, false])
+    it(`${readFirst ? "lets Done close" : "holds Done"} when a question sent while the answer was being written was read ${readFirst ? "before" : "after"} it was up`, async () => {
+      const h = await answerTask();
+      await h.supervisor.steer.steerInternal(
+        h.taskId,
+        { facts: { kind: "turn-resumed", stopped: "quit" } },
+        SUPERVISOR_STEER,
+      );
+      await settle();
+      await h.supervisor.steer.steerFromCrewmateTab(h.taskId, Q2);
+      await settle();
+      expect(h.crewmate.steer).toHaveBeenCalledOnce();
+      if (readFirst) readSteers(h.crewmate);
+      vi.setSystemTime(Date.now() + 1_000);
+      await h.specs[0]?.onCard?.(ANSWER as never);
+      await bindTool(REPORT_TOOL, h.specs[0] as CrewmateSpec).run({
+        text: "The answer is on its card.",
+      });
+      await settle();
+      expect(buttonOf(h, ANSWER.title)).toMatchObject({ closesTask: readFirst });
+      vi.setSystemTime(Date.now() + 1_000);
+      if (!readFirst) readSteers(h.crewmate);
+      await settle();
+      expect(buttonOf(h, ANSWER.title)).toMatchObject({ closesTask: readFirst });
+      h.supervisor.pressNote(h.idOf(ANSWER.title));
+      await settle();
+      expect(h.status()).toEqual(
+        readFirst
+          ? { status: "done", closedReason: "answered" }
+          : { status: "active", closedReason: null },
+      );
     });
 
   it("lets go of a reply its crewmate answered in its thread while a job goes on", async () => {

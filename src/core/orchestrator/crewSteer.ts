@@ -1377,8 +1377,8 @@ export class CrewSteer {
     const input = candidates.length === 1 ? candidates[0] : undefined;
     if (!input) return;
     task.turn.noteHeard(input);
-    task.heardRows ??= new Set();
-    for (const row of input.rows) task.heardRows.add(row);
+    task.heardRows ??= new Map();
+    for (const row of input.rows) task.heardRows.set(row, this.core.now());
     markNoticesRead(this.core.options.inbox, input.rows);
     input.taken?.();
     // A prompt an earlier run handed has no words here: its read places it by its entry alone, and

@@ -294,7 +294,7 @@ One module owns the walk (`src/core/tasks/askThreads.ts`, `AskThreads`): the thr
   the first mate closes it as answered once nothing on it asks and its crewmate has finished.
   A newer message to the crewmate holds the task the same way (outside #3305, `messageHoldingAnswer` in the same file):
   a response request still pending,
-  or a message no turn has read to its end that its crewmate was handed after the answered card was written, or not handed yet, whenever it was sent,
+  or a message no turn has read to its end that its crewmate read after the answered card was written, or has not read yet, whenever it was sent or handed over,
   from the first mate, from the Crewmate tab or as a reply under another card of the task.
   A turn that read such a message and left a background job or a check-back going for its crewmate leaves it held too (`noteQuestionsRead`, `docs/saved-data/read-questions.md`),
   until a turn ends with neither or, for a reply under another card, its crewmate answers there.

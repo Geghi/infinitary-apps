@@ -15,6 +15,7 @@ import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
+  readSteers,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
@@ -247,12 +248,15 @@ type Left = {
   goesOn: boolean;
   run: (h: Harness, jobs: { running: boolean }) => unknown;
 };
+/** When its crewmate reads a newer message sent while it writes the card. */
+type ReadWhen = "before the card" | "after the card";
 type Started = Awaited<ReturnType<typeof started>>;
 async function started(
   waiting: Waiting,
   given: { answer: boolean; card?: object; decisionCards?: DecisionCards },
   newer?: Newer,
   left?: Left,
+  readWhen?: ReadWhen,
 ) {
   const crewmate = fakeCrewmate();
   const jobs = { running: false };
@@ -282,6 +286,12 @@ async function started(
   if (!waiting.noCard && !other) throw new Error(`${waiting.what} drew no card`);
   // Only a task's newest card can be its answer, and the clock stands still here.
   vi.setSystemTime(Date.now() + 1_000);
+  if (readWhen) {
+    await newer?.send(h, taskId);
+    await tick();
+    if (readWhen === "before the card") readSteers(crewmate);
+    vi.setSystemTime(Date.now() + 1_000);
+  }
   if (given.card) await h.specs[0]?.onCard?.(given.card as never);
   // Read before the turn ends, when the app's automatic choice takes the card down.
   const cardId = h.supervisor.cards
@@ -293,12 +303,15 @@ async function started(
     await newer?.send(h, taskId);
     await tick();
   };
-  if (given.decisionCards) await send();
-  if (given.decisionCards) await left?.run(h, jobs);
+  if (readWhen) {
+    vi.setSystemTime(Date.now() + 1_000);
+    if (readWhen === "after the card") readSteers(crewmate);
+  } else if (given.decisionCards) await send();
+  if (given.decisionCards || readWhen) await left?.run(h, jobs);
   await endTurn(crewmate, taskId, "The cards are up.");
   await tick();
-  if (!given.decisionCards) await send();
-  if (!given.decisionCards && left) {
+  if (!given.decisionCards && !readWhen) await send();
+  if (!given.decisionCards && !readWhen && left) {
     await left.run(h, jobs);
     await endTurn(crewmate, taskId, "Read.");
     await tick();
@@ -322,15 +335,18 @@ const settle = async () => {
 
 /** Where the task stands after a way ran, and what the way did: how its card ended, or whether the drop took. */
 type Outcome = { status: string | undefined; did: unknown };
-type Way = { how: string; run: (waiting: Waiting, newer?: Newer, left?: Left) => Promise<Outcome> };
+type Way = {
+  how: string;
+  run: (waiting: Waiting, newer?: Newer, left?: Left, readWhen?: ReadWhen) => Promise<Outcome>;
+};
 const onAnswerTask = (
   how: string,
   given: { card: object; decisionCards?: DecisionCards },
   end: (h: Started) => unknown,
 ): Way => ({
   how,
-  run: async (waiting, newer, left) => {
-    const h = await started(waiting, { answer: true, ...given }, newer, left);
+  run: async (waiting, newer, left, readWhen) => {
+    const h = await started(waiting, { answer: true, ...given }, newer, left, readWhen);
     await end(h);
     await settle();
     return { status: h.tasks.get(h.taskId)?.status, did: h.cardStore.ending(h.cardId) };
@@ -535,8 +551,9 @@ const NEWER: readonly Newer[] = [
  *
  * A bounded check of every message above beside every way an answer ends, on
  * the real supervisor, unread and read by a turn that left nothing, a job or a
- * check-back going, then of every kind of lane row at every age and state. An answer covers only
- * what its crewmate was handed by the time it was written.
+ * check-back going, or sent while the answer is written and read before or after it, then of every
+ * kind of lane row at every age and state. An answer covers only what its crewmate had read by the
+ * time it was written.
  */
 describe("a task stays open while a newer question to its crewmate has no answer", () => {
   for (const newer of NEWER)
@@ -576,6 +593,18 @@ describe("a task stays open while a newer question to its crewmate has no answer
         const held = left.goesOn ? newer.holds.unread : newer.holds.read;
         it(`after a turn read ${newer.what} and left ${left.what} going, on ${way.how}`, async () => {
           expect(await way.run(NOTE_UP, newer, left)).toEqual({
+            status: held ? "active" : "done",
+            did: ending,
+          });
+        });
+      }
+
+  for (const newer of NEWER)
+    for (const readWhen of ["before the card", "after the card"] as const)
+      for (const { way, ending } of ANSWERS) {
+        const held = readWhen === "after the card" ? newer.holds.unread : newer.holds.read;
+        it(`while a job goes on for ${newer.what} sent as the card is written and read ${readWhen}, on ${way.how}`, async () => {
+          expect(await way.run(NOTE_UP, newer, LEFT[1], readWhen)).toEqual({
             status: held ? "active" : "done",
             did: ending,
           });
@@ -632,7 +661,7 @@ describe("a task stays open while a newer question to its crewmate has no answer
     })),
   ];
   const WRITTEN = 1_000;
-  /** When a message was sent, or handed to its crewmate, beside when the card was written. */
+  /** When a message was sent, handed to its crewmate or read by it, beside when the card was written. */
   const AGES = [
     ["before the card", -1],
     ["with the card", 0],
@@ -642,6 +671,8 @@ describe("a task stays open while a newer question to its crewmate has no answer
     state: string;
     /** When it was handed over; absent while it is queued. */
     handed?: number;
+    /** When its session said it read it, or that it has not yet; absent where the session says neither. */
+    read?: number | "unread";
     waits: boolean;
     move: (inbox: InboxStore, id: number) => void;
   };
@@ -656,6 +687,22 @@ describe("a task stays open while a newer question to its crewmate has no answer
         move: (inbox, id) => inbox.markDelivered([id]),
       },
       {
+        state: `handed to a turn ${age} and not read yet`,
+        handed,
+        read: "unread",
+        waits: true,
+        move: (inbox, id) => inbox.markDelivered([id]),
+      },
+      ...AGES.filter(([, read]) => read >= handed).map(
+        ([when, read]): State => ({
+          state: `handed to a turn ${age} and read ${when}`,
+          handed,
+          read,
+          waits: true,
+          move: (inbox, id) => inbox.markDelivered([id]),
+        }),
+      ),
+      {
         state: `handed ${age} and read to the turn's end`,
         handed,
         waits: false,
@@ -668,7 +715,7 @@ describe("a task stays open while a newer question to its crewmate has no answer
   ];
   for (const line of LINES)
     for (const [age, sent] of AGES)
-      for (const { state, handed, waits, move } of statesFrom(sent))
+      for (const { state, handed, read, waits, move } of statesFrom(sent))
         it(`reads ${line.what} sent ${age}, ${state}`, () => {
           let now = WRITTEN + sent;
           const inbox = new InboxStore(freshDatabase(), { now: () => now });
@@ -679,8 +726,18 @@ describe("a task stays open while a newer question to its crewmate has no answer
             inbox,
             "split",
             { id: "answer", written: WRITTEN },
-            { works: true, awaitsReply: () => true },
+            {
+              works: true,
+              awaitsReply: () => true,
+              readAt: (row) =>
+                read === "unread"
+                  ? undefined
+                  : read === undefined
+                    ? (row.deliveredAt ?? undefined)
+                    : WRITTEN + read,
+            },
           );
-          expect(holding !== undefined).toBe(line.asks && waits && (handed ?? 1) > 0);
+          const had = read === "unread" ? undefined : (read ?? handed);
+          expect(holding !== undefined).toBe(line.asks && waits && (had ?? 1) > 0);
         });
 });

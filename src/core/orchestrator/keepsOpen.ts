@@ -109,13 +109,22 @@ export function worksPastTurn(
   );
 }
 
-type Works = Pick<CrewCore, "options" | "starts">;
+type Works = Pick<CrewCore, "options" | "starts" | "tasks">;
 
 function crewWorksPastTurn({ options, starts }: Works, taskId: string): boolean {
   return worksPastTurn(
     options.tasks.get(taskId),
     (id) => options.hasRunningJobs?.(id) === true || starts.clientJobStart(id) !== undefined,
   );
+}
+
+/**
+ * When a task's crewmate had a message: when its session said it read it,
+ * since a steer handed over while its model writes is read only at the next
+ * request, or its hand-over where no read is known, as after a restart.
+ */
+function readAt({ tasks }: Works, taskId: string, row: InboxRow): number | undefined {
+  return tasks.get(taskId)?.heardRows?.get(row.id) ?? row.deliveredAt ?? undefined;
 }
 
 /**
@@ -139,7 +148,8 @@ export function noteQuestionsRead(
   for (const id of read) {
     const row = inbox.get(id);
     const question = row && questionOf(row);
-    if (question) inbox.readQuestions.note(taskId, question, row.deliveredAt ?? row.createdAt);
+    if (question)
+      inbox.readQuestions.note(taskId, question, readAt(core, taskId, row) ?? row.createdAt);
   }
 }
 
@@ -147,15 +157,17 @@ export function noteQuestionsRead(
 export type CrewmateWork = {
   /** Its crewmate's turn runs, or what it left running does. */
   works: boolean;
+  /** When it read a message on its lane, or undefined while it has not. */
+  readAt: (row: InboxRow) => number | undefined;
   /** Whether a reply typed under a card still waits for its answer there. */
   awaitsReply: (cardId: string) => boolean;
 };
 
 /**
  * The message an answer task stays open for once a card written at `written`
- * is answered: a response request still pending, or a question its crewmate was
- * handed after that card, or not handed yet, and has not finished with. The
- * card can cover only what its crewmate had, whenever that was sent. A row
+ * is answered: a response request still pending, or a question its crewmate
+ * read after that card, or has not read yet, and has not finished with. The
+ * card can cover only what its crewmate had read, whenever that was sent. A row
  * leaves the lane when the turn that read it ends, so a row still there has no
  * answer, and neither has a question read by a turn whose work goes on
  * (`noteQuestionsRead`). A request's own row counts only through the request,
@@ -173,7 +185,8 @@ export function messageHoldingAnswer(
   if (request) return { from: "firstmate", request: request.id };
   const waiting = waitingRows(inbox, taskId);
   for (const row of waiting) {
-    if (row.deliveredAt !== null && row.deliveredAt <= answered.written) continue;
+    const read = crewmate.readAt(row);
+    if (read !== undefined && read <= answered.written) continue;
     const question = questionOf(row);
     if (question && question.under?.id !== answered.id) return question;
   }
@@ -191,11 +204,13 @@ export function messageHoldingAnswer(
 
 /** `messageHoldingAnswer` for a task of the crew's (`CardStackHost.messageHolding`). */
 export function crewMessageHolding(
-  core: Works & Pick<CrewCore, "tasks" | "cards">,
+  core: Works & Pick<CrewCore, "cards" | "facts">,
   taskId: string,
   answered: { id: string; written: number },
 ): MessageStillAsking | undefined {
+  const unread = new Set(core.facts.unheardRows(taskId).map((row) => row.id));
   return messageHoldingAnswer(core.options.inbox, taskId, answered, {
+    readAt: (row) => (unread.has(row.id) ? undefined : readAt(core, taskId, row)),
     works: core.tasks.get(taskId)?.turn.busy === true || crewWorksPastTurn(core, taskId),
     awaitsReply: (cardId) => core.cards.get(cardId)?.awaiting === "answer",
   });

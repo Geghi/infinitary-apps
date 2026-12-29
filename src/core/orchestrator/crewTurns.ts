@@ -1120,7 +1120,7 @@ export class CrewTurns {
           task.id,
           task.session?.sessionId,
           inFlight,
-          task.heardRows ?? new Set(),
+          task.heardRows ?? new Map(),
         );
         // A spent allowance is not asked again before its reset.
         released = this.core.options.inbox.holds.releaseAfterProviderFailure(

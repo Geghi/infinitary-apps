@@ -20,7 +20,7 @@ export class ReadQuestions {
     private readonly changed: () => void,
   ) {}
 
-  /** `at` is when the question was handed over. */
+  /** `at` is when the question was read. */
   note(taskId: string, question: ReadQuestion, at: number): void {
     prepared(
       this.db,
