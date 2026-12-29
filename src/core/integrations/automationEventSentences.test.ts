@@ -30,7 +30,7 @@ const WATCH = answerChangedEvent({
   filters: [],
   read: () => "unreadable",
 });
-const TOLD: readonly [string, readonly IntegrationEventSpec[]][] = [
+const TOLD: (readonly [string, readonly IntegrationEventSpec[]])[] = [
   ...APP_EVENTS.map((source) => [source.id, source.events] as const),
   ["github", [...GITHUB_RUN_EVENTS, ...GITHUB_RELEASE_EVENTS, WATCH]],
   ["github-enterprise", [...GITHUB_RUN_EVENTS, ...GITHUB_RELEASE_EVENTS]],
