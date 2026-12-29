@@ -796,6 +796,18 @@ describe("a keyring that stops answering", () => {
       }),
   );
 
+  it("says the store is silent when a write's send gets no answer", () =>
+    inTime(async () => {
+      const k = stalling();
+      const heard: boolean[] = [];
+      k.custody.onSilent?.((silent) => heard.push(silent));
+      // A replacing write is a search, then the send.
+      k.stall(2);
+      void k.custody.write("root", Buffer.alloc(32, 9)).catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(KEYRING_LIMIT_MS);
+      expect(heard).toEqual([true]);
+    }));
+
   // Every operation the adapter has but the store's own prompt, whose unanswered
   // case is tested with Unlock above, with each service call it makes hung in its turn: the
   // operation ends, the line is free, and the late answer sets off nothing more.

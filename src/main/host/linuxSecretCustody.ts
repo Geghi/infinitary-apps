@@ -373,7 +373,7 @@ export function libsecretFromService(native: LibsecretService): LibsecretApi {
           if (place.kind !== "item" && place.kind !== "collection") return place;
           // The send has a whole limit of its own: cut short, its outcome is
           // unknown and stops Secrets, so slow searches must not use its time up.
-          return step(async (service): Promise<LibsecretAnswer> => {
+          return await step(async (service): Promise<LibsecretAnswer> => {
             try {
               if (place.kind === "item") {
                 await service.replace(place.path, password);
@@ -563,9 +563,10 @@ export function libsecretFromService(native: LibsecretService): LibsecretApi {
 }
 
 /**
- * How long one operation may hold the line, its bus connection included, and
- * for a write, how long its searches and then its send each may: just over GDBus's own 25 seconds for a call, so where the store refuses in that
- * time its answer is the one heard.
+ * How long one operation may hold the line, its bus connection included; a
+ * write's searches have it once and its send once more. It is just over GDBus's
+ * own 25 seconds for a call, so where the store refuses in that time its answer
+ * is the one heard.
  */
 export const KEYRING_LIMIT_MS = 30_000;
 
