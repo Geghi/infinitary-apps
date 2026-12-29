@@ -60,8 +60,12 @@ A rule `schedule_prompt` makes, and a one-time rule leaving once it ran, say the
   A device on a build from before further times reads a schedule strictly, so the home leaves those rules out of its automation list, and the core refuses it a save, pause or resume, delete or notes edit of one, judged on the rule as saved when the change is made, since its save would keep the first time alone; the refusal asks for an update, and every other rule reads and changes as before (`src/core/connection/automationCompatibility.ts`).
   A current Mac controlling a home on an older build asks for that home's update before it previews or saves further times, which the home's strict schedule would refuse.
   A rule saved before them, or with none, runs once a day as it always did; its saved row keeps them as `HH:MM` in `schedules.also_at`.
-  Settings, on the computer and in the phone's Settings script, says a schedule in the person's language from catalog messages (`automationWhenWords` in `src/shared/automationWords.ts`, `automationWhen…` and `automationDays…`).
-  An event rule's sentence, such as "When a message arrives in Google", is worded there too, from the event facts the rule carries beside the core's English `when` (`event`: the integration's kind, the event's name, its English label and the integration's name; `automationEventWhen`): each event the app's kinds tell has a whole sentence of its own (`automationWhenEvent…`), and any other event, such as a panel's, puts the integration's own English label inside the language's frame.
+  Settings, on the computer and in the phone's Settings script, says a schedule in the person's language (`automationWhenWords` in `src/shared/automationWords.ts`).
+  Its catalog messages are `automationWhen…` and `automationDays…`.
+  Settings words an event rule's sentence, such as "When a message arrives in Google", from the event facts the rule carries beside the core's English `when` (`automationEventWhen`).
+  Those facts (`event`) are the integration's kind, the event's name, its English label and the integration's name.
+  Each event the app's kinds tell has a whole sentence of its own (`automationWhenEvent…`).
+  Any other event, such as a panel's, puts the integration's own English label inside the language's frame.
   The first mate reads `when` and the facts in English; a home older than the facts sends `when` alone, which Settings then shows as it is.
 - `card` names a card the rule shows again instead of a prompt ("A rule that shows a card").
 - `runbook` names the runbook a rule comes with ("Rules a runbook brings"), saved in `schedules.runbook_id` and `runbook_key`: with a key the runbook's rule file brought it, without one the first mate tied a rule it made to that runbook.
