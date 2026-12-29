@@ -627,7 +627,9 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/orchestrator/hostCards.ts": 36,
   "src/core/orchestrator/hostOps.ts": 28,
   "src/core/orchestrator/idleAccountHolds.ts": 2,
-  "src/core/orchestrator/idleLadder.ts": 19,
+  "src/core/orchestrator/idleLadder.ts": 3,
+  // Split out of idleLadder.ts with the words it held.
+  "src/core/orchestrator/idleRungs.ts": 15,
   "src/core/orchestrator/idleStallCard.ts": 11,
   "src/core/orchestrator/idleStallCardNames.ts": 1,
   "src/core/orchestrator/idleWakes.ts": 44,
