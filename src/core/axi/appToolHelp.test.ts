@@ -1,7 +1,10 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { RISK_WHY_MAX } from "@shared/risk";
 import { SQL_AGENT_VIEWS } from "@shared/sql";
 import { decode } from "@toon-format/toon";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { crewmateToolDelegate } from "../../../tests/helpers/crewmateToolDelegate";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
 import { validateToolArgs } from "../session/toolArgs";
@@ -700,8 +703,14 @@ describe("a retired field", () => {
     open: [],
   };
 
+  const dir = mkdtempSync(join(tmpdir(), "retired-field-"));
+  const file = join(dir, "story.json");
+  writeFileSync(file, JSON.stringify(old));
+  afterAll(() => rmSync(dir, { recursive: true }));
+
   it.each([
     ["its flag", ["--short-story", JSON.stringify(old)]],
+    ["its file flag", ["--short-story-file", file]],
     [
       "the whole call's input",
       ["--input", JSON.stringify({ id: "merge-meter", short_story: old })],

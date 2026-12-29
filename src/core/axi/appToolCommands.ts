@@ -1639,19 +1639,21 @@ function buildVerbCommand(
   for (const field of readFieldDescriptors(tool, files)) {
     flags[field.flag] =
       field.kind === "boolean" ? "boolean" : field.kind === "scalar-array" ? "values" : "value";
-    // A retired field is read and never named.
-    if (!fields.some(({ name }) => name === field.name)) continue;
-    if (field.description) flagHelp[field.flag] = field.description;
+    // A retired field is read by every flag it had, and no flag of it is explained.
+    const explained: Record<string, string> = fields.some(({ name }) => name === field.name)
+      ? flagHelp
+      : {};
+    if (field.description) explained[field.flag] = field.description;
     if (field.noFlag) {
       flags[field.noFlag] = "switch";
       if (field.description)
         // i18n-exempt: served to the crew in English
-        flagHelp[field.noFlag] = `Set ${field.name} to false. ${field.description}`;
+        explained[field.noFlag] = `Set ${field.name} to false. ${field.description}`;
     }
     if (field.fileFlag) {
       flags[field.fileFlag] = "value";
       // i18n-exempt: served to the crew in English
-      flagHelp[field.fileFlag] =
+      explained[field.fileFlag] =
         field.kind === "string"
           ? `Read ${field.name} from a UTF-8 file.`
           : `Read ${field.name} JSON from a file.`;
@@ -1659,7 +1661,7 @@ function buildVerbCommand(
     if (field.jsonFlag) {
       flags[field.jsonFlag] = "value";
       // i18n-exempt: served to the crew in English
-      flagHelp[field.jsonFlag] =
+      explained[field.jsonFlag] =
         field.kind === "json" && field.schema.type !== "array"
           ? `Supply ${field.name} as JSON.`
           : `Supply ${field.name} as a JSON array.`;
@@ -1667,7 +1669,7 @@ function buildVerbCommand(
     for (const entry of field.flat ?? []) {
       flags[entry.flag] = entry.kind === "boolean" ? "boolean" : "value";
       // i18n-exempt: served to the crew in English
-      flagHelp[entry.flag] =
+      explained[entry.flag] =
         `${field.name}.${entry.name}${entry.description ? `: ${entry.description}` : ""}`;
     }
   }
