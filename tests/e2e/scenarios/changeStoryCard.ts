@@ -17,7 +17,8 @@ import { mergeShellCall, mergeShellTurn } from "./mergeShell";
 export const STORY_MARKER = "end the meter change with its story";
 export const SLIP_MARKER = "end the meter change after two slips";
 export const SECTION_MARKER = `end the meter change with its rule, ${FIX_KIND_MARKER}`;
-export const CAREFUL_MARKER = `end the meter change with care, ${REVIEWED_TIER_PROMPT_MARKER}`;
+/** Short on purpose: a task's title is cut at 64 characters, the project's name included. */
+export const CAREFUL_MARKER = `end the meter with care, ${REVIEWED_TIER_PROMPT_MARKER}`;
 /** Sent to the Careful crewmate once its review and live proof are accepted. */
 export const CAREFUL_PASSED_MARKER = "the meter review passed, so end its change";
 export const PUSHED_MARKER = "push the meter change and end it with its story";
