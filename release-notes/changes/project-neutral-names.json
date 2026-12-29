@@ -5,7 +5,7 @@
       "kind": "feature",
       "area": "projects",
       "title": "Keep Infinitary's name out of a project",
-      "body": "Settings, Projects has a new switch on each project's page, Keep Infinitary's name out, off until you turn it on. From the next batch on, the batch branches, merge lines and hidden comment marks the app writes where the project lives use neutral names, and a batch already open keeps its name to its end. A name your own files use, such as infinitary-batch/ in a CI file, stays until you change it there. If a rule outside your files names infinitary-batch/, such as a branch rule set or a Jenkins pattern, add merge-batch/ to it first: on GitHub, a workflow that does not start on the first batch with the new name holds that batch and says so.",
+      "body": "Each project's page in Settings, Projects has a new switch, Keep Infinitary's name out, off until you turn it on. From the next batch on, batch branches, merge lines and hidden comment marks use neutral names; a batch already open keeps its name. A name your own files use, such as infinitary-batch/ in a CI file, stays. If a rule outside your files names infinitary-batch/, add merge-batch/ to it first: on GitHub, a workflow that does not start on the first batch with the new name holds that batch and says so.",
       "docsSite": ["when-your-ci-takes-few-runs-at-once"],
       "picture": {
         "dark": "project-neutral-names-dark.webp",
