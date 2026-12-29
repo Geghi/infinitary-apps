@@ -122,7 +122,7 @@ describe("what GitHub's side may close", () => {
       for (const two of ANSWERS)
         for (const { out, version, publicly } of OUT) {
           const digest = { number: 2845, reading: "bug", platform: "mac", version, actAt: OPENED };
-          const issue = { number: 2845, since: OPENED, digest };
+          const issue = { number: 2845, since: OPENED, nearest: [], closedRepeats: [], digest };
           const answers = [
             one.say && { ...one.say, reader: 1 },
             two.say && { ...two.say, reader: 2 },
