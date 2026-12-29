@@ -415,7 +415,7 @@ enum PhonePlanProgressRole: LayoutValueKey {
 /// the age under the name where the name would not keep its first letters beside it.
 struct PhonePlanProgressRow: Layout {
     static let leastLetters = 4
-    /// A subpixel of rounding is not a name that does not fit.
+    /// A subpixel of rounding is not a count that does not fit. The name has none: a fraction under its least is a letter cut.
     private static let slack: CGFloat = 0.5
 
     /// The least of the name the row keeps beside the count: its first letters and an ellipsis, or the whole of a shorter name.
@@ -455,7 +455,7 @@ struct PhonePlanProgressRow: Layout {
         let ageWidth = age.map { ideal($0).width + gap } ?? 0
         let room = width ?? .infinity
         let beside = room - countsWidth - (dot.map { gap + ideal($0).width + gap } ?? gap) - ageWidth
-        let below = beside + Self.slack < min(stepWhole, least)
+        let below = beside < min(stepWhole, least)
 
         var places = Places()
         /// One line from `top`: each view at its own width, on the line's first baseline; the age, if any, at its end.
@@ -490,7 +490,7 @@ struct PhonePlanProgressRow: Layout {
             }
             let first = counted.reduce(CGFloat(0)) { top, items in line(items, top: top, withAge: false) }
             // The age follows the name while the name keeps its first letters beside it, and goes under the name where not.
-            let ageBeside = room - ageWidth + Self.slack >= min(stepWhole, least)
+            let ageBeside = room - ageWidth >= min(stepWhole, least)
             let kept = max(0, min(stepWhole, ageBeside ? room - ageWidth : room))
             let named = line([(step, kept)], top: first, withAge: ageBeside)
             places.size.height = ageBeside ? named : line([], top: named, withAge: true)
