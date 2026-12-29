@@ -20,6 +20,9 @@ export type SecretUseCard = {
   identities: { ref: string; label: string; environment: string }[];
 };
 
+/** The bodies of the Secrets cards that show one run's command. */
+export type SecretCommandCards = { one: string; rows: string; bring: string };
+
 /**
  * What the browser project's Node side gives its pages (docs/testing.md,
  * "The browser layer"): the fresh home's answers and the stories its core
@@ -322,5 +325,6 @@ declare module "vitest/browser" {
     holdBootLine(milliseconds: number): Promise<void>;
     readerApprovalCardBody(asks: WriteAsk[], joined: string[]): Promise<string>;
     secretUseCardBody(card: SecretUseCard, offers?: "once" | "none"): Promise<string>;
+    secretCommandCards(argv: string[]): Promise<SecretCommandCards>;
   }
 }

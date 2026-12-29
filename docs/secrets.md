@@ -916,12 +916,46 @@ Any other ask, such as the same task running another program or the same program
 A use's card id then names the use that first raised it, so a window reads which use a card is from the approvals' `card` field, never from its id.
 When a task closes, each use still waiting that only closed tasks asked for ends `cancelled` (`SecretsSettings.taskClosed`, called from the task record's changes in `src/core/secrets/wiring.ts`).
 
+### Commands on a card
+
+Every command a Secrets card shows is drawn one way (`commandDrawn` in `commandText.ts`):
+the Runs row of the one-use card and of the card that gives a kept secret to a program,
+a row of a shared card,
+the Arguments line of Everything that was checked,
+and the Runs line of the card for bringing secrets in.
+It reads as a shell reads it, each argument that needs quotes in single quotes and never with backslashes, and keeps every line break and space.
+The Runs row and a shared card's row name a file under the run's folder by its path from there; the Arguments line gives every path whole.
+A command past 6 lines or 540 characters shows its first 4 lines,
+line breaks kept,
+over a line naming how many characters open,
+and one press opens the whole text (`longText.ts`,
+the fold integration cards use too);
+a text the person opened stays open when the card is drawn again.
+A shared card's row puts its command under the facts that say who asks, for what and why, so a long one never moves them or the row's Allow box out of view.
+Each card carries the drawing's style itself (`COMMAND_STYLE`), since a phone or a window of an earlier version brings its own frame stylesheet.
+`commandText.bounded.test.ts` reads back every script of up to four pieces,
+line breaks,
+quotes,
+comments and markup among them,
+as the arguments drawn,
+and `tests/browser/secret-card-command.test.ts` reads the laid-out lines on each of these cards.
+
 ### Uses that wait together
 
 Crew uses waiting on this computer at the same time share one Secrets card, whatever task asked (INF-10968's plan, part 1, for the outside request #901, and its answer that the card is shared by every task).
 A crew use that finds a card of crew uses up joins it as a row; a use no task asked for, such as an app service's, keeps a card of its own, and so does a crew use while a press on that card is still being answered (`UseCards.joinable`).
 One card lists at most `SECRET_CARD_ROWS` (8) rows; a use that finds every card full raises its own, which later uses join.
-A card with one row is the one-use card above; with more, it draws the integration-ask shape (`secretRowsBody` in `approvalCard.ts`, the `inf-asks` frame classes): a numbered row per use naming its program, its secrets, the reason in the requester's words, its task and this computer, a box named `inf-secret-allow-<request>` that comes ticked, and a tally counting the ticked rows.
+A card with one row is the one-use card above;
+with more,
+it draws the integration-ask shape (`secretRowsBody` in `approvalCard.ts`,
+the `inf-asks` frame classes):
+a numbered row per use naming its program beside its Allow box,
+then its secrets,
+the reason in the requester's words,
+its task and this computer,
+and its command last ("Commands on a card"),
+a box named `inf-secret-allow-<request>` that comes ticked,
+and a tally counting the ticked rows.
 The card belongs to its task while one task asked every row, and to no task otherwise; then every task it lists waits on the captain while it is up (`ListedTasks` in `src/core/tasks/listedTasks.ts`, which `asksAbout` reads for every reader of the cards about a task: the idle ladder's captain gate, a report's wait on the captain, and the merge and close holds), so no listed task's crewmate is woken as idle, no listed task merges or closes past its waiting use, and the card files no operation row of its own; the card's every exit, an answer included, releases them.
 
 A press answers exactly the rows its drawing listed (`answersForRows` in `answersForRows.ts`).
@@ -936,6 +970,7 @@ once this press has started every ticked row.
 Allow for each task and Always allow show only when every row offers them; phones keep the computer-only link for Always allow.
 Not now refuses every row it listed without asking the system.
 A row that ends, by a cancel, its task closing or a fact it binds changing, leaves the card, which is drawn again with the rest or taken down with the last.
+A card taken down is first drawn once more without the line saying a system prompt is open, since that prompt has ended and the closed card stays readable (`takeDown` in `useOffers.ts`).
 In Settings, Review request on any row brings its shared card forward, and Cancel request ends only that row.
 
 An approving phone, Mac or Windows PC answers the card with one press, one confirmation there (Face ID or Touch ID, Touch ID or the Mac's password, or Windows Hello, never a password) and one signature over every row its press did not read unticked, in the card's order (`infinitary-secrets-decision/2`, "Remote decisions"; INF-10968's plan, part 2).
