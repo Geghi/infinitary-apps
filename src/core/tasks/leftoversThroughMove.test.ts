@@ -63,7 +63,7 @@ function closeKept(taskFolder: string, stop = MACHINE): void {
 function recordWithReport(dir: string) {
   const db = openDatabase(dir);
   const tasks = new TaskService({ db });
-  seedTask(tasks, { id: TASK, title: "Try the app on a scratch machine", status: "done" });
+  seedTask(tasks, { id: TASK, title: "Try the app on a scratch machine", status: "cancelled" });
   noteLeftovers(tasks, TASK, REPORT);
   // An older report without computer provenance is never guessed onto a computer.
   tasks.note(TASK, "An older close report", { news: true, data: { leftoverPrograms: REPORT } });
@@ -199,7 +199,7 @@ describe("what an old home's closes could not stop, in a takeover", () => {
   it("stays off the new home's record, its reports named under the old home's way back", async () => {
     const { files, paths, task } = laidOut();
     const next = await takeOverKept(files, paths, { computer: OLD_HOME, name: "MacBook Pro" });
-    expect(next.sort()).toEqual(["firstmate.db", `crewmates/${TASK}/transcript.jsonl`]);
+    expect(next.sort()).toEqual([`crewmates/${TASK}/transcript.jsonl`, "firstmate.db"]);
     expect(existsSync(join(task, KEPT_LEFTOVERS_FILE))).toBe(false);
     expect(readFileSync(join(task, "transcript.jsonl"), "utf8")).toBe('{"line":1}\n');
     const db = openDatabase(files);
