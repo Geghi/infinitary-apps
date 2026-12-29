@@ -1,4 +1,4 @@
-import { shippedTokens, themeOf } from "@shared/colorThemes";
+import { shippedTokens, shownTheme, themeOf } from "@shared/colorThemes";
 import type { Appearance } from "@shared/preferences";
 import { type WindowMaterialKind, windowMaterialArgument } from "@shared/windowMaterial";
 import type { BrowserWindow } from "electron";
@@ -60,8 +60,8 @@ export function windowMaterialOptions(material: WindowMaterial): {
 
 /** The page's own opaque background under this look, `--bg-0`. */
 function solidBackground(appearance: Appearance): string {
-  const theme = themeOf(appearance.colorTheme, appearance.ownColorThemes);
-  const tokens = theme?.tokens ?? shippedTokens(appearance.theme);
+  const { colorTheme, theme, ownColorThemes: own } = appearance;
+  const tokens = themeOf(shownTheme(colorTheme, theme, own), own)?.tokens ?? shippedTokens(theme);
   return tokens["--bg-0"] ?? OPAQUE_VOID;
 }
 

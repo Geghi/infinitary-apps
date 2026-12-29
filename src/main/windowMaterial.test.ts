@@ -101,6 +101,32 @@ describe("setWindowSolid", () => {
     expect(is).toEqual({ vibrancy: null, backgroundColor: "#05070d" });
   });
 
+  // Intent: the picture at 100% never changes. The page draws plain Dark once a worn dark theme turns light.
+  it("backs the page with a theme of one's own only while the page draws it", () => {
+    const own = (background: string, text: string) => [
+      {
+        id: "own-harbor",
+        name: "Harbor",
+        colors: {
+          background,
+          text,
+          accent: "#3fa7c4",
+          hot: "#e08a3c",
+          danger: "#d9534f",
+          captain: "#8f7ae0",
+        },
+      },
+    ];
+    const { win, is, choose } = shownWindow({
+      colorTheme: "own-harbor",
+      ownColorThemes: own("#102030", "#e6eef5"),
+    });
+    setWindowSolid(win, true);
+    expect(is.backgroundColor).toBe("#102030");
+    choose({ ownColorThemes: own("#f4f1e8", "#23303a") });
+    expect(is.backgroundColor).toBe("#05070d");
+  });
+
   it("gives a page that starts over its see-through window back", () => {
     const { win, is, hear } = shownWindow();
     setWindowSolid(win, true);
