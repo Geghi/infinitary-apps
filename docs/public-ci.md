@@ -109,8 +109,8 @@ So from the click on, the batch's checks run it on the project's own machines wi
    the crew brings it up to date on the author's own branch with an update that leaves the reviewed behavior as it was,
    reviews only that update,
    and lets the checks run again on GitHub's machines,
-   on the pass or click the reviewed version had,
-   or on the merge click's kept approval ("Carrying it to the merge" in `docs/outside-intake.md`).
+   which `outside-start.yml` starts on the reviewed version's pass and in its place in line ("Check starts" in `docs/outside-intake.md`);
+   "Carrying it to the merge" there names the few updates a pass does not reach.
 6. **The captain approves it into the next batch.**
    Only the captain's click approves the contributor's pull request; no standing rule that lets a change merge on its own covers an outside one.
    The click sends one approving review under the captain's sign-in and puts the approved version in line; the batch carries it unchanged, and its pull request reads merged when the batch merges.
@@ -141,7 +141,9 @@ Keep fork workflow write tokens and secrets restricted at the host: an outside p
 
 ### Starting a reviewed version
 
-`outside-start.yml` starts an outside version's waiting runs once a review passed it, and reruns failed or cancelled ones (`scripts/intake/start-checks.mjs`).
+`outside-start.yml` starts an outside version's waiting runs once a review passed it,
+or passed the version the crew brought up to date to it,
+and reruns failed or cancelled ones (`scripts/intake/start-checks.mjs`).
 The conditions it reads again before each start, and its limits, are in `docs/outside-intake.md`, "Check starts".
 
 - It runs from the default branch on GitHub's hosted Ubuntu, one at a time: when a comment holds a review's pass, when a run of `main.yml` ends, and on a timer.
@@ -165,7 +167,8 @@ The conditions it reads again before each start, and its limits, are in `docs/ou
   A run GitHub still lists as queued with no change for 24 hours counts for nothing here: GitHub can lose a run before giving it a job, and then neither starts it nor lets anyone cancel it.
 - When GitHub refuses a write, its job fails and names the pull request.
 - A job reads a passed version with no waiting run once, so when a pull request is closed and reopened at that version, its new runs wait for the next job.
-- It looks for a pass among a pull request's last 100 comments; an older one needs a new comment.
+- It looks for a pass and for crew-update marks among a pull request's last 100 comments; an older one needs a new comment.
+- A crew update wakes no job itself: the next look, by the timer or a job that stayed, finds it.
 
 `GITHUB_STARTS` in `scripts/intake/sending.mjs`, read from `main` just before each version is started or rerun, turns it off.
 Started by hand with a pull request number, it is a dry run that says what it would start or rerun, and why not; with none, it looks at every pull request as the timer does.
@@ -464,7 +467,15 @@ Infinitary writes that record only for a project whose default branch's check fi
 
 - a pull request from one of the project's own branches, a task's or a batch's, passes at once;
 - an outside one passes when its description carries the signature line and its first record parses, has `producer` `infinitary` with a `live_validation` verdict and counts, names the pull request's newest version, and marks review, test and document completed;
-- it also passes a record naming an earlier version when the maintainer's crew brought that version up to date to the newest one: comments from accounts that can write, judged by GitHub's collaborator permission, carry crew-update marks leading from the record's version to the newest (`<!-- infinitary-crew-update v1 from=<version> to=<version> -->`, "Carrying it to the merge" in `docs/outside-intake.md`); commit authorship is never read, since a contributor can write any name on a commit;
+- it also passes a record naming an earlier version when the maintainer's crew brought that version up to date to the newest one:
+  comments from accounts that can write,
+  judged by GitHub's collaborator permission,
+  carry crew-update marks,
+  each alone on its last line,
+  leading from the record's version to the newest (`<!-- infinitary-crew-update v1 from=<version> to=<version> -->`,
+  "Carrying it to the merge" in `docs/outside-intake.md`);
+  commit authorship is never read,
+  since a contributor can write any name on a commit;
 - otherwise it fails and keeps one comment, edited in place, saying why and how to raise the pull request with Infinitary; once a later version passes, the comment says so.
 
 The status names the live validation's verdict and counts on a pass and the reason on a failure.
