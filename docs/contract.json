@@ -189454,6 +189454,15 @@
                   },
                   "save": {
                     "type": "boolean"
+                  },
+                  "watch": {
+                    "type": "boolean"
+                  },
+                  "created": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "required": [
