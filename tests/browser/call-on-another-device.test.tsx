@@ -9,9 +9,8 @@ import { find, openFollowing } from "./callTurnLine";
  * From the outside report that a call left on at a computer nobody was at
  * showed on no other device and could be ended from none
  * (docs/live-voice/a-call-on-another-device.md): this window names the device
- * a call is on wherever its own call would show, ends it there, and says
- * whose call is in the way when Call is refused. The first mate's computer is
- * the bridge, which tells what it holds as `Calls` does.
+ * a call is on wherever its own call would show, and ends it there. The first
+ * mate's computer is the bridge, which tells what it holds as `Calls` does.
  */
 
 const STUDIO: CallNow = { call: { callId: "call-studio", device: "Studio" } };
