@@ -1,6 +1,5 @@
 package com.getinfinitary.app.journeys
 
-import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import org.junit.Assert.assertEquals
@@ -105,11 +104,8 @@ class JoinActivityJourney : Journey() {
     }
 
     private fun staysOnHome(seconds: Long) {
-        val until = SystemClock.uptimeMillis() + seconds * 1000
-        while (SystemClock.uptimeMillis() < until) {
-            requireVisible(By.res("settings-button"), "Home stays open")
-            SystemClock.sleep(1000)
-        }
+        requireVisible(By.res("settings-button"), "Home shows")
+        CardNodes.staysTrue(seconds * 1000, "Home did not stay open", 1_000) { device.hasObject(By.res("settings-button")) }
     }
 
     private fun lastLine(): String? = device.findObjects(By.res("activity-text")).lastOrNull()?.text
