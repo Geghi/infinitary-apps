@@ -994,10 +994,7 @@ export class Batches {
       record = this.record(repoId);
     }
     if (record.pushing) record = await resumePush(this.pushes, repo, record);
-    if (neutralNamesOn(repo) && this.options.naming) {
-      await this.options.naming(repo, forms(record, repo.batchGap, this.options.now()));
-      repo = this.named(repo);
-    }
+    repo = await this.readNames(repo, false);
     lap("asks");
     // Only a line with an ordinary change and a batch version to build on waits on git here.
     if (
@@ -1044,6 +1041,13 @@ export class Batches {
     lap("line");
     await this.leftovers.look(repo);
     lap("leftovers");
+  }
+
+  /** `repo` with the names its files use, read now where `fresh`, else at most every few minutes. */
+  private async readNames(repo: RepoView, fresh: boolean): Promise<RepoView> {
+    if (!neutralNamesOn(repo) || !this.options.naming) return repo;
+    await this.options.naming(repo, fresh);
+    return this.named(repo);
   }
 
   /** `repo` as it was read, its address included, with the names its files were last read using. */
@@ -1481,6 +1485,9 @@ export class Batches {
     const retryHead = retry
       ? ((await this.batchBranch.moved(forge, retry)) ?? retry.head)
       : undefined;
+    // Whatever asked for a new batch, its names hold to its end, and a check on main may just have
+    // been moved to one of them.
+    if (!record.open) repo = await this.readNames(repo, true);
     const input = await batchCombineInput(this.options, repo, record);
     // A new batch takes the waiting line as the tip already combined it.
     const fromTip =

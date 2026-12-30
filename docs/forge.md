@@ -4090,7 +4090,11 @@ so a reader never asks what the setting is.
 A check may start on `infinitary-batch/**`, and under another name it would stop without a word.
 So the app reads the files of the branch batches go into and keeps each of the four names it finds there, each on its own (`ProjectNaming`, `NAMES_IN_FILES`).
 They are read as the setting is turned on.
-The answer is kept with the commit it was read at; a batch about to form reads again, and other passes at most every five minutes.
+The answer is kept with the commit it was read at;
+every new batch reads again as it combines,
+whether it forms by itself,
+on Start now or from a closed batch's changes (`Batches.recombine`),
+and other passes at most every five minutes.
 A read that fails keeps the answer last read, and until the first one every name stays as it is with the setting off.
 Settings names what a project's files keep.
 

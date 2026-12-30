@@ -262,6 +262,46 @@ describe("a batch with Keep Infinitary's name out on", () => {
   });
 });
 
+describe("a new batch's names", () => {
+  // "an old name stays only where the project's own files on its main branch use it", and the
+  // files' last reading may be minutes old when a person asks for a batch.
+  it("follow a check file changed on the main branch just before Start now", async () => {
+    const at = host();
+    const branches = (start: string) => ({
+      ".github/workflows/ci.yml": `on:\n  push:\n    branches: ['${start}/**']\n`,
+    });
+    lands(at, branches("infinitary-batch"));
+    const clock = { now: AT };
+    const app = await home(at, clock);
+    await app.approve(change(at, PARSER));
+    expect(app.repos.get(REPO)?.neutralNames?.read?.kept).toEqual(["batchBranch"]);
+
+    lands(at, branches("merge-batch"));
+    clock.now += NAMES_READ_MS / 2;
+    await app.start();
+    expect(app.record().open?.branch).toMatch(/^merge-batch\/[0-9a-f]{8}$/);
+  });
+
+  // The same, for the changes of a batch closed to replace a merge the host waits on, which the
+  // record marks to go up again (batches.goesUp.test.ts owns that mark).
+  it("follow it as a closed batch's changes go up again", async () => {
+    const at = host();
+    const clock = { now: AT };
+    const app = await home(at, clock);
+    await app.approve(change(at, PARSER));
+    expect(app.repos.get(REPO)?.neutralNames?.read?.kept).toEqual([]);
+
+    lands(at, { "ci/checks.txt": "branches: ['infinitary-batch/**']\n" });
+    clock.now += NAMES_READ_MS / 2;
+    app.repos.recordBatch(REPO, {
+      ...app.record(),
+      goesUp: { join: "line", branch: "merge-batch/3fa9c1d2", members: [PARSER.taskId] },
+    });
+    await app.pass();
+    expect(app.record().open?.branch).toMatch(/^infinitary-batch\/[0-9a-f]{8}$/);
+  });
+});
+
 describe("the names a project's own files use", () => {
   const FILES: Record<NamePlace, string> = {
     batchBranch: "branches: ['infinitary-batch/**']\n",
