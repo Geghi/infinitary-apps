@@ -358,7 +358,10 @@ A placed crewmate's `inf:work:followup` may carry `issue` and `startAs` (`follow
 
 The read-only `inf:working-copy:revision` order reads a task's committed revision.
 It accepts optional `batchBases` for measuring the merge card's text line count.
-Where that count starts at one of them, the answer's `onBatch` names the commit it starts at and the paths changed since, which a review reads in place of `changedFiles` (`revision-change-on-batch`), unless that commit still holds the change's own earlier work (`changeLines.ownLeftIn`).
+Where that count starts at one of them,
+the answer's `onBatch` names the commit it starts at and the paths changed since,
+which a review reads in place of `changedFiles` (`revision-change-on-batch`),
+unless that commit still holds the change's own earlier work (`changeLines.ownLeftIn`).
 Its answer names the commits under that revision that the default branch does not hold (`commitsUnder`),
 and the home sends the approved versions among them back as `countFrom`,
 which only the line count leaves out (`stacked-line-count.md`).

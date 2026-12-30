@@ -115,6 +115,12 @@ function roundLinesOf(count: RoundLines): RoundLines {
   };
 }
 
+/** Counts a version of a change on the computer that holds it, from the batch versions named. */
+type CountThere = (
+  head: string,
+  count: ReturnType<typeof countBasesOf>,
+) => Promise<NonNullable<Parameters<typeof ownChangeLines>[2]["there"]>>;
+
 /** Whether two lists of batch versions name the same versions. */
 function sameBases(one: readonly string[], other: readonly string[]): boolean {
   const named = new Set(other);
@@ -226,6 +232,7 @@ export class Reviews {
     // The change where it is built on a batch or practice version, from the commit its lines count from.
     let onBatch: ChangeOnBatch | undefined;
     let ownBase: string | undefined;
+    let countThere: CountThere | undefined;
     // The reading measures from the batch or practice version a rebuild was built on (INF-8988).
     const readingBases = readingBasesOf(this.options.repos, builder);
     if (device) {
@@ -248,24 +255,26 @@ export class Reviews {
       sinceRead = read.since;
       lines = read.changeLines;
       onBatch = read.onBatch;
+      countThere = async (head, count) => ({
+        machine: device,
+        reading: await machines.revision(
+          device,
+          builder.id,
+          head,
+          builtOn?.head,
+          count.bases,
+          undefined,
+          undefined,
+          undefined,
+          count.ownEarlier,
+        ),
+      });
       const count = countBasesOf(this.options.repos, builder, headSha);
       if (count.ownEarlier.length || !sameBases(count.bases, readingBases)) {
-        const counted = await machines
-          .revision(
-            device,
-            builder.id,
-            headSha,
-            builtOn?.head,
-            count.bases,
-            undefined,
-            undefined,
-            undefined,
-            count.ownEarlier,
-          )
-          .catch(() => undefined);
-        lines = counted?.changeLines;
+        const counted = await countThere(headSha, count).catch(() => undefined);
+        lines = counted?.reading.changeLines;
         // The first read named no earlier version of the change's own, so its list may miss that work's files.
-        onBatch = counted?.onBatch;
+        onBatch = counted?.reading.onBatch;
       }
       // Named only where that computer read from it: an older one reads from the default branch.
       builtOnHead = read.builtOn;
@@ -353,10 +362,10 @@ export class Reviews {
     const passed = earlier.passed === headSha ? undefined : earlier.passed;
     let passedFrom: string | undefined;
     if (passed) {
-      const under =
-        onBatch || builtOnHead ? undefined : await this.ownStart(builder, headSha, ownBase);
+      const start = (head: string) => this.ownStart(builder, head, ownBase, countThere);
+      const under = onBatch || builtOnHead ? undefined : await start(headSha);
       const alone = onBatch || builtOnHead || (under && !under.from);
-      if (alone) passedFrom = (await this.ownStart(builder, passed, ownBase))?.from;
+      if (alone) passedFrom = (await start(passed))?.from;
     }
     const captainCard = this.captainCardFacts(builder);
     const story = storyLedgerOf(builder.delivery, builder.branch, builder.branch)?.revisions.at(-1);
@@ -444,35 +453,20 @@ export class Reviews {
     builder: TaskRecord,
     head: string,
     defaultBranch: string | undefined,
+    countThere: CountThere | undefined,
   ): Promise<{ from?: string } | undefined> {
-    const { machines, repos, tasks, workspace } = this.options;
-    const { bases: batchBases, ownEarlier } = countBasesOf(repos, builder, head);
-    const machine = builder.deviceId;
+    const bases = countBasesOf(this.options.repos, builder, head);
     try {
-      const reading =
-        machine &&
-        (await machines?.revision(
-          machine,
-          builder.id,
-          head,
-          tasks.graph.startedOn(builder)?.head,
-          batchBases,
-          undefined,
-          undefined,
-          undefined,
-          ownEarlier,
-        ));
-      if (machine && !reading) return undefined;
+      const there = await countThere?.(head, bases);
       const count = await ownChangeLines(this.options, builder, {
         head,
-        batchBases,
-        ownEarlier,
-        ...(defaultBranch ? { defaultBranch } : {}),
-        ...(machine && reading ? { there: { machine, reading } } : {}),
+        batchBases: bases.bases,
+        ownEarlier: bases.ownEarlier,
+        ...(there ? { there } : { defaultBranch }),
       });
       if (!count || count.ownLeftIn) return undefined;
       // A task on another computer may have no project folder here to ask.
-      const left = await workspace
+      const left = await this.options.workspace
         .onReviewBase(builder.repoDir, count.base, defaultBranch)
         .catch(() => false);
       return left ? {} : { from: count.base };
