@@ -411,6 +411,7 @@ export function mcpIntegration(
     transport: () => Transport,
     id?: string,
   ): Promise<Link> => {
+    const turn = id ? turnOf(id) : undefined;
     let made: Transport;
     try {
       made = transport();
@@ -433,7 +434,9 @@ export function mcpIntegration(
       } else await link.client.connect(made);
     } catch (error) {
       await link.client.close().catch(() => undefined);
-      throw (id ? signedOutBy(id, error) : undefined) ?? new McpConnectError(wordsOf(error, link));
+      throw (
+        (id ? signedOutBy(id, error, turn) : undefined) ?? new McpConnectError(wordsOf(error, link))
+      );
     }
     return link;
   };
@@ -455,12 +458,14 @@ export function mcpIntegration(
     signInOf,
     pendingSignIns,
     access,
+    turnOf,
     signedOut,
     signedOutBy,
     authOf,
     forgetSignIn,
     noteWho,
     signInFor,
+    endSignIn,
     takePlace,
     dropPending,
     renewal,
@@ -591,13 +596,14 @@ export function mcpIntegration(
     server: Pick<McpSavedServer, "id" | "name" | "runs" | "network">,
     unlisted: (error: unknown, link: Link) => string,
   ) => {
+    const turn = turnOf(server.id);
     let link: Link | undefined;
     try {
       link = await connect(server);
       return { link, lists: await listed(link.client) };
     } catch (error) {
       await link?.client.close().catch(() => undefined);
-      if (signedOutBy(server.id, error))
+      if (signedOutBy(server.id, error, turn))
         throw new McpConnectError(
           `${server.name} refused the sign-in you just made. Check that the account you signed in with can use it.`,
         );
@@ -612,6 +618,7 @@ export function mcpIntegration(
   };
 
   const linkOf = async (id: string): Promise<() => Link> => {
+    const turn = turnOf(id);
     const server = serverOf(id);
     // Held by the policy: refused with its words, and the row's health stays
     // as it was, so turning the key off starts it again as before.
@@ -624,7 +631,7 @@ export function mcpIntegration(
     // nothing until the person signs in, so Check now cannot read it as ok.
     if (server.health === "needs_reauth" && (signInOf(id) || isAddress(server.runs))) {
       await stop(id);
-      throw signedOut(id);
+      throw signedOut(id, turn);
     }
     let pending = links.get(id);
     if (!pending) {
@@ -719,6 +726,7 @@ export function mcpIntegration(
     signIns,
     serversReadWhole: launched !== undefined,
     signInsReadWhole,
+    stillNamed,
     adding,
     saveSignIns,
     update,
@@ -728,7 +736,7 @@ export function mcpIntegration(
   const serviceLook = serviceEventLooks(options, {
     now,
     name: nameOf,
-    signedOut,
+    signedOut: (id) => signedOut(id, turnOf(id)),
     network: networkOf,
     account: (id) => signIns().find((entry) => entry.id === id)?.account,
     auth: (id) => (signInOf(id) && serverOf(id).health !== "needs_reauth" ? authOf(id) : undefined),
@@ -1042,9 +1050,11 @@ export function mcpIntegration(
           m.integrationsMcpSignInNotListed({ name: server.name }),
         );
         await noteWho(trying, url, link).finally(() => link.client.close().catch(() => undefined));
-        // A renewal running now still hands the earlier sign-in new keys, which
-        // would outlive its end. Nothing waits between the last look and `commit`.
-        for (let running = renewal(id); running; running = renewal(id))
+        // A renewal running now hands the earlier sign-in new keys, which would
+        // outlive its end, or the new one, which would come to its place too
+        // late. Nothing waits between the last look and `commit`.
+        const renewed = () => renewal(id) ?? renewal(trying);
+        for (let running = renewed(); running; running = renewed())
           await running.catch(() => undefined);
         commit(() => {
           void stop(id);
@@ -1058,7 +1068,7 @@ export function mcpIntegration(
         challenges.delete(trying);
       }
       // The sign-in this one replaced: the server forgets it, and so does Secrets.
-      if (replaced) await forgetSignIn(replaced.signIn, network, replaced.tokens);
+      if (replaced) await forgetSignIn(replaced.signIn, network, replaced.tokens, server.name);
     },
 
     check: async (id) => {
@@ -1080,18 +1090,14 @@ export function mcpIntegration(
       void stop(id);
       save(servers.filter((entry) => entry.id !== id));
       // Its sign-in goes with it: the server forgets it where it offers that, and Secrets either way.
-      const signIn = signIns().find((entry) => entry.id === id);
-      if (signIn) {
-        saveSignIns(signIns().filter((entry) => entry.id !== id));
-        const held = access.get(id);
-        access.delete(id);
+      const ended = endSignIn(id);
+      if (ended)
         await forgetSignIn(
-          signIn,
+          ended.signIn,
           removed?.network ?? "public",
-          held ? [held.token] : [],
-          removed?.name,
+          ended.tokens,
+          removed?.name ?? id,
         );
-      }
       // Its keys go with it, unless another line names them.
       const keys = options.keys;
       if (launched !== undefined) await givenApps.sweep(servers, now());
@@ -1112,6 +1118,7 @@ export function mcpIntegration(
     },
 
     call: async (id, action, input, caller) => {
+      const turn = turnOf(id);
       const server = serverOf(id);
       // The service checked the caller's policy; this holds the call to it once more.
       const policy = mcpPolicy(caller);
@@ -1124,7 +1131,7 @@ export function mcpIntegration(
         try {
           return resourceAnswer(await link.client.readResource({ uri }));
         } catch (error) {
-          throw signedOutBy(id, error) ?? error;
+          throw signedOutBy(id, error, turn) ?? error;
         }
       }
       const service = serviceOf(server);
@@ -1159,7 +1166,7 @@ export function mcpIntegration(
         const refusedUnrun = thrown instanceof HeadersRefusedError;
         const error = refusedUnrun ? thrown.cause : thrown;
         // A key the server refused, or one that could not be renewed, never reached the tool.
-        const out = signedOutBy(id, error);
+        const out = signedOutBy(id, error, turn);
         if (out) throw out;
         if (error instanceof McpConnectError) throw error;
         // Slack or X refused the call for its rate: the tool did not run, and waits out its Retry-After.
