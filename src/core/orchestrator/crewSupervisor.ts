@@ -989,7 +989,7 @@ export class CrewSupervisor {
       heldBy: (record) => this.ladder.heldBy(record),
       runtime: (taskId) => this.tasks.get(taskId),
       putOffWait: (taskId) => this.cards.putOffs.postureOf(taskId),
-      outsideOwner: (record) => this.ladder.declaredOutside(record),
+      outsideOwner: (record) => this.ladder.rungs.declaredOutside(record),
     });
     this.liveTaskNotices = new LiveTaskNotices({
       tasks: options.tasks,
