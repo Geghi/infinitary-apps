@@ -1,5 +1,6 @@
 import { mkdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import type { AllowWhy } from "@shared/allowMenu";
 import { canReplaceSeal } from "@shared/secretSeal";
 import type { PairedCopyAnswer, PairedCopyInput } from "@shared/secrets";
 import { secretAllowsWhere } from "./approvalCard";
@@ -81,6 +82,7 @@ import {
   SecretVault,
   type VaultEntry,
 } from "./vault";
+import { PastYeses, whySecretAsks } from "./whyAsks";
 
 export type { BrokerUseDescription, PreparedSecret, RecoveryBackup, RecoverySave };
 
@@ -104,6 +106,8 @@ export type ProtectedSecretsOptions = {
    * a saved decision follows the project (docs/secrets.md, "A decision that follows the project"). */
   workingCopy?: (task: string) => WorkingCopy | undefined;
   placedCopy?: (task: string, computer: string) => WorkingCopy | undefined;
+  /** Whether two tasks are of one project, for how many others were allowed the same today (`whySecretAsks`). */
+  sameProject?: (task: string, other: string) => boolean;
   /**
    * The environment a task's programs run in here, none for a task in a
    * working copy (docs/secrets.md, "In a task's environment"). It throws for
@@ -158,6 +162,8 @@ export type UseDescription = {
    * no saved Ask covers the run.
    */
   forTask?: string;
+  /** The task whose use waits on a card, and why it does. */
+  asks?: { task: string; why: AllowWhy };
   /** The task allowance this use ran under, with no card. */
   allowance?: string;
   /** Program and interpreter paths that run in place although the person could change them (`PreparedRecipient.checkedAgain`). */
@@ -219,6 +225,7 @@ export class ProtectedSecrets implements SecretsBackend {
    * in place, and a computer that runs work hears so with its values.
    */
   private readonly firstInPlace = new Set<string>();
+  private readonly pastYeses = new PastYeses();
   private readonly now: () => number;
   private readonly brokered: BrokeredUses;
   private readonly readAccess: ReadAccess;
@@ -609,6 +616,28 @@ export class ProtectedSecrets implements SecretsBackend {
     return this.offerUse(ready, request, input, entries, recipient, {}, use.computer, true);
   }
 
+  /** Why a task's use waits, from the evaluation that decided it does. */
+  private whyAsks(
+    ready: Pick<Ready, "journal">,
+    task: string,
+    secrets: readonly TaskUseSecret[],
+    evaluation: Evaluation,
+    request: string,
+    computer?: string,
+  ): AllowWhy {
+    return whySecretAsks({
+      task,
+      secrets,
+      ...(computer ? { computer } : {}),
+      ruled: evaluation.matched.length > 0,
+      allowances: this.taskUses,
+      past: this.pastYeses,
+      history: ready.journal.history().filter((use) => use.request !== request),
+      sameProject: (other) => this.options.sameProject?.(task, other) ?? false,
+      now: this.now(),
+    });
+  }
+
   /** Every secret a crew request names, each one the crew may use; nothing when any is not. */
   private async crewEntries(
     ready: Pick<Ready, "vault">,
@@ -710,6 +739,14 @@ export class ProtectedSecrets implements SecretsBackend {
       secrets: entries.map(preparedSecret),
       reason: input.reason,
       evaluation,
+      ...(asker && evaluation.effect === "ask"
+        ? {
+            asks: {
+              task: asker.task,
+              why: this.whyAsks(ready, asker.task, versions, saved, request, computer?.id),
+            },
+          }
+        : {}),
       ...(forTask && !covered ? { forTask } : {}),
       ...(covered ? { allowance: covered.id } : {}),
       ...(recipient.checkedAgain?.length ? { checkedAgain: [...recipient.checkedAgain] } : {}),
@@ -956,6 +993,11 @@ export class ProtectedSecrets implements SecretsBackend {
     } catch {
       return false;
     }
+    if (script?.asks) {
+      const refs = script.secrets.map((one) => one.ref);
+      if (forTask) this.pastYeses.lasting(script.asks.task, refs);
+      else this.pastYeses.once(script.asks.task, refs);
+    }
     if (shortRead && broker) {
       if (epoch !== this.readEpoch || this.now() >= expires) return false;
       broker.permission = this.readAccess.grant({
@@ -1034,7 +1076,13 @@ export class ProtectedSecrets implements SecretsBackend {
   async endTaskAllowance(
     which: { id: string } | { task: string },
   ): Promise<{ ended: boolean; saved: boolean }> {
+    const going = this.taskUses.list().filter((kept) => "id" in which && kept.id === which.id);
     const ended = this.taskUses.end(which);
+    for (const { task, secrets } of going)
+      this.pastYeses.endedInSettings(
+        task,
+        secrets.map((one) => one.ref),
+      );
     return { ended, saved: await this.saveTaskUses() };
   }
 
@@ -1045,6 +1093,12 @@ export class ProtectedSecrets implements SecretsBackend {
       if (closed(task, since)) ended = this.taskUses.end({ id }) || ended;
     // A start that could not read them holds none, and must not save that over them.
     if (ended) await this.saveTaskUses();
+  }
+
+  /** Takes a secret being replaced or removed out of every allowance naming it, and remembers whose. */
+  private endReplaced(ref: string): void {
+    this.pastYeses.replaced(this.taskUses.naming(ref), ref);
+    this.taskUses.end({ ref });
   }
 
   /** Saves the allowances held now, retrying what an earlier save could not write; false when custody refused them. */
@@ -1309,8 +1363,13 @@ export class ProtectedSecrets implements SecretsBackend {
       if (!ready || !(await this.custodyCurrent())) return "unavailable";
       if (!(await authorize(ready))) return "refused";
       try {
+        const allowed = ready.authority.authority.alwaysAllowed ?? [];
         const saved = await ready.authority.save(authority);
-        if (saved === "stored") this.endReadAccess();
+        if (saved === "stored") {
+          this.endReadAccess();
+          for (const ref of ready.authority.authority.alwaysAllowed ?? [])
+            if (!allowed.includes(ref)) this.pastYeses.always(ref);
+        }
         return saved;
       } catch (error) {
         // The native head may have moved; reopening must reconcile the pending record.
@@ -1367,7 +1426,7 @@ export class ProtectedSecrets implements SecretsBackend {
       this.materialEpoch += 1;
       this.endReadAccess();
       // Only this secret leaves the allowances naming it; another secret's write, such as a sign-in renewing its token, leaves them.
-      this.taskUses.end({ ref });
+      this.endReplaced(ref);
       return this.secretWrites.write(ref, async () => {
         await this.saveTaskUses();
         const put = { ref, label, value, options, previous };
@@ -1391,7 +1450,7 @@ export class ProtectedSecrets implements SecretsBackend {
         return false;
       this.materialEpoch += 1;
       this.endReadAccess();
-      this.taskUses.end({ ref });
+      this.endReplaced(ref);
       return this.secretWrites.write(ref, async () => {
         await this.saveTaskUses();
         await this.ready?.vault.remove(ref);

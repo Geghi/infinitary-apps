@@ -199,6 +199,7 @@
           "ar-XB home/card-drafts-preview",
           "ar-XB home/card-drafts-recommended",
           "ar-XB home/card-find-answer-stays",
+          "ar-XB home/card-footer-long-default",
           "ar-XB home/card-head-narrow",
           "ar-XB home/card-key-late-scroll",
           "ar-XB home/card-maximize-lone-switch",
@@ -280,6 +281,7 @@
           "pl home/card-drafts-recommended",
           "pl home/card-files-fold",
           "pl home/card-find-answer-stays",
+          "pl home/card-footer-long-default",
           "pl home/card-key-late-scroll",
           "pl home/card-maximize-lone-switch",
           "pl home/card-maximize-panel-slot",
@@ -350,6 +352,7 @@
       },
       {
         "on": [
+          "ar-XB home/allow-menu",
           "ar-XB home/approval-card-five-actions",
           "ar-XB home/card-close-flash",
           "ar-XB home/card-drafts-prepared",
@@ -384,6 +387,7 @@
           "ar-XB home/stage-reveals-plain-next",
           "ar-XB home/story-layout",
           "ar-XB home/story-slider",
+          "pl home/allow-menu",
           "pl home/approval-card-five-actions",
           "pl home/card-close-flash",
           "pl home/card-drafts-prepared",
@@ -955,6 +959,7 @@
       },
       {
         "on": [
+          "en-XA home/allow-menu",
           "en-XA home/approval-card-five-actions"
         ],
         "issues": [
@@ -967,7 +972,6 @@
           "data-task-key-part text: SCR",
           "div horizontal overflow",
           "div horizontal overflow",
-          "span text: Not now",
           "span text: ⇧⌘L",
           "textarea vertical overflow"
         ]
@@ -1014,6 +1018,7 @@
           "en-XA home/card-drafts-preview",
           "en-XA home/card-drafts-recommended",
           "en-XA home/card-find-answer-stays",
+          "en-XA home/card-footer-long-default",
           "en-XA home/card-maximize-lone-switch",
           "en-XA home/card-maximize-panel-slot",
           "en-XA home/card-menu",
