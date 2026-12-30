@@ -127,10 +127,13 @@ export function inputsBesideStill(send: SessionSend, state: ProtocolState): Sess
 
 /**
  * The visible page at two pixels per point, or nothing when the page changed
- * its size or its document meanwhile. A browser never answers a screenshot it
- * was still taking as the page's document was replaced (Chrome 159, 23 of 160
- * measured beside a navigation, and none sent after it), so that ends the
- * still at once.
+ * its size or its document meanwhile, or never answered. Rejects when the
+ * browser refuses it on a page that stayed. One the browser was taking as the
+ * page's document was replaced is never answered, or is refused, at times
+ * shortly before the page hears of the new document (Chrome 159: 54 and 64 of
+ * 144 measured beside a navigation, the earliest 0.7 ms before, and none sent
+ * after it). So a new document ends the still at once, and one heard of just
+ * after a refusal still counts.
  */
 export async function takeStill(
   send: ProtocolSend,
@@ -176,6 +179,9 @@ export async function takeStill(
   const losing = new Promise<undefined>((resolve) => {
     lose = () => {
       lost = true;
+      // The browser gives the new document the lost still's scale. It takes
+      // commands in order, so nothing waits here for a page that may not answer.
+      void layOut();
       resolve(undefined);
     };
   });
@@ -202,10 +208,8 @@ export async function takeStill(
     return data;
   };
   const shot = shoot();
+  const data = await Promise.race([shot, losing]).catch(() => undefined);
   try {
-    const data = await Promise.race([shot, losing]);
-    return state.size === size ? data : undefined;
-  } finally {
     const beside = [...state.besideStill];
     const settle = async (): Promise<void> => {
       // One that stopped waiting for this still ran beside it. A resize was
@@ -218,13 +222,10 @@ export async function takeStill(
     };
     if (!lost) await Promise.race([settle(), losing]);
     clearTimeout(giveUp);
-    if (state.renewed === lose) state.renewed = undefined;
     if (lost) {
-      // The browser gives the new document the lost still's scale. It takes
-      // commands in order, so nothing waits here for a page that may not answer.
-      void layOut();
-      // What ran beside the still, or an answer after all, puts back the layout it found.
-      void Promise.allSettled([shot, ...beside]).then(layOut);
+      // What ran beside the still, or an answer after all, puts back the layout
+      // it found. Each on its own: the lost still itself may never end.
+      for (const one of [shot, ...beside]) void one.then(layOut, layOut);
     }
     // The page drew its frames, and the browser may put them together later.
     state.strayUntil = Date.now() + STRAYS_MS;
@@ -241,5 +242,10 @@ export async function takeStill(
       };
       void after.restream(shown).catch(shown);
     });
+  } finally {
+    if (state.renewed === lose) state.renewed = undefined;
   }
+  // It has ended by now, and a refusal is the caller's to know.
+  if (!lost) await shot;
+  return state.size === size ? data : undefined;
 }
