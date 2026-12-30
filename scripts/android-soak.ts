@@ -139,7 +139,7 @@ export type Watch = {
 /** What the crew is woken for, each with the words its record carries. */
 export const WAKES = {
   "publish-testers": "Google approved it for testers: press Publish for testers",
-  "confirm-testers": "testers have it: request soaking, message them and request production",
+  "confirm-testers": "testers have it: request soaking and production",
   rejected: "Google did not approve it",
   stop: "stop: halt it and fix it",
   "day-ended": "the testers' time ended: read their reports and bring the Publish card",

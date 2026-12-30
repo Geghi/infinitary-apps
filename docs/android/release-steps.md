@@ -19,16 +19,15 @@ Nothing starts while the last build is on its way to everyone, or when nothing c
 | --- | --- | --- | --- |
 | 1 · Upload | The crew | Dispatch with `move` `none`, and `source` for a crash fix; every Android check and the join on Android 10 through 15 run first | About half an hour |
 | 2 · To testers | The crew | `closed`, with `things_to_try`; once Google approves it, `publishable`, Publish in Play Console, then `soaking` | Google's review: 9 to 53 minutes so far |
-| 3 · Tell testers | The crew | One message asking testers to update now, and `production` in the same hour | Google reviews it while testers use it |
+| 3 · To the public review | The crew | `production`, in the same hour as `soaking` | Google reviews it while testers use it |
 | 4 · One day with testers | The crew | `android-soak.yml` reads crashes, freezes and phones every hour (`docs/android/soak-check.md`) | 24 hours; 6 for a fix alone |
 | 5 · Publish | The captain | A card with the testers' result and what is missing, if anything; then `publishable` with `captain_choice`, and Publish in Play Console | The captain's click |
 | 6 · Everyone | The crew | The check runs hourly for a day, then each morning | Five days, which hold up nothing |
 
 Every build goes to testers without asking.
 The captain signs in to Play Console when it asks; the crew presses Publish there, for everyone only after the captain's choice.
-The message in step 3 goes once to the testers' Google Group and once to Discord,
-and names the same three things as the build's What's new text,
-which `closed` writes from `things_to_try`: three things separated by `|`.
+Nobody messages testers about a build or a fix, since their phones update by themselves.
+The build's What's new text names three things to try, which `closed` writes from `things_to_try`: three things separated by `|`.
 Testers report in `infinitary-feedback` on Discord, or in Play's private tester feedback.
 
 Google gives no time for when testers got a build, so its time with them counts from the first `soaking` request that passed.
