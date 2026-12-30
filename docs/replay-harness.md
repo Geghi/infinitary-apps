@@ -312,6 +312,7 @@ It runs as a step of the `mac` lane in `.github/workflows/verify.yml` - inside e
   `crewServing.ts`,
   `reportSorting.ts` and `personalCommit.ts`,
   `crewSteer.ts` and `crewCore.ts`),
+  the live policy and priority notice owner (`liveTaskNotices.ts`),
   the owners that start its tasks,
   keep its watch,
   take the captain's card actions,
