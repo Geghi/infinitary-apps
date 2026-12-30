@@ -5276,7 +5276,7 @@
                         "notStarted": {
                           "type": "object",
                           "properties": {
-                            "workflows": {
+                            "checks": {
                               "type": "array",
                               "items": {
                                 "type": "string"
@@ -5290,7 +5290,7 @@
                             }
                           },
                           "required": [
-                            "workflows",
+                            "checks",
                             "branch",
                             "before"
                           ]
@@ -6952,6 +6952,12 @@
                       },
                       "name": {
                         "type": "string"
+                      },
+                      "skipped": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       }
                     },
                     "required": [
@@ -8942,7 +8948,7 @@
                           "notStarted": {
                             "type": "object",
                             "properties": {
-                              "workflows": {
+                              "checks": {
                                 "type": "array",
                                 "items": {
                                   "type": "string"
@@ -8956,7 +8962,7 @@
                               }
                             },
                             "required": [
-                              "workflows",
+                              "checks",
                               "branch",
                               "before"
                             ]
@@ -10618,6 +10624,12 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "skipped": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
@@ -13028,7 +13040,7 @@
                       "notStarted": {
                         "type": "object",
                         "properties": {
-                          "workflows": {
+                          "checks": {
                             "type": "array",
                             "items": {
                               "type": "string"
@@ -13042,7 +13054,7 @@
                           }
                         },
                         "required": [
-                          "workflows",
+                          "checks",
                           "branch",
                           "before"
                         ]
@@ -14704,6 +14716,12 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -16562,7 +16580,7 @@
                       "notStarted": {
                         "type": "object",
                         "properties": {
-                          "workflows": {
+                          "checks": {
                             "type": "array",
                             "items": {
                               "type": "string"
@@ -16576,7 +16594,7 @@
                           }
                         },
                         "required": [
-                          "workflows",
+                          "checks",
                           "branch",
                           "before"
                         ]
@@ -18238,6 +18256,12 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -33302,7 +33326,7 @@
                       "notStarted": {
                         "type": "object",
                         "properties": {
-                          "workflows": {
+                          "checks": {
                             "type": "array",
                             "items": {
                               "type": "string"
@@ -33316,7 +33340,7 @@
                           }
                         },
                         "required": [
-                          "workflows",
+                          "checks",
                           "branch",
                           "before"
                         ]
@@ -34978,6 +35002,12 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
