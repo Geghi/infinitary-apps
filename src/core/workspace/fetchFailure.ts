@@ -1,4 +1,5 @@
 import type { FetchFailure, StatusFailure } from "@shared/folderRefresh";
+import { refusalLine } from "@shared/gitRefusals";
 import { keptText } from "../keptRecord";
 
 /** How long git's kept line may be: enough for a ref, a lock's path and git's reason. */
@@ -77,7 +78,10 @@ function gitSaid(caught: unknown, ownWords: boolean): string {
   const closing =
     first > 0 && /^fatal: Could not read from remote repository\./.test(stderr[first] ?? "");
   const line =
-    (closing ? stderr[first - 1] : stderr[first]) ?? stderr[0] ?? (ownWords ? own : undefined);
+    refusalLine(stderr) ??
+    (closing ? stderr[first - 1] : stderr[first]) ??
+    stderr[0] ??
+    (ownWords ? own : undefined);
   return line ? keptText(withoutSignIn(line), SAID_CHARS) : "";
 }
 

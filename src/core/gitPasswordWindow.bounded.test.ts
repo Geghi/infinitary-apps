@@ -5,11 +5,14 @@ import { createServer as createHttps } from "node:https";
 import type { AddressInfo } from "node:net";
 import { connect } from "node:net";
 import { join } from "node:path";
+import { plainProblem } from "@shared/plainProblem";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { type GitRouteHandle, openGitRoute } from "./forge/gitEndpoint/openGitRoute";
 import { GIT_KEY_ENV, hostEnv, withTaskGitKey, withTaskShell } from "./hostEnv";
-import { git as appGit } from "./workspace/git";
+import { startFailureReason } from "./orchestrator/startSettle";
+import { fetchFailure } from "./workspace/fetchFailure";
+import { git as appGit, gitFailure } from "./workspace/git";
 
 /**
  * Outside issue #3221: git a crewmate started opened the desktop's password
@@ -295,7 +298,17 @@ describe("git started by the app opens no password window", () => {
     route = await openRoute(true);
     const own = await lsRemote("https://someone@github.com/", HELPER_PLACES, "", "app");
     expect(own).toMatchObject({ failed: true, asked: "", sent: [] });
-    expect(own.stderr).toContain("Use https://github.com/OWNER/REPO");
+    // What the app keeps of that failure, for Activity, a folder's notice and a start that failed.
+    const caught = Object.assign(new Error(`Command failed: git fetch origin\n${own.stderr}`), {
+      code: 128,
+      stderr: own.stderr,
+    });
+    const said =
+      /^Infinitary does not sign in at this address\. Use https:\/\/github\.com\/OWNER\/REPO, .+ changes it\.$/;
+    expect(gitFailure(caught)).toMatch(said);
+    expect(fetchFailure(caught).said).toMatch(said);
+    expect(startFailureReason(caught)).toMatch(said);
+    expect(plainProblem(gitFailure(caught))).toContain("use https://github.com/OWNER/REPO");
   });
 
   // Git for Windows' shell can drop a variable that is set to nothing.

@@ -1,7 +1,7 @@
 import { delimiter, win32 } from "node:path";
 import { SETTING_PREFIXES } from "../shared/envSettings";
 import { isPublicForgeHost } from "../shared/forge";
-import { addressRefusal, signedOutRefusal } from "./gitRefusals";
+import { addressRefusal, signedOutRefusal } from "../shared/gitRefusals";
 import { hostPlatform } from "./platform";
 import type { TaskShell } from "./session/session";
 import { DEV_STARTER_SETTING } from "./update/devStarter";
@@ -517,6 +517,20 @@ export function personEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
     else env[name] = process.env[name];
   }
   return env;
+}
+
+/**
+ * The one exception to `NO_PASSWORD_WINDOW`: the app's own signing command
+ * (`MergeSigner`) asks for a locked SSH key's passphrase in the person's own
+ * window, since the merge they asked for waits on it (docs/architecture.md,
+ * "A merge commit is signed"). Only SSH's names, undefined where the person
+ * set none: signing asks no code host, so git's own helper stays empty.
+ */
+export function signingWindowEnv(): NodeJS.ProcessEnv {
+  return {
+    SSH_ASKPASS: process.env.SSH_ASKPASS,
+    SSH_ASKPASS_REQUIRE: process.env.SSH_ASKPASS_REQUIRE,
+  };
 }
 
 /**

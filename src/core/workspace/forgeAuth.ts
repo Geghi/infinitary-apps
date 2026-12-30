@@ -1,7 +1,7 @@
 import { forgeOf, forgePlace, GITHUB_COM, type KnownForgeHost } from "@shared/forge";
 import { signInHost, signsInTo } from "@shared/forgeKinds";
+import { refusedForAddress } from "@shared/gitRefusals";
 import { type ProjectBlock, projectBlockText } from "@shared/projectBlocks";
-import { refusedForAddress } from "../gitRefusals";
 
 /** A host refusal that the app's own sign-in for that host can recover. */
 export class ForgeAuthRequiredError extends Error {

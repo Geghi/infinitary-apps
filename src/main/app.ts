@@ -18,7 +18,7 @@ import {
 import { grantFollowed } from "@core/helper/fromWindow";
 import { workForUpdate } from "@core/helper/workForUpdate";
 import { JoinHeldError } from "@core/homeMove/joinHeld";
-import { hostPath, personEnv } from "@core/hostEnv";
+import { hostPath } from "@core/hostEnv";
 import type { Core } from "@core/index";
 import { isAllowedOpenExternalUrl } from "@core/openExternal";
 import { PanelLog } from "@core/panels/panelLog";
@@ -65,7 +65,6 @@ import { remoteAllowed } from "@shared/remoteAccess";
 import { app, BrowserWindow, dialog, Menu, nativeTheme, powerMonitor, session } from "electron";
 import { hostDesktop, hostPlatform, hostSystemVersion } from "../core/platform";
 import { giveProgramsOnlyTheirDescriptors } from "../core/programDescriptors";
-import { relaunchInstalledCopy } from "./appImageRestart";
 import { nameAppMenu } from "./appMenu";
 import {
   betweenStops,
@@ -127,6 +126,7 @@ import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { createPanelPreviewer } from "./panelPreviewWindow";
 import { choosePresenceReading, presenceWatch } from "./presence";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
+import { relaunchInstalledCopy } from "./relaunchInstalledCopy";
 import { resetsFor } from "./reset/wiring";
 import {
   clearWindowAnswers,
@@ -419,7 +419,6 @@ export async function startApp(
       isolated: false,
       execPath,
       args,
-      env: personEnv(),
       pid: process.pid,
       electronRelaunch: (next, nextArgs) => {
         app.relaunch({ args: [...nextArgs], ...(next ? { execPath: next } : {}) });

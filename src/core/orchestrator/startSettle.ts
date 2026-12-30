@@ -4,6 +4,7 @@ import { noSignInsStartRefusal, updateStartRefusal } from "@shared/deviceSetup";
 import { noNewWorkStartRefusal } from "@shared/deviceUpdateNudge";
 import { accountWaitTarget } from "@shared/forgeAccounts";
 import { forgeSignInCardId } from "@shared/forges";
+import { refusalLine } from "@shared/gitRefusals";
 import * as m from "@shared/i18n/messages.generated";
 import type { ProjectBlock } from "@shared/projectBlocks";
 import { LOCAL_MACHINE_ID } from "../session/session";
@@ -62,6 +63,7 @@ export function startFailureReason(caught: unknown): string {
   // folders by name, a path only where one starts (never a ref or address).
   const said = lines.slice(1);
   return (
+    refusalLine(said) ??
     said.findLast((line) => /^(fatal|error):/.test(line)) ??
     said.at(-1) ??
     "the command failed"

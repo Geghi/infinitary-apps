@@ -434,7 +434,7 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   so any other spelling - another user name,
   capitals in the host,
   or a user name the person's own `insteadOf` rule adds - is refused:
-  the shipped helper stands as that host's only credential helper and says which address passes (`src/core/gitRefusals.ts`).
+  the shipped helper stands as that host's only credential helper and says which address passes (`src/shared/gitRefusals.ts`).
   For a host the app has no sign-in to, it says to sign in under Settings, Integrations.
 - **No password window** (`NO_PASSWORD_WINDOW` in `src/core/hostEnv.ts`,
   outside issue #3221):
@@ -444,6 +444,7 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   so git and ssh open no desktop window and fail at once in words.
   Empty, not unset: git and ssh each look further for a helper when the name is missing.
   The app's own SSH sign-in to another computer names its own helper for that one run (`docs/devices.md`).
+  The app's own signing command gets SSH's helper back (`signingWindowEnv`), since a merge the person asked for waits on it.
   An SSH key whose passphrase only a window asked for fails too:
   the person adds it to their agent once with `ssh-add` in their own terminal,
   or gives the project its `https://` address,
@@ -462,7 +463,8 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   A program the person runs themselves,
   such as a terminal a step opens,
   gets the person's own git without the route and with the password helpers they chose (`personEnv`),
-  as does the app when it opens itself again after an update.
+  as does the app when it opens itself again after an update,
+  or opens its window beside a run.
   A developer script a task's shell runs, such as the evaluation runner's read of `origin`, opens no route of its own and keeps the shell's, its key beside the route's settings (`shellScriptEnv`); `hostEnv` drops an inherited key, as an app started from that shell must, so git under it alone fails for want of a user name.
   The phone gate gives the key only to its two Swift package resolution steps and starts the app's build, its tests and every test home under `hostEnv` (`phoneGateEnvs`, `docs/ios.md`).
 - **Which sign-in** (`signInServing` in `openGitRoute.ts`): the one function the endpoint asks for the sign-in that serves a key's owner on a host, the owner's project's account by the rule in "Several accounts on one host" above.
@@ -489,7 +491,9 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
 - **What it does not cover**:
   SSH origins stay the person's own agent and keys;
   hosts the app does not sign in to keep the person's own credential helpers,
-  which open no window;
+  whose store can still ask: git's libsecret helper can make a Linux desktop ask to unlock its keyring;
+  the app's own signing of a merge or a new project's first commit asks in the person's own window, for GPG and for a locked SSH key (`signingWindowEnv`);
+  GPG asks in its own window for any other commit it signs too;
   a shell profile that sets `GIT_ASKPASS` again names a helper the app did not;
   a tool with its own git library (libgit2) does not read git's `insteadOf`;
   and GitHub CLI's own sign-in ("GitHub CLI's sign-in" above) and the person's other stores stay readable to a crewmate's command,

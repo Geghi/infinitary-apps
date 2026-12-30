@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -8,6 +8,7 @@ import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { SSH_SERVER_AVAILABLE, startSshServer } from "../../tests/helpers/sshServer";
 import { hostEnv, personEnv } from "./hostEnv";
 import { windowsBash } from "./pi/windowsBash";
+import { MergeSigner } from "./workspace/signedMerge";
 
 /**
  * Outside issue #3221: git or ssh the app starts opens no password window
@@ -141,5 +142,39 @@ describe("a terminal the person uses", () => {
   it("names none of an older app's own helper", () => {
     vi.stubEnv("GIT_ASKPASS", "/Applications/Older.app/Contents/Resources/git-askpass");
     expect(personEnv()).not.toHaveProperty("GIT_ASKPASS");
+  });
+});
+
+// The captain's choice in this change's review: only the app's own signing command may open a
+// passphrase window. Windows' own ssh-keygen starts no shell script, so the stand-in runs elsewhere.
+describe.skipIf(process.platform === "win32")("a project that signs with a locked SSH key", () => {
+  it("asks for the passphrase in the person's window for the app's signing alone", async () => {
+    const key = join(work, "signing_key");
+    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "made-up-passphrase", "-f", key]);
+    writeFileSync(askpass, `#!/bin/sh\necho "$1" >> '${asked}'\necho made-up-passphrase\n`);
+    vi.stubEnv("SSH_ASKPASS_REQUIRE", "force");
+    const repo = join(work, "signed");
+    const local = (...args: string[]) =>
+      execFileSync("git", ["-C", repo, ...args], { env: hostEnv(own()), encoding: "utf8" }).trim();
+    execFileSync("git", ["init", "-q", repo], { env: hostEnv(own()) });
+    for (const [name, value] of [
+      ["user.name", "Someone"],
+      ["user.email", "someone@example.com"],
+      ["gpg.format", "ssh"],
+      ["user.signingKey", `${key}.pub`],
+    ] as const)
+      local("config", name, value);
+    const tree = local("write-tree");
+
+    const crew = await run(
+      "git",
+      ["-C", repo, "commit-tree", "-S", tree, "-m", "crew"],
+      hostEnv(own()),
+    );
+    expect(crew).toMatchObject({ failed: true, window: false });
+
+    const commit = await new MergeSigner(repo).commitTree(tree, [], "app");
+    expect(local("cat-file", "commit", commit)).toContain("-----BEGIN SSH SIGNATURE-----");
+    expect(readFileSync(asked, "utf8")).toMatch(/passphrase/i);
   });
 });

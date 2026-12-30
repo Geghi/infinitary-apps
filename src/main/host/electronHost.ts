@@ -15,11 +15,11 @@ import {
   shell,
 } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
-import { relaunchInstalledCopy } from "../appImageRestart";
 import { electronAwakePort } from "../awakeHold";
 import { createLinkPreviewDrawer } from "../linkPreview/draw";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
+import { relaunchInstalledCopy } from "../relaunchInstalledCopy";
 import { needsLinger } from "../startAtBootContext";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
@@ -298,7 +298,6 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
           isolated: Boolean(isolatedUserDataDir),
           execPath,
           args: [],
-          env: hostEnv(),
           pid: process.pid,
           electronRelaunch: (next, args) => {
             app.relaunch(next ? { execPath: next, args: [...args] } : undefined);
