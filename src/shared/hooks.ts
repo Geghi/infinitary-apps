@@ -201,17 +201,22 @@ export const organizationHookRowSchema = z.object({
 });
 export type OrganizationHookRow = z.infer<typeof organizationHookRowSchema>;
 
-/** A row's state in the list: off, on (its approved copy runs), or on with a source that changed since. */
+/** A row's state in the list: off, on, or on with a source that changed or went since. */
 export const HOOK_STATES = ["off", "on", "changed", "removed"] as const;
 export type HookState = (typeof HOOK_STATES)[number];
 
 export const hookRowSchema = z.object({
   hook: foundHookSchema,
   state: z.enum(HOOK_STATES),
-  /** The copy that runs, when it differs from what the source holds now. */
+  /** What was turned on, when it differs from what the source holds now. */
   approved: approvedHookSchema.optional(),
   /** That copy names a script it was turned on with no copy of, so it stops every call it covers. */
   stops: z.literal(true).optional(),
+  /**
+   * The approved hook stops every call it covers on the home, since a
+   * program it runs changed or is gone.
+   */
+  stopsCalls: z.literal(true).optional(),
 });
 export type HookRow = z.infer<typeof hookRowSchema>;
 

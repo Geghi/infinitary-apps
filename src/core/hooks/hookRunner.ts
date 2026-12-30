@@ -37,20 +37,25 @@ export type HookRunContext = {
   platform?: NodeJS.Platform;
 };
 
+// i18n-exempt: served to the crewmate model as why its call stopped.
+const ELSEWHERE =
+  "on a computer other than the one where the first mate lives, turning it on again does not help: the version the hook was turned on with has to be installed at that path";
+
 /**
  * Why a program the hook names is not the one the person approved, or
  * undefined when each still is. No copy of a program is kept to run
- * instead, so its call stops.
+ * instead, so its call stops. Turn on records the program of the first
+ * mate's computer alone, so on another one only installing that version helps.
  */
-async function otherProgram(files: HookRun["files"]): Promise<string | undefined> {
+export async function otherProgram(files: HookRun["files"]): Promise<string | undefined> {
   for (const { program, sha256 } of files) {
     if (program === undefined) continue;
     const now = await digestFile(program).catch(() => undefined);
     // i18n-exempt: served to the crewmate model as why its call stopped.
-    if (now === undefined) return `${program} was not found or could not be read`;
+    if (now === undefined) return `${program} was not found or could not be read; ${ELSEWHERE}`;
     if (now !== sha256)
       // i18n-exempt: served to the crewmate model as why its call stopped.
-      return `${program} is not the program this hook was turned on with; once the captain trusts it as it is now, they turn the hook on again in Settings, General`;
+      return `${program} is not the program this hook was turned on with; once the captain trusts it as it is now, they turn the hook on again in Settings, General; ${ELSEWHERE}`;
   }
   return undefined;
 }

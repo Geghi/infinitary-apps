@@ -66,7 +66,15 @@ exit 0
 `;
 const LETS_THROUGH = "exit 0\n";
 
-type Setup = { home: string; program: string; script: string; saved: SavedHooks; copies: string };
+type Setup = {
+  /** The user settings' hooks as they stand; a test edits them as the person would. */
+  hooks: Record<string, unknown>;
+  home: string;
+  program: string;
+  script: string;
+  saved: SavedHooks;
+  copies: string;
+};
 
 /** A home with the shell installed for this person and a guard script it runs. */
 function setup(event: HookEvent): Setup & { open: () => HomeHooks } {
@@ -84,12 +92,12 @@ function setup(event: HookEvent): Setup & { open: () => HomeHooks } {
     program,
     script,
     copies: join(root, "userData", "hooks", "files"),
+    hooks: {
+      [event]: [
+        { matcher: "Bash", hooks: [{ type: "command", command: `"${program}" "${script}"` }] },
+      ],
+    },
     saved: { enabled: true, approved: [], written: [] },
-  };
-  const hooks = {
-    [event]: [
-      { matcher: "Bash", hooks: [{ type: "command", command: `"${program}" "${script}"` }] },
-    ],
   };
   const open = () =>
     new HomeHooks({
@@ -101,7 +109,7 @@ function setup(event: HookEvent): Setup & { open: () => HomeHooks } {
       resolve: async () => ({
         effective: {},
         provenance: {},
-        sources: [{ source: "user" as never, settings: { hooks } as never }],
+        sources: [{ source: "user" as never, settings: { hooks: at.hooks } as never }],
       }),
     });
   return Object.assign(at, { open });
@@ -193,6 +201,9 @@ describe("a hook whose command names a program under the home folder", () => {
           const words = await stopped(at.open(), event, "ls");
           expect(words).toContain("it could not start");
           expect(words).toContain(at.program);
+          // Turn on again records this computer's program, so it helps on no other one.
+          expect(words).toContain("has to be installed at that path");
+          expect((await at.open().view()).rows[0]?.stopsCalls).toBe(true);
         },
       );
     }
@@ -208,6 +219,40 @@ describe("a hook whose command names a program under the home folder", () => {
     expect((await hooks.view()).rows[0]?.state).toBe("on");
     expect(await stopped(hooks, "PreToolUse", "rm -rf build")).toContain("no bulk deletes");
     expect(await stopped(hooks, "PreToolUse", "ls")).toBeUndefined();
+  });
+
+  // INF-23979's finding changed-program-words: the row says whether the
+  // turned-on hook runs or stops its calls, whatever its source holds now.
+  const SOURCES: [string, (at: Setup) => void, "changed" | "removed"][] = [
+    [
+      "its command names another program",
+      (at) => {
+        const next = join(dirname(at.program), windows ? "next.exe" : "next-sh");
+        install(updated, next);
+        at.hooks = {
+          PreToolUse: [
+            { matcher: "Bash", hooks: [{ type: "command", command: `"${next}" "${at.script}"` }] },
+          ],
+        };
+      },
+      "changed",
+    ],
+    ["the hook went", (at) => (at.hooks = {}), "removed"],
+  ];
+  it.each(SOURCES)("lists whether it stops its calls once %s", async (_what, edit, state) => {
+    const at = setup("PreToolUse");
+    const hooks = at.open();
+    await turnOn(hooks);
+    edit(at);
+    const kept = (await hooks.view()).rows[0];
+    expect(kept?.state).toBe(state);
+    expect(kept?.stopsCalls).toBeUndefined();
+    expect(await stopped(hooks, "PreToolUse", "ls")).toBeUndefined();
+    rmSync(at.program);
+    const gone = (await hooks.view()).rows[0];
+    expect(gone?.state).toBe(state);
+    expect(gone?.stopsCalls).toBe(true);
+    expect(await stopped(hooks, "PreToolUse", "ls")).toContain("it could not start");
   });
 
   it("keeps and sends a copy of the script alone", async () => {

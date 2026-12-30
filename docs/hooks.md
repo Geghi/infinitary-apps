@@ -82,6 +82,12 @@ Turning the hook on records the program's fingerprint, and the runner reads the 
 When its bytes differ, or it is gone, the hook is one that cannot start: it stops the call before it and fails the result after it, and never runs the changed program.
 So an update to the program shows Changed and stops every call the hook covers until the person presses Turn on again.
 Only the program's own file is checked: the libraries beside it are not, nor is a program outside the two folders or one the command names without a path.
+A program counts only when the command names it by its full file name.
+On Windows a full path without the ending (`C:\Users\sam\Python313\python guard.py`) and,
+on every system,
+a path through a variable other than the ones above (`%LOCALAPPDATA%\Programs\Python\Python313\python.exe`) name no file the list finds,
+so such a program is not listed,
+runs where it is installed and is not checked.
 A hook an earlier version turned on,
 which ran its program from a copy,
 runs it in place from the first start of a version with this rule,
@@ -193,10 +199,17 @@ matcher,
 time limit or any file's bytes,
 shows Changed beside the approved copy,
 which keeps running until the person presses Turn on again,
-but for one that stops its calls as above or whose program is what changed;
+but for one that stops its calls as above;
 one whose command can no longer be turned on shows Not run beside the approved copy,
 which keeps running until turned off;
 a hook no longer found shows Removed and keeps running until turned off.
+When a program the approved hook runs changed or is gone,
+the hook stops its calls instead,
+and the row says so (`stopsCalls`,
+read with the runner's own check),
+with what ends it:
+Turn on again where the row has that button,
+else Turn off.
 Turn on names the fingerprint of what the person saw, and the home refuses it when the source changed since.
 The kept copies cross with the record in a home move and stream to each computer that keeps a copy of it (`RECORD_ROOTS`, [devices](devices.md)).
 
@@ -325,6 +338,10 @@ The approved copies travel in the personal set under `.infinitary-hooks/<sha256>
 Each prompt carries the task's turned-on hooks as they stand (`hooks`, `personal-hooks` contract change), and the computer runs them from the set it keeps.
 A copy the computer does not keep yet stops the call it covers, with words saying so.
 No program travels: a hook that names one runs the program installed there at the same path, and stops the call when that computer has none or another version of it.
+Turning the hook on again records the program of the computer where the first mate lives,
+so it does not help there:
+the version the hook was turned on with has to be installed at that path,
+as the stopped call's words say.
 A computer without the change is sent no message while the task has a hook turned on,
 so the task waits there until it updates (`hooksRefusal`);
 one without the `organization-hooks` change waits the same way while the task has an organization's hook,

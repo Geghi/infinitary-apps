@@ -34,6 +34,7 @@ import type { ResolveClaudeSettings } from "../claude/claudeAccess";
 import { hostPlatform } from "../platform";
 import { nativeHead, windowsProgram } from "../programFile";
 import { keptCopyPath, unkeptScript } from "./hookCommand";
+import { otherProgram } from "./hookRunner";
 import { type FoundHookFiles, findHooks, type HookProject } from "./hookSources";
 import { organizationRows, organizationRuns } from "./organizationHooks";
 
@@ -44,7 +45,8 @@ import { organizationRows, organizationRuns } from "./organizationHooks";
  * each file it names, under `files/<sha256>/<name>`; only those copies run,
  * and a native program where it is installed while it is unchanged,
  * so a source changed since shows as Changed and the approved copy keeps
- * running until the person turns the new one on. The administrator's
+ * running until the person turns the new one on, or stops its calls once a
+ * program it runs changed or is gone. The administrator's
  * hooks come from the managed policy, never from here, and
  * `allowManagedHooksOnly` leaves the person's off and unchangeable.
  */
@@ -224,7 +226,7 @@ export class HomeHooks {
     return this.viewOf(await this.found());
   }
 
-  private viewOf(found: readonly FoundHookFiles[]): HooksView {
+  private async viewOf(found: readonly FoundHookFiles[]): Promise<HooksView> {
     const saved = this.options.saved.get();
     const approved = new Map(saved.approved.map((hook) => [hook.id, hook]));
     const stops = (kept: ApprovedHook) =>
@@ -245,7 +247,13 @@ export class HomeHooks {
     const policy = this.policy();
     return {
       enabled: saved.enabled,
-      rows,
+      rows: await Promise.all(
+        rows.map(async (row) =>
+          row.approved && (await otherProgram(hookRunOf(row.approved).files)) !== undefined
+            ? { ...row, stopsCalls: true as const }
+            : row,
+        ),
+      ),
       written: saved.written,
       organization: organizationRows(policy),
       ...(policy.effective.allowManagedHooksOnly
