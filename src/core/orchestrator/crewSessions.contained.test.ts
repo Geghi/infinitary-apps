@@ -95,7 +95,7 @@ it.each([
   expect(h.workspace.createTaskWorktree).not.toHaveBeenCalled();
 });
 
-// INF-18980's goal: "Only Pi-run crewmates reach cloud sandboxes in this piece", and each
+// INF-24120's goal: "Antigravity stays refused by name" for a cloud sandbox, and INF-18980's: each
 // provider's key stays on the first mate's computer, so a begun task there keeps to both.
 it("refuses a begun cloud task a model that cannot work there and another computer, and leaves it as it was", async () => {
   const moveIn = vi.fn();
@@ -119,11 +119,11 @@ it("refuses a begun cloud task a model that cannot work there and another comput
   await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
   crewmate.finishPrompt();
   await tick();
-  for (const model of ["anthropic-claude/claude-opus-5-5", "google-antigravity/gemini-3-pro"])
-    expect(await h.supervisor.moves.requestMove(taskId, { by: "captain", model }), model).toEqual({
-      ok: false,
-      text: "This model’s own tools work only on the computer, and this task’s commands run in a cloud sandbox. Choose another model for it.",
-    });
+  const model = "google-antigravity/gemini-3-pro";
+  expect(await h.supervisor.moves.requestMove(taskId, { by: "captain", model })).toEqual({
+    ok: false,
+    text: "Antigravity runs its commands on the computer itself, and this task’s commands run in a cloud sandbox. Choose another model for it.",
+  });
   const away = await h.supervisor.moves.requestComputerMove(taskId, "mini", "captain");
   expect(away.ok).toBe(false);
   expect(!away.ok && away.text).toContain("Its tasks run in a cloud sandbox, which only");

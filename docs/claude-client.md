@@ -135,7 +135,8 @@ What differs from the client's own tools:
 
 `claudeInsideTools.integration.test.ts` runs the same calls on the real client with its own tools and with these, and compares every answer and file;
 `claudeInsideCalls.bounded.test.ts` checks that each redirected call is judged as the client's own in every mode;
-and `tests/containers/claude-inside-container.spec.ts` is the journey in a real container.
+and `tests/containers/claude-inside-container.spec.ts` is the journey in a real container,
+as `tests/containers/claude-cloud-task.spec.ts` is on a cloud provider's machine at the providers' stand-in.
 
 ## Notes
 

@@ -5,14 +5,11 @@ import { expect, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { INTEGRATIONS_MCP_WORDS } from "../../src/shared/integrations";
 import * as accounts from "../e2e/cloudAccounts";
-import { SPAWN_PROMPT_MARKER } from "../e2e/mockProvider";
-import { openProject } from "../e2e/projects";
-import { promptInput } from "../e2e/prompt";
-import { pressRow, recordBar, reportLine, taskKey } from "../e2e/rails";
+import { pressRow, recordBar } from "../e2e/rails";
 import { launchSecrets } from "../e2e/secretsHarness";
 import { settingsSection } from "../e2e/settings";
 import { onPage } from "../e2e/taskBrowser";
-import { focusOn, pressKey, runFromSearch } from "../e2e/windowKeys";
+import { pressKey, runFromSearch } from "../e2e/windowKeys";
 import { cleanGitEnv } from "../helpers/gitHttpHost";
 import { scratchDir } from "../helpers/scratchDirs";
 import { CloudStandIn, KEY } from "../worker-environments/cloudStandIn";
@@ -26,6 +23,7 @@ import {
   evidenceFolder,
   reading,
 } from "./containerCrew";
+import { allowCloud, reportedTask } from "./crewTask";
 import { containers, RUNTIME, searchInside } from "./runtime";
 
 /**
@@ -62,39 +60,11 @@ test("a crewmate works at a cloud provider after one yes, and its machine is gon
       }).trim();
 
     await test.step("the person connects the account, then allows this project's code there", async () => {
-      await accounts.typeE2bKey(await accounts.openE2bForm(app, page), KEY);
-      await expect(accounts.cloudRow(page, "e2b")).toBeVisible();
-      await page.getByRole("tab", { name: "Projects", exact: true }).click();
-      const settings = await openProject(page, repo.id);
-      const runsIn = settings.getByRole("combobox", { name: m.settingsProjectsRunsIn() });
-      // The menu offers it only once the home has answered, after the page itself is up.
-      await expect(runsIn.locator('option[value="cloud"]')).toHaveCount(1);
-      await focusOn(runsIn);
-      await runsIn.pressSequentially("Cloud");
-      await pressKey(settings.locator("[data-cloud-allow]"), "Enter");
-      await expect(settings.locator("[data-runs-in-cloud]")).toContainText("E2B");
+      await allowCloud(app, page, repo.id);
       expect(standIn.machines.size).toBe(0);
-      await page.locator("[data-project-back]").click();
-      await page.keyboard.press("Escape");
     });
 
-    const input = promptInput(page);
-    await expect(input).toBeEnabled({ timeout: 30_000 });
-    await input.fill(`${SPAWN_PROMPT_MARKER} ${CLOUD_TITLE}`);
-    await input.press("Enter");
-    const key = await taskKey(page, CLOUD_TITLE);
-    const reported = reportLine(page, key).filter({ hasText: CLOUD_REPORT });
-    // A start the app refused says why here, where a report that never comes would not.
-    const refusal = () =>
-      page.evaluate(async (key) => {
-        const { tasks } = await window.infinitary.tasks.board();
-        return tasks.find((task) => task.key === key)?.startNotice?.reason ?? "no report yet";
-      }, key);
-    await expect
-      .poll(async () => ((await reported.isVisible()) ? CLOUD_REPORT : refusal()), {
-        timeout: 4 * 60_000,
-      })
-      .toBe(CLOUD_REPORT);
+    const key = await reportedTask(page, CLOUD_TITLE, CLOUD_REPORT);
 
     const [machine, ...more] = [...standIn.machines.values()];
     if (!machine) throw new Error("No machine was made.");
