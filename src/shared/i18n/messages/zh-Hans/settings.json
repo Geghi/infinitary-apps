@@ -2231,6 +2231,7 @@
   "settingsProjectsCareNone": "无",
   "settingsProjectsCarePersonal": "这里的内容不经过任何把关。",
   "settingsProjectsChangesLabel": "变更",
+  "settingsProjectsContributionNotChosen": "尚未选择",
   "settingsProjectsCostAmount": "项目费用上限（预估美元）",
   "settingsProjectsCostDescription": "每个任务及其所有部分的预估费用（美元）。可跟随“智能”中的应用上限、设定金额，或选择不设上限。",
   "settingsProjectsCostFollow": "跟随应用",

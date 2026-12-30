@@ -2331,6 +2331,7 @@
   "settingsProjectsCareNone": "ninguno",
   "settingsProjectsCarePersonal": "Aquí nada pasa por un control.",
   "settingsProjectsChangesLabel": "Cambios",
+  "settingsProjectsContributionNotChosen": "Aún sin elegir",
   "settingsProjectsCostAmount": "Límite de costo del proyecto en dólares estimados",
   "settingsProjectsCostDescription": "Dólares estimados para cada tarea y todas sus partes. Sigue el límite de la app en Inteligencia, establece un importe o elige sin límite.",
   "settingsProjectsCostFollow": "Seguir la app",

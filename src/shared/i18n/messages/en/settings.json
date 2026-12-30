@@ -2281,6 +2281,7 @@
   "settingsProjectsCareNone": "none",
   "settingsProjectsCarePersonal": "Nothing here passes through a gate.",
   "settingsProjectsChangesLabel": "Changes",
+  "settingsProjectsContributionNotChosen": "Not chosen yet",
   "settingsProjectsCostAmount": "Project cost limit in estimated dollars",
   "settingsProjectsCostDescription": "Estimated dollars for each task and all its parts. Follow the app’s limit in Intelligence, set an amount, or choose no limit.",
   "settingsProjectsCostFollow": "Follow app",

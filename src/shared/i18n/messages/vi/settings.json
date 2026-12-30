@@ -2231,6 +2231,7 @@
   "settingsProjectsCareNone": "không có",
   "settingsProjectsCarePersonal": "Công việc ở đây không đi qua cổng kiểm duyệt nào.",
   "settingsProjectsChangesLabel": "Thay đổi",
+  "settingsProjectsContributionNotChosen": "Chưa chọn",
   "settingsProjectsCostAmount": "Giới hạn chi phí dự án tính bằng đô la ước tính",
   "settingsProjectsCostDescription": "Số đô la ước tính cho mỗi tác vụ cùng toàn bộ các phần của nó. Làm theo giới hạn của ứng dụng trong mục Trí tuệ, đặt một mức riêng, hoặc chọn không giới hạn.",
   "settingsProjectsCostFollow": "Theo ứng dụng",
