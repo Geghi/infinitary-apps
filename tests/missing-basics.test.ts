@@ -398,8 +398,10 @@ describe("a language main does not have yet", () => {
     for (const moves of every) {
       const onto = await readMain(new Objects(folder), commit(start, moved(moves)));
       // A page main removes leaves its fingerprints in conflict, which is an ask of its own.
-      const { conflict: _, ...nothing } = await missing(whole, { lines: 9_000 }, onto);
-      const { conflict: _too, ...faults } = await missing(faulty, { lines: 9_000 }, onto);
+      const [{ conflict: _, ...nothing }, { conflict: _too, ...faults }] = await Promise.all([
+        missing(whole, { lines: 9_000 }, onto),
+        missing(faulty, { lines: 9_000 }, onto),
+      ]);
       asked.push({ moves, nothing, faults });
     }
     expect(asked).toEqual(
@@ -416,7 +418,8 @@ describe("a language main does not have yet", () => {
         },
       })),
     );
-  });
+    // Its 64 cases each run git many times over, which took 16 seconds together on a busy computer.
+  }, 60_000);
 
   it("still counts its other lines against the 2,100", async () => {
     const onto = await readMain(new Objects(folder), start);
