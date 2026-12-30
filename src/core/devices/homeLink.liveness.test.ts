@@ -87,8 +87,7 @@ describe("a click answered ahead of the lists still on their way", () => {
     const view = follow({ ...(await at.join()), at: link.at, also: [] });
     view.link.start();
     await view.until(() => view.catchUps.length === 1);
-    const [soundings] = longCards(1);
-    const list = (body: string) => [{ ...soundings, body }];
+    const list = (body: string) => longCards(1).map((card) => ({ ...card, body }));
     // Goes in parts for about a second; the next waits, and the one after the click takes its place.
     at.events.emit("inf:cards", list("<p>Slack water at the bar.</p>".repeat(9_000)));
     at.events.emit("inf:cards", list("<p>With the pressed card gone.</p>"));
