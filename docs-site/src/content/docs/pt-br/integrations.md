@@ -223,6 +223,8 @@ Uma ferramenta bloqueada continua na lista de ações do servidor, marcada **Blo
 Alguns servidores que ficam em um endereço pedem um login, não uma chave.
 Para esses, **Conectar** abre a página de login do servidor no seu navegador.
 O formulário pede que você termine o login lá e mostra o endereço da página, com **Abrir a página de novo** e **Cancelar**.
+Quando você controla o Infinitary de outro computador ou de um navegador, o formulário também tem um campo para um endereço.
+Se o navegador terminar em uma página que não concluiu o login, copie o endereço dessa página e cole nesse campo.
 Quando você termina no navegador, a nova linha abre nas ações do servidor.
 Se você cancelar, o Infinitary não guarda nenhuma linha nem chave.
 Um login que não volta em 15 minutos termina sozinho, e o formulário diz que o tempo acabou.

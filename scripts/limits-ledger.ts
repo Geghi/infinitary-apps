@@ -380,6 +380,19 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "bounds the open-external request a window may send; a thread keeps a longer address as words to select and copy",
     ),
   },
+  // A sign-in's page and its browser's return cross between two computers
+  // (docs/view.md, "A sign-in that returns to the first mate's computer").
+  "src/shared/signInAddress.ts": {
+    SIGN_IN_ADDRESS_MAX: physical(
+      "bounds the request a loopback listener reads and passes on; a longer return is refused in words in the browser and on the form, and signing in on the first mate's own computer hands nothing over",
+    ),
+    SIGN_IN_ADDRESS_MAX_BEFORE: outside(
+      "what the versions already out take; a longer return is refused in words naming the computer to update",
+    ),
+    SIGN_IN_PAGE_MAX: physical(
+      "bounds the page address a window is sent; a longer one is not opened there, and the first mate's own computer can still sign in",
+    ),
+  },
   "src/shared/cardNotes.ts": {
     NOTE_KEY_MAX: physical(
       "a block with a longer one is no place of its own, so words selected in it take their note on the whole card, whose key is cut to this length",

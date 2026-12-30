@@ -223,6 +223,8 @@ Ein blockiertes Werkzeug bleibt unter den Aktionen seines Servers aufgeführt, m
 Manche Server, die unter einer Adresse erreichbar sind, verlangen eine Anmeldung statt eines Schlüssels.
 Bei ihnen öffnet **Verbinden** die Anmeldeseite des Servers in deinem Browser.
 Das Formular sagt, dass du die Anmeldung dort abschließen sollst, und nennt die Adresse der Seite, mit **Seite erneut öffnen** und **Abbrechen**.
+Wenn du Infinitary von einem anderen Computer oder einem Webbrowser aus steuerst, hat das Formular auch ein Feld für eine Adresse.
+Wenn dein Browser auf einer Seite landet, die die Anmeldung nicht abgeschlossen hat, kopiere die Adresse dieser Seite und füge sie dort ein.
 Sobald du in deinem Browser fertig bist, öffnet sich die neue Zeile mit den Aktionen des Servers.
 Wenn du abbrichst, behält Infinitary keine Zeile und keinen Schlüssel.
 Eine Anmeldung, die nicht innerhalb von 15 Minuten zurückkommt, endet von selbst, und das Formular sagt, dass die Zeit abgelaufen ist.

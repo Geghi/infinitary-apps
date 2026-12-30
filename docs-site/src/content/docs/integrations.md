@@ -223,6 +223,8 @@ A blocked tool stays listed among its server's actions, marked **Blocked by your
 Some servers at an address ask for a sign-in, not a key.
 For these, **Connect** opens the server's sign-in page in your browser.
 The form says to finish signing in there and names the page's address, with **Open the page again** and **Cancel**.
+When you control Infinitary from another computer or a web browser, the form also has a field for an address.
+If your browser ends on a page that did not finish the sign-in, copy that page's address and paste it there.
 Once you finish in your browser, the new row opens on the server's actions.
 If you cancel, Infinitary keeps no row and no key.
 A sign-in that does not come back within 15 minutes ends by itself, and the form says it timed out.

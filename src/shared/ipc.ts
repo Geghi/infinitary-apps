@@ -66,6 +66,7 @@ import { quotaSnapshotViewSchema } from "./quota";
 import { releaseNotesViewSchema } from "./releaseTracking";
 import { computerResourcesSchema } from "./resources";
 import { sharingViewSchema } from "./sharing";
+import { SIGN_IN_PAGE_MAX } from "./signInAddress";
 import { deviceSignInEventSchema, deviceSignInsSchema } from "./signIns";
 import { standbyViewsSchema } from "./standby";
 import { deviceTailscaleSchema, tailscaleStatusSchema } from "./tailscale";
@@ -335,7 +336,7 @@ const recordedKeySchema = z.object({
 export type RecordedKey = z.infer<typeof recordedKeySchema>;
 
 /** A page to open in a browser, by its address (`inf:app:open-page`). */
-export const openPageSchema = z.object({ url: z.string().min(1).max(4096) }).strict();
+export const openPageSchema = z.object({ url: z.string().min(1).max(SIGN_IN_PAGE_MAX) }).strict();
 
 /** A return's id, as the first mate's computer names a waiting sign-in's (src/core/signInReturns.ts). */
 export const signInReturnIdSchema = z.string().min(1).max(64);
@@ -347,7 +348,7 @@ export const signInReturnIdSchema = z.string().min(1).max(64);
  */
 export const signInPageSchema = z
   .object({
-    url: z.string().min(1).max(4096),
+    url: z.string().min(1).max(SIGN_IN_PAGE_MAX),
     id: signInReturnIdSchema,
     port: z.number().int().min(1).max(65_535),
   })

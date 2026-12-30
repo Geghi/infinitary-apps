@@ -223,6 +223,8 @@ Un outil bloqué reste dans la liste des actions de son serveur, marqué **Bloqu
 Certains serveurs situés à une adresse demandent une connexion, pas une clé.
 Pour ceux-là, **Connecter** ouvre la page de connexion du serveur dans votre navigateur.
 Le formulaire vous dit d’y terminer la connexion et indique l’adresse de la page, avec **Rouvrir la page** et **Annuler**.
+Quand vous contrôlez Infinitary depuis un autre ordinateur ou un navigateur web, le formulaire a aussi un champ pour une adresse.
+Si votre navigateur s’arrête sur une page qui n’a pas terminé la connexion, copiez l’adresse de cette page et collez-la dans ce champ.
 Une fois que vous avez terminé dans votre navigateur, la nouvelle ligne s’ouvre sur les actions du serveur.
 Si vous annulez, Infinitary ne garde ni ligne ni clé.
 Une connexion qui ne revient pas dans les 15 minutes prend fin d’elle-même, et le formulaire indique que le délai est dépassé.
