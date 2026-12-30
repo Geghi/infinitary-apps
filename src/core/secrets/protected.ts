@@ -23,6 +23,7 @@ import { BrokeredUses, type BrokerUseDescription } from "./brokeredUses";
 import type { BrokeredUse, SecretBroker } from "./brokers";
 import type { MoveSeal, StandbyFiles } from "./carriedApprovers";
 import { type CustodyRefusal, canonical, RootKeys, type SecretCustody, sha256 } from "./custody";
+import { countedCustody } from "./custodyWait";
 import { prepareInside, type RunEnvironment } from "./insideRecipient";
 import { type HistoryItem, type JournalEntry, UseJournal } from "./journal";
 import type { DecisionEntries } from "./keptDecisions";
@@ -85,6 +86,11 @@ import {
 import { PastYeses, whySecretAsks } from "./whyAsks";
 
 export type { BrokerUseDescription, PreparedSecret, RecoveryBackup, RecoverySave };
+
+/** How long a use goes on asking a store that gives no answer, before it ends unused. */
+const CUSTODY_PATIENCE_MS = 5 * 60_000;
+/** Between two of those questions, so other work gets its turn on the store. */
+const CUSTODY_RETRY_MS = 1_000;
 
 /** Whether this owner can serve uses, or why not. Every state but `available` refuses every use. */
 export type SecretsAvailability = "available" | CustodyRefusal | "tampered";
@@ -266,7 +272,7 @@ export class ProtectedSecrets implements SecretsBackend {
       recoveries: () => this.recoveries,
       readEpoch: () => this.readEpoch,
       readAccess: this.readAccess,
-      current: () => this.custodyCurrent(),
+      current: () => this.custodyCurrent({ waits: true }),
       authorizationCurrent: (authorityRevision) => this.authorizationCurrent(authorityRevision),
       standing: () => this.standing(),
     });
@@ -281,7 +287,8 @@ export class ProtectedSecrets implements SecretsBackend {
     this.checks = new UseChecks(ready, {
       options,
       stopped: () => this.recovering || this.retired,
-      current: () => this.custodyCurrent(),
+      // A pre-check records and runs nothing, so one whose asker stopped waiting is dropped.
+      current: (leave) => this.custodyCurrent({ leave }),
       canConfirm: () => this.canConfirm(),
       approvers: () => this.approvers(),
       crewEntries: (from, env) => this.crewEntries(from, env),
@@ -428,7 +435,7 @@ export class ProtectedSecrets implements SecretsBackend {
   ): Promise<Prepared> {
     if (this.recovering || this.retired) return undefined;
     const ready = this.ready;
-    if (!ready || !input.cwd || !(await this.custodyCurrent())) return undefined;
+    if (!ready || !input.cwd || !(await this.custodyCurrent({ waits: true }))) return undefined;
     const entries = await this.crewEntries(ready, input.env);
     if (!entries) return undefined;
     const runDir = join(runsDirOf(this.options), request);
@@ -553,7 +560,7 @@ export class ProtectedSecrets implements SecretsBackend {
     if (this.recovering || this.retired) return undefined;
     const ready = this.ready;
     const input = elsewhereInjection(use);
-    if (!ready || !input || !(await this.custodyCurrent())) return undefined;
+    if (!ready || !input || !(await this.custodyCurrent({ waits: true }))) return undefined;
     const entries = await this.crewEntries(ready, input.env);
     if (!entries) return undefined;
     const facts = structuredClone(use.facts);
@@ -598,7 +605,12 @@ export class ProtectedSecrets implements SecretsBackend {
     const ready = this.ready;
     const input = elsewhereInjection(use);
     // A bring reads only what the program prints: no file argument is bound.
-    if (!ready || !input || use.facts.inputs.length > 0 || !(await this.custodyCurrent()))
+    if (
+      !ready ||
+      !input ||
+      use.facts.inputs.length > 0 ||
+      !(await this.custodyCurrent({ waits: true }))
+    )
       return undefined;
     const entries = await this.crewEntries(ready, input.env);
     if (!entries) return undefined;
@@ -783,7 +795,7 @@ export class ProtectedSecrets implements SecretsBackend {
     // once its task's allowance was granted on that card.
     let running = recipient;
     const current = async (): Promise<boolean> => {
-      if (!(await this.custodyCurrent()) || !authorized()) return false;
+      if (!(await this.custodyCurrent({ waits: true })) || !authorized()) return false;
       for (const { ref, version, revision } of versions) {
         const entry = await ready.vault.entry(ref);
         if (
@@ -1157,6 +1169,11 @@ export class ProtectedSecrets implements SecretsBackend {
     return this.unsettled;
   }
 
+  /** Whether this computer's store gave no answer the last time anything asked it. */
+  silent(): boolean {
+    return this.options.custody.silent?.() ?? false;
+  }
+
   /** Report a lock or a replaced root without opening a new owner or changing system locking. */
   async status(): Promise<SecretsAvailability> {
     if (this.recovering || this.retired) return "unavailable";
@@ -1383,8 +1400,8 @@ export class ProtectedSecrets implements SecretsBackend {
     });
   }
 
-  check(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck> {
-    return this.checks.check(input, asker);
+  check(input: UseCheckInput, asker?: UseAsker, leave?: AbortSignal): Promise<UseCheck> {
+    return this.checks.check(input, asker, leave);
   }
 
   checkElsewhere(
@@ -1392,8 +1409,9 @@ export class ProtectedSecrets implements SecretsBackend {
     facts: RecipientFacts,
     asker?: UseAsker,
     checkedAgain?: readonly string[],
+    leave?: AbortSignal,
   ): Promise<ElsewhereCheck> {
-    return this.checks.checkElsewhere(computer, facts, asker, checkedAgain);
+    return this.checks.checkElsewhere(computer, facts, asker, checkedAgain, leave);
   }
 
   rehearse(input: UseCheckInput): ReturnType<UseChecks["rehearse"]> {
@@ -1669,12 +1687,30 @@ export class ProtectedSecrets implements SecretsBackend {
     });
   }
 
-  /** Custody is read again at every consumption: a locked or replaced root stops the use. */
-  private async custodyCurrent(): Promise<boolean> {
+  /**
+   * Custody is read again at every consumption: a locked or replaced root stops the use.
+   * `waits` is for a use: a store that gives no answer has refused nothing, so it
+   * is asked again for up to CUSTODY_PATIENCE_MS.
+   */
+  private custodyCurrent(
+    options: { waits?: boolean; leave?: AbortSignal | undefined } = {},
+  ): Promise<boolean> {
+    return countedCustody(async () => {
+      const until = this.now() + CUSTODY_PATIENCE_MS;
+      while (!(await this.custodyReads(options.leave))) {
+        const over = this.recovering || this.retired || this.now() >= until;
+        if (!options.waits || !this.silent() || over) return false;
+        await new Promise((resolve) => setTimeout(resolve, CUSTODY_RETRY_MS));
+      }
+      return true;
+    });
+  }
+
+  private async custodyReads(leave?: AbortSignal): Promise<boolean> {
     const ready = this.ready;
     if (!ready || this.recovering || this.retired) return false;
     try {
-      const read = await ready.home.custody.read("root");
+      const read = await ready.home.custody.read("root", leave);
       if (read.kind !== "value") return false;
       const same = sha256(read.bytes).slice(0, 16) === ready.keys.fingerprint;
       read.bytes.fill(0);

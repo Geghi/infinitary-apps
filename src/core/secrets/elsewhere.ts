@@ -3,6 +3,7 @@ import type {
   PlacedSecretUseAnswer,
   PlacedSecretUseInput,
 } from "@shared/workSecrets";
+import { PROCESS_BOUND_MS } from "../axi/processBound";
 import { secretAllowsWhere } from "./approvalCard";
 import { SecretHandoffs } from "./handoffs";
 import type { ProtectedSecrets } from "./protected";
@@ -96,6 +97,8 @@ export class SecretUsesElsewhere {
               input.facts as RecipientFacts,
               { task: context.task },
               input.checkedAgain,
+              // The command there ran no longer than this, so nobody waits for a later answer.
+              AbortSignal.timeout(PROCESS_BOUND_MS),
             )
           : ({ problem: "unavailable" } as const);
         // Where no allow can be carried out, a run only the captain's card could
