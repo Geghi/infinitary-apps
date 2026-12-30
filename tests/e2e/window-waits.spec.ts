@@ -136,7 +136,7 @@ test("a window controlling another computer's first mate records its long waits,
       });
       await cardLeave(page).click();
       await expect(shownCard(page, TIDES)).toHaveCount(0);
-      const [line, ...more] = await endedSince(from, "answer", "inf:cards:minimize");
+      const [line, ...more] = await endedSince(from, "answer", "inf:cards:close");
       between.slowTo(FAST);
       expect(more).toEqual([]);
       expect(line).toMatchObject({

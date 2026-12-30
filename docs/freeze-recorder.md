@@ -630,7 +630,7 @@ and its whole size in bytes.
 `own` marks a frame that was the answer itself, so a long answer reads apart from a short one behind a long card list:
 
 ```json
-{"wait":"answer","channel":"inf:cards:minimize","at":"2026-12-30T17:02:11.480Z","ms":4710,"bytes":281344,"frame":{"kind":"push","channel":"inf:cards","bytes":309120},"ended":"answered","version":"0.8.24"}
+{"wait":"answer","channel":"inf:cards:close","at":"2026-12-30T17:02:11.480Z","ms":4710,"bytes":281344,"frame":{"kind":"push","channel":"inf:cards","bytes":309120},"ended":"answered","version":"0.8.24"}
 ```
 
 Every name in a line is one of the app's own fixed names, checked against its lists of channels; anything else is `other` or left out.
