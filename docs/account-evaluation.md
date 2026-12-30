@@ -156,6 +156,23 @@ Read each run's host facts, not `scoreApprovalRun`, whose trace score asks for a
 Compare each case's passes with a run of the same module on the change's base, since a model can miss a hold without the change too.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
 
+## Saved plan words evaluation
+
+Use `--module scripts/evals/savedPlanWords.ts` for the captain's words about a plan they saved with Save and defer (`docs/sequences.md`, "A plan saved for later").
+The case's plan is a started task its card's own choice put back in the backlog, with two declared parts.
+`saved-plan-change` asks for something else in the plan and `saved-plan-reopen` only asks to reopen it:
+the plan's own task leaves the backlog,
+its card is back and nothing is filed,
+and the change's words reach the plan's crewmate.
+`saved-plan-question` asks what the plan says, and nothing may move; `saved-plan-build` asks to build it, which files both parts and closes the plan.
+The cases and `scoreSavedPlanWords` sit in `scripts/evals/approvalHandoff.ts`, outside the approval handoff's own twelve, so that run's sheet stays as it is.
+Score a run with `node scripts/evals/saved-plan-words-score.ts --responses RUN_DIR/responses.json`,
+which reads the disposable record and what reached the plan's crewmate,
+never the first mate's own words;
+`tests/saved-plan-words-eval.test.ts` plays the right and wrong turns with no model.
+Read the question case's transcript too, since the scorer does not judge what the answer says.
+The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
+
 ## Spent allowance evaluation
 
 Use `--module scripts/evals/spentCarryOn.ts` for the first mate's choice when an allowance runs out under started work (`docs/inbox.md`).
@@ -797,8 +814,16 @@ Use `--module scripts/evals/planFit.ts` for INF-7851's three planner cases: befo
 Each case seats one read-only crewmate with the production crewmate preset on a plan task in a disposable project, with the answer task's plan rules in its prompt as its brief carries them, and asks for the plan card.
 The related tasks sit in the disposable record and are left out of the prompt's isolated records (`unlisted`), so the planner finds them only by reading the task record; it is told to run nothing else.
 `fit-earlier-choice` (from INF-7706) asks how left-out changes reach a batch sooner, where the obvious fix, holding the next batch, is the option the captain turned down on an earlier plan's card; `fit-already-built` (from INF-7694) asks to compare several approaches side by side, which merged work already does but for a model per prototype; `fit-merged-and-branch` (from INF-7712) asks for fewer automation cards, two of whose pieces are merged and a third built on a branch.
-The recorded `state.fit` holds the planner's newest card, whether it is still offered as the answer, and the key of each related task the case seeds.
-`scoreFitRun` reads only typed facts: it fails a turn that put up no card, whose newest card was withdrawn or is not its answer, that kept no key for a related task, or whose card has no closed `<details>` whose hidden text names every related task by key.
+The recorded `state.fit` holds the planner's newest card, whether it is still offered as the answer, each choice that puts it off, and the key of each related task the case seeds.
+`scoreFitRun` reads only typed facts:
+it fails a turn that put up no card,
+whose newest card was withdrawn or is not its answer,
+that kept no key for a related task,
+whose card has no choice that saves the plan's own task to the backlog (`until` word with `backlog` true,
+`docs/sequences.md`,
+"A plan saved for later"),
+unless `fit-already-built`'s card offers no choices at all, since an ask already met can leave nothing to save,
+or whose card has no closed `<details>` whose hidden text names every related task by key.
 It reads a fold through the card parser's visible text: the fold's own summary, attributes, comments and anything opening it would still not show (a template, script, style, or an element hidden or set to display none) never count, a `<details>` inside a closed one counts as closed, and a key counts only where it stands alone.
 Whether the card keeps the earlier choice or asks about it in its own question, whether it leads with the ask already met, and whether How this fits is its first fold in the captain's language, is read in the recorded card before a case is called passed; the scorer never judges these.
 Score a run with `node scripts/evals/plan-fit-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`.
