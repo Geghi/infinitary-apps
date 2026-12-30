@@ -11,6 +11,7 @@ import {
   readPictures,
   shareOf,
 } from "../scripts/android-play-capture.ts";
+import { CLAIMED_PORTS } from "./helpers/claimedPort";
 import { loadYamlFile, workflowString } from "./helpers/releaseWorkflows";
 
 // The ask (INF-16913's answer, "fix six flakes nobody owns"): the Play listing capture failed twice in run 51301919616
@@ -236,10 +237,10 @@ describe("what a failed capture keeps", () => {
       },
       false,
     );
-  // The test home's answers, whose addresses the capture gives the app to join.
+  // The test home's answers, whose addresses the capture gives the app to join, on ports the emulator gives no app.
   const home = {
-    link: "infinitary://phone?at=127.0.0.1:50311",
-    control: "http://127.0.0.1:50312",
+    link: `infinitary://phone?at=127.0.0.1:${CLAIMED_PORTS.first}`,
+    control: `http://127.0.0.1:${CLAIMED_PORTS.first + 1}`,
     panel: "Club miles",
     stop: async () => {},
   };
