@@ -39,6 +39,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { builtinOfferRow } from "../../../tests/helpers/readerOffers";
+import { collectBigStringsSooner } from "../../../tests/helpers/spentMemory";
 import type { IntegrationAskTaken } from "../integrations";
 import type { TaskRecord } from "../storage/taskRecordTypes";
 import { seedTask } from "../tasks/seedTask";
@@ -50,6 +51,7 @@ import { type DrawnRow, RUN_CARD_ROWS, runCard, runCardIdOf } from "./runCards";
 import { Ticker } from "./ticker";
 
 fakeCrewTimersEachTest();
+collectBigStringsSooner();
 
 const RUN: SavedOrigin = {
   kind: "automation",

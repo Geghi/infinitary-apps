@@ -477,6 +477,7 @@ export default defineConfig({
           include: ["src/shared/**/*.test.ts"],
           isolate: false,
           setupFiles: [
+            "./tests/helpers/fileMemory.ts",
             "./tests/helpers/everyLanguage.ts",
             "./tests/helpers/comingSoonRuns.ts",
             "./tests/helpers/antigravityMultiAccountRuns.ts",
@@ -495,6 +496,7 @@ export default defineConfig({
           exclude: ["src/shared/**/*.test.ts", "tests/browser/**", ...integration, ...isolatedUnit],
           isolate: false,
           setupFiles: [
+            "./tests/helpers/fileMemory.ts",
             "./tests/helpers/everyLanguage.ts",
             "./tests/helpers/comingSoonRuns.ts",
             "./tests/helpers/antigravityMultiAccountRuns.ts",
@@ -513,6 +515,7 @@ export default defineConfig({
           include: isolatedUnit,
           isolate: true,
           setupFiles: [
+            "./tests/helpers/fileMemory.ts",
             "./tests/helpers/everyLanguage.ts",
             "./tests/helpers/comingSoonRuns.ts",
             "./tests/helpers/antigravityMultiAccountRuns.ts",

@@ -31,6 +31,7 @@ import {
   through,
 } from "../../../tests/helpers/framedLink";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
+import { collectBigStringsSooner } from "../../../tests/helpers/spentMemory";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import type { InboxRow } from "../storage/inboxStore";
@@ -82,6 +83,7 @@ async function fillFrame(h: Awaited<ReturnType<typeof running>>) {
 }
 
 fakeCrewTimersEachTest();
+collectBigStringsSooner();
 
 function steers(h: Pick<ReturnType<typeof setup>, "tasks">, taskId: string) {
   return h.tasks

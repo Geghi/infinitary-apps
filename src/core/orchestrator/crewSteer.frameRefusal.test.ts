@@ -33,6 +33,7 @@ import {
 } from "../../../tests/helpers/framedLink";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
+import { collectBigStringsSooner } from "../../../tests/helpers/spentMemory";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { OrderTooLongError } from "../connection/orderFrame";
@@ -45,6 +46,7 @@ import { conversationRestartWake } from "./turnWakes";
 import { guidanceMarkOf, guidanceOf, laneTurnText, RESTART_REPLAY_NOTE, renderWake } from "./wakes";
 
 fakeCrewTimersEachTest();
+collectBigStringsSooner();
 // Each case spies on its own supervisor's approvals, and a spy left in place keeps the object it
 // replaced a method on: here the whole case, with every frame-sized order it relayed, through
 // every later case.

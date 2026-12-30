@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { fakeClockEachTest, tick } from "../../../tests/helpers/firstmateHarness";
 import { refusedInstall, SOL, TERRA } from "../../../tests/helpers/firstmateRefusal";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
@@ -137,9 +138,9 @@ it("asks the refused model again only for the captain, and moves only on their p
       expect(t.last().modelRef(), told.join(" -> ")).toEqual(TERRA);
       expect(t.last().prompts.join("\n"), told.join(" -> ")).toContain("which tasks are open?");
     }
-    // Left open, each run's database and the statements prepared on it stay in memory until the test ends.
     t.db.close();
     t.agent.dispose();
+    await freeSpentMemory();
   }
   expect(checked).toBe(STEPS.length ** LENGTH);
   // At any point two of the seven steps are one act: before the third refusal
