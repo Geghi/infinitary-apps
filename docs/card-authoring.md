@@ -268,6 +268,8 @@ The strip is at most two parts: the status line, and under it what needs the cap
   For the keyboard a state with such words is a Tab stop, by itself or through the link its words hold, and while it holds focus the same words show on a line under the states (`data-rest`), which never moves the reference.
   At the line's far end stands the quiet reference:
   the project (or "Default workspace"),
+  the branch the change goes into (`docs/forge.md`,
+  "A task's own branch"),
   the PR number as a link for the change the card offers (its completion offer or merge review,
   else the task's current change),
   the lines the offered change adds and deletes (`+128 −42`,
