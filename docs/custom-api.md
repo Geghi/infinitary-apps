@@ -70,7 +70,10 @@ This is a transport lifetime, not the account Pause policy.
   Private keys, remote downloads and client certificates are refused.
   There is no certificate bypass.
 - The only request operations are `models` and `model/info` (GET), `chat/completions`, `responses` and `messages` (POST).
-  Callers cannot supply request headers or an alternate URL; the only extra headers are the connection's own, captured at construction ("Extra request headers" below).
+  Callers cannot supply request headers or an alternate URL;
+  the only extra headers are the connection's own,
+  captured at construction ("Extra request headers" below),
+  and the ones OpenCode and OpenRouter read ("Checked reasoning and cache settings" below).
   A no-key connection sends no Authorization header of its own, in any mode.
   A bearer key is printable ASCII, at most 8 KiB, without outer whitespace; shell/environment-looking values stay literal.
   No auth file, environment lookup or other account is read.
@@ -402,6 +405,11 @@ Pi resolves supported levels, then the first mate applies its existing visible l
 Cache retention is opt-in and independent of Responses storage consent; no-cache requests carry no retention key, though the server may cache automatically.
 A requested session cache key never becomes server-saved conversation continuation or an affinity header.
 The one routing header sent is OpenCode's: a connection whose address is `opencode.ai` or one of its subdomains sends `x-opencode-session` on every check and chat request, carrying the conversation's ID (the check's own fingerprint during Save), because OpenCode refuses generation requests without it; a header of that name the person added is sent instead, and the model list never carries it.
+A connection whose address is `openrouter.ai` or one of its subdomains also names Infinitary to OpenRouter's app rankings on every request,
+the model list included (`src/core/pi/openRouterApp.ts`):
+`HTTP-Referer`,
+`X-OpenRouter-Title` and `X-OpenRouter-Categories`.
+When the person's own headers hold any header OpenRouter reads an app from, `X-Title` and `X-OpenRouter-App-Visibility` included, theirs are sent alone.
 
 ## Organization certificates
 
