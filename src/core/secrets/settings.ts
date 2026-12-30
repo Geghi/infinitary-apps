@@ -587,6 +587,13 @@ export class SecretsSettings {
     const metadata = await owner.protected.metadata();
     const availability =
       gaveNoAnswer && owner.protected.silent() ? "unavailable" : await owner.protected.status();
+    const there = this.options.homeName?.() ?? HOME.the;
+    // What an Allow said of a silent store is over once the store answers.
+    if (
+      availability === "available" &&
+      this.message === m.secretsApprovalUnanswered({ computer: there })
+    )
+      this.message = null;
     // What the store lacks before Secrets can keep anything (`ProtectedSecrets.setup`).
     // A store that gives no answer is asked nothing more: each question would hold the page for its time limit.
     const unanswered = availability === "unavailable" && owner.protected.silent();
@@ -608,6 +615,7 @@ export class SecretsSettings {
     const copyLocked = await lockedCopy(this.options, seal);
     const snapshot: SecretsView = {
       ...empty,
+      message: this.message,
       availability,
       home: authority?.home ?? null,
       recoveryAvailable: this.recovery.available(owner.protected),
