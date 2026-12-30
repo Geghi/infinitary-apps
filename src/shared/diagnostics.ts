@@ -40,10 +40,18 @@
 
 import { PROVIDER_CATALOG } from "./providers.ts";
 
-export type DiagnosticFieldSpec =
-  | { readonly type: "enum"; readonly values: readonly string[]; readonly description: string }
-  | { readonly type: "boolean"; readonly description: string }
-  | { readonly type: "number"; readonly description: string };
+export type DiagnosticFieldSpec = (
+  | { readonly type: "enum"; readonly values: readonly string[] }
+  | { readonly type: "boolean" }
+  | { readonly type: "number" }
+) & {
+  readonly description: string;
+  /**
+   * The kinds of phone whose event carries the field: always from these, never from another. A field
+   * without it is on every event that declares it.
+   */
+  readonly devices?: readonly PhoneDevice[];
+};
 
 /** The only field types an event may declare (policy rule 2). */
 export const DIAGNOSTIC_FIELD_TYPES = ["enum", "boolean", "number"] as const;
@@ -95,6 +103,27 @@ export const DISPOSAL_OUTCOMES = [
 export const PHONE_DEVICES = ["iphone", "ipad", "android_phone", "android_tablet"] as const;
 export type PhoneDevice = (typeof PHONE_DEVICES)[number];
 
+/** The kinds whose use events say their Android version and how their last run ended. */
+const ANDROID_DEVICES = [
+  "android_phone",
+  "android_tablet",
+] as const satisfies readonly PhoneDevice[];
+
+/**
+ * How an Android phone's previous run of the app ended, from Android's own exit record
+ * (docs/sharing.md, "A phone's events"). `unknown` is a run with no record: before Android 11, a
+ * first run, or a run of another build.
+ */
+export const PHONE_LAST_RUNS = [
+  "fine",
+  "crash",
+  "native_crash",
+  "not_responding",
+  "other",
+  "unknown",
+] as const;
+export type PhoneLastRun = (typeof PHONE_LAST_RUNS)[number];
+
 /**
  * The levels the Android crew scene draws at while it keeps up, finest
  * first (docs/android.md, "The crew scene"). Still is never reported: it
@@ -139,6 +168,24 @@ const device = {
   type: "enum",
   values: PHONE_DEVICES,
   description: "the kind of phone",
+} as const;
+
+/** What every use event of a phone says: its kind and, from Android, two facts of the phone and its last run. */
+const phoneUse = {
+  device,
+  android_api: {
+    type: "number",
+    devices: ANDROID_DEVICES,
+    // i18n-exempt: documents the wire field; Settings words it in settingsSharingCatalogAndroidNote.
+    description: "the phone's Android version, as its API level",
+  },
+  last_run: {
+    type: "enum",
+    values: PHONE_LAST_RUNS,
+    devices: ANDROID_DEVICES,
+    // i18n-exempt: documents the wire field; Settings words it in settingsSharingCatalogAndroidNote.
+    description: "how the app's last run on the phone ended, as Android recorded it",
+  },
 } as const;
 
 const trigger = {
@@ -213,27 +260,27 @@ export const DIAGNOSTIC_EVENTS = {
   },
   ios_launch: {
     description: "Phone: the Infinitary app started on a phone joined to this computer.",
-    fields: { device },
+    fields: phoneUse,
   },
   ios_opened: {
     description: "Phone: the app came to the front.",
-    fields: { device },
+    fields: phoneUse,
   },
   ios_ftue_joined: {
     description: "Phone first-time setup: the phone joined this computer.",
-    fields: { device },
+    fields: phoneUse,
   },
   ios_ftue_first_message: {
     description: "Phone first-time setup: the first message to your first mate from the phone.",
-    fields: { device },
+    fields: phoneUse,
   },
   ios_message_sent: {
     description: "Phone: a message to your first mate was sent from the phone.",
-    fields: { device },
+    fields: phoneUse,
   },
   ios_card_answered: {
     description: "Phone: a card was answered with one of its choices from the phone.",
-    fields: { device },
+    fields: phoneUse,
   },
   ios_scene_level: {
     // i18n-exempt: Settings shows the catalog's settingsSharingEventIosSceneLevel; this copy documents the allowlist.
@@ -328,9 +375,18 @@ type FieldValue<S> = S extends { type: "enum"; values: readonly (infer V)[] }
 
 type EventFields<N extends DiagnosticEventName> = (typeof DIAGNOSTIC_EVENTS)[N]["fields"];
 
+/** The fields only some kinds of phone carry; `diagnosticDataViolation` holds which event has them. */
+type DeviceFields<F> = {
+  [K in keyof F]: F[K] extends { readonly devices: readonly unknown[] } ? K : never;
+}[keyof F];
+
 /** An event's own data, typed from its entry; the version is added by the builder. */
 export type DiagnosticEventData<N extends DiagnosticEventName> = {
-  -readonly [K in keyof EventFields<N>]: FieldValue<EventFields<N>[K]>;
+  -readonly [K in Exclude<keyof EventFields<N>, DeviceFields<EventFields<N>>>]: FieldValue<
+    EventFields<N>[K]
+  >;
+} & {
+  -readonly [K in DeviceFields<EventFields<N>>]?: FieldValue<EventFields<N>[K]>;
 };
 
 export type DiagnosticEvent = {
@@ -340,7 +396,8 @@ export type DiagnosticEvent = {
 /**
  * Why `data` may not go out under `name` - null when it may. `data` must
  * hold exactly the event's declared fields plus `version`, each of its
- * declared type (policy rule 2).
+ * declared type (policy rule 2); a field that names `devices` is held by an
+ * event from one of them and by no other.
  */
 export function diagnosticDataViolation(name: string, data: unknown): string | null {
   if (!Object.hasOwn(DIAGNOSTIC_EVENTS, name)) return `"${name}" is not a declared event`;
@@ -351,12 +408,15 @@ export function diagnosticDataViolation(name: string, data: unknown): string | n
   if (typeof version !== "string" || !DIAGNOSTIC_VERSION_PATTERN.test(version)) {
     return "version is not a version string";
   }
+  const fields = Object.entries(spec.fields).filter(
+    ([, field]) => !field.devices || (field.devices as readonly unknown[]).includes(record.device),
+  );
   for (const key of Object.keys(record)) {
-    if (key !== DIAGNOSTIC_VERSION_FIELD && !Object.hasOwn(spec.fields, key)) {
+    if (key !== DIAGNOSTIC_VERSION_FIELD && !fields.some(([field]) => field === key)) {
       return `"${key}" is not a field of ${name}`;
     }
   }
-  for (const [key, field] of Object.entries(spec.fields)) {
+  for (const [key, field] of fields) {
     if (!Object.hasOwn(record, key)) return `${name} is missing "${key}"`;
     const value = record[key];
     switch (field.type) {

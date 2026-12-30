@@ -321,6 +321,9 @@ try {
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${androidSystemChange}.md`))) throw new Error(`No contract change ${androidSystemChange}`);
   const phoneSceneLevelChange = "phone-scene-level";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${phoneSceneLevelChange}.md`))) throw new Error(`No contract change ${phoneSceneLevelChange}`);
+  // An Android phone's use events say its Android version and how its last run ended only to a home that lists this too.
+  const androidRunFactsChange = "android-run-facts";
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${androidRunFactsChange}.md`))) throw new Error(`No contract change ${androidRunFactsChange}`);
   // The Tasks tab offers Your asks only from a home that lists this change (docs/ios.md, "Your asks").
   const taskAsksReadChange = "task-asks-read";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${taskAsksReadChange}.md`))) throw new Error(`No contract change ${taskAsksReadChange}`);
@@ -814,7 +817,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
       cardLabelFacts: cardLabelFactsChange,
       pastCardFiles: pastCardFilesChange,
       planStepsInBody: planStepsInBodyChange,
-      androidSystem: androidSystemChange, phoneSceneLevel: phoneSceneLevelChange, taskAsksRead: taskAsksReadChange, outputReport: outputReportChange,
+      androidSystem: androidSystemChange, phoneSceneLevel: phoneSceneLevelChange, androidRunFacts: androidRunFactsChange, taskAsksRead: taskAsksReadChange, outputReport: outputReportChange,
       cardLinks: cardLinksChange, cardLinkInput: cardLinkInputChange, cardLinkPreviews: cardLinkPreviewsChange,
     }).map(([name, value]) => ktConst(name, value)),
     `    val voiceCardActs = ${ktStrings(voiceMoves.VOICE_CARD_ACTS)}.toSet()`,
@@ -917,7 +920,8 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
   const ktDiagnostics = ktEnum("PhoneDiagnosticEvent", (diagnosticEvent.name.enum as string[]).map((name) =>
     [name.replace(/^ios_/, "").replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()), name] as const), {
     companion: [ktConst("request", diagnosticsRequest).trim(), ktConst("change", diagnosticsChange).trim()],
-  }) + ktEnum("PhoneDiagnosticDevice", (diagnosticEvent.data.properties.device.enum as string[]).map((device) => [device, device] as const));
+  }) + ktEnum("PhoneDiagnosticDevice", (diagnosticEvent.data.properties.device.enum as string[]).map((device) => [device, device] as const))
+    + ktEnum("PhoneDiagnosticLastRun", (diagnosticEvent.data.properties.last_run.enum as string[]).map((word) => [word, word] as const));
   const ktDecisionTypes: Record<(typeof DECISION_BINDINGS)[number], string> = {
     home: "String", device: "String", generation: "Int", request: "String", digest: "String", nonce: "String", expires: "Long",
   };
