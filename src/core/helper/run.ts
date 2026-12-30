@@ -134,6 +134,7 @@ import { keptRoots, runKeptJobHere } from "../tasks/keptRunning";
 import { FIRST_MATE_LEFT_DIR } from "../tasks/leftBehind";
 import { leftBehindHere } from "../tasks/leftoverPrograms";
 import { runInTerminal } from "../terminalStep/opener";
+import { keepWorkBelowUi } from "../workPriority";
 import { deleteTree } from "../workspace/deleteTree";
 import { readAutomaticStartup, retireStrays, separateMac } from "./background";
 import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
@@ -225,6 +226,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     say(helperWords.notJoined);
     return { ok: false, reason: "not-joined" };
   }
+  // On a separate Mac crewmates' commands and the app's git run at this run's own priority.
+  const followWhereHomeIs = () => keepWorkBelowUi(!separateMac(dataDir, options.interfaces));
+  followWhereHomeIs();
   const log = options.log ?? workLog(dataDir);
   const step = startSteps(log);
   step("run-note");
@@ -818,7 +822,6 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           // The changes its home listed, which decide whether a report hands files on.
           homeChanges: () => link.state().homeChanges,
           ...(runNote.endedUnexpectedly ? { lastRunEndedUnexpectedly: true as const } : {}),
-          belowUi: !separateMac(dataDir, options.interfaces),
           // Read off an unpackaged app only, as Exa Free's address (`exaFreeUrl`).
           packaged,
         }),
@@ -1056,6 +1059,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           ...(said.name ? { name: said.name } : {}),
           ...(said.onHomeMac === null ? {} : { onHomeMac: said.onHomeMac }),
         });
+        followWhereHomeIs();
       } catch (error) {
         say(
           helperWords.welcomeNotSaved(
