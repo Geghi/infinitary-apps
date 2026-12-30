@@ -1427,6 +1427,10 @@ describe("trusted Secrets settings", () => {
         (await f.settings.view()).uses.find((one) => one.request === first.request)?.state,
       ).toBe("completed"),
     );
+    // A use can read completed while its private folder is still being removed
+    // and its card still waits to be taken down, which draws it once more. The
+    // drawings are counted below, so the card leaves first.
+    await vi.waitFor(() => expect(f.withdrawn).toContain(card?.id));
     const view = await f.settings.view();
     expect(view.message).toBe(SECRET_APPROVAL_CARD_WORDS.allowed);
     expect(view.rules).toEqual([]);
