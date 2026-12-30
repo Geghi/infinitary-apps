@@ -68,7 +68,7 @@ async function automaticTask(
     status: "queued",
     startPolicy: "when-ready",
     difficulty: options.difficulty ?? null,
-    shape: options.builds?.(h.tasks) ?? options.shape ?? null,
+    shape: options.builds?.(h.tasks) ?? options.shape,
   });
   return { ...h, asked, taskId: task.id };
 }
@@ -231,7 +231,7 @@ describe("a swept start of a task that names its model", () => {
   const part = { call: 0, hash: "a1", label: "Read the gauge" };
   // FI3-444 and INF-5123: only a model other than the one named, or none recorded, is news.
   // INF-799: a program started its part, and the program is what waits on it.
-  it.each<[string, { provider: string; id: string } | undefined, WorkShape, number]>([
+  it.each<[string, { provider: string; id: string } | undefined, Partial<WorkShape>, number]>([
     ["wakes the first mate when no model is recorded to confirm it", undefined, {}, 1],
     ["wakes no one on that model", { provider: "fm-mock", id: "meter-9" }, {}, 0],
     ["wakes no one for a program's part", undefined, { program_part: part }, 0],
