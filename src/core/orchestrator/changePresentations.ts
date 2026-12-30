@@ -58,6 +58,7 @@ import type { StagedChangePresentation } from "../pi/changePresentation";
 import { type StoryRequest, storyLedgers, storyNumberOf } from "../storage/changeProjection";
 import { clickedShownRevision } from "../tasks/taskDeliveries";
 import type { TaskService } from "../tasks/taskService";
+import { readAgain } from "../workspace/copyReadings";
 import { releaseClosedStoryPull } from "./closedStoryPull";
 import type { PublicationOpening } from "./publicationOpening";
 import { nativeAssets, receiptMatches, StoryAttachments } from "./storyAttachments";
@@ -833,6 +834,8 @@ export class ChangePresentations {
   ) {
     return this.serial(taskId, async () => {
       const story = this.publishedStory(taskId, branch, head, revision, number);
+      // The crewmate may have committed since the call's first reading: the card speaks for the copy now.
+      readAgain(taskId);
       const committed = await this.options.head(taskId);
       if (committed !== head)
         throw new Error(

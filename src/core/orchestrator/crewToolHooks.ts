@@ -61,6 +61,7 @@ import {
 } from "../tasks/taskQuery";
 import type { WebReadInput } from "../web/publicPage";
 import { withCommitName } from "../workspace/commitName";
+import { withCopyReadings } from "../workspace/copyReadings";
 import { cardMutationText } from "./cardMutationText";
 import { declareRunCheck } from "./checkRepair";
 import { servedConversationRounds } from "./conversationWindowRead";
@@ -915,12 +916,14 @@ export class CrewToolHooks {
                     input: import("@shared/changePresentation").StagedChangePresentation,
                   ) =>
                     this.core.crewmateCards.afterRedraw(task.id, () =>
-                      prepareChange(task.id, input),
+                      withCopyReadings(() => prepareChange(task.id, input)),
                     ),
                 }
               : {}),
             onOpenChange: (input: import("@shared/changePresentation").OpenChangeInput) =>
-              this.core.crewmateCards.afterRedraw(task.id, () => openChange(task.id, input)),
+              this.core.crewmateCards.afterRedraw(task.id, () =>
+                withCopyReadings(() => openChange(task.id, input)),
+              ),
             ...(prepareChange && mergeCardSteps && canPrepare && canShowMergeCard
               ? {
                   onShowMergeCard: async (
@@ -929,15 +932,21 @@ export class CrewToolHooks {
                     const shown = await this.core.crewmateCards.whileShowing(task.id, () =>
                       // The showing mark is let go at the request's limit,
                       // so a stuck gate never stops the app's redraws.
-                      untilLimit(async () => {
-                        const steps = await mergeCardSteps(task.id, input.story);
-                        // A card written after the home gave up would race the redraw the mark kept apart.
-                        throwIfGivenUp();
-                        return {
-                          branch: steps.branch,
-                          ...(await this.core.crewmateCards.showMergeCard(task, steps, input.card)),
-                        };
-                      }),
+                      untilLimit(() =>
+                        withCopyReadings(async () => {
+                          const steps = await mergeCardSteps(task.id, input.story);
+                          // A card written after the home gave up would race the redraw the mark kept apart.
+                          throwIfGivenUp();
+                          return {
+                            branch: steps.branch,
+                            ...(await this.core.crewmateCards.showMergeCard(
+                              task,
+                              steps,
+                              input.card,
+                            )),
+                          };
+                        }),
+                      ),
                     );
                     const { said, reported } = await reportFromStory(
                       this.core.options.tasks,
