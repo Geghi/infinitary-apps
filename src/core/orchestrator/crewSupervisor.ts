@@ -7,7 +7,6 @@ import type { CrewSpeed } from "@shared/crewSpeed";
 import { computerForgeName } from "@shared/deviceSetup";
 import { hasChangeRequests } from "@shared/forge";
 import { saidPart } from "@shared/i18n/said";
-import type { PlanChange } from "@shared/planParts";
 import { speedOfferFor } from "@shared/providers";
 import { compareSemver } from "@shared/semver";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
@@ -429,6 +428,7 @@ export class CrewSupervisor {
       now: this.now,
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
       reviewOpen: (taskId) => this.reviewReads.openReviewOf(taskId) !== undefined,
+      redraw: () => this.cards.refreshSettleFacts(),
     });
     this.cards = new CardService({
       now: this.now,
@@ -1261,7 +1261,7 @@ export class CrewSupervisor {
   /** The first mate's start_plan on an approved plan (`startApprovedPlan`). */
   startPlan(
     planId: string,
-    input: { changes?: PlanChange[]; careful?: string[] } = {},
+    input: Parameters<typeof startApprovedPlan>[2] = {},
   ): ReturnType<typeof startApprovedPlan> {
     return startApprovedPlan(this.planStarts(), planId, input);
   }
@@ -1270,7 +1270,7 @@ export class CrewSupervisor {
     remindUnfiledPlans(this.planStarts());
   }
 
-  private planStarts(): PlanStartHost {
+  planStarts(): PlanStartHost {
     return {
       options: this.options,
       cards: this.cards,
