@@ -170,7 +170,7 @@ export class IntegrationsService {
   constructor(private readonly options: IntegrationsServiceOptions) {
     this.standing = new StandingRefs(options.store);
     this.yeses = new IntegrationYeses(options.store, options.asks, options.now ?? Date.now);
-    this.signInTurns = new SignInTurns(this.yeses);
+    this.signInTurns = new SignInTurns(this.yeses, options.store);
     this.keeps = new IntegrationPlaceKeeps(options.store, options.now ?? Date.now);
     this.placeNames = new KeptPlaceNames(this.yeses, () => this.changed());
     this.consent = new CallConsent(this.yeses, options);
@@ -769,11 +769,7 @@ export class IntegrationsService {
       return `${redact(within(marked))}\n${fencedListReminder(keptLabel)}`;
     };
     try {
-      if (
-        (row.connection.canEditRuns &&
-          this.options.store.connections()[row.connection.id]?.ref !== row.ref) ||
-        this.signInTurns.passed(row)
-      )
+      if (this.signInTurns.replaced(row))
         return { answer: { text: m.integrationsMcpEditChanged(), refused: "refused" } };
       // Read again here, the one door to the place, whatever let the call this far.
       const outside = this.useOn.refused(caller, row);
