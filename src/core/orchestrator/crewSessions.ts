@@ -83,6 +83,7 @@ import { premiumWaitAt } from "./premiumHold";
 import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
+import { restartTold } from "./restartTold";
 import { restBuilder } from "./restingBuilder";
 import { noteSkippedProjectFiles } from "./skippedProjectFiles";
 import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } from "./taskMoves";
@@ -741,7 +742,8 @@ export class CrewSessions {
 
   /**
    * `rows` as the turn composed now serves them: each restart's row with the
-   * task's list and policies read at this moment (`restartStanding`), so the
+   * task's list and policies (`restartStanding`), its goal and what it was
+   * told since its brief (`restartTold`) read at this moment, so the
    * conversation that replaced the earlier one reads them after its brief.
    * The copies are never written back.
    */
@@ -750,9 +752,16 @@ export class CrewSessions {
     rows: readonly Row[],
   ): Row[] {
     if (!rows.some((row) => row.facts?.kind === "conversation-restart")) return [...rows];
+    const { tasks, inbox } = this.core.options;
+    const record = tasks.get(taskId);
+    // A message set aside unread reaches no turn by itself, so it is told here.
+    const waiting = [...inbox.allFor(taskId), ...inbox.inFlight(taskId)].filter(
+      (row) => row.escalatedAt === null,
+    );
     return rowsWithStanding(
       rows,
-      restartStanding(this.core.options.tasks, this.core.options.tasks.get(taskId)),
+      restartStanding(tasks, record),
+      restartTold(tasks, record, new Set(waiting.map((row) => row.id))),
     );
   }
 
