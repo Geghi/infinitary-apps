@@ -377,6 +377,13 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     request: true,
   },
   {
+    // This journey imports run.ts, which loads the workspace service only through cleanUp.ts or
+    // conversations.ts and then workingCopies.ts, further than rule 14 reads.
+    paths: ["src/core/workspace/workspaceService.ts"],
+    specs: ["standby-peers.spec.ts"],
+    request: true,
+  },
+  {
     // The workspace service's owners read these, one import further from the same journeys.
     paths: ["src/core/workspace/forgeAuth.ts", "src/core/workspace/projectFilesHeads.ts"],
     specs: ["card-action-feedback.spec.ts", "run-work-tasks.spec.ts"],
