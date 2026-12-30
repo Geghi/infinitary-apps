@@ -963,7 +963,8 @@ Each computer reads its own person's file, so a proxy set on the home does not r
 
 A crewmate's commands inherit the client's environment, so they see these variables, as commands Claude Code runs do.
 The app's own requests, such as an allowance it reads itself, do not use them.
-Client certificates, `ALL_PROXY` and a proxy set only in a login shell are not read.
+Client certificates, an `ALL_PROXY` in the settings file and a proxy set only in a login shell are not read.
+An `ALL_PROXY` the app was started with reaches a client in its environment (`docs/helper/carried-proxy.md`), and `withoutProxyAddresses` hides its address too.
 The release's disabled node-options fuse strips `NODE_EXTRA_CA_CERTS` from the app's own environment as it starts,
 so a certificate authority set only where the app was launched does not reach a client,
 while one in the settings file does.
