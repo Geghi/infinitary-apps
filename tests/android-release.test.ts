@@ -25,7 +25,8 @@ import { jobStarts, loadYamlFile, workflowString } from "./helpers/releaseWorkfl
 
 // Part android-release of the approved Android plan (docs/android.md, "Releases on Google Play"): only a dispatch on
 // main uploads, a rerun never uploads the same version code again, a move needs the build it moves, the bundle Play
-// gets is signed and carries its R8 mapping and Baseline Profile, and a move to testers or people needs the captain's yes.
+// gets is signed and carries its R8 mapping and Baseline Profile, and giving a build to everyone or sending the listing
+// needs the captain's yes.
 const dispatch = {
   GITHUB_EVENT_NAME: "workflow_dispatch",
   GITHUB_REF: "refs/heads/main",
@@ -130,9 +131,9 @@ describe("a request for the store listing", () => {
 
 // Formal verification, a bounded check: every request below, run on resolveRequest itself. The rule, from the plan
 // and docs/android.md: a request resolves only when it is a dispatch on main, and then an upload only on its first
-// attempt and without a build number, a move only to the closed test or production, naming a valid build, with no hand
-// upload, and the store listing only by a capture run's id with nothing about a build beside it (INF-23271's plan: the
-// listing goes on a request of its own).
+// attempt and without a build number, a move only as one of the six steps (closed, soaking, production, publishable,
+// halted, resumed), naming a valid build, with no hand upload, and the store listing only by a capture run's id with
+// nothing about a build beside it (INF-23271's plan: the listing goes on a request of its own).
 describe("which Android release requests resolve", () => {
   const events = ["workflow_dispatch", "push", "pull_request", "workflow_run"];
   const refs = [
@@ -143,7 +144,8 @@ describe("which Android release requests resolve", () => {
     "refs/pull/1/merge",
   ];
   const attempts = ["1", "2", "3"];
-  const moves = ["none", "closed", "production", "beta", ""];
+  const steps = ["closed", "soaking", "production", "publishable", "halted", "resumed"];
+  const moves = ["none", ...steps, "beta", ""];
   const builds = ["", "5", "0", "05", "abc", "2100000001"];
   const hands = ["false", "true"];
   const versions = ["0.1.0", ""];
@@ -174,9 +176,7 @@ describe("which Android release requests resolve", () => {
                         : version !== "" &&
                           (move === "none"
                             ? attempt === "1" && build === ""
-                            : (move === "closed" || move === "production") &&
-                              validBuild &&
-                              hand === "false"));
+                            : steps.includes(move) && validBuild && hand === "false"));
                     const env = {
                       ...dispatch,
                       GITHUB_EVENT_NAME: event,
@@ -562,7 +562,8 @@ describe("Play's tracks", () => {
 
   // Every Play commit, the upload's, the listing's and a move's, asks Play to refuse while Google reviews earlier
   // changes, instead of Play's default of canceling that review (the Android release's Play commits rule, after the
-  // first public release's review was at risk from an internal upload).
+  // first public release's review was at risk from an internal upload). The one exception, a stopped build's
+  // replacement, cancels that review on purpose; tests/android-release-steps.test.ts checks it.
   describe("a commit while Google reviews", () => {
     // Play's HTTP answers through playCaller, each answer in turn, recording each request.
     function playAnswering(...answers: { status: number; body?: unknown }[]) {
@@ -631,7 +632,8 @@ describe("Play's tracks", () => {
     // Formal verification, a bounded check: every order of four events, run on the script's own move and commit. The
     // rule, from INF-23271's plan and the ask that a move is never refused because of a listing its own run sent: a
     // request made while Google reviews nothing is committed whole and changes only what it names, the listing or one
-    // track; one made during a review is refused, keeps nothing and leaves that review running.
+    // track; one made during a review is refused, keeps nothing and leaves that review running. A stopped
+    // build's replacement is outside this rule: it cancels the review, which tests/android-release-steps.test.ts checks.
     it("commits a request whole or leaves Google's review alone, in every order of uploads, listings, moves and reviews", async () => {
       const events = ["upload", "listing", "closed", "production", "decide", "console"] as const;
       let orders: (typeof events)[number][][] = [[]];

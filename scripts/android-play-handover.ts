@@ -6,12 +6,12 @@
  *
  * The release's Play jobs let Gradle Play Publisher upload the bundle or the listing into an edit it leaves open
  * (play.commit false), and `scripts/android-release.ts commit` commits that edit; `move` sends a build in an edit of its
- * own. Each asks Play to refuse while Google reviews earlier changes. This runs the real plugin tasks and those real
- * commands against a stand-in for the Android Publisher API on this machine: a build alone, a listing alone, and each
- * again while a review runs. A plugin upgrade that commits the edit itself, or keeps its id elsewhere, fails here before
- * any upload, and so does a request that sends more than it names. It sends nothing to Google: the plugin and the
- * commands reach Play's host through a proxy that answers for it, and the service account's key and token are made up
- * here.
+ * own. Each asks Play to refuse while Google reviews earlier changes, except a stopped build's replacement, which the
+ * steps part covers. This runs the real plugin tasks and those real commands against a stand-in for the Android
+ * Publisher API on this machine: a build alone, a listing alone, and each again while a review runs. A plugin upgrade
+ * that commits the edit itself, or keeps its id elsewhere, fails here before any upload, and so does a request that
+ * sends more than it names. It sends nothing to Google: the plugin and the commands reach Play's host through a proxy
+ * that answers for it, and the service account's key and token are made up here.
  *
  * The steps part runs the real `move` command for every step from testers to everyone (docs/android/release-steps.md)
  * against the same stand-in, with this workflow's runs answered as GitHub lists them.

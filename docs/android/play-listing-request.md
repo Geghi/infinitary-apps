@@ -4,6 +4,7 @@ The store listing goes to Google Play in a request of its own, apart from every 
 
 A listing request sends a reviewed listing and nothing else: dispatch `android-release.yml` with `listing_run`, the id of the capture's run, and leave every other field as it is.
 It asks the captain first.
+Once Google approves it, the listing waits for Publish in Play Console, which the crew presses on the captain's yes when the overview lists nothing else; it needs no `publishable` request.
 It sends exactly the files that run kept, never the checkout's own words or graphics, and touches no track.
 It takes only a passing capture requested from `main`, and refuses a run that keeps two listings, as one does when all of it ran again after it passed, since nothing tells which was reviewed.
 GitHub keeps a capture for 14 days; the request refuses an expired one and says to capture again.
