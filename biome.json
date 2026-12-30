@@ -676,6 +676,7 @@
         "!src/core/placed/placedWorkingCopies.test.ts",
         "!src/core/placed/placedWorkingCopies.moves.test.ts",
         "!src/core/placed/placedRebuild.test.ts",
+        "!src/core/placed/mergeCardReadings.test.ts",
         "!src/core/placed/placedCopyShape.test.ts",
         "!src/core/placed/placedStuckStop.test.ts",
         "!src/core/placed/placedLostStarts.test.ts",
