@@ -1585,13 +1585,28 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
 
 `check_change` reads the newest change through the forge and returns a `facts` JSON object: the change's id and base, the version, whether it moved since the recorded reading, mergeability as the host reports it, and each check's name, state, run, workflow and event where available.
 It takes the change's id (`change`) and refuses another task's; a task reads only its own change (INF-1868 piece 2, INF-1873).
-A pull request's checks are the runs the host started for it (INF-1891, the captain: "for merge we only care about the PR checks"): on GitHub a numbered request's reading keeps only the Actions runs whose event is `pull_request` or `pull_request_target`, so a run a person or a tool started on the branch by hand, such as a dispatched heavy check, is read through `read_workflow` and never holds or passes the merge (`GitHubChecks.scopeWorkflows` in `src/core/forge/providers/github/checkReads.ts`); a commit status or a check another app posts stays as read, and a branch's own checks, read with no number, keep every run at their version except a closed, unmerged pull request's ("Batches of your own").
+A pull request's checks are the runs the host started for it (INF-1891,
+the captain:
+"for merge we only care about the PR checks"):
+on GitHub a numbered request's reading keeps the Actions runs whose event is `pull_request` or `pull_request_target`,
+and the `push` runs of its own head branch in its own head repository,
+as GitHub's required checks do (#449 and #1122).
+A run a person or a tool started on the branch by hand,
+such as a dispatched heavy check,
+a scheduled run and another branch's push of the same commit never hold or pass the merge;
+a run started by hand is read through `read_workflow` (`GitHubChecks.scopeWorkflows` in `src/core/forge/providers/github/checkReads.ts`);
+a commit status or a check another app posts stays as read,
+and a branch's own checks,
+read with no number,
+keep every run at their version except a closed,
+unmerged pull request's ("Batches of your own").
 For a numbered GitHub request, the provider scopes Actions runs by the request’s source (including contributor forks) before associating their jobs or applying supersession.
 When GitHub links several requests to a run, its source repository and branch must identify exactly one of them.
 Even a single link does not count when the run names a different source repository or branch.
 When GitHub omits the links, a run can count only when its source repository and branch match and the request is the only known request from that source branch at the commit being read.
 An ambiguous attribution keeps the reading incomplete.
-A batch's pull request also keeps the runs its own push started (`push`), because the app itself pushed that branch: a project that checks every pushed branch starts no other run for a batch ("Batches of your own").
+A batch's pull request follows the same rule, so a project that checks only pushed branches still checks its batches ("Batches of your own").
+A fork's own push runs live in the fork, where the reading does not look.
 When a reading of the task's own pull request finds a check red, the same reading asks the host for the own checks of the branch work goes into (`Forge.branchChecks`) and records that branch's newest run of each failed check beside the reading - its version, when, and each check's state there (`TaskDelivery.mainChecks`, `facts.main`, `ChangeChecks.main`; INF-1915 fix 1).
 That is evidence about the failure's cause for the crewmate's diagnosis and the merge card, never a merge input: the merge boundary does not read it, a default branch that fails the same check passes nothing, and a selected pull request gets none.
 The merge card's checks hold does read it (`docs/delivery-rigor.md`, "Check facts and declarations"): when that branch's newest run of every failed check at the offered version failed too, the card goes up at once, says so under its status line and offers Merge anyway, so the crewmate spends no rerun and asks for no reopening; the merge is still the captain's click.
@@ -1651,7 +1666,7 @@ A pull request also waits for a test run GitHub has not created yet ("A test run
 No observed checks or workflow runs yields an empty list.
 A later run of the same workflow and event at the version decides each check of the same name an earlier run left, whatever that earlier check read (`withoutSupersededRuns`), as a rerun's newest attempt decides inside one run.
 The captain’s F26 choice made it so for a cancelled duplicate, and INF-4584 for a failure: a requested run that failed, such as one that named a wrong input, no longer holds the merge once a newer request of the same workflow passed at that version.
-A check in another workflow or event still counts, and so does the latest run's own failure or cancellation, whatever passed before it.
+A check in another workflow or event still counts, with one exception below, and so does the latest run's own failure or cancellation, whatever passed before it.
 So a newer request at the version replaces every check it shares a name with: a retry there asks for the same selection again, or reruns the failed job, never a narrower one.
 While that later run has not created the check, it reads pending; the reading does not invent a successful check.
 Once every later run finished without a check of its name, the earlier check counts as it reads, with one exception: a cancelled job that never started holds nothing once one of those later runs passed (INF-12323).
@@ -1660,7 +1675,22 @@ The reading asks GitHub for that run's jobs only then, and counts a job as never
 A check cancelled because a newer run of its concurrency group replaced it reads pending while GitHub does not list that newer run yet (INF-17475, `awaitsNewerRun`): GitHub marks each such check with the annotation `Canceling since a higher priority waiting request for <group> exists`, so the reading need not wait for the list to know it.
 Without that, a batch whose description the app rewrote right after its push was held for a check whose replacement then passed.
 A job cancelled while it still waited for the jobs it needs carries no annotation, so it takes the word of its run's other cancelled checks; a person's cancel, a time limit and a job its own run's group cancelled read cancelled at once.
-Ten minutes after the cancel (`REPLACED_RUN_WAIT_MS`) with no newer run of the same workflow and event listed at the version, the check counts as cancelled, since the newer run can belong to another version or event, which never decides it.
+Ten minutes after the cancel (`REPLACED_RUN_WAIT_MS`) with no newer run of the same workflow and event listed at the version,
+the check counts as cancelled,
+since the newer run can belong to another version or event,
+which never decides it,
+with one exception.
+Where a pull request's own newer run replaced a push run,
+that newer run decides (`decidedByRequest`):
+the push run ended cancelled,
+GitHub's annotation says a newer run replaced the check,
+and the pull request started a run of the same workflow at that version after it.
+Many projects let the pull request's run cancel its push twin through a shared concurrency group, and the cancelled twin would otherwise hold every pull request red.
+The annotation never names the newer run, so a pull request's run that started before the push run decides nothing.
+Neither does a newer one that ended with no check of its own,
+such as one cancelled before any job,
+since nothing would hold the version in the push check's place,
+and a push check a person stopped or a time limit ended still counts as cancelled.
 GitHub reads a job stopped at its `timeout-minutes` as cancelled, so a cancelled job that started, like a failed, timed-out or action-required check, still needs a later check of its name, and only a later run that passed sets a never-started job aside.
 The reading identifies incomplete lists rather than inventing a check for a physical read limit.
 An empty hosted reading, or one where every check skipped, stays pending and watched until checks run or the crew records positive, exact-version absence evidence through `absentChecks`, with `pull` or, for the task's own pull request, alone (INF-1955: `CheckChangeTool.declareOwnAbsence` matches it to the pull request the task's branch holds, by number, branch and version, and stores it on an owned merge review).
