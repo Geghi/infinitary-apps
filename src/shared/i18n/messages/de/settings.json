@@ -2733,6 +2733,7 @@
   "settingsSecretsStorageNoKeyring": "Kein Schlüsselbund",
   "settingsSecretsStorageNoStore": "Kein Geheimnisspeicher",
   "settingsSecretsStorageThere": "{size} auf {mac} aufbewahrt",
+  "settingsSecretsStorageUnanswered": "Schlüsselbund antwortet nicht",
   "settingsSecretsStorageUnavailable": "Speicher nicht verfügbar",
   "settingsSecretsTitle": "Geheimnisse",
   "settingsSecretsUnlockAgain": "Entsperren oder erneut prüfen",

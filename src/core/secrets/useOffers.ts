@@ -1,5 +1,6 @@
 import type { AskingTask } from "@shared/allowMenu";
 import type { Card } from "@shared/cards";
+import { HOME } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { SECRET_GIVE_WORDS } from "@shared/secretGive";
 import { secretName as nameOf } from "@shared/secretNames";
@@ -50,6 +51,8 @@ export type UseOffersHost = {
     askingTask?: (task: string) => AskingTask | undefined;
     alwaysOff?: () => boolean;
     approvingComputer?: (paired: string) => boolean;
+    /** This computer's name, for words a person reads elsewhere too. */
+    homeName?: () => string | undefined;
   };
   now: () => number;
   /** The owner open now, without opening one. */
@@ -248,6 +251,7 @@ export class SecretUseOffers {
     const { now, options, requesters, say } = this.host;
     const rows = this.cards.on(card).filter((one) => owner.requests.pending(one));
     if (rows.length === 0) return;
+    const home = options.homeName?.() ?? HOME.the;
     const saved = await savedIdentities(owner);
     const available = await secretAllowsWhere(owner.protected);
     const where =
@@ -284,6 +288,7 @@ export class SecretUseOffers {
       const actions = answersForRows({
         owner,
         rows,
+        home,
         ask: (one) => this.ask(owner, one),
         now,
         say,
@@ -337,6 +342,7 @@ export class SecretUseOffers {
       request,
       pending,
       refs: use.secrets.map((secret) => secret.ref),
+      home,
       ask,
       now,
       say,

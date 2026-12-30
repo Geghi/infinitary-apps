@@ -426,13 +426,23 @@ function SecretsPage() {
       </Button>
     </>
   );
-  const problem = setup ? SETUP_PROBLEM[setup]() : view ? PROBLEM[view.availability] : undefined;
+  const problem = view?.unanswered
+    ? m.settingsSecretsStorageUnanswered()
+    : setup
+      ? SETUP_PROBLEM[setup]()
+      : view
+        ? PROBLEM[view.availability]
+        : undefined;
   const unlockNotice = view && (
     <KeyringNotice
       view={view}
       there={there}
-      busy={busy === "unlock"}
+      busy={busy === (view.unanswered ? "check" : "unlock")}
       onlyThere={notInViews(there)}
+      check={() => {
+        setBusy("check");
+        void refresh().finally(() => setBusy((now) => (now === "check" ? null : now)));
+      }}
       unlock={(password) => act("unlock", { kind: "unlock", ...(password ? { password } : {}) })}
     />
   );

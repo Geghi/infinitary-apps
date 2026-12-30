@@ -87,6 +87,13 @@ export function secretApprovers(owner: Pick<ProtectedSecrets, "approvers">): str
   return owner.approvers().map((device) => device.label);
 }
 
+/** What a card says after an allow that could not read this computer's store; `home` is that computer's name. */
+export function secretStoreClosed(owner: Pick<ProtectedSecrets, "silent">, home: string): string {
+  return owner.silent()
+    ? m.secretsApprovalUnanswered({ computer: home })
+    : SECRET_APPROVAL_CARD_WORDS.locked;
+}
+
 /**
  * What a card says after a press that allowed nothing while its uses still
  * wait; undefined where no device can allow, which the card's own line says.
