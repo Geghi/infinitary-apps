@@ -1,7 +1,8 @@
 # The locks Secrets are sealed to for the copies
 
 The confirmed locks of the computers that keep a copy live in the protected authority record, as `standbyLocks` (`docs/devices.md`, "Secrets on a computer that keeps a copy").
-A record without the field is from before it: the first seal on this build takes the locks in `<userData>/devices/standby-locks.json` once, as that file stands then, and saves them to the record.
+A record without the field is from before it or was saved since by a build from before it.
+Where the item below is missing too, the first seal on this build takes every lock in `<userData>/devices/standby-locks.json`, as that file stands then, and saves them to the record.
 From then on that file is a copy of the record's list, written for older builds, and a change to it seals to nothing.
 An older build reads the record and ignores the field, and a record it saves drops it.
 
@@ -9,8 +10,10 @@ The native custody item `standby-locks-head` keeps a mark of each lock in that l
 the first 16 bytes of a SHA-256 of its computer and key,
 and for a lock with a post-quantum half a second one that covers the half too (`src/core/secrets/confirmedLocks.ts`).
 It is written before the record at each save of the list, an empty list included, and at the first seal of a record that holds a list with no matching item.
-No older build reads or writes it,
-so a record without the field beside a held item is one an older build saved:
+No older build reads or writes it, not even those from 0.8.24-alpha.303 on that hold the list and keep no marks:
+where one of those is followed by a build without the list and then by this one, the file is taken whole as on a first update.
+It is also taken whole where a program deleted the item, before or after the older build's save.
+A record without the field beside a held item is one an older build saved:
 the next seal here takes from that build's file only the locks whose marks are held,
 and saves them to the record.
 A half whose mark is not held is dropped and asked for again with no confirmation.

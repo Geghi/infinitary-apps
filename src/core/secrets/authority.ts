@@ -95,9 +95,9 @@ export type Authority = {
    * The locks the home seals Secrets to for the computers that keep a copy,
    * held here so that only this owner adds or swaps one: a program that
    * writes the data folder cannot. Absent in a record from before the list
-   * moved here, whose first seal trusts the record's lock file once, and in
-   * one an older build saved: it keeps the list inside the check and drops it
-   * on its next save. `ConfirmedLocks` tells the two apart.
+   * moved here, and in one an older build saved: it keeps the list inside the
+   * check and drops it on its next save. `ConfirmedLocks` says which locks of
+   * the record's lock file count then.
    */
   standbyLocks?: StandbyLockEntry[];
 };

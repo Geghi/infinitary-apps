@@ -117,7 +117,7 @@ The project yeses' digest is `project-uses-head`, made by the first For this pro
 It names one home's sealed file, so after a recovery or Start over it matches nothing in the new home.
 The locks' marks are their own item too,
 `standby-locks-head`,
-so that an older version that drops the list of locks from the rules record cannot make the plain lock file trusted again (`docs/devices.md`,
+so that while it is held, an older version that drops the list of locks from the rules record cannot make the plain lock file trusted whole again (`docs/devices.md`,
 "Secrets on a computer that keeps a copy").
 Each app flavor uses its own custody name, so the local dev bundle and an isolated run from source never read the release root.
 `pnpm dev` on the person's own data folder is the release flavor for its folders and reads the release root, as the installed app does (`docs/saved-data-compatibility.md`, "A run from source").

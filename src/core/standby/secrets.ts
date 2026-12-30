@@ -327,9 +327,9 @@ export class StandbySecrets {
   /**
    * The locks the owner's protected record holds; undefined while Secrets
    * are not open here or the list cannot be saved. Where the record holds
-   * none, the owner says which locks of the record's lock file count: all of
-   * them the first time, as the file stands at that update, and from then on
-   * only those it held before (`ConfirmedLocks`).
+   * none, the owner says which locks of the record's lock file count: only
+   * those it held before, or all of them where it keeps no marks of a list
+   * (`ConfirmedLocks`).
    */
   private async confirmedLocks(): Promise<StandbyLockEntry[] | undefined> {
     const secrets = this.options.secrets;

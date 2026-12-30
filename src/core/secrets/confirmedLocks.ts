@@ -58,9 +58,11 @@ type Host = {
  * (docs/devices.md, "Secrets on a computer that keeps a copy"). The protected
  * record holds the list (`Authority.standbyLocks`), and an older version drops
  * it on its next save. The `standby-locks-head` custody item, which older
- * versions never touch, keeps a mark of each confirmed lock, so the record's
- * plain lock file is trusted whole only where no list was ever held; after
- * that, a lock in it counts only while its mark is held.
+ * versions never touch, keeps a mark of each confirmed lock. While it is held,
+ * a lock in the record's plain lock file counts only by its mark. With neither
+ * a list nor the item, the file is trusted whole: at a first update, and where
+ * the item was deleted or only a version that makes no marks (from alpha.303
+ * on) ever held the list. Nothing here tells those apart.
  */
 export class ConfirmedLocks {
   /** What the item holds, once this owner has read or written it. */
