@@ -151,6 +151,24 @@ describe("a plan part's branch", () => {
     }
   });
 
+  it("makes no new branch when a build is set to a computer it cannot run on", async () => {
+    const { h, lives, declare } = await planOn("on origin", [
+      { ...GUARD, into: "feature/readings", into_new: true },
+    ]);
+    await declare();
+    const runsOn = (computer: string | null) => ({
+      start_plan: { changes: [{ id: GUARD.id, runs_on: computer }] },
+    });
+    expect(await start(h, runsOn("nowhere"))).toContain(
+      `give changes for ${GUARD.id} with runs_on set to a computer it can run on`,
+    );
+    expect(branchAt(lives, "feature/readings")).toBe("");
+    expect(taskOf(h, GUARD.title)).toBeUndefined();
+
+    await firstmateUpdateTask(h)({ task: h.taskId, ...runsOn(null) });
+    expect(branchAt(lives, "feature/readings")).toBe(branchAt(lives, "main"));
+  });
+
   it("files a part into its project's own branch when the approval's words take its branch away", async () => {
     const { h, declare } = await planOn("on origin", [{ ...GUARD, into: "release" }]);
     await declare();
