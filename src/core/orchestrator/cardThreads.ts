@@ -57,6 +57,7 @@ import {
   signOffRefusal,
 } from "./cardSignOff";
 import type { CardAuthorRef, CardServiceHost, CardStack } from "./cardStackTypes";
+import { type ServedChoiceNotes, servedChoiceNotes } from "./choiceNotes";
 import { authorOnlyRefusal, taskOwnedRefusal } from "./contributionFields";
 import { FIRSTMATE_DOWN_CARD_IDS } from "./hostCards";
 import { waitingCardWords } from "./idleWakes";
@@ -794,6 +795,11 @@ export class CardThreads {
     return servedReply(this.host.tasks, card, reply);
   }
 
+  /** The notes the captain sent with each choice on a card, as an agent reads them (`servedChoiceNotes`). */
+  choiceNotes(card: ReplyCard): ServedChoiceNotes[] {
+    return servedChoiceNotes(this.host, card, (on, words) => this.servedCardWords(on, words));
+  }
+
   /**
    * The words a first mate ask saved, as an agent reads them: written again
    * with the card's words marked when it was typed under a reader's card,
@@ -954,6 +960,7 @@ export class CardThreads {
     // A closed card's read says how it ended (INF-6523 part 1): a reviewer
     // that read only "open": false raised the captain's answered question again.
     const past = open ? undefined : this.host.cardStore.past(id);
+    const choiceNotes = this.choiceNotes(card);
     return {
       id: card.id,
       title: this.servedCardWords(card, card.title),
@@ -1005,6 +1012,7 @@ export class CardThreads {
         ...(message.answersMessage !== undefined ? { answers: message.answersMessage } : {}),
         ...(message.clarification ? { clarification: true } : {}),
       })),
+      ...(choiceNotes.length > 0 ? { choiceNotes } : {}),
       ...(captainAction && captainAction.cardId === id
         ? {
             requiredAction: {
@@ -1739,6 +1747,8 @@ export type CardRead = {
     answers?: number;
     clarification?: boolean;
   }[];
+  /** The notes the captain sent with a choice, on any opening of the card. */
+  choiceNotes?: ServedChoiceNotes[];
   requiredAction?: {
     task?: string;
     generation: number;
