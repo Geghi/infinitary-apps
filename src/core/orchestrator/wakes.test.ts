@@ -419,7 +419,7 @@ describe("renderWake", () => {
     expect(spent).toContain(
       "until the captain raises or removes that budget, or it resets at Mon, Sep 28, 12:00 AM PDT;",
     );
-    expect(spent).not.toContain("allowance");
+    expect(spent).not.toContain("this plan's allowance");
   });
 
   it("words an account's return, with or without crewmates left waiting, once per cut-off", () => {

@@ -3,6 +3,11 @@ import { OPENROUTER_PROVIDER_ID } from "@shared/budgetProviders";
 import { DEFAULT_COST_LIMIT } from "@shared/costLimit";
 import { BEDROCK_PROVIDER_ID } from "@shared/providers";
 import { describe, expect, it, vi } from "vitest";
+import {
+  seedAccountAuth,
+  seedAccountRegistry,
+  seedAccountStore,
+} from "../../../tests/e2e/accountFixtures";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ownAllowance } from "../accounts/ownAccounts";
@@ -29,6 +34,7 @@ import { startHomeQuota } from "./homeQuota";
 vi.setConfig({ testTimeout: 20_000 });
 
 const MODEL = "operator-model";
+const BEDROCK_MODEL = "us.anthropic.claude-sonnet-5-6";
 /** The person's price for the model, in US dollars per million tokens. */
 const PRICED = { input: 3, output: 15 };
 
@@ -262,8 +268,8 @@ describe("a spending budget on one of two OpenRouter accounts", () => {
  * readings, the vault's hold and the crew's stop rule.
  */
 describe("a reply that spends its account's budget", () => {
-  function booked() {
-    const world = vault();
+  function booked(seed?: (userDataDir: string) => void) {
+    const world = vault(seed);
     const db = freshDatabase();
     const served = { read: () => undefined, retryDeferred: async () => {} } as never;
     const homeQuota = startHomeQuota({
@@ -300,6 +306,28 @@ describe("a reply that spends its account's budget", () => {
     prompt: async () => "sk-or-v1-0000000000000000",
     openExternal: async () => {},
   };
+  // A Bedrock sign-in asks AWS which models answer, so this account is one saved before.
+  const savedBedrock = (userDataDir: string) => {
+    const id = "acct_bedrock_budget";
+    seedAccountStore(userDataDir, BEDROCK_PROVIDER_ID, id);
+    seedAccountAuth(userDataDir, BEDROCK_PROVIDER_ID, id, {
+      [BEDROCK_PROVIDER_ID]: {
+        type: "api_key",
+        key: "disposable-bedrock-key",
+        env: { AWS_REGION: "us-west-2", INFINITARY_BEDROCK_MODELS: BEDROCK_MODEL },
+      },
+    });
+    seedAccountRegistry(userDataDir, [
+      {
+        id,
+        providerId: BEDROCK_PROVIDER_ID,
+        kind: "api_key",
+        label: "Amazon Bedrock",
+        enabled: true,
+        createdAt: Date.parse("2026-11-20T00:00:00Z"),
+      },
+    ]);
+  };
   const accounts = {
     "a custom connection": async (home: ReturnType<typeof booked>) => {
       const base = input((await fixture()).baseUrl);
@@ -312,14 +340,17 @@ describe("a reply that spends its account's budget", () => {
     },
     OpenRouter: (home: ReturnType<typeof booked>) =>
       home.vault.add(OPENROUTER_PROVIDER_ID, "api_key", bridge),
-    "Amazon Bedrock": (home: ReturnType<typeof booked>) =>
-      home.vault.add(BEDROCK_PROVIDER_ID, "api_key", bridge),
+    "Amazon Bedrock": async (home: ReturnType<typeof booked>) => {
+      const [saved] = home.vault.list();
+      if (!saved) throw new Error("the saved Bedrock account was not read");
+      return saved;
+    },
   };
 
   it.each(Object.keys(accounts) as (keyof typeof accounts)[])(
     "holds %s at once, and only a raised budget ends the hold",
     async (kind) => {
-      const home = booked();
+      const home = booked(kind === "Amazon Bedrock" ? savedBedrock : undefined);
       const account = await accounts[kind](home);
       const reply = (costUsd: number) =>
         home.usage.recordUsage({

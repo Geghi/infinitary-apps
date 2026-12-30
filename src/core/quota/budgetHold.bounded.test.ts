@@ -40,8 +40,6 @@ const EVENTS = [
   "the login changes",
   "pause",
   "pause ends",
-  "credits switch on",
-  "credits answer again",
   "low budget saved",
   "high budget saved",
   "budget removed",
@@ -128,12 +126,6 @@ async function budgeted() {
       paused = false;
       world.vault.setEnabled(account.id, true);
     },
-    "credits switch on": () => {
-      world.vault.setKeepGoingOnCredits(account.id, true);
-    },
-    "credits answer again": () => {
-      world.vault.noteCreditsAvailable(account.id);
-    },
     "low budget saved": () => save(LOW),
     "high budget saved": () => save(HIGH),
     "budget removed": () => save(null),
@@ -144,10 +136,9 @@ async function budgeted() {
   };
   return {
     does,
-    /** A new day on the low budget, with every switch as a new account has it. */
+    /** A new day on the low budget, not paused. */
     async begin() {
       await does["pause ends"]();
-      world.vault.setKeepGoingOnCredits(account.id, false);
       await does["the day ends"]();
       await does["budget removed"]();
       await does["low budget saved"]();

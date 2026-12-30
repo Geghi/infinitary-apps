@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
+import { budgetWords } from "../../src/shared/budgetWords";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedAccountAuth, seedAccountRegistry, seedAccountStore } from "./accountFixtures";
@@ -152,7 +153,7 @@ test("the reply that spends a budget stops the account's work until the budget i
     await input.press("Enter");
     await expect(shownCard(page, m.cardBudgetSpentTitle())).toBeVisible({ timeout: 30_000 });
     await expect(shownCardFrame(page).locator("body")).toContainText(
-      "has spent its budget of $0.90 a month",
+      budgetWords({ usd: Number(BUDGET), period: "month" }),
     );
     await expect(button(m.cardBudgetWait())).toBeVisible();
     await expect(button("Try OpenRouter again")).toHaveCount(0);

@@ -1485,9 +1485,7 @@ export class AccountVault {
    */
   noteCreditsAvailable(accountId: string): boolean {
     if (!this.keepsGoingOnCredits(accountId)) return false;
-    const standing = this.cutOff(accountId);
-    // Credits answer for the provider's allowance, never for the person's own budget.
-    if (standing?.class !== "no_headroom" || standing.budget) return false;
+    if (this.cutOff(accountId)?.class !== "no_headroom") return false;
     this.clearCutOff(accountId);
     return true;
   }
