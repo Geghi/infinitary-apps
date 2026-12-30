@@ -29,10 +29,10 @@ import { keptRefFor, WorkspaceService } from "./workspaceService";
  */
 
 // Integration budget (docs/test-cohorts.md): real git on every case, about
-// thirty gits a fresh case and sixty a pooled one. Each test is one side's
-// six cases for one kind of copy and one way it takes in commits, in three
-// lanes: a side's 84 cases in one test can pass a limit's ten-minute wall cap
-// on a slow hosted Linux machine.
+// 250 gits a case, nearly all of them the product's own. Each test is one
+// side's six cases for one kind of copy and one way it takes in commits, in
+// three lanes: a side's 84 cases in one test can pass a limit's ten-minute
+// wall cap on a slow hosted Linux machine.
 vi.setConfig({ testTimeout: 90_000 });
 
 vi.mock("../utilityQos", async (importOriginal) =>
