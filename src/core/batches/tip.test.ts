@@ -404,7 +404,7 @@ describe("the waiting batch's tip", () => {
       await home.pass();
       expect(home.record()).toMatchObject({ line });
       expect(home.record().open).toBeUndefined();
-      return { home, letGo: trying.letGo };
+      return { at, home, letGo: trying.letGo };
     }
     const members = ({ record }: ReturnType<typeof batchesAt>) => ids(record().open?.members);
 
@@ -414,6 +414,18 @@ describe("the waiting batch's tip", () => {
       await vi.waitFor(() =>
         expect(members(home)).toEqual(["task-title", "task-legend", "task-rows"]),
       );
+    });
+
+    it("waits for no change approved after it came due", async () => {
+      const { at, home, letGo } = await waiting();
+      const later = home.holds("task-grid");
+      await home.approve(page(at, "grid", 4_000));
+      letGo();
+      await later.reached;
+      await home.pass();
+      expect(members(home)).toEqual(["task-title", "task-legend", "task-rows"]);
+      later.letGo();
+      await home.settled();
     });
 
     it("takes what fits by then at once on Start now", async () => {
