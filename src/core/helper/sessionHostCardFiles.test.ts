@@ -527,7 +527,14 @@ describe("a conversation held on a computer that runs work", () => {
               args: {
                 title: "Fix the release line",
                 body: "<p>One fix, into release.</p>",
-                actions: [{ id: "build", label: "Approve and build", default: true }],
+                actions: [
+                  {
+                    id: "build",
+                    label: "Approve and build",
+                    follows: "Its author takes it from here.",
+                    default: true,
+                  },
+                ],
                 parts,
               },
             },
