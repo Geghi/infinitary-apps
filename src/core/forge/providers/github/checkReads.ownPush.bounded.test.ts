@@ -9,8 +9,9 @@ import { GitHubChecks } from "./checkReads";
 // head repository did; a run started by hand, on a schedule or by another
 // branch's push never counts. A push run GitHub says a newer run replaced is
 // decided by the pull request's own newer run of the same workflow, where
-// there is one. The pull request reads green only when every run that counts
-// passed, and never when none counts.
+// there is one that is unfinished or made a check of its own. A run cancelled
+// before any job adds nothing (docs/forge.md). The pull request reads green only
+// when every other run that counts passed, and never when none does.
 
 const HEAD = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const REPO = "octo/meter";
@@ -39,6 +40,7 @@ const STATES = [
   "queued without a job",
   "replaced",
   "stopped",
+  "cancelled before a job",
 ] as const;
 type State = (typeof STATES)[number];
 /** Whose branch the run names: the pull request's own, another one, or this repository's of the same name. */
@@ -62,7 +64,7 @@ function counts(run: Run, pull: Pull): boolean {
 /** What the rule says of two runs, `newer` naming which of them started last. */
 function expected(runs: [Run, Run], newer: 0 | 1, pull: Pull): "green" | "red" | "pending" {
   const holding = runs.filter((run, at) => {
-    if (!counts(run, pull)) return false;
+    if (!counts(run, pull) || run.state === "cancelled before a job") return false;
     const last = runs[newer];
     const decided =
       run.event === "push" &&
@@ -70,6 +72,7 @@ function expected(runs: [Run, Run], newer: 0 | 1, pull: Pull): "green" | "red" |
       at !== newer &&
       forRequest(last.event) &&
       counts(last, pull) &&
+      last.state !== "cancelled before a job" &&
       last.workflow === run.workflow;
     return !decided;
   });
@@ -86,6 +89,7 @@ const STATUS: Record<State, { status: string; conclusion: string | null }> = {
   "queued without a job": { status: "queued", conclusion: null },
   replaced: { status: "completed", conclusion: "cancelled" },
   stopped: { status: "completed", conclusion: "cancelled" },
+  "cancelled before a job": { status: "completed", conclusion: "cancelled" },
 };
 
 type Listed = { workflowRuns: object[]; checkRuns: object[]; notes: Record<number, string[]> };
@@ -137,7 +141,7 @@ function listed(runs: [Run, Run], newer: 0 | 1, pull: Pull): Listed {
     pull_requests: forRequest(run.event) && run.home === "own" ? [{ number: NUMBER }] : [],
   }));
   const checkRuns = runs.flatMap((run, at) => {
-    if (run.state === "queued without a job") return [];
+    if (run.state === "queued without a job" || run.state === "cancelled before a job") return [];
     notes[9000 + at] = run.state === "replaced" ? REPLACED : run.state === "stopped" ? STOPPED : [];
     return [
       {
@@ -164,9 +168,9 @@ function everyRun(pull: Pull): Omit<Run, "workflow">[] {
 
 describe("which runs hold a pull request (bounded)", () => {
   it.each([
-    ["a pull request of this repository", ORDINARY, 15_624],
-    ["a fork's pull request", FORKED, 33_120],
-    ["a batch's pull request", BATCH, 15_624],
+    ["a pull request of this repository", ORDINARY, 21_266],
+    ["a fork's pull request", FORKED, 45_080],
+    ["a batch's pull request", BATCH, 21_266],
   ])("every pair of runs on %s", async (_, pull, pairs) => {
     const wrong: string[] = [];
     let cases = 0;

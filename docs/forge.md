@@ -1657,7 +1657,11 @@ the push run ended cancelled,
 GitHub's annotation says a newer run replaced the check,
 and the pull request started a run of the same workflow at that version after it.
 Many projects let the pull request's run cancel its push twin through a shared concurrency group, and the cancelled twin would otherwise hold every pull request red.
-The annotation never names the newer run, so a pull request's run that started before the push run decides nothing, and a push check a person stopped or a time limit ended still counts as cancelled.
+The annotation never names the newer run, so a pull request's run that started before the push run decides nothing.
+Neither does a newer one that ended with no check of its own,
+such as one cancelled before any job,
+since nothing would hold the version in the push check's place,
+and a push check a person stopped or a time limit ended still counts as cancelled.
 GitHub reads a job stopped at its `timeout-minutes` as cancelled, so a cancelled job that started, like a failed, timed-out or action-required check, still needs a later check of its name, and only a later run that passed sets a never-started job aside.
 The reading identifies incomplete lists rather than inventing a check for a physical read limit.
 An empty hosted reading, or one where every check skipped, stays pending and watched until checks run or the crew records positive, exact-version absence evidence through `absentChecks`, with `pull` or, for the task's own pull request, alone (INF-1955: `CheckChangeTool.declareOwnAbsence` matches it to the pull request the task's branch holds, by number, branch and version, and stores it on an owned merge review).

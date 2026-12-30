@@ -816,7 +816,6 @@ export class GitHubChecks {
     runs: CheckRunJson[],
     messagesOf: (id: number) => Promise<string[]>,
   ): Promise<boolean> {
-    if (run.id === undefined) return false;
     if (from.status === "completed" && from.conclusion !== "cancelled") return false;
     // The newest listed run may itself be replaced, before it made any job to annotate.
     const newest = later.reduce<SuiteRunJson | undefined>(
@@ -861,7 +860,9 @@ export class GitHubChecks {
    * decide: the pull request started a newer run of the same workflow at this
    * version, and GitHub says a newer run of its concurrency group replaced the
    * check. GitHub's note never names that newer run, so an older one of the
-   * pull request decides nothing: a run started by hand did the replacing.
+   * pull request decides nothing: a run started by hand did the replacing. One
+   * that finished with no check, as when it was cancelled before any job,
+   * decides nothing either: it would leave nothing to hold the version.
    */
   private async decidedByRequest(
     run: CheckRunJson,
@@ -877,7 +878,9 @@ export class GitHubChecks {
         (next) =>
           next.workflow_id === from.workflow_id &&
           REQUEST_EVENTS.has(next.event) &&
-          startedAfter(next, from),
+          startedAfter(next, from) &&
+          (next.status !== "completed" ||
+            runs.some((check) => check.check_suite?.id === next.check_suite_id)),
       ) &&
       (await this.replacedByNewer(run, from, runs, messagesOf))
     );
