@@ -143,6 +143,7 @@ test("Critique on a ready plan card sends it away, starts a critique, closes not
     });
     const approve = shownEntry(page).getByRole("button", {
       name: PLAN_CRITIQUE_APPROVE,
+      exact: true,
     });
     await expect(critique).toBeVisible();
     const [critiqueBox, approveBox] = [await critique.boundingBox(), await approve.boundingBox()];
@@ -306,7 +307,9 @@ test("A plan card away for its running critique leaves Waiting on you, opens ear
     expect(critique.status).not.toBe("done");
 
     // The default still answers the plan while the critique runs.
-    await shownEntry(page).getByRole("button", { name: PLAN_CRITIQUE_APPROVE }).click();
+    await shownEntry(page)
+      .getByRole("button", { name: PLAN_CRITIQUE_APPROVE, exact: true })
+      .click();
     await expect
       .poll(async () =>
         (await page.evaluate((id) => window.infinitary.tasks.detail(id), taskId)).events.some(
