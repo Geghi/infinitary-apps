@@ -17,5 +17,6 @@ A prompt that computer refuses for any other reason closes the task, and the tim
 `src/core/placed/placedReturnWords.bounded.test.ts` holds this with that computer, its connection and Pi real:
 
 - a message reaches its conversation once and the task stays open at each step of the computer's return, whether the message itself, the minute's sweep or another task's last events send it;
+- a message goes at once, not at the minute's sweep, when the computer came back before its loss was noticed, so no drop was heard between the two contacts;
 - one refused because no conversation is open there goes back with no attempt spent, from this version and from one before the typed refusal;
 - one refused as its task closes is said on the timeline as never delivered.

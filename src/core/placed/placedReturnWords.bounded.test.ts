@@ -76,11 +76,13 @@ describe("a message for a task whose computer's app restarted", () => {
       const idle = (task: string) => home.tasks.get(task)?.activity === "idle";
       await until(() => idle(TASK) && idle(CUT), "both first turns");
 
+      let prompts = 0;
       let hold: ((channel: string, when: "asked" | "answered") => Promise<void>) | undefined;
       const ask = home.devices.ask.bind(home.devices);
       vi.spyOn(home.devices, "ask").mockImplementation(async (device, channel, args, options) => {
         const task = (args as { task?: string }[] | undefined)?.[0]?.task;
         const held = channel === "inf:session:open" && task !== TASK ? undefined : hold;
+        if (channel === "inf:session:prompt" && task === TASK) prompts += 1;
         await held?.(channel, "asked");
         const answer = await ask(device, channel, args, options);
         await held?.(channel, "answered");
@@ -112,6 +114,7 @@ describe("a message for a task whose computer's app restarted", () => {
         put(join(personal, "AGENTS.md"), `Rule ${index + 1}.\n`);
         if (sender !== "the captain's message") await write();
         const from = api.requests.length;
+        prompts = 0;
         let reached = false;
         hold = async (channel, when) => {
           if (reached || channel !== moment.step || when !== moment.when) return;
@@ -136,11 +139,49 @@ describe("a message for a task whose computer's app restarted", () => {
         expect(reached, where).toBe(true);
         expect(home.tasks.get(TASK)?.status, where).toBe("active");
         expect(heard(), where).toBe(1);
+        // Asked of that computer once: it waited here, never sent early and refused there.
+        expect(prompts, where).toBe(1);
         expect(home.inbox.allFor(TASK), where).toEqual([]);
         await until(() => idle(CUT), `${where}: the other task`);
       }
     },
   );
+});
+
+describe("a message for a task whose computer came back before its loss was noticed", () => {
+  // Outside issue #2738: a message held during the return goes at once, not at the minute's sweep.
+  // A computer that lost power is welcomed again while its old connection still looks open.
+  it("goes as soon as the conversation is open again", async () => {
+    const at = await world();
+    const home = at.home();
+    model([{ text: "Started." }, { text: "Read it." }]);
+    await at.start(TASK);
+    await until(() => home.tasks.get(TASK)?.activity === "idle", "the first turn");
+    const devices = home.devices as unknown as {
+      hear(contact: { deviceId: string; contact: "in-reach" | "gone" }): void;
+    };
+    const hear = devices.hear.bind(devices);
+    let unnoticed = 0;
+    vi.spyOn(devices, "hear").mockImplementation((contact) => {
+      if (contact.contact === "gone") unnoticed += 1;
+      else hear(contact);
+    });
+    let written = false;
+    const ask = home.devices.ask.bind(home.devices);
+    vi.spyOn(home.devices, "ask").mockImplementation(async (device, channel, args, options) => {
+      if (channel === "inf:session:open" && !written) {
+        written = true;
+        void home.supervisor.steer.steerCrewmate(TASK, "Fix the header too.", "captain");
+        await settle();
+      }
+      return ask(device, channel, args, options);
+    });
+    await at.restartComputer();
+    await until(() => home.tasks.get(TASK)?.outcome === "Read it.", "the message told");
+    expect({ unnoticed, written }).toEqual({ unnoticed: 1, written: true });
+    expect(home.tasks.get(TASK)?.status).toBe("active");
+    expect(home.inbox.allFor(TASK)).toEqual([]);
+  });
 });
 
 /** The refusal's words, as every version sends them. */
