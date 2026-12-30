@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "batch-3569-test-repairs",
-      "reason": "Tests only: the held answers test joins a long hello's pieces, and the Secrets run folder test runs in a worker of its own; nothing the app ships changes."
+      "reason": "Tests only: the held answers test joins a long hello's pieces, the Secrets run folder test runs in a worker of its own, and the tool crossing test expects the branches a run read now sends; nothing the app ships changes."
     }
   ]
 }
