@@ -1360,7 +1360,7 @@ export async function startApp(
         ...(host.secrets?.clipboard ? { secretClipboard: host.secrets.clipboard } : {}),
         ...(host.secrets?.recovery ? { secretRecovery: host.secrets.recovery } : {}),
         // This computer's own system confirmation, as its Secrets confirm a use:
-        // it confirms the first approving device, and on a Windows PC also Take over (docs/devices.md, "Taking over").
+        // it confirms the first approving device, and on a Windows PC and Linux also Take over (docs/devices.md, "Taking over").
         ownAuthentication: () => secrets?.authentication,
         // The view's dial hands the look its own signal, which ends with the
         // policy's remote access and with the view's connection, so a look

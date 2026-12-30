@@ -231,8 +231,9 @@ export type ViewBackendOptions = ViewNetworkOptions & {
   /**
    * The controlling computer confirms the first device with Touch ID or a
    * Mac's password, Windows Hello or a Windows password.
-   * A Windows PC also confirms Take over with it, since a copy there approves no
-   * other computer's uses (docs/devices.md, "Taking over"); elsewhere Take over
+   * A Windows PC and a Linux computer also confirm Take over with it (Windows
+   * Hello or the Windows password, polkit), since no approver of theirs
+   * confirms the person (docs/devices.md, "Taking over"); a Mac's Take over
    * asks the approver's Touch ID or password.
    */
   ownAuthentication?: () => FreshAuthentication | undefined;
@@ -477,9 +478,9 @@ export class ViewBackend {
             workDir: options.workDir,
             deviceId: options.record.grant.deviceId,
             authentication: () =>
-              ((options.platform ?? hostPlatform()) === "win32"
-                ? options.ownAuthentication?.()
-                : undefined) ?? macAuthentication(options.approver?.()),
+              ((options.platform ?? hostPlatform()) === "darwin"
+                ? undefined
+                : options.ownAuthentication?.()) ?? macAuthentication(options.approver?.()),
             words: viewTakeOverWords(options.platform ?? hostPlatform()),
             started: () => options.onMovedHere?.(),
             changed: () => this.changed(),
@@ -859,7 +860,7 @@ export class ViewBackend {
 
   /**
    * The captain's Take over (docs/devices.md, "Taking over"), confirmed with
-   * Touch ID or the password, then asked of this Mac's own work.
+   * this computer's own confirmation, then asked of its own work.
    */
   async takeOver(): Promise<TakeOverOutcome> {
     if (!this.taking)
