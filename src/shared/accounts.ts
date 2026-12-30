@@ -132,7 +132,8 @@ export const accountViewSchema = z.object({
    * (epoch ms). A computer that runs work tells its home this with its
    * sign-ins, so a task there waits as one on the home's own accounts does
    * (docs/helper.md, "Its own sign-ins"). Absent when none stands.
-   * `credits` marks a refusal for want of usage credits (`CutOff.credits`).
+   * `credits` marks a refusal for want of usage credits (`CutOff.credits`),
+   * and `budget` a hold the person's own spending budget set (`CutOff.budget`).
    */
   cutOff: z
     .object({
@@ -142,6 +143,7 @@ export const accountViewSchema = z.object({
       credits: z.literal(true).optional(),
       /** The address the refusal came back from (`gateway-refusal.md`). */
       gateway: gatewayRefusalSchema.optional(),
+      budget: accountBudgetSchema.optional(),
     })
     .optional(),
   /**

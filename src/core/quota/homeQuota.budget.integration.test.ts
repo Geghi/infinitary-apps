@@ -1,12 +1,16 @@
 import { budgetPeriod } from "@shared/budget";
 import { OPENROUTER_PROVIDER_ID } from "@shared/budgetProviders";
+import { DEFAULT_COST_LIMIT } from "@shared/costLimit";
+import { BEDROCK_PROVIDER_ID } from "@shared/providers";
 import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ownAllowance } from "../accounts/ownAccounts";
 import { absentKeychain } from "../host";
 import { fixture, input, vault } from "../pi/customApiAccountsFixture";
+import { homeUsage } from "../storage/homeUsage";
 import { UsageStore } from "../storage/usageStore";
+import { crewAccountStop } from "./accountStops";
 import { startHomeQuota } from "./homeQuota";
 
 /**
@@ -248,4 +252,117 @@ describe("a spending budget on one of two OpenRouter accounts", () => {
     expect(openRouterRows().length).toBeGreaterThan(0);
     expect(openRouterRows()[0]).toMatchObject({ effectivePercentRemaining: 100 });
   });
+});
+
+/**
+ * Outside issue #3155: a budget was compared only when allowances were read
+ * again, every five minutes, so work went on spending past it for minutes.
+ * The reply that spends a budget now holds the account, with no refresh. Real
+ * parts: the ledger's owner as the app wires it, the home's allowance
+ * readings, the vault's hold and the crew's stop rule.
+ */
+describe("a reply that spends its account's budget", () => {
+  function booked() {
+    const world = vault();
+    const db = freshDatabase();
+    const served = { read: () => undefined, retryDeferred: async () => {} } as never;
+    const homeQuota = startHomeQuota({
+      standIns: {},
+      db,
+      own: {
+        vault: world.vault,
+        served,
+        allowance: ownAllowance(
+          { vault: world.vault, served, readAccount: async () => {} },
+          {
+            access: async () => undefined,
+            configDir: () => scratchDir("budget-reply-claude-"),
+            keychain: absentKeychain,
+            mayAsk: true,
+          },
+        ),
+      },
+      auth: { catalogModels: () => [] } as never,
+      broadcast: () => {},
+    });
+    const usage = homeUsage(db, {
+      appLimit: () => DEFAULT_COST_LIMIT,
+      projectLimit: () => null,
+      isTask: () => false,
+      hearEvents: () => {},
+      spent: homeQuota.noteSpend,
+    });
+    return { vault: world.vault, homeQuota, usage };
+  }
+
+  const bridge = {
+    notify: () => {},
+    prompt: async () => "sk-or-v1-0000000000000000",
+    openExternal: async () => {},
+  };
+  const accounts = {
+    "a custom connection": async (home: ReturnType<typeof booked>) => {
+      const base = input((await fixture()).baseUrl);
+      const draft = home.vault.customPrepare({
+        ...base,
+        models: base.models.map((model) => ({ ...model, cost: PRICED })),
+      });
+      await home.vault.customCheck(draft.draftId ?? "", MODEL);
+      return home.vault.customSave(draft.draftId ?? "", false);
+    },
+    OpenRouter: (home: ReturnType<typeof booked>) =>
+      home.vault.add(OPENROUTER_PROVIDER_ID, "api_key", bridge),
+    "Amazon Bedrock": (home: ReturnType<typeof booked>) =>
+      home.vault.add(BEDROCK_PROVIDER_ID, "api_key", bridge),
+  };
+
+  it.each(Object.keys(accounts) as (keyof typeof accounts)[])(
+    "holds %s at once, and only a raised budget ends the hold",
+    async (kind) => {
+      const home = booked();
+      const account = await accounts[kind](home);
+      const reply = (costUsd: number) =>
+        home.usage.recordUsage({
+          taskId: "budget-task",
+          accountId: account.id,
+          model: { provider: account.providerId, id: MODEL },
+          usage: { input: 1_000, output: 200, cost: costUsd, costSource: "listed-prices" },
+        });
+      const stop = () =>
+        crewAccountStop(
+          home.vault.viewsNow().find((view) => view.id === account.id),
+          home.homeQuota.quota.latest(),
+          Date.now(),
+        );
+      const budget = { usd: 4, period: "day" } as const;
+      await home.homeQuota.setBudget(account.id, budget);
+
+      reply(3.9);
+      expect(home.vault.cutOff(account.id)).toBeUndefined();
+      expect(stop()).toBeUndefined();
+
+      reply(0.2);
+      const held = {
+        class: "no_headroom",
+        resetsAt: budgetPeriod("day", Date.now()).end,
+        budget,
+      };
+      expect(home.vault.cutOff(account.id)).toMatchObject(held);
+      expect(stop()).toEqual(held);
+      expect(home.homeQuota.budgetRowOf(account.id)?.budget).toMatchObject({ spent: 4.1 });
+
+      // Try again and a key replaced by another both used to end it.
+      home.vault.tryPastSpent(account.id);
+      home.vault.noteCredentialRead(account.id, { login: "first-key" });
+      home.vault.noteCredentialRead(account.id, { login: "second-key" });
+      expect(stop()).toEqual(held);
+
+      // A budget raised to less than what is spent holds with no turn in between.
+      const saving = home.homeQuota.setBudget(account.id, { usd: 4.05, period: "day" });
+      expect(stop()).toMatchObject({ budget: { usd: 4.05 } });
+      await saving;
+      await home.homeQuota.setBudget(account.id, { usd: 20, period: "day" });
+      expect(stop()).toBeUndefined();
+    },
+  );
 });

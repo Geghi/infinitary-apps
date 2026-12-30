@@ -468,6 +468,18 @@ describe("a paused seat's class, words and ledger (W1 S9)", () => {
     );
   });
 
+  // Outside issue #3155: a paused first mate said its allowance ran out, and named no budget.
+  it("names a spent budget, its amount and its reset", () => {
+    const budget = { usd: 4, period: "day" } as const;
+    const resetsAt = new Date(2026, 9, 6).getTime();
+    const { flagship } = over(account({ cutOff: { class: "no_headroom", resetsAt, budget } }));
+    const pause = flagship.pause("acct");
+    expect(pause).toEqual({ class: "no_headroom", resetsAt, budget });
+    expect(pause && flagship.pauseSentence("acct", pause)).toBe(
+      "Codex · Personal has spent its budget of $4 a day. It resets Oct 6, 12:00 AM.",
+    );
+  });
+
   it("records each seat decision as an account row on the one ledger", () => {
     const { flagship, ledger } = over(account({}), 40);
     expect(flagship.resolveAccountId("openai-codex")).toBe("acct");

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { isAuthFailureMessage } from "@shared/authFailure";
+import { sameBudget } from "@shared/budget";
 import { CLAUDE_ACCESS_RENEW_WORDS, claudeAccessRefusedText } from "@shared/claudeAccess";
 import { isCustomApiProvider } from "@shared/customApi";
 import { FACT_GAP } from "@shared/factGap";
@@ -1085,6 +1086,7 @@ export class FirstmateSeat {
     const fresh =
       previous?.accountId !== accountId ||
       previous.class !== pause.class ||
+      !sameBudget(previous.budget, pause.budget) ||
       previous.move !== other?.providerId;
     if (fresh) {
       this.attemptOffered = undefined;
@@ -1092,6 +1094,7 @@ export class FirstmateSeat {
         accountId,
         class: pause.class,
         ...(other ? { move: other.providerId } : {}),
+        ...(pause.budget ? { budget: pause.budget } : {}),
       };
     }
     void this.session?.detach();
@@ -1139,6 +1142,7 @@ export class FirstmateSeat {
       providerName,
       ...(other ? { move: other } : {}),
       ...(pause.model ? { modelHeld: true } : {}),
+      ...(pause.budget ? { budget: true } : {}),
       ...(this.rechecking ? { checking: true } : {}),
       ...(this.offersAttempt(accountId, pause) ? { attempt: true } : {}),
       ...(credits ? { credits } : {}),
@@ -1186,6 +1190,12 @@ export class FirstmateSeat {
     const flagship = this.options.flagship;
     if (!flagship) return "";
     const providerId = flagship.providerOf(accountId);
+    if (pause.budget)
+      return [
+        flagship.pauseSentence(accountId, pause),
+        m.cardBudgetSpentWaits(),
+        ...(moveTo ? [m.cardBudgetSpentMove({ provider: moveTo })] : []),
+      ].join(" ");
     if (pause.class === "no_headroom") {
       const summary = providerId ? flagship.exhaustionSummary(providerId) : undefined;
       // One account (Claude has one login ever) is named, never counted.
@@ -1415,9 +1425,11 @@ export class FirstmateSeat {
     const accountId = attempt ?? arg;
     // On a spent allowance, trying again is reading it again; the attempt
     // the card offers once a reading saw no change goes by the provider's
-    // answer instead (`Flagship.tryPastSpent`).
-    if (flagship.pause(accountId)?.class === "no_headroom") {
-      if (attempt === undefined) {
+    // answer instead (`Flagship.tryPastSpent`). No provider answers for the
+    // person's own budget, so a press kept from before it was spent only reads.
+    const pause = flagship.pause(accountId);
+    if (pause?.class === "no_headroom") {
+      if (attempt === undefined || pause.budget) {
         void this.recheckAllowance({ fromCard: true });
         return;
       }
@@ -1476,7 +1488,12 @@ export class FirstmateSeat {
 
   /** Whether the pause card offers the attempt in place of another recheck. */
   private offersAttempt(accountId: string, pause: SeatPause): boolean {
-    return pause.class === "no_headroom" && !this.rechecking && this.attemptOffered === accountId;
+    return (
+      pause.class === "no_headroom" &&
+      !pause.budget &&
+      !this.rechecking &&
+      this.attemptOffered === accountId
+    );
   }
 
   private async runRecheck(): Promise<QuotaSnapshotView | undefined> {

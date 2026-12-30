@@ -1,11 +1,10 @@
-import { standingCutOff } from "@shared/accounts";
+import { type AccountView, standingCutOff } from "@shared/accounts";
 import type { CutOffClass } from "@shared/authFailure";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import { catalogEntry } from "@shared/providers";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { AccountSelectors } from "../computers/accountChoice";
 import { choiceThere, choiceWhateverUseOn, heldBySignIn } from "../computers/accountChoice";
-import type { StandingCutOff } from "../orchestrator/idleAccountHolds";
 import { type AccountStop, crewAccountStop } from "../quota/accountStops";
 import type { QuotaCatalogModel } from "../quota/auth";
 import {
@@ -149,7 +148,7 @@ export class PlacedAccounts
     return session instanceof PlacedSession ? session.servingAccount() : undefined;
   }
 
-  cutOffOf(account: string): StandingCutOff | undefined {
+  cutOffOf(account: string): AccountView["cutOff"] {
     const row = this.accountRow(account);
     return row ? standingCutOff(row, this.options.now()) : undefined;
   }

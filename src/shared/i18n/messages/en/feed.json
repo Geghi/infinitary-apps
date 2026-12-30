@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "Crew work on {account} is waiting: its budget of {budget} is spent. It goes on when the budget resets or once you raise it in Settings.",
   "feedAccountPausedCrewWaits": "Crew work on {account} is waiting while the account is paused.",
   "feedAccountSpentCrewWaits": "Crew work on {account} is waiting for its allowance to reset.",
   "feedAddListingMoved": "Could not add \"{title}\": the version its card showed is no longer listed in Community.",

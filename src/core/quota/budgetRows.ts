@@ -142,7 +142,12 @@ export function withBudgetRows(
       hold.resetsAt === resetsAt &&
       resetsAt > now
     )
-      held.set(account.id, { class: "no_headroom", since: hold.since, resetsAt });
+      held.set(account.id, {
+        class: "no_headroom",
+        since: hold.since,
+        resetsAt,
+        ...(hold.budget ? { budget: hold.budget } : {}),
+      });
     laid.push({
       ...row,
       provider: account.providerId,

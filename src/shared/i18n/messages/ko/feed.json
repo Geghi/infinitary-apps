@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "{account}의 선원 작업이 기다리고 있어요. 예산({budget})을 다 썼어요. 예산이 초기화되거나 설정에서 올리면 계속돼요.",
   "feedAccountPausedCrewWaits": "{account} 계정이 일시 정지되어 선원 작업이 기다리고 있어요.",
   "feedAccountSpentCrewWaits": "{account}의 선원 작업이 사용 한도 초기화를 기다리고 있어요.",
   "feedAddListingMoved": "\"{title}\"을(를) 추가하지 못했어요: 카드에 표시된 버전이 더 이상 커뮤니티에 등록되어 있지 않아요.",

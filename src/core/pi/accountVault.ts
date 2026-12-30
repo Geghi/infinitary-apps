@@ -13,7 +13,7 @@ import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import type { AccountView } from "@shared/accounts";
 import { savedUseOn } from "@shared/accountUseOn";
 import { type CutOff, isLapsedRefresh } from "@shared/authFailure";
-import { type AccountBudget, accountBudgetSchema, budgetPeriod } from "@shared/budget";
+import { type AccountBudget, accountBudgetSchema } from "@shared/budget";
 import { takesBudget } from "@shared/budgetProviders";
 import { CLAUDE_ACCESS_ACCOUNT_LABEL, type ClaudeAccessSource } from "@shared/claudeAccess";
 import { isClientIssueReason } from "@shared/claudeClient";
@@ -67,7 +67,7 @@ import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
 import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
 import { type CustomApiSecrets, startCustomApiKeys } from "./customApiKeys";
-import { newCutOff, settledCutOff, withCredits, withGateway } from "./cutOffChanges";
+import { budgetSet, newCutOff, settledCutOff, withCredits, withGateway } from "./cutOffChanges";
 import { claudeLoginContext, MachineLogins } from "./machineLogins";
 import { ModelHoldBook } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
@@ -303,6 +303,7 @@ export class AccountVault {
               ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
               ...(cutOff.credits === true ? { credits: true as const } : {}),
               ...(cutOff.gateway ? { gateway: cutOff.gateway } : {}),
+              ...(cutOff.budget ? { budget: cutOff.budget } : {}),
             },
           }
         : {}),
@@ -696,8 +697,10 @@ export class AccountVault {
     // rewrite would clear it.
     const standing = this.cutOff(accountId);
     if (standing && CUT_OFF_RANK[cutOff.class] < CUT_OFF_RANK[standing.class]) return;
-    // The same cut-off seen again is the fact that already stands; only a
-    // spent allowance learns its reset and what its credits are.
+    // A provider's own refusal never moves or renames the hold a budget set:
+    // that hold ends where the budget's period does.
+    if (standing?.budget && cutOff.class === "no_headroom" && !cutOff.budget) return;
+    // The same cut-off seen again is the fact that already stands.
     if (standing?.class === cutOff.class) {
       if (standing.gateway) this.setGatewayRefusal(account, cutOff.gateway);
       else if (account.cutOff) this.keepCutOff(account, withCredits(account.cutOff, cutOff));
@@ -910,11 +913,13 @@ export class AccountVault {
    * The captain's Try again on a spent allowance a recheck saw unchanged:
    * the hold ends on their word, the account goes by its provider's
    * answers rather than its reading (`goesByAnswers`), and the next turn is
-   * the attempt. A refusal of it is held again, as any other.
+   * the attempt. A refusal of it is held again, as any other. A hold their
+   * own spending budget set stands: no provider would refuse the attempt, so
+   * nothing would stop the spending again.
    */
   tryPastSpent(accountId: string): void {
     const account = this.registry.accounts.find((entry) => entry.id === accountId);
-    if (!account || !this.get(accountId)) return;
+    if (!account || !this.get(accountId) || this.cutOff(accountId)?.budget) return;
     if (!account.goesByAnswers) {
       account.goesByAnswers = true;
       this.saveRegistry();
@@ -1357,13 +1362,7 @@ export class AccountVault {
     // The hold the old budget set, until its period's end, is the old
     // budget's answer: the new one's next reading holds the account again
     // only if it too is spent.
-    const standing = this.cutOff(accountId);
-    if (
-      before &&
-      standing?.class === "no_headroom" &&
-      standing.resetsAt === budgetPeriod(before.period, this.now()).end
-    )
-      this.clearCutOff(accountId);
+    if (budgetSet(this.cutOff(accountId), before, this.now())) this.clearCutOff(accountId);
   }
 
   /** The account's spending budget, when one is saved and still reads as one. */
@@ -1486,7 +1485,9 @@ export class AccountVault {
    */
   noteCreditsAvailable(accountId: string): boolean {
     if (!this.keepsGoingOnCredits(accountId)) return false;
-    if (this.cutOff(accountId)?.class !== "no_headroom") return false;
+    const standing = this.cutOff(accountId);
+    // Credits answer for the provider's allowance, never for the person's own budget.
+    if (standing?.class !== "no_headroom" || standing.budget) return false;
     this.clearCutOff(accountId);
     return true;
   }
@@ -1609,7 +1610,8 @@ export class AccountVault {
     }
     this.saveRegistry();
     if (!changed) return false;
-    this.clearCutOff(accountId);
+    // A budget is the account's, whichever login serves it.
+    if (!this.cutOff(accountId)?.budget) this.clearCutOff(accountId);
     this.modelHolds.end(accountId);
     for (const listener of this.loginListeners) queueMicrotask(() => listener(accountId));
     return true;
