@@ -74,6 +74,11 @@ function windowWith(
     broughtOver: {},
     allowPicks: {},
     annotationPick: null,
+    sendingReplies: {},
+    sendingMessages: 0,
+    pendingCardActions: {},
+    presses: [],
+    openTaskIds: new Set(["task-1"]),
     thisMac,
     ...start,
   } as unknown as ShellState;
@@ -324,7 +329,7 @@ describe("startCardDrafts", () => {
   // Intent (the captain's wait-for-draft and typed-there choices on INF-5374's
   // review): a card answered or withdrawn at another computer leaves the
   // stack, and the words it held here show in no field, so they hold nothing;
-  // a page's own queue of notes, with no card, still does.
+  // a page's own queue of notes, with no card, still does while its task is open.
   it("holds a restart for nothing a card answered elsewhere left behind", async () => {
     vi.useFakeTimers();
     stubStorage();
