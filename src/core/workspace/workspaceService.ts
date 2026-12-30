@@ -94,7 +94,7 @@ import {
   workTips,
   worktreeTree,
 } from "./unmergedWork";
-import { type KeptWork, keptRefFor, keptRefsFor } from "./workspaceRefs";
+import { awayCopyRefFor, type KeptWork, keptRefFor, keptRefsFor } from "./workspaceRefs";
 import { pathExists } from "./worktreeLink";
 import { isMatchingWorktree, pruneWorktrees, worktreePlace } from "./worktreePlace";
 import {
@@ -1179,11 +1179,12 @@ export class WorkspaceService {
    * `keepAlways` asks for the save anyway (an escalation's brief names the
    * ref, so it must exist whatever ancestry says). Throws when
    * a tree still on disk cannot be read as a checkout: then nothing proves
-   * it holds no work.
+   * it holds no work. `ref` saves there instead of on the task's kept ref,
+   * building only on what it already holds.
    */
   async keepUnlandedWork(
     workspace: TaskWorkspace,
-    options: { keepAlways?: boolean } = {},
+    options: { keepAlways?: boolean; ref?: string } = {},
   ): Promise<KeptWork | null> {
     const { cwd, repoDir, taskId } = workspace;
     await syncTaskClone(cwd);
@@ -1202,10 +1203,10 @@ export class WorkspaceService {
     const tree = dirty
       ? await worktreeTree(cwd, tip)
       : await git(repoDir, ["rev-parse", `${tip}^{tree}`]);
-    const ref = keptRefFor(taskId);
+    const ref = options.ref ?? keptRefFor(taskId);
     let earlier = "";
     // An earlier save, under Firstmate 3000's name too, stays an ancestor.
-    for (const name of keptRefsFor(taskId)) {
+    for (const name of options.ref ? [ref] : keptRefsFor(taskId)) {
       try {
         earlier = await git(repoDir, ["rev-parse", "--verify", "--quiet", `${name}^{commit}`]);
         if (earlier) break;
@@ -1346,6 +1347,36 @@ export class WorkspaceService {
     } catch {
       // Branch already gone.
     }
+  }
+
+  /**
+   * Removes the copy here a task's move left, or one an unfinished move made
+   * (docs/helper.md, "Moving a started task"). A program can keep it here for
+   * many tries and write in it meanwhile, so each try first saves what it
+   * holds onto the move's own ref (`awayCopyRefFor`), a copy with nothing
+   * unmerged too: that ref is how a later try, after a restart as well, knows
+   * the copy stayed. Answers it once a copy that had stayed is gone. One the first try takes holds only the work
+   * that moved, so its ref goes with it.
+   */
+  async removeMovedCopy(
+    workspace: TaskWorkspace,
+    movedAt: number,
+    options: { keepBranch?: boolean } = {},
+  ): Promise<string | undefined> {
+    const { cwd, repoDir, taskId } = workspace;
+    if (!cwd || holds(cwd, repoDir)) return undefined;
+    const ref = awayCopyRefFor(taskId, movedAt);
+    const stayed = (await this.branchHead(repoDir, ref)) !== null;
+    if (await pathExists(cwd)) {
+      await refuseMounts(cwd);
+      // A crossing cut off before it made a checkout left no work, and git cannot read the folder.
+      const saved = existsSync(join(cwd, ".git"))
+        ? await this.keepUnlandedWork(workspace, { ref, keepAlways: true })
+        : null;
+      await this.removeTaskWorktree(workspace, options);
+      if (saved && !stayed) await git(repoDir, ["update-ref", "-d", ref, saved.sha]);
+    }
+    return stayed ? ref : undefined;
   }
 
   /**

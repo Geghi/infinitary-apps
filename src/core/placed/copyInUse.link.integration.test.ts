@@ -183,3 +183,31 @@ it("removes the copy a moved task left there at a later return, with what a prog
   expect(await git(project.home, ["rev-parse", left()?.ref ?? ""])).toBe(left()?.sha);
   expect(await git(project.home, ["show", `${left()?.ref}:notes.txt`])).toBe("thought it through");
 });
+
+it("keeps the copy an ordinary move left there while a program is in it, and saves here what was written meanwhile before a later try removes it", async () => {
+  const project = await gitProject();
+  const at = await world(() => project.forge(Buffer.alloc(0)));
+  const home = at.home();
+  const { repo } = await adoptHere(home.repos, project.home);
+  model([{ text: "Started on the footer." }]);
+  await at.start("t-used", "Make the footer blue.", repo.id);
+  await expect.poll(() => home.tasks.get("t-used")?.activity, POLL).toBe("idle");
+  const work = at.folders("t-used").work;
+  const free = await holdCopy(work);
+  const before = await copyWhole(work);
+  // The move's own time, the same on each try of it.
+  const movedAt = 1_797_600_000_000;
+  const retire = () => home.placed.retireMoved(at.deviceId, "t-used", movedAt);
+
+  await expect(retire()).rejects.toThrow();
+  expect(await copyWhole(work)).toEqual(before);
+  // Nothing in it was unmerged yet, and still a home that restarts now must find that it stayed.
+  const ref = `refs/infinitary/away-copy/t-used/${movedAt}`;
+  expect(await git(project.home, ["for-each-ref", "--format=%(refname)", ref])).toBe(ref);
+
+  writeFileSync(join(work, "notes.txt"), "thought it through\n");
+  await free();
+  expect(await retire()).toBe(ref);
+  expect(existsSync(work)).toBe(false);
+  expect(await git(project.home, ["show", `${ref}:notes.txt`])).toBe("thought it through");
+});

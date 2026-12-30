@@ -802,7 +802,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.copies.removeAwayCopy(machine, taskId, this.folders(machine, taskId)?.work);
   }
 
-  retireMoved(machine: string, taskId: string, stay: number): Promise<void> {
+  retireMoved(machine: string, taskId: string, stay: number): Promise<string | undefined> {
     return this.copies.retireMoved(machine, taskId, stay);
   }
 

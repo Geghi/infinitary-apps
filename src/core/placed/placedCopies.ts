@@ -1266,7 +1266,7 @@ export class PlacedCopies {
   }
 
   /** Removes what a move left on the computer it left (`PlacedMoves.retireMoved`). */
-  retireMoved(deviceId: string, taskId: string, stay: number): Promise<void> {
+  retireMoved(deviceId: string, taskId: string, stay: number): Promise<string | undefined> {
     return this.moves.retireMoved(deviceId, taskId, stay);
   }
 

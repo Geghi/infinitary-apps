@@ -11,3 +11,10 @@ A copy a moved task left there (`docs/helper.md`,
 "Moving a task off a computer that is out of reach") is saved again before each try,
 onto its own ref,
 and the task's record names the newest save (`AwayCopies.save`).
+
+## The copy a started task's move leaves
+
+A copy that a landed move left, or that an unfinished one made, goes on the move's next tick once it is free (`docs/helper.md`, "Moving a started task").
+While it stays, the program may write to it, so each later try first saves what it holds onto the move's own ref in the project here (`WorkspaceService.removeMovedCopy`, `PlacedMoves.retireMoved`).
+The task's timeline names that ref once the copy is gone.
+A copy the first try removes leaves no such ref: it holds only the work that moved.
