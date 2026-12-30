@@ -97,6 +97,7 @@ async function wrongIn(order: readonly Step[], move: Move): Promise<string[]> {
   /** Each page a tap reached while the app said the captain held it. */
   const tapped = new Set<FakePage>();
   let stopped = false;
+  /** The crewmate has it back, and no later take ended that. */
   let returned = false;
   const settle = async () => {
     for (let turn = 0; turn < 4; turn += 1) await flush();
@@ -116,7 +117,10 @@ async function wrongIn(order: readonly Step[], move: Move): Promise<string[]> {
   };
 
   const run: Record<Step, () => void> = {
-    "take again": () => void h.browsers.takeControl("t1", asked.handle),
+    "take again": () => {
+      returned = false;
+      void h.browsers.takeControl("t1", asked.handle);
+    },
     resize: () => h.browsers.sizeView("t1", phone, { width: 393, height: 585 }),
     "the page moves": () => {
       const page = h.pages.findLast((one) => !one.closed);
