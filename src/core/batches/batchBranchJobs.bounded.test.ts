@@ -51,7 +51,7 @@ function reading(pair: Pair, kind = "branch"): Reading {
 }
 
 /** The first batch merged under the app's own name after `last`, and the second open under `name`. */
-async function secondBatch(name: string | null, last: Reading) {
+async function secondBatch(name: string, last: Reading) {
   const home = setup();
   home.approve(FIRST);
   await home.pass();
@@ -59,7 +59,7 @@ async function secondBatch(name: string | null, last: Reading) {
   home.host.ready("clean");
   await home.pass();
   expect(home.host.merges).toHaveLength(1);
-  home.repos.configure(REPO, { batchBranch: name });
+  home.repos.recordBatchNames(REPO, { inUse: name });
   home.approve(SECOND);
   await home.pass();
   home.host.ready("clean");
@@ -79,7 +79,10 @@ describe("a batch whose host names its jobs (bounded check)", () => {
       "acme/batch-",
       "the first under another name holds for each job the last one ran and it did not",
     ],
-    [null, "one under the same name never holds or waits for a job that did not run"],
+    [
+      "infinitary-batch/",
+      "one under the same name never holds or waits for a job that did not run",
+    ],
   ] as const)
     it(title, async () => {
       let cases = 0;
@@ -90,7 +93,9 @@ describe("a batch whose host names its jobs (bounded check)", () => {
           const failing = NAMES.filter((_, at) => now[at] === "failed");
           const runs = now.includes("running");
           const lost = (did: Did) =>
-            name === null ? [] : NAMES.filter((_, at) => last[at] === "ran" && now[at] === did);
+            name === "infinitary-batch/"
+              ? []
+              : NAMES.filter((_, at) => last[at] === "ran" && now[at] === did);
           let merged = false;
           for (const [elapsed, early] of [
             [WORKFLOWS_WAIT_MS - 1_000, true],
@@ -154,7 +159,7 @@ describe("the first batch under another name that lost a job", () => {
     expect(home.host.merges).toHaveLength(2);
     expect(home.record()).toMatchObject({ jobs: ["lint", "unit"], workflowsOn: "acme/batch-" });
 
-    home.repos.configure(REPO, { batchBranch: "release-train/" });
+    home.repos.recordBatchNames(REPO, { inUse: "release-train/" });
     home.approve(THIRD);
     await home.pass();
     home.host.ready("clean");
