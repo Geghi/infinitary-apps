@@ -59,7 +59,7 @@ export function directionEntry({ asked, retired }: KnowledgeDirectionRef): Frame
   const named = m.cardDirectionRef({ id: asked.id });
   return {
     id: asked.id,
-    label: retired ? `${named} · ${m.cardKnowledgeRetired()}` : named,
+    label: retired ? `${named}${FACT_GAP}${m.cardKnowledgeRetired()}` : named,
     tone: "none",
     direction: asked.revision ? { revision: asked.revision } : {},
   };

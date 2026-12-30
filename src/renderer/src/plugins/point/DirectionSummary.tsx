@@ -1,3 +1,4 @@
+import { FACT_GAP } from "@shared/factGap";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { KnowledgeDirectionRef } from "@shared/knowledge";
@@ -57,7 +58,7 @@ export function DirectionSummary({
       <div className="head">
         <span className="key">{`d:${direction.id}`}</span>
         <span className="facts" data-direction-facts="">
-          {directionFacts(direction).join(" · ")}
+          {directionFacts(direction).join(FACT_GAP)}
         </span>
       </div>
       <div ref={words} className="words" data-direction-words="">

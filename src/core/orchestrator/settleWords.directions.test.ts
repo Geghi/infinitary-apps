@@ -20,7 +20,7 @@ describe("a merge line under a direction", () => {
   it("says which direction it merges under before the merge, and quotes nothing", () => {
     const line = pendingMergeLine("task", READ);
     expect(rows(line)).toEqual([
-      "Merges on its own · the app merges it once its checks pass.",
+      "Merges on its own\u2003the app merges it once its checks pass.",
       "Under your direction d:d-k0ymxe.",
     ]);
     expect(directionAsksIn(line)[0]).toEqual({ id: "d:d-k0ymxe", revision: 2 });

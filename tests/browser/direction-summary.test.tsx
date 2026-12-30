@@ -58,7 +58,7 @@ test("a direction's summary shows its facts and whole words beside the card, cut
   // Section: a direction that fits is whole, beside the card, and out of the pointer's way.
   rest(direction());
   await expect.poll(() => drawn("words")?.textContent).toBe(SHORT);
-  expect(drawn("facts")?.textContent).toBe("Everywhere · Instruction · Revision 2");
+  expect(drawn("facts")?.textContent).toBe("Everywhere\u2003Instruction\u2003Revision 2");
   expect(drawn("rest")).toBeNull();
   const box = drawn("id")?.getBoundingClientRect();
   expect(box?.left).toBeGreaterThanOrEqual(card.right);
@@ -68,7 +68,7 @@ test("a direction's summary shows its facts and whole words beside the card, cut
   // Section: one longer than the window is cut at a line, says where the rest is, and is still said whole.
   rest(direction({ text: LONG, scope: "repo-harbor", scopeName: "harbor", authority: "advice" }));
   await expect.poll(() => drawn("rest")?.textContent).toBe("The rest is in Knowledge");
-  expect(drawn("facts")?.textContent).toBe("harbor · Advice · Revision 2");
+  expect(drawn("facts")?.textContent).toBe("harbor\u2003Advice\u2003Revision 2");
   const words = drawn("words") as HTMLElement;
   expect(words.scrollHeight).toBeGreaterThan(words.clientHeight);
   const cut = drawn("id")?.getBoundingClientRect();
@@ -80,7 +80,7 @@ test("a direction's summary shows its facts and whole words beside the card, cut
   rest(direction({ revised: true, retired: true }));
   await expect
     .poll(() => drawn("facts")?.textContent)
-    .toBe("Everywhere · Instruction · Revision 2 · Retired · Revised since this card");
+    .toBe("Everywhere\u2003Instruction\u2003Revision 2\u2003Retired\u2003Revised since this card");
   expect(drawn("rest")).toBeNull();
 
   flushSync(() => taskPeek.set(null));

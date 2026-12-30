@@ -23,7 +23,7 @@ const BODY = `
 const TOLD: FrameEntryRef[] = [
   { id: "d:d-k0ymxe", label: "Direction d:d-k0ymxe", tone: "none", direction: { revision: 2 } },
   { id: "d:d-k0ymxe", label: "Direction d:d-k0ymxe", tone: "none", direction: {} },
-  { id: "d:d-04f0", label: "Direction d:d-04f0 · Retired", tone: "none", direction: {} },
+  { id: "d:d-04f0", label: "Direction d:d-04f0\u2003Retired", tone: "none", direction: {} },
 ];
 
 type Heard = { type: string; gesture?: string; id?: string; revision?: number; box?: object };
@@ -82,7 +82,7 @@ test("links each direction the host told it, and rests, leaves and opens naming 
     .toEqual([
       link("host", "d:d-k0ymxe"),
       link("same", "d:d-k0ymxe"),
-      link("same", "d:d-04f0", "Direction d:d-04f0 · Retired"),
+      link("same", "d:d-04f0", "Direction d:d-04f0\u2003Retired"),
     ]);
   expect(await inFrame(() => document.getElementById("host")?.textContent)).toBe(
     "Under your direction d:d-k0ymxe.",

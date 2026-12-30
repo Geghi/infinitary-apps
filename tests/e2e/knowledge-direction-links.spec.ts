@@ -182,7 +182,7 @@ const facts = (revision: number, ...more: string[]) =>
     m.cardDirectionInstruction(),
     m.cardDirectionRevision({ revision: String(revision) }),
     ...more,
-  ].join(" · ");
+  ].join("\u2003");
 
 /** Rests the pointer on an id, as the bridge hears it arrive in the frame (`restOnFramedKey`). */
 async function restOn(page: Page, link: Locator): Promise<void> {
