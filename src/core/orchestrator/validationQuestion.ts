@@ -65,6 +65,29 @@ export function validationPermissionsOf(
 }
 
 /**
+ * Outside request #3225: a card revised with buttons but without the
+ * unanswered request it asks about stayed up while the app refused every
+ * click on it (`CardActions`), so the revision is refused and the card stays
+ * as it was. With no buttons it is a note, which withdraws the question.
+ */
+export function refuseDroppedRequest(
+  task: Pick<TaskRecord, "delivery"> | undefined,
+  cardId: string | undefined,
+  card: Pick<EmittedCardInput, "actions" | "validationDecision">,
+): void {
+  if (!cardId || card.validationDecision || card.actions.length === 0) return;
+  const waiting = (task?.delivery?.liveValidation?.permissions ?? []).filter(
+    (item) => item.state === "requested" && item.decision?.card === cardId,
+  );
+  const action = waiting[0]?.decision?.action;
+  if (!action) return;
+  throw new Error(
+    // i18n-exempt: served only to the agent whose card is refused
+    `Card refused: card ${cardId} still asks the captain about ${waiting.map(({ request }) => `${request.kind} request ${request.id}`).join(", ")}, unanswered, and this revision leaves validation_request out, so the app would refuse every click on it. Send it again with validation_request naming ${waiting.length > 1 ? "them" : "it"} and the approval's action (${action} on the card now), or with no actions to withdraw the question; ask anything else on a card with a new id. The card is unchanged.`,
+  );
+}
+
+/**
  * The shape a validation question keeps, whoever shows it: it never also
  * merges, settles or sends a write, its approval is an ordinary action, and
  * a list names distinct gaps, or distinct checks, with no author script or
@@ -297,9 +320,16 @@ export function firstmateGapQuestion(
   card: EmittedCardInput,
   now: number,
   asks: ShownQuestion["asks"],
+  /** The task a card already shown asks about, which a revision may leave out. */
+  askedOf: (cardId: string) => string | undefined,
 ): { body: string; record: (cardId: string, offer: Card | undefined) => void } | undefined {
   const binding = card.validationDecision;
-  if (!binding) return undefined;
+  if (!binding) {
+    const cardId = card.id ? resolveFirstmateCardId(card.id) : undefined;
+    const asked = (cardId ? askedOf(cardId) : undefined) ?? card.taskId;
+    refuseDroppedRequest(asked ? tasks.get(asked) : undefined, cardId, card);
+    return undefined;
+  }
   if (!card.taskId)
     throw new Error(
       "Card refused: a validation question names the task whose gaps it accepts. Pass task_id with validation_request.",

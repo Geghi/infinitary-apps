@@ -1163,6 +1163,8 @@ export class CrewSupervisor {
       input,
       this.now(),
       stackAsks(this.cards),
+      (cardId) =>
+        this.cards.get(cardId)?.taskId ?? this.options.tasks.capture.taskForCard(cardId)?.id,
     );
     const id = this.cards.addFirstmateCard(
       gapQuestion ? { ...input, body: gapQuestion.body } : input,

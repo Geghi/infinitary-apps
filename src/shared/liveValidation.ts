@@ -352,6 +352,8 @@ export const validationPermissionSchema = z.object({
       offer: z.string(),
       action: z.string(),
       lifecycle: z.string().optional(),
+      /** When the request first went up on this card; a revision keeps it. Absent on a record kept before. */
+      at: z.number().optional(),
     })
     .optional(),
   answer: z.object({ at: z.number(), action: z.string(), label: z.string() }).optional(),
@@ -673,6 +675,31 @@ export function yesListsCheck(
       (listed.id === scenario.id || listed.action === scenario.action) &&
       sameCheckReach(listed, scenario),
   );
+}
+
+/**
+ * The newest unanswered request for this same check, by `yesListsCheck`'s
+ * match, whose card still offers its approval. `asks` says whether a card does.
+ */
+export function waitingCheckQuestion(
+  state: LiveValidation,
+  scenario: ValidationScenario,
+  asks: (cardId: string, action: string) => boolean,
+): { request: string; card: string; at: number } | undefined {
+  let newest: { request: string; card: string; at: number } | undefined;
+  for (const { request, scenario: shown, state: now, decision, at } of state.permissions) {
+    const wentUp = decision?.at ?? at;
+    if (
+      request.kind === "check" &&
+      now === "requested" &&
+      decision &&
+      asks(decision.card, decision.action) &&
+      yesListsCheck([listedCheck(shown)], scenario) &&
+      (!newest || wentUp > newest.at)
+    )
+      newest = { request: request.id, card: decision.card, at: wentUp };
+  }
+  return newest;
 }
 
 export function checkApproval(

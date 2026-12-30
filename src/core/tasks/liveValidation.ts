@@ -32,6 +32,7 @@ import {
   validationScenarioSchema,
   validationStateRevision,
   verdictContradiction,
+  waitingCheckQuestion,
   yesListsCheck,
 } from "@shared/liveValidation";
 import { findingsBlock } from "@shared/rigor";
@@ -185,6 +186,8 @@ export function recordValidation(
     decision?: { offer: string; lifecycle?: string };
     /** Current directions, standing override and kept yeses for this task. */
     allowances?: readonly (ValidationAllowance & Pick<CaptainAllowance, "words">)[];
+    /** Whether a card on the stack still offers an action; absent, a bound question counts as waiting. */
+    asks?: (cardId: string, action: string) => boolean;
     /** The task's project and branch now, which a publication approval is tied to. */
     publication?: BranchPublication;
   },
@@ -482,6 +485,16 @@ export function recordValidation(
         // new card; the crewmate judged it covers these resources and cost,
         // and the approval rests on that yes while it is kept.
         if (yes) {
+          // Outside request #3225: a direction the captain gave before they were
+          // asked about this check is not their answer to that question.
+          const waiting = yes.card.startsWith("d:")
+            ? waitingCheckQuestion(state, scenario, context.asks ?? (() => true))
+            : undefined;
+          if (waiting && yes.at <= waiting.at)
+            // i18n-exempt: served only to the crewmate as its report tool's refusal
+            fail(
+              `The check ${scenario.id} is already asked as request ${waiting.request} on card ${waiting.card}, which still waits for the captain's click, and ${yes.card} was heard before that question went up, so it is not their answer. Leave the check to their click on that card; only a direction heard from the captain after it went up can approve the check meanwhile.`,
+            );
           const approval: ValidationPermission = {
             request,
             scenario,
@@ -603,7 +616,15 @@ export function recordValidation(
         fail(
           "Current consent already covers this reviewed action. Start the exact action without a card.",
         );
-      permission.decision = { card: input.card, action: input.action, ...context.decision };
+      permission.decision = {
+        card: input.card,
+        action: input.action,
+        ...context.decision,
+        at:
+          permission.decision?.card === input.card
+            ? (permission.decision.at ?? permission.at)
+            : context.at,
+      };
       break;
     }
     case "effect-state": {
