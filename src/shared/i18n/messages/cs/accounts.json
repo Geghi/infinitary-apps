@@ -275,6 +275,7 @@
     "other": "Tento server uvádí {count} modelů. Vyberte ty, které chcete používat:"
   },
   "accountsCustomApiListedNone": "Tento server neuvádí žádné modely. Přidejte je ručně.",
+  "accountsCustomApiLiveVoice": "{model} je živý hlas pro hovory, ne chatovací model. Nastavte ho v Nastavení → Inteligence → Modely → Živý hlas.",
   "accountsCustomApiMalformed": "Model {model} poslal odpověď, kterou aplikace Infinitary nedokázala přečíst.",
   "accountsCustomApiModelId": "ID modelu",
   "accountsCustomApiModelIdNeeded": "Zadejte ID modelu, nebo tento řádek odeberte.",

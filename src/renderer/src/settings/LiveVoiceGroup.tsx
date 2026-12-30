@@ -26,9 +26,17 @@ import { BEDROCK_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared/providers";
 import { Fragment, useEffect, useState } from "react";
 import { CustomApiDialog, CustomApiForm } from "../accounts/CustomApiForm";
 import { useShellStore } from "../app/store";
-import { Input, RowMenu, type RowMenuItem, WorkingMark } from "../design";
+import { RowMenu, type RowMenuItem, WorkingMark } from "../design";
 import { ConsentDialog } from "../design/core/ConsentDialog";
 import { arrivalOf } from "./accountArrival";
+import {
+  KEYED_VOICE_SOURCES,
+  type KeyedVoiceSource,
+  LiveVoiceKeyDialog,
+  removeVoiceKey,
+  setVoiceKey,
+  VOICE_KEY_WORDS,
+} from "./LiveVoiceKeyDialog";
 import { LiveVoiceStyle } from "./LiveVoiceStyle";
 import { MODELS_WORDS } from "./modelsWords";
 import {
@@ -41,9 +49,6 @@ import {
 import { SettingError } from "./settingRows";
 import { rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
-
-/** Where Google lists the person's Gemini keys. */
-const GEMINI_KEYS_URL = "aistudio.google.com/apikey";
 
 /** The name a new connection for OpenAI's voices is filled in with. */
 // i18n-exempt: a product's own name
@@ -61,8 +66,9 @@ const SIGN_IN_PROVIDER: Record<"xai" | "bedrock" | "openrouter", string> = {
 type Dialog =
   /** `answer` hears whether the person agreed, for Hear it, which asks for its sample then. */
   | { kind: "approve"; model: LiveVoiceModel; answer?: (agreed: boolean) => void }
-  | { kind: "key" }
-  | { kind: "openai" };
+  | { kind: "key"; source: KeyedVoiceSource }
+  /** The connection form, for a first mate's computer that keeps no OpenAI key by itself. */
+  | { kind: "connection" };
 
 /** Read at each use: a window drawn without the app's bridge, as a test draws it, reads nothing. */
 function modelsApi() {
@@ -74,9 +80,9 @@ const keyOf = (pick: LiveVoicePick) => `${pick.source}/${pick.model}`;
 /** The places of the changes that no voice's row carries. */
 const OFF = "off";
 const STYLE = "style";
-const KEY = "key";
-const REMOVE_KEY = "remove-key";
 const APPROVE = "approve";
+const keyAt = (source: KeyedVoiceSource) => `key-${source}`;
+const removeKeyAt = (source: KeyedVoiceSource) => `remove-key-${source}`;
 
 const drawStyle =
   ({ speaker, ...shared }: LiveVoiceStyleSet): SettingDraw<LiveVoiceView> =>
@@ -132,15 +138,27 @@ const PRICE: Record<LiveVoiceSource, () => string> = {
   openrouter: m.settingsLiveVoicePriceOpenrouter,
 };
 
+/** Whether an OpenAI key can be kept by itself: not on a computer from before it, or with no Secrets. */
+function keepsOpenAiKey(view: LiveVoiceView): boolean {
+  return view.openAiKey !== undefined && view.openAiKey !== "unavailable";
+}
+
+/** Whether a key kept for Live voice is there to replace or remove, taken by its provider or not. */
+function keyKept(state: LiveVoiceView["geminiKey"] | undefined): boolean {
+  return state === "kept" || state === "rejected";
+}
+
 /** What a locked source needs, whatever the person has. */
-function needOf(source: LiveVoiceSource): string {
+function needOf(source: LiveVoiceSource, openAiKeyAlone: boolean): string {
   switch (source) {
     case "xai":
       return m.settingsLiveVoiceNeedGrok();
     case "gemini":
       return m.settingsLiveVoiceNeedGemini();
     case "openai":
-      return m.settingsLiveVoiceNeedOpenai({ address: OPENAI_VOICE_ADDRESS });
+      return openAiKeyAlone
+        ? m.settingsLiveVoiceNeedOpenaiKey()
+        : m.settingsLiveVoiceNeedOpenai({ address: OPENAI_VOICE_ADDRESS });
     case "bedrock":
       return m.settingsLiveVoiceNeedBedrock({ regions: formatList(NOVA_VOICE_REGIONS) });
     case "openrouter":
@@ -165,7 +183,9 @@ function whyOf(source: LiveVoiceSource, reason: LiveVoiceLock): string | undefin
     case "signed-out":
       return m.settingsLiveVoiceWhySignedOut({ provider });
     case "key-rejected":
-      return m.settingsLiveVoiceKeyRejected();
+      return source === "openai"
+        ? m.settingsLiveVoiceOpenaiKeyRejected()
+        : m.settingsLiveVoiceKeyRejected();
     case "no-storage":
       return m.settingsLiveVoiceWhyNoStorage();
     case "other-plan":
@@ -202,7 +222,9 @@ function unlockWords(source: LiveVoiceSource, reason: LiveVoiceLock): string | u
         ? m.settingsLiveVoiceReplaceKey()
         : m.settingsLiveVoiceAddKey();
     case "openai":
-      return m.settingsLiveVoiceUnlockOpenai();
+      return reason === "key-rejected"
+        ? m.settingsLiveVoiceReplaceOpenaiKey()
+        : m.settingsLiveVoiceUnlockOpenai();
     case "bedrock":
       return m.settingsLiveVoiceUnlockBedrock();
     case "openrouter":
@@ -236,8 +258,8 @@ export function catalogOf(view: LiveVoiceView): LiveVoiceCatalog[] {
  * one says what it needs, why a sign-in the person has does not count, and
  * offers the one step that unlocks it. A first pick of a source goes through
  * its approval screen, and every new pick holds one short test call before
- * it is kept. The Gemini key has its own write-only form; nothing here reads
- * one back. The list is read again when the accounts change (`accountsKey`),
+ * it is kept. The Gemini and OpenAI keys share one write-only dialog; nothing
+ * here reads one back. The list is read again when the accounts change (`accountsKey`),
  * when the key changes and when an unlock step closes.
  */
 export function LiveVoiceGroup({
@@ -271,35 +293,33 @@ export function LiveVoiceGroup({
    */
   const [checked, setChecked] = useState<LiveVoiceModel | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  /** The key as it is typed, cleared once kept or the dialog closes. */
-  const [keyDraft, setKeyDraft] = useState("");
-  /** The dialog's own last save failed: a key refused before it opened is not this one's. */
-  const [keyRefused, setKeyRefused] = useState(false);
-  const keySaving = working?.includes(KEY) ?? false;
   /** The pick whose test call the home holds now. */
   const checking = working?.find((at) => at.includes("/"));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a change of accounts is the reason to read again
   useEffect(() => void read(), [read, accountsKey]);
-  const geminiKept = view?.geminiKey === "kept" || view?.geminiKey === "rejected";
+  const geminiKept = keyKept(view?.geminiKey);
   useEffect(() => {
     if (view) onGeminiKept?.(geminiKept);
   }, [view, geminiKept, onGeminiKept]);
 
   if (!view) return null;
+  const keysKept = KEYED_VOICE_SOURCES.filter((source) =>
+    keyKept(source === "gemini" ? view.geminiKey : view.openAiKey),
+  );
   // Secrets sends a person here to remove a key kept on an alpha, whatever build runs now.
-  if (!callsShown && !geminiKept) return null;
+  if (!callsShown && !keysKept.length) return null;
 
-  const removeKey: RowMenuItem = {
+  const removeKey = (source: KeyedVoiceSource): RowMenuItem => ({
     id: "remove-key",
-    label: m.settingsLiveVoiceRemoveKey(),
+    label: VOICE_KEY_WORDS[source].remove(),
     onSelect: () =>
-      // Which of Google's voices then need a key is the home's to say.
-      void save(() => modelsApi().removeLiveVoiceKey(), undefined, REMOVE_KEY),
-  };
-  const removing = working?.includes(REMOVE_KEY) ?? false;
-  const keyMenu = (items: RowMenuItem[]) => (
-    <RowMenu label={m.settingsLiveVoiceKeyActions()} items={items} size={24} />
+      // Which of the provider's voices then need a key is the home's to say.
+      void save(() => removeVoiceKey(source), undefined, removeKeyAt(source)),
+  });
+  const removing = (source: KeyedVoiceSource) => working?.includes(removeKeyAt(source)) ?? false;
+  const keyMenu = (source: KeyedVoiceSource, items: RowMenuItem[]) => (
+    <RowMenu label={VOICE_KEY_WORDS[source].actions()} items={items} size={24} />
   );
 
   const shell = (children: React.ReactNode) => (
@@ -314,15 +334,18 @@ export function LiveVoiceGroup({
 
   if (!callsShown)
     return shell(
-      <div
-        data-live-voice-source="gemini"
-        style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}
-      >
-        <span style={{ ...NOTE_STYLE, flex: 1 }}>{liveVoiceSourceName("gemini")}</span>
-        {removing && <WorkingMark />}
-        {keyMenu([removeKey])}
-        <SettingError error={errors?.[REMOVE_KEY]} surface="live-voice-key" />
-      </div>,
+      keysKept.map((source) => (
+        <div
+          key={source}
+          data-live-voice-source={source}
+          style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}
+        >
+          <span style={{ ...NOTE_STYLE, flex: 1 }}>{liveVoiceSourceName(source)}</span>
+          {removing(source) && <WorkingMark />}
+          {keyMenu(source, [removeKey(source)])}
+          <SettingError error={errors?.[removeKeyAt(source)]} surface="live-voice-key" />
+        </div>
+      )),
     );
 
   const choose = (model: LiveVoiceModel, approve: boolean) => {
@@ -349,8 +372,9 @@ export function LiveVoiceGroup({
   const approved = (source: LiveVoiceSource) =>
     (view.approvals[source] ?? 0) >= view.approvalVersion;
   const unlock = (source: LiveVoiceSource) => {
-    if (source === "gemini") setDialog({ kind: "key" });
-    else if (source === "openai") setDialog({ kind: "openai" });
+    if (source === "gemini") setDialog({ kind: "key", source });
+    else if (source === "openai")
+      setDialog(keepsOpenAiKey(view) ? { kind: "key", source } : { kind: "connection" });
     else
       useShellStore.setState({
         accountArrival: arrivalOf({
@@ -390,19 +414,26 @@ export function LiveVoiceGroup({
 
   const closeDialog = () => {
     if (dialog?.kind === "approve") dialog.answer?.(false);
-    setKeyDraft("");
-    setKeyRefused(false);
     setDialog(null);
   };
-  const saveKey = () => {
-    const key = keyDraft.trim();
-    if (!key || keySaving) return;
-    setKeyRefused(false);
-    void save(
-      () => orWords(modelsApi().setLiveVoiceKey(key), m.settingsLiveVoiceKeyNotKept()),
-      undefined,
-      KEY,
-    ).then((kept) => (kept ? closeDialog() : setKeyRefused(true)));
+  /** Replace and Remove, on the row of a provider whose own key is kept here. */
+  const keyMenuOf = (entry: LiveVoiceCatalog) => {
+    const source = keysKept.find((kept) => kept === entry.source);
+    if (!source) return undefined;
+    if (
+      entry.state === "locked" &&
+      entry.reason !== "key-rejected" &&
+      !liveVoiceListUnread(entry.reason)
+    )
+      return undefined;
+    return keyMenu(source, [
+      {
+        id: "key",
+        label: VOICE_KEY_WORDS[source].replace(),
+        onSelect: () => setDialog({ kind: "key", source }),
+      },
+      removeKey(source),
+    ]);
   };
 
   const catalog = catalogOf(view);
@@ -464,36 +495,29 @@ export function LiveVoiceGroup({
         {catalog.map((entry) => {
           const provider = liveVoiceSourceName(entry.source);
           const pickedHere = view.pick?.source === entry.source;
+          const keyed = KEYED_VOICE_SOURCES.find((source) => source === entry.source);
           return (
             <ChoiceProvider
               key={entry.source}
               name={m.settingsLiveVoiceProviderName({ provider })}
               state={
-                entry.source === "gemini" && removing
+                keyed && removing(keyed)
                   ? m.uiButtonPending()
                   : entry.state === "ready"
                     ? m.settingsLiveVoiceStateReady()
                     : m.settingsLiveVoiceStateLocked()
               }
               tone={entry.state === "ready" ? "ok" : "muted"}
-              menu={
-                entry.source === "gemini" &&
-                geminiKept &&
-                (entry.state === "ready" ||
-                  entry.reason === "key-rejected" ||
-                  liveVoiceListUnread(entry.reason))
-                  ? keyMenu([
-                      {
-                        id: "key",
-                        label: m.settingsLiveVoiceReplaceKey(),
-                        onSelect: () => setDialog({ kind: "key" }),
-                      },
-                      removeKey,
-                    ])
-                  : undefined
-              }
+              menu={keyMenuOf(entry)}
               data={{ "data-live-voice-source": entry.source, "data-state": entry.state }}
             >
+              {entry.source === "openai" &&
+                entry.state === "ready" &&
+                view.openAiKey === "rejected" && (
+                  <span style={{ ...NOTE_STYLE, color: "var(--warn)" }}>
+                    {m.settingsLiveVoiceOpenaiKeyStoodIn()}
+                  </span>
+                )}
               {entry.state === "ready" ? (
                 entry.voices.length ? (
                   entry.voices.map((voice) => {
@@ -580,7 +604,7 @@ export function LiveVoiceGroup({
                         })
                       : m.settingsLiveVoiceGeminiVoices()
                   }
-                  need={needOf(entry.source)}
+                  need={needOf(entry.source, keepsOpenAiKey(view))}
                   warnings={[
                     whyOf(entry.source, entry.reason),
                     entry.source === "gemini" && decisionsGeminiKept
@@ -604,8 +628,8 @@ export function LiveVoiceGroup({
                   data={{ "data-live-voice-locked": entry.reason }}
                 />
               )}
-              {entry.source === "gemini" && (
-                <SettingError error={errors?.[REMOVE_KEY]} surface="live-voice-key" />
+              {keyed && (
+                <SettingError error={errors?.[removeKeyAt(keyed)]} surface="live-voice-key" />
               )}
             </ChoiceProvider>
           );
@@ -627,42 +651,21 @@ export function LiveVoiceGroup({
         />
       )}
       {dialog?.kind === "key" && (
-        <ConsentDialog
-          title={m.settingsLiveVoiceKeyTitle()}
-          facts={[[MODELS_WORDS.decisionDisclosureLabels[0], m.settingsLiveVoiceKeyNote()]]}
-          act={m.settingsLiveVoiceKeySave()}
-          actDisabled={!keyDraft.trim()}
-          acting={keySaving}
+        <LiveVoiceKeyDialog
+          source={dialog.source}
+          saving={working?.includes(keyAt(dialog.source)) ?? false}
+          problem={errors?.[keyAt(dialog.source)]}
+          onSave={(key) =>
+            save(
+              () => orWords(setVoiceKey(dialog.source, key), m.settingsLiveVoiceKeyNotKept()),
+              undefined,
+              keyAt(dialog.source),
+            )
+          }
           onClose={closeDialog}
-          onAct={saveKey}
-        >
-          <div
-            aria-busy={keySaving}
-            style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}
-          >
-            <Input
-              // Write-only: the field starts empty every time, and no call here returns a kept key.
-              type="password"
-              mono
-              autoComplete="off"
-              aria-label={m.settingsLiveVoiceKeyLabel()}
-              placeholder={m.settingsLiveVoiceKeyPlaceholder()}
-              value={keyDraft}
-              disabled={keySaving}
-              onChange={(event) => setKeyDraft(event.target.value)}
-            />
-            <span style={NOTE_STYLE}>{m.settingsLiveVoiceKeysFrom({ url: GEMINI_KEYS_URL })}</span>
-            <span
-              role="alert"
-              data-live-voice-key-problem=""
-              style={{ ...NOTE_STYLE, color: "var(--danger)" }}
-            >
-              {keyRefused ? errors?.[KEY] : null}
-            </span>
-          </div>
-        </ConsentDialog>
+        />
       )}
-      {dialog?.kind === "openai" && (
+      {dialog?.kind === "connection" && (
         <CustomApiDialog
           onClose={() => {
             closeDialog();

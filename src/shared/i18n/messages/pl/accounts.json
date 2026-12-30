@@ -275,6 +275,7 @@
     "other": "Ten serwer podaje {count} modelu. Wybierz te, których chcesz używać:"
   },
   "accountsCustomApiListedNone": "Ten serwer nie podaje żadnych modeli. Dodaj je ręcznie.",
+  "accountsCustomApiLiveVoice": "{model} to głos na żywo do połączeń, a nie model czatu. Skonfiguruj go w sekcji Ustawienia → Inteligencja → Modele → Głos na żywo.",
   "accountsCustomApiMalformed": "Model {model} wysłał odpowiedź, której Infinitary nie zdołało odczytać.",
   "accountsCustomApiModelId": "ID modelu",
   "accountsCustomApiModelIdNeeded": "Wpisz ID modelu albo usuń ten wiersz.",

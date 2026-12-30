@@ -1278,7 +1278,7 @@ export type FirstmateApi = SignInsApi & {
     removeDecisionKey: (id: DecisionModelId) => Promise<DecisionsView>;
     /** One decision model use switched; `approve` only after the person agreed in the consent dialog. */
     setDecisionUse: (request: DecisionUseRequest) => Promise<DecisionsView>;
-    /** Live voice models (docs/live-voice.md): the pick and the list; the Gemini key is write-only. */
+    /** Live voice models (docs/live-voice.md): the pick and the list; its keys are write-only. */
     liveVoice: () => Promise<LiveVoiceView>;
     setLiveVoice: (sent: LiveVoiceSet) => Promise<LiveVoiceView>;
     setLiveVoiceStyle: (sent: LiveVoiceStyleSet) => Promise<LiveVoiceView>;
@@ -1286,6 +1286,8 @@ export type FirstmateApi = SignInsApi & {
     hearLiveVoice: (pick: LiveVoicePick) => Promise<LiveVoiceSample>;
     setLiveVoiceKey: (key: string) => Promise<LiveVoiceView>;
     removeLiveVoiceKey: () => Promise<LiveVoiceView>;
+    setLiveVoiceOpenAiKey: (key: string) => Promise<LiveVoiceView>;
+    removeLiveVoiceOpenAiKey: () => Promise<LiveVoiceView>;
   };
   update: {
     status: () => Promise<UpdateStatus>;

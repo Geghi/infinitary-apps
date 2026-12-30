@@ -837,7 +837,7 @@ It also says whether the press adds the service or replaces a key.
 | --- | --- | --- |
 | `web-search` | `name`: the service | one search |
 | `decision-model` | `name`: the model | one test question |
-| `live-voice` | none | Google's list of live models |
+| `live-voice` | `name`: `openai`, or none for the Gemini key | Google's list of live models, or OpenAI's list of models |
 | `usage-report` | `field`: the header; `with.address`, `format` and `protocol` add the connection | one empty report |
 | `discord` | `name`: a bot whose token changes, or none to add one | the bot's own facts, as Connect reads them |
 | `google-client` | `with.client`: the client ID; `name`: an account whose client changes, or none for the next one | a code trade Google refuses for its code, never its client |
@@ -1212,7 +1212,14 @@ Its hidden entry carries the typed `consumer` `web-search`, so its row says Infi
 A key the person gives a native decision model, Jev or Gemini Decision 1, when turning it on in Settings → Intelligence is the same consent: its `decision-models` broker declares `signIn`, sends only to that model's own address, and the model's Remove forgets the entry, so each decision asks nothing, and Use history counts it ("History").
 Its hidden entry carries the typed `consumer` `decision-models`, so its row says Infinitary keeps it for a decision model and offers Manage in Intelligence, which opens Decisions on the first kept key's menu, and the broker's `keeps` names the entries the saved `decision-keys` setting still uses.
 The Gemini key a person adds for calls in Settings → Intelligence → Models → Live voice is the same consent: its `live-voice` broker declares `signIn` and sends only to Google, for the live model list and a one-session token for each session of a call, and Remove the Gemini key forgets the entry ([Live voice](live-voice.md#the-gemini-key)).
-Its hidden entry carries the typed `consumer` `live-voice`, so its row says Infinitary keeps it for Gemini live voice models and offers Manage in Intelligence, which opens the menu on Google's row in Live voice.
+The OpenAI key added there is the same consent through a broker of its own,
+`live-voice-openai`,
+which sends only to OpenAI,
+to check the key and to open each session of a call ([its page](live-voice/openai-key.md)).
+Each key's hidden entry carries the typed `consumer` `live-voice`,
+so its row says Infinitary keeps it for live voice models and offers Manage in Intelligence,
+which opens the menu on the first kept key's row in Live voice.
+The `live-voice` broker's `keeps` names both keys' entries, since Secrets asks one broker for a consumer's.
 A key or secret header given to a custom API from Secrets is the same consent.
 Its `custom-api` broker declares `signIn`, and the connection sends the value only to its own address.
 Removing the connection, or typing another value there, forgets the entry.

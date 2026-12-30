@@ -275,6 +275,7 @@
     "other": "Этот сервер предлагает {count} модели. Выберите те, которые хотите использовать:"
   },
   "accountsCustomApiListedNone": "Этот сервер не предлагает ни одной модели. Добавьте их вручную.",
+  "accountsCustomApiLiveVoice": "{model} — это живой голос для звонков, а не чат-модель. Настройте его в разделе Настройки → Интеллект → Модели → Живой голос.",
   "accountsCustomApiMalformed": "Модель {model} прислала ответ, который Infinitary не смог прочитать.",
   "accountsCustomApiModelId": "ID модели",
   "accountsCustomApiModelIdNeeded": "Введите ID модели или удалите эту строку.",

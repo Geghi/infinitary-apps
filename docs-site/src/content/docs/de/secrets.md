@@ -157,7 +157,7 @@ Die Verbindung behält eine eigene Kopie: **Ersetzen** aktualisiert sie auch dor
 
 Dein erster Offizier kann ein aufbewahrtes Geheimnis auch allem anderen in den Einstellungen geben, das einen Schlüssel braucht, sodass du ihn dort nie einfügen musst:
 
-- einem Dienst für die **Websuche**, Gemini unter **Live-Sprache**, einem Entscheidungsmodell und den **Nutzungsberichten**
+- einem Dienst für die **Websuche**, Gemini oder OpenAI unter **Live-Sprache**, einem Entscheidungsmodell und den **Nutzungsberichten**
 - dem Discord-Bot, deinem eigenen Google-Client und deiner eigenen App für einen MCP-Server
 - einem Code-Host wie GitLab und einer eigenen API
 

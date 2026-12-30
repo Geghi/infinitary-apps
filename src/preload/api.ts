@@ -904,6 +904,11 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       setLiveVoiceKey: (key) => invoke("inf:live-voice:key:set", key),
       removeLiveVoiceKey: () =>
         readableRequest("inf:live-voice:key:remove", () => invoke("inf:live-voice:key:remove")),
+      setLiveVoiceOpenAiKey: (key) => invoke("inf:live-voice:openai-key:set", key),
+      removeLiveVoiceOpenAiKey: () =>
+        readableRequest("inf:live-voice:openai-key:remove", () =>
+          invoke("inf:live-voice:openai-key:remove"),
+        ),
     },
     update: {
       status: () => invoke("inf:update:status"),

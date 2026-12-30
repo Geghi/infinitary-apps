@@ -18,7 +18,7 @@ Every build offers calls: stable, alpha and development alike.
   The build of a phone app, or of a computer that only shows the first mate, decides nothing.
   A first mate's computer on a stable build from before calls left alpha offers none: one that knows calls answers that it offers none and its `Calls.start` refuses, and an older one leaves the question unanswered.
 - Where the first mate's computer offers no calls, the message box has no phone, command search and Keyboard settings list neither call command, its key is refused, and Settings shows no Live voice group.
-  A Gemini key kept from an alpha stays removable: the group then shows with Remove the Gemini key alone.
+  A Gemini or OpenAI key kept from an alpha stays removable: the group then shows with its Remove alone.
 - The docs site describes calls on The first mate and What leaves your computer, and its Keyboard page lists both call commands.
 
 ## Settings
@@ -33,10 +33,18 @@ The first mate's computer sends the list as the view's `sources` (`LiveVoiceMode
 - **Locked**, with the voices it would offer (Gemini's names come from Google only with a key, so its row reads "Gemini live voices"), what it needs, and a closed reason code read only from typed facts: `no-account`, `key-only` (a Grok API key), `paused`, `signed-out`, `no-key`, `key-rejected`, `no-storage`, `other-plan` (a Codex subscription), `no-profile` (a Bedrock key without an AWS profile), `region`, `custom-address` (an organization's own Bedrock address, or a connection on OpenAI's host at another address) and `key-command`.
   A reason other than `no-account` and Gemini's `no-key` shows as one line saying why a sign-in the person has does not count;
   Google's four more say why its list could not be read (`docs/live-voice/gemini-list.md`).
-  One button starts the unlock: Grok, Amazon Bedrock and OpenRouter land on that provider's Add account in Intelligence (`arrivalOf`, `src/renderer/src/settings/accountArrival.ts`); Google opens the Gemini key dialog; OpenAI opens the custom API form filled in with the name OpenAI and `https://api.openai.com/v1`, which fetches the server's model list once a key is typed and focus leaves it.
-  A computer that cannot keep a key offers no Gemini button, and neither does a row whose list could not be read.
+  One button starts the unlock:
+  Grok,
+  Amazon Bedrock and OpenRouter land on that provider's Add account in Intelligence (`arrivalOf`,
+  `src/renderer/src/settings/accountArrival.ts`);
+  Google and OpenAI open the dialog that asks for their key alone ("The Gemini key";
+  `docs/live-voice/openai-key.md`).
+  A computer that cannot keep a key offers no Gemini button,
+  and neither does a row whose list could not be read;
+  OpenAI's button there opens the custom API form filled in with the name OpenAI and `https://api.openai.com/v1`,
+  which fetches the server's model list once a key is typed and focus leaves it.
 
-The list is read again when Settings asks for the group, when the accounts change, when the Gemini key changes and when the custom API form closes.
+The list is read again when Settings asks for the group, when the accounts change, when the Gemini or OpenAI key changes and when the custom API form closes.
 The group shows whenever calls are offered, even when the Models board has nothing to place.
 It draws once Intelligence has read the model slots and pins, which say whether it sits inside the board or alone, so it is drawn in one place and never redrawn there with focus on it (`SubscriptionsTab`, `ModelsSection`).
 Call with no voice picked opens Settings at Live voice, a section beside Models, with focus on the first voice to pick, or else the first unlock button (`openLiveVoiceModels`).
@@ -52,7 +60,8 @@ A source is ready while these sign-ins and keys reach its voices (`LiveVoiceMode
   Every other live model Google lists shows with no change to the app; when the list held only ones left out, Google's row names them (`docs/live-voice/gemini-list.md`).
   A pick saved on a removed version stays saved and is named above the voices as unavailable; a call reads it as no voice picked (`callablePick`, `src/core/call/liveVoiceModels.ts`), so Call opens Settings, a phone asks for a voice to be picked, and nothing reaches Google.
   The list is read again when Settings asks for the group and when the key changes.
-- **GPT-Live 1.2** and **GPT-Realtime-2.1**, while a custom API saved for OpenAI's own address with a key is on ("OpenAI" below).
+- **GPT-Live 1.2** and **GPT-Realtime-2.1**,
+  while an OpenAI key is kept for Live voice (`docs/live-voice/openai-key.md`) or a custom API saved for OpenAI's own address with a key is on ("OpenAI" below).
 - **Nova 2.5 Sonic** and **Nova 2 Sonic**, while an Amazon Bedrock account that can open Nova's stream is on ("Nova Sonic" below).
 - **Grok Voice through OpenRouter** (`x-ai/grok-voice`), while an OpenRouter account is on and not known to be signed out ("OpenRouter" below).
 
@@ -73,7 +82,7 @@ A pick is kept only after two things:
    So is one whose provider answers the opening request with HTTP 400 or 404, or refuses the setup's fields, since it does not know the model or what the call asks of it (`guard`, `src/core/call/liveVoiceModels.ts`).
    Gemini refuses by closing with code 1007: Google's transcribe, robotics and extended-thinking models close at the setup, whose fields they refuse, and its translate models close at the call's first typed note, so a 1007 close at either moment marks the model too (`GEMINI_REFUSED`, `src/core/call/voiceSession.ts`).
    Google closes with 1007 for a missing or malformed token as well, which the token minted for that one session just before it opens is not.
-   HTTP 401 or 403 reads as a sign-in problem and 402 or 429 as a limit; neither marks the model.
+   HTTP 401 or 403 reads as a sign-in problem and 402 or 429 as a limit, and neither marks the model, nor do OpenAI's errors that say either or name a `server_error` (`docs/live-voice/openai-key.md`).
    Gemini closes with 1011 both for an internal error and for a key whose project has no prepaid credit left or used up its quota, at the setup or partway through a session, and only the close's words tell them apart: words that name the credit or the quota read as a limit wherever the close comes, even after the voice spoke, and mark nothing (`geminiLimited`, `src/core/call/voiceSession.ts`).
    A test call whose tries end or run out with neither, and a provider closing the connection during setup with any other code, mark nothing: a quota close or an expired token reads the same way, so they say nothing about the model.
    The line under the tried voice's row says what the newest test call came to and names that model, never the earlier pick a failed one keeps (`liveVoiceCheckLine`, `src/shared/liveVoice.ts`).
@@ -102,9 +111,16 @@ A session still ends when its connection does, after about ten minutes on earlie
 
 ### OpenAI
 
-Both voices take the key of a custom API whose address is `https://api.openai.com/v1`; one that gets its key from a command, or points anywhere else, reaches none.
-When none reaches them, a saved connection on OpenAI's host says why on OpenAI's row (`openAiVoiceMiss`, `src/core/pi/customApiAccounts.ts`), and a Codex subscription says it does not include them.
-The key stays with the connection's owner (`CustomApiAccountOwner`): it opens the socket itself, to OpenAI's address alone and under the same network and certificate checks as the connection's other requests (`src/core/pi/openAiVoiceSocket.ts`), and Disconnect closes it.
+Both voices take the OpenAI key kept for Live voice (`docs/live-voice/openai-key.md`),
+or else the key of a custom API whose address is `https://api.openai.com/v1`;
+one that gets its key from a command,
+or points anywhere else,
+reaches none.
+When neither reaches them, a saved connection on OpenAI's host says why on OpenAI's row (`openAiVoiceMiss`, `src/core/pi/customApiAccounts.ts`), and a Codex subscription says it does not include them.
+A connection's key stays with its owner (`CustomApiAccountOwner`):
+it opens the socket itself,
+to OpenAI's address alone and under the same network and certificate checks as the connection's other requests (`src/core/pi/openAiVoiceSocket.ts`),
+and Disconnect closes it.
 GPT-Realtime speaks the same realtime protocol as Grok Voice, with its own setup fields (`OPENAI_REALTIME`, `src/core/call/voiceSession.ts`).
 
 GPT-Live speaks OpenAI's Live protocol (`src/core/call/gptLiveVoice.ts`).
@@ -725,7 +741,17 @@ A stable build writes no trace (`buildCallTraces`).
 
 ## Stand-ins
 
-`VoiceStandIn` (`src/core/call/voiceStandIn.ts`) answers the realtime protocol and OpenAI's Live one for tests and journeys: it accepts the session, answers typed words by asking for work and speaking, and speaks each work result it is asked to reply to; a test makes it hear (`hears`), say words of its own, press a move on the cards (`press`), read the tools the session offered (`tools`), send a real Live session's messages again (`replays`), send an `error` event (`sendsError`) or close the session with a close code and reason of its own (`hangUp`).
+`VoiceStandIn` (`src/core/call/voiceStandIn.ts`) answers the realtime protocol and OpenAI's Live one for tests and journeys:
+it accepts the session,
+answers typed words by asking for work and speaking,
+and speaks each work result it is asked to reply to;
+a test makes it hear (`hears`),
+say words of its own,
+press a move on the cards (`press`),
+read the tools the session offered (`tools`),
+send a real Live session's messages again (`replays`),
+refuse any key but those it is given (`takesKey`), or answer a setup with an error (`setupError`), as OpenAI does,
+send an `error` event (`sendsError`) or close the session with a close code and reason of its own (`hangUp`).
 On the Live protocol it speaks only once audio reaches it, and answers that audio with silence, as OpenAI does.
 `NovaVoiceStandIn` (`src/core/call/novaVoiceStandIn.ts`) answers Nova's stream in AWS's own wire format, so the shipped AWS client signs and reads it.
 `GeminiVoiceStandIn` (`src/core/call/geminiVoiceStandIn.ts`) accepts a Gemini Live session and ends one opened without compression at Google's session length, which a test shortens; a test can also make it close each session with a code and reason of its own, at the setup or at the first message after it, as Google closes one on a model that refuses it or for a project out of credit or quota, and speak a piece first, as Google's quota close came after a call's greeting (`closes`).

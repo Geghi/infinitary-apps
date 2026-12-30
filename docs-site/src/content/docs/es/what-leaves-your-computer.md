@@ -198,6 +198,7 @@ Una llamada desde tu teléfono o tableta envía tu voz a tu computadora por la m
 Infinitary guarda como texto en tu computadora las palabras oídas y dichas, y nunca guarda el sonido.
 En las versiones alfa, también guarda durante una semana una nota de los primeros 20 segundos de cada llamada, para averiguar por qué una llamada empieza cortada: qué tan fuerte fue cada décima de segundo y cuándo habló cada lado, con cuántas palabras pero nunca las palabras ni el sonido.
 Una clave de Gemini se queda en tu computadora, en [Secretos](/es/secrets/), e Infinitary solo la envía a Google, para listar sus modelos en vivo y abrir cada llamada.
+Una clave de OpenAI que agregas en Voz en vivo también se queda ahí y solo se envía a OpenAI, para comprobarla y abrir cada llamada.
 
 ## Diagnósticos, el único interruptor que nos envía algo {#diagnostics-the-one-switch-that-sends-to-us}
 

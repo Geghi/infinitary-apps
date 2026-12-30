@@ -198,6 +198,7 @@ Ein Anruf von deinem Telefon oder Tablet sendet deine Stimme über dieselbe Verb
 Infinitary bewahrt die gehörten und gesprochenen Worte als Text auf deinem Computer auf, den Ton aber nie.
 In Alpha-Versionen bewahrt es außerdem eine Woche lang eine Notiz zu den ersten 20 Sekunden jedes Anrufs auf, um herauszufinden, warum ein Anruf abgeschnitten beginnt: wie laut jede Zehntelsekunde war und wann jede Seite sprach, mit der Zahl der Worte, aber nie den Worten oder dem Ton.
 Ein Gemini-Schlüssel bleibt in [Geheimnisse](/de/secrets/) auf deinem Computer, und Infinitary sendet ihn nur an Google, um dessen Live-Modelle aufzulisten und jeden Anruf zu öffnen.
+Ein OpenAI-Schlüssel, den du unter Live-Sprache hinzufügst, bleibt ebenfalls dort und geht nur an OpenAI, um ihn zu prüfen und jeden Anruf zu öffnen.
 
 ## Diagnose, der eine Schalter, der etwas an uns sendet {#diagnostics-the-one-switch-that-sends-to-us}
 

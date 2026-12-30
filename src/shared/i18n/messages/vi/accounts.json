@@ -266,6 +266,7 @@
     "other": "Máy chủ này liệt kê {count} mô hình. Hãy chọn những mô hình bạn muốn dùng:"
   },
   "accountsCustomApiListedNone": "Máy chủ này không liệt kê mô hình nào. Hãy thêm thủ công.",
+  "accountsCustomApiLiveVoice": "{model} là giọng nói trực tiếp cho cuộc gọi, không phải mô hình trò chuyện. Thiết lập trong Cài đặt → Trí tuệ → Mô hình → Giọng nói trực tiếp.",
   "accountsCustomApiMalformed": "{model} đã gửi một phản hồi mà Infinitary không đọc được.",
   "accountsCustomApiModelId": "ID mô hình",
   "accountsCustomApiModelIdNeeded": "Nhập ID của mô hình, hoặc gỡ dòng này.",

@@ -349,6 +349,7 @@ export const REQUEST_COPY = {
   "inf:settings:live-voice:set": SETTING_SAVE,
   "inf:settings:live-voice:style": SETTING_SAVE,
   "inf:live-voice:key:remove": SETTING_SAVE,
+  "inf:live-voice:openai-key:remove": SETTING_SAVE,
   "inf:settings:hooks:change": SETTING_SAVE,
   "inf:settings:crew-actions:set": SETTING_SAVE,
   "inf:automation:kept-check": SETTING_SAVE,

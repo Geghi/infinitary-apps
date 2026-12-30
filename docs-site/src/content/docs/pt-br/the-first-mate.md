@@ -114,12 +114,12 @@ A lista mostra todos os provedores pelos quais o Infinitary consegue manter uma 
 
 - **Grok**: o Grok Voice, com uma assinatura do Grok. Uma chave de API do Grok não o inclui.
 - **Google**: os modelos ao vivo do Gemini, com uma chave do Gemini que você adiciona ali. Ela fica separada da chave do Gemini para Decisões.
-- **OpenAI**: o GPT-Live e o GPT-Realtime, com uma [API personalizada](/pt-br/subscriptions-and-quota/#custom-api) que usa a sua chave da OpenAI em `https://api.openai.com/v1`. Uma assinatura do Codex não os inclui.
+- **OpenAI**: o GPT-Live e o GPT-Realtime, com uma chave de API da OpenAI que você adiciona ali, ou uma [API personalizada](/pt-br/subscriptions-and-quota/#custom-api) que usa a sua chave da OpenAI em `https://api.openai.com/v1`. Uma assinatura do Codex não os inclui.
 - **Amazon Bedrock**: o Nova 2.5 Sonic e o Nova 2 Sonic, com um login do Amazon Bedrock que usa um perfil da AWS em uma região em que o Nova Sonic é oferecido.
 - **OpenRouter**: o Grok Voice pelo OpenRouter, com um login do OpenRouter.
 
 Cada voz que você pode escolher diz o que ela consegue fazer em uma ligação e quem paga por ela.
-Um provedor que você ainda não pode usar diz do que precisa, por que um login que você já tem não conta, e tem um botão que inicia o passo: um login em Inteligência, a chave do Gemini ou o formulário de API personalizada já preenchido para a OpenAI.
+Um provedor que você ainda não pode usar diz do que precisa, por que um login que você já tem não conta, e tem um botão que inicia o passo: um login em Inteligência, ou a chave de que o Google ou a OpenAI precisa.
 As vozes dele aparecem assim que esse passo é concluído.
 A sua primeira escolha de cada provedor mostra o que vai para ele e quem cobra a ligação.
 Cada escolha faz então uma breve ligação de teste, e o modelo só fica se essa ligação funcionar; se ele não ficar, a linha abaixo dele diz por quê.

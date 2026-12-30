@@ -114,12 +114,12 @@ Gemini 的即時模型和 Nova Sonic 不會標出你每次發言從哪裡開始�
 
 - **Grok**：Grok Voice，需要 Grok 訂閱方案。Grok API 金鑰不包含它。
 - **Google**：Gemini 的即時模型，需要你在這裡加入的 Gemini 金鑰。它與「決定」使用的 Gemini 金鑰分開保存。
-- **OpenAI**：GPT-Live 和 GPT-Realtime，需要在 `https://api.openai.com/v1` 使用你的 OpenAI 金鑰的[自訂 API](/zh-hant/subscriptions-and-quota/#custom-api)。Codex 訂閱方案不包含它們。
+- **OpenAI**：GPT-Live 和 GPT-Realtime，需要你在這裡加入的 OpenAI API 金鑰，或在 `https://api.openai.com/v1` 使用你的 OpenAI 金鑰的[自訂 API](/zh-hant/subscriptions-and-quota/#custom-api)。Codex 訂閱方案不包含它們。
 - **Amazon Bedrock**：Nova 2.5 Sonic 和 Nova 2 Sonic，需要一個使用 AWS 設定檔的 Amazon Bedrock 登入，且該設定檔所在區域提供 Nova Sonic。
 - **OpenRouter**：透過 OpenRouter 的 Grok Voice，需要 OpenRouter 登入。
 
 每個可選的聲音都會說明它在通話中能做什麼，以及由誰付費。
-還不能使用的供應商會說明它需要什麼、為什麼你已有的登入不算數，並提供一個開始這一步的按鈕：在智慧中登入、加入 Gemini 金鑰，或開啟已為 OpenAI 填好的自訂 API 表單。
+還不能使用的供應商會說明它需要什麼、為什麼你已有的登入不算數，並提供一個開始這一步的按鈕：在智慧中登入，或加入 Google 或 OpenAI 所需的金鑰。
 這一步完成後，它的聲音就會出現。
 你第一次選擇某個供應商的模型時，會顯示傳送給它的內容，以及由誰為通話計費。
 之後每次選擇都會進行一次簡短的測試通話，只有這次通話成功，這個模型才會保留；如果沒有保留，下方那一行會說明原因。

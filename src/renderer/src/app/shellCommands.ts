@@ -859,7 +859,7 @@ export function openLiveVoiceModels(): void {
   openSettingsAt("subscriptions", LIVE_VOICE_LANDING);
 }
 
-/** The menu on Live voice's Google row, where a kept Gemini key is replaced or removed; Secrets' row opens it. */
+/** The menu on Live voice's Google or OpenAI row, where a kept key is replaced or removed; Secrets' row opens it. */
 export function openLiveVoiceKey(): void {
   useShellStore.setState({ settingsItem: { section: "subscriptions", item: LIVE_VOICE_ITEM } });
   openSettingsAt("subscriptions", LIVE_VOICE_KEY_MENU);

@@ -272,6 +272,7 @@
     "other": "Este servidor muestra {count} modelos. Elige los que quieras usar:"
   },
   "accountsCustomApiListedNone": "Este servidor no muestra ningún modelo. Agrégalos a mano.",
+  "accountsCustomApiLiveVoice": "{model} es una voz en vivo para llamadas, no un modelo de chat. Configúrala en Configuración → Inteligencia → Modelos → Voz en vivo.",
   "accountsCustomApiMalformed": "{model} envió una respuesta que Infinitary no pudo leer.",
   "accountsCustomApiModelId": "ID del modelo",
   "accountsCustomApiModelIdNeeded": "Escribe el ID del modelo o quita esta fila.",

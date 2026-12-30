@@ -198,6 +198,7 @@ Un appel depuis votre téléphone ou votre tablette envoie votre voix à votre o
 Infinitary garde sur votre ordinateur, sous forme de texte, les mots entendus et dits, et ne garde jamais le son.
 Dans les versions alpha, il garde aussi pendant une semaine une note des 20 premières secondes de chaque appel, pour comprendre pourquoi un appel commence coupé : le volume de chaque dixième de seconde et le moment où chaque côté a parlé, avec le nombre de mots, mais jamais les mots ni le son.
 Une clé Gemini reste sur votre ordinateur, dans [Secrets](/fr/secrets/), et Infinitary ne l’envoie qu’à Google, pour lister ses modèles en direct et ouvrir chaque appel.
+Une clé OpenAI que vous ajoutez sous Voix en direct y reste aussi, et n’est envoyée qu’à OpenAI, pour la vérifier et ouvrir chaque appel.
 
 ## Diagnostics, le seul interrupteur qui nous envoie quelque chose {#diagnostics-the-one-switch-that-sends-to-us}
 

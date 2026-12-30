@@ -79,6 +79,24 @@ export const callChannels = {
     request: z.tuple([]),
     response: liveVoiceViewSchema,
   },
+  /**
+   * The person's own OpenAI key for Live voice, write-only as the Gemini key
+   * is (`src/shared/contract-changes/live-voice-openai-key.md`).
+   */
+  "inf:live-voice:openai-key:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(512)]),
+    response: liveVoiceViewSchema,
+  },
+  "inf:live-voice:openai-key:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: liveVoiceViewSchema,
+  },
   /** Whether the first mate's computer offers calls: every build does but a stable build from before calls left alpha. */
   "inf:call:shown": {
     effect: "read",

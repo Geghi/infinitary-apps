@@ -198,6 +198,7 @@ Uma ligação do seu celular ou tablet envia a sua voz ao seu computador pela me
 O Infinitary guarda as palavras ouvidas e ditas como texto no seu computador e nunca guarda o som.
 Nas versões alfa, ele também guarda por uma semana uma nota dos primeiros 20 segundos de cada ligação, para descobrir por que uma ligação começa cortada: quão alto foi cada décimo de segundo e quando cada lado falou, com quantas palavras, mas nunca as palavras nem o som.
 Uma chave do Gemini fica no seu computador, em [Segredos](/pt-br/secrets/), e o Infinitary só a envia ao Google, para listar os modelos ao vivo dele e abrir cada ligação.
+Uma chave da OpenAI que você adiciona em Voz ao vivo também fica ali, e só vai para a OpenAI, para verificá-la e abrir cada ligação.
 
 ## Diagnóstico, o único botão que envia para nós {#diagnostics-the-one-switch-that-sends-to-us}
 

@@ -198,6 +198,7 @@ A call from your phone or tablet sends your voice to your computer over the same
 Infinitary keeps the words heard and said as text on your computer, and never keeps the sound.
 On alpha builds, for a week it also keeps a note of each call's first 20 seconds, to find why a call opens cut off: how loud each tenth of a second was and when each side spoke, with how many words but never the words or the sound.
 A Gemini key stays on your computer in [Secrets](/secrets/), and Infinitary sends it only to Google, to list its live models and to open each call.
+An OpenAI key you add under Live voice stays there too, and goes only to OpenAI, to check it and to open each call.
 
 ## Diagnostics, the one switch that sends to us
 

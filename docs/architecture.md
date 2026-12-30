@@ -50,7 +50,9 @@ Releases are **properly signed and notarized**, never ad-hoc signed (captain-dir
   Gemini Live at `generativelanguage.googleapis.com`,
   whose live model list and one-session tokens are asked with the person's Gemini key applied inside Secrets,
   and whose session opens with that token alone;
-  GPT-Live and GPT-Realtime at `api.openai.com/v1` with the key of a custom API saved for that address;
+  GPT-Live and GPT-Realtime at `api.openai.com/v1`,
+  opened inside Secrets with the person's OpenAI key kept for Live voice,
+  or with the key of a custom API saved for that address;
   Nova Sonic at the Amazon Bedrock account's own `bedrock-runtime` address,
   signed with its AWS profile;
   or Grok Voice at `openrouter.ai/api/alpha/realtime` with the OpenRouter account's key,

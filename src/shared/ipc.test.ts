@@ -800,6 +800,8 @@ describe("ipc contract", () => {
       "inf:knowledge:uses",
       "inf:live-voice:key:remove",
       "inf:live-voice:key:set",
+      "inf:live-voice:openai-key:remove",
+      "inf:live-voice:openai-key:set",
       "inf:live-voice:sample",
       "inf:models:available",
       "inf:models:check",

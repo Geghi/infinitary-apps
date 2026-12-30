@@ -266,6 +266,7 @@
     "other": "這台伺服器列出 {count} 個模型。選擇你想使用的模型："
   },
   "accountsCustomApiListedNone": "這台伺服器沒有列出任何模型。請手動加入。",
+  "accountsCustomApiLiveVoice": "{model} 是用於通話的即時語音，不是聊天模型。請在設定 → 智慧等級 → 模型 → 即時語音中設定。",
   "accountsCustomApiMalformed": "{model} 傳來的回覆 Infinitary 無法讀取。",
   "accountsCustomApiModelId": "模型 ID",
   "accountsCustomApiModelIdNeeded": "請輸入模型 ID，或移除這一列。",
