@@ -685,9 +685,13 @@ export function StackedCard({
                 actionOff ??
                 (allow && action.id === allow.drawn.id
                   ? allowReachWords(allow.drawn.yes)
-                  : buildPicks && action.id === builds?.id
-                    ? formatList(buildPicks)
-                    : undefined)
+                  : undefined)
+              }
+              // Heard after the button's own line, which the tooltip shows alone.
+              alsoDescribed={
+                actionOff === null && buildPicks && action.id === builds?.id
+                  ? formatList(buildPicks)
+                  : undefined
               }
               aria-disabled={unanswered && action.default ? true : undefined}
               // The offer this footer belongs to rides the click, read now.
