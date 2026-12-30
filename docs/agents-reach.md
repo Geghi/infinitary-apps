@@ -287,7 +287,10 @@ What it says reaches the first mate between `reader-data` marks (`src/core/orche
   and a copy that names none is marked whoever's card it was.
   The captain's choice that a reader's report passes on (`captain_words_from`) is marked whole on the report and in the origin of work filed from it;
   a reply or a Crewmate tab line it passes on stays as written.
-  An agents' SQL query holds back every line that field marks,
+  Each read that asks `readerWroteCard` counts the app's card on a reader's task as the reader's,
+  such as a read of that card,
+  the open-work list and the first mate's context.
+  An agents' SQL query holds back every line the `timeline` field marks,
   and also the line on work filed from a choice on the first mate's card on a reader's task,
   or on any card of a task whose title a reader wrote (`docs/ui-plugins.md`,
   "The agents' form of the views").
