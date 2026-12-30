@@ -2823,6 +2823,7 @@
   "settingsSharingCardLinksDescription": "Cartões que você compartilhou como links. Quem tiver um link pode ver o cartão dele até o link ser encerrado.",
   "settingsSharingCardLinksNone": "Nenhum link aberto.",
   "settingsSharingCatalog": "Tudo o que Diagnóstico pode enviar",
+  "settingsSharingCatalogAndroidNote": "Em um celular ou tablet Android, android_api é a versão do Android dele e last_run é como a última execução do app nele terminou.",
   "settingsSharingCatalogNote": "Cada evento também leva a versão do app e o ID de instalação, e mais nada: nenhum texto que você escreveu, nenhum nome, nenhum caminho.",
   "settingsSharingContribution": "Contribuição",
   "settingsSharingContributionDescription": "Registros anonimizados das próprias decisões do seu imediato, para que o próximo modelo aprenda com eles. Mostrados por completo antes de qualquer envio.",

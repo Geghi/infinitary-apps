@@ -217,7 +217,7 @@ Die Diagnose sendet anonyme Nutzungsereignisse:
 - dass du eine Karte mit **Link erstellen** geteilt hast, ohne etwas von der Karte oder dem Link,
 - und von einem iPhone, iPad oder Android-Telefon, das du hinzugefügt hast, dass die App geöffnet wurde, dass sie eingerichtet wurde, dass eine Nachricht gesendet und eine Karte beantwortet wurde.
 
-Ein Android-Telefon sendet außerdem die Qualitätsstufe, auf der sich die Crew-Szene eingependelt hat: voll, leicht oder sparsam.
+Ein Android-Telefon sendet außerdem seine Android-Version, wie der letzte Lauf der App endete, etwa normal oder mit einem Absturz, und die Qualitätsstufe, auf der sich die Crew-Szene eingependelt hat: voll, leicht oder sparsam.
 Jedes Ereignis trägt die App-Version und eine zufällige Installations-ID.
 Die ID ist mit nichts über dich oder deinen Computer verbunden und wird ersetzt, sobald die Diagnose aus- und wieder eingeschaltet wird.
 Es werden keine Texte von dir, keine Namen und keine Pfade gesendet: nie eine Unterhaltung, Code oder eine Karte.

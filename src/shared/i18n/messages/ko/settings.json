@@ -2701,6 +2701,7 @@
   "settingsSharingCardLinksDescription": "링크로 공유한 카드예요. 링크가 있는 사람은 링크가 종료될 때까지 카드를 볼 수 있어요.",
   "settingsSharingCardLinksNone": "열린 링크가 없어요.",
   "settingsSharingCatalog": "진단이 보낼 수 있는 모든 것",
+  "settingsSharingCatalogAndroidNote": "Android 휴대폰이나 태블릿에서 android_api는 그 기기의 Android 버전이고, last_run은 거기서 앱의 마지막 실행이 어떻게 끝났는지예요.",
   "settingsSharingCatalogNote": "각 이벤트에는 앱 버전과 설치 ID도 함께 담기고, 그 밖에는 아무것도 없어요: 직접 쓴 글도, 이름도, 경로도 없어요.",
   "settingsSharingContribution": "기여",
   "settingsSharingContributionDescription": "일등항해사가 직접 내린 결정의 기록에서 민감한 내용을 가린 것으로, 다음 모델이 이를 보고 배워요. 무엇이든 보내기 전에 전체를 먼저 보여 드려요.",

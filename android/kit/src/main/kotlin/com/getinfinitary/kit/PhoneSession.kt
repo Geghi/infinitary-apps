@@ -59,6 +59,8 @@ class PhoneSession(
     private val tailscale: PhoneTailscaleRoute? = null,
     /** Milliseconds on a clock that counts on while the phone sleeps, as `now` does not: how old what a panel said is. */
     val awake: () -> Long = now,
+    /** What this run of the app says with each use event; none in the sample and in a session that only reads for alerts. */
+    run: PhoneRunFacts? = null,
 ) {
     /** Whether this is the sample rather than a joined computer. */
     val isSample: Boolean get() = sampleHome != null
@@ -244,9 +246,11 @@ class PhoneSession(
     val privateSites: StateFlow<List<String>> get() = sites.sites
     /** The computer answers its grouping, so the phone's Appearance offers its own choice. */
     val homeGroupsCrew: StateFlow<Boolean> get() = grouping.homeGroups
-    /** The computer takes the scene's settled level: it lists the Android device kinds and the event's change. */
-    private var homeTakesSceneLevel = false
-    private val usageWaiting = PhoneDiagnosticsQueue()
+    private val usage = PhoneSessionUsage(
+        appVersion, run, scope, wall,
+        inReach = { contact == PhoneReach.InReach && socket != null },
+        full = { _access.value == "full" },
+    ) { event -> invoke(PhoneDiagnosticEvent.request, changes = true, args = listOf(event)) }
 
     val inReach: Boolean get() = contact == PhoneReach.InReach
     val canChange: Boolean get() = contact == PhoneReach.InReach && _access.value == "full"
@@ -424,6 +428,7 @@ class PhoneSession(
         { _changeNotice.value = it },
         { _taps.tryEmit(Unit) },
         ::readTurn,
+        ::noteUsage,
     )
     private var syncedCards: List<PhoneCard> = emptyList()
     private var syncedThreads: Map<String, JsonElement> = emptyMap()
@@ -962,7 +967,7 @@ class PhoneSession(
         drafts.readsReviewModels(PhoneContract.reviewModelMenu in changes)
         homeStampsFeed = PhoneContract.feedPushStamp in changes
         homeHearsShown = PhoneContract.catchUpShown in changes
-        homeTakesSceneLevel = PhoneContract.androidSystem in changes && PhoneContract.phoneSceneLevel in changes
+        usage.welcomed(changes)
         grouping.welcomed(PhoneContract.crewGrouping in changes)
         _homeTakesTailscale.value = PhoneContract.phoneTailscale in changes
         moveReach.homeKeepsGivenAddresses = PhoneContract.homeAddedAddresses in changes
@@ -1218,7 +1223,7 @@ class PhoneSession(
             readDrafts()
             grouping.reached()
             sites.reached()
-            handUsage()
+            usage.handOver()
             attention.sendOwedSightings()
             strip.reached()
             panels.reached()
@@ -1573,25 +1578,10 @@ class PhoneSession(
      * Notes the level the crew scene settled at, `full`, `light` or `lean`, as one usage event from a phone of kind
      * `device`: it waits in memory until the computer is in reach, then is handed over once (docs/sharing.md).
      */
-    fun noteSceneLevel(level: String, device: PhoneDiagnosticDevice) {
-        val version = appVersion ?: return
-        if (removed || version.isEmpty()) return
-        usageWaiting.note(PhoneDiagnosticEvent.`sceneLevel`, device, level, wall())
-        handUsage()
-    }
+    fun noteSceneLevel(level: String, device: PhoneDiagnosticDevice) { if (!removed) usage.noteLevel(level, device) }
 
-    /**
-     * Hands every waiting event to a computer in reach. One that does not take them, or that this phone may only read
-     * from, is sent nothing and keeps nothing. A lost answer is never sent again.
-     */
-    private fun handUsage() {
-        val version = appVersion ?: return
-        if (contact != PhoneReach.InReach || socket == null) return
-        if (!homeTakesSceneLevel || _access.value != "full") { usageWaiting.drop(); return }
-        for (argument in usageWaiting.handOver(version)) {
-            scope.launch { runCatching { invoke(PhoneDiagnosticEvent.request, changes = true, args = listOf(argument)) } }
-        }
-    }
+    /** Notes one of the use events the iPhone's `noteUsage` does, which waits and goes as the scene's level does. */
+    fun noteUsage(event: PhoneDiagnosticEvent) { if (!removed) usage.note(event) }
 
     private suspend fun invoke(channel: String, changes: Boolean, args: List<JsonElement>, waits: Boolean = true): JsonElement {
         if (changes) return sendCall(channel, true, args, waits)

@@ -2765,6 +2765,7 @@
   "settingsSharingCardLinksDescription": "Karten, die du als Link geteilt hast. Wer einen Link hat, kann seine Karte sehen, bis er endet.",
   "settingsSharingCardLinksNone": "Keine offenen Links.",
   "settingsSharingCatalog": "Alles, was Diagnose senden kann",
+  "settingsSharingCatalogAndroidNote": "Auf einem Android-Telefon oder -Tablet ist android_api seine Android-Version und last_run, wie der letzte Lauf der App dort endete.",
   "settingsSharingCatalogNote": "Jedes Ereignis enthält außerdem die App-Version und die Installations-ID und sonst nichts: keinen Text, den du geschrieben hast, keine Namen, keine Pfade.",
   "settingsSharingContribution": "Beitrag",
   "settingsSharingContributionDescription": "Geschwärzte Aufzeichnungen der eigenen Entscheidungen deines ersten Offiziers, damit das nächste Modell daraus lernt. Vor dem Senden vollständig angezeigt.",

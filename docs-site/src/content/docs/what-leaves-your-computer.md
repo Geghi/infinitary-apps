@@ -217,7 +217,7 @@ Diagnostics sends anonymous usage events:
 - a card you share with **Create link**, with nothing of the card or the link,
 - and, from an iPhone, iPad or Android phone you added, the app opening, being set up, a message sent and a card answered.
 
-An Android phone also sends the quality level its crew scene settled at: full, light or lean.
+An Android phone also sends its Android version, how the app’s last run ended, such as normally or in a crash, and the quality level its crew scene settled at: full, light or lean.
 Each event carries the app version and a random install ID.
 The ID is tied to nothing about you or your computer, and is replaced whenever Diagnostics is turned off and back on.
 No text you wrote, no names and no paths are sent: never a conversation, code or a card.

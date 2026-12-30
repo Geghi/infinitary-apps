@@ -2997,6 +2997,7 @@
   "settingsSharingCardLinksDescription": "البطاقات التي شاركتها كروابط. يستطيع كل من لديه رابط رؤية بطاقته حتى ينتهي.",
   "settingsSharingCardLinksNone": "لا توجد روابط مفتوحة.",
   "settingsSharingCatalog": "كل ما يمكن أن يرسله التشخيص",
+  "settingsSharingCatalogAndroidNote": "على هاتف Android أو جهازه اللوحي، يمثّل android_api إصدار Android فيه، ويمثّل last_run كيف انتهى آخر تشغيل للتطبيق عليه.",
   "settingsSharingCatalogNote": "يحمل كل حدث أيضًا إصدار التطبيق ومعرّف التثبيت، ولا شيء غيرهما: لا نص كتبته، ولا أسماء، ولا مسارات.",
   "settingsSharingContribution": "المساهمة",
   "settingsSharingContributionDescription": "سجلات منقّحة لقرارات نائب القبطان نفسه، ليتعلم منها النموذج التالي. تُعرض كاملة قبل إرسال أي شيء.",

@@ -2707,6 +2707,7 @@
   "settingsSharingCardLinksDescription": "リンクで共有したカード。リンクを知っている人は、終了するまでそのカードを見られます。",
   "settingsSharingCardLinksNone": "開いているリンクはありません。",
   "settingsSharingCatalog": "診断が送信できるすべての内容",
+  "settingsSharingCatalogAndroidNote": "Android スマートフォンやタブレットでは、android_api はその Android のバージョン、last_run はそこでのアプリの前回の実行がどう終わったかを表します。",
   "settingsSharingCatalogNote": "各イベントにはアプリのバージョンとインストール ID も含まれますが、それ以外は含まれません：あなたが書いたテキスト、名前、パスは含まれません。",
   "settingsSharingContribution": "提供",
   "settingsSharingContributionDescription": "一等航海士自身の判断の記録を、個人情報を伏せたうえで提供し、次のモデルの学習に役立てます。送信前にすべて表示されます。",

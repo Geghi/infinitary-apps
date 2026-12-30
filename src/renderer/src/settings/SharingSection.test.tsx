@@ -193,6 +193,11 @@ describe("SharingSectionView", () => {
     }
     expect(html).toContain("reason: sign_in | time_limit | provider | no_session | error");
     expect(html).toContain("trigger: captain | operation");
+    // INF-23334: the viewer names both facts an Android phone's use events carry.
+    expect(html).toContain(
+      "last_run: fine | crash | native_crash | not_responding | other | unknown",
+    );
+    expect(html).toContain("android_api is its Android version and last_run is how the app’s last");
     expect(html).toContain('data-sharing-records="contribution-pending"');
     expect(html).toContain("newest 1 of 3");
     expect(html).toContain('data-sharing-record="d1"');

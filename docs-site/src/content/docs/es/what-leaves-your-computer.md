@@ -217,7 +217,7 @@ Diagnósticos envía eventos de uso anónimos:
 - que compartiste una tarjeta con **Crear enlace**, sin nada de la tarjeta ni del enlace,
 - y, desde un iPhone, iPad o teléfono Android que agregaste, que se abrió la app, que se configuró, que se envió un mensaje y que se respondió una tarjeta.
 
-Un teléfono Android también envía el nivel de calidad en el que se asentó la escena de la tripulación: completo, ligero o austero.
+Un teléfono Android también envía su versión de Android, cómo terminó la última ejecución de la app, por ejemplo con normalidad o por un fallo, y el nivel de calidad en el que se asentó la escena de la tripulación: completo, ligero o austero.
 Cada evento lleva la versión de la app y un identificador de instalación aleatorio.
 El identificador no está ligado a nada sobre ti ni sobre tu computadora, y se reemplaza cada vez que Diagnósticos se desactiva y se vuelve a activar.
 No se envía ningún texto que hayas escrito, ningún nombre ni ninguna ruta: nunca una conversación, código ni una tarjeta.

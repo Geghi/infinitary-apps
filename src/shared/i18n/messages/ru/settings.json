@@ -2881,6 +2881,7 @@
   "settingsSharingCardLinksDescription": "Карточки, которыми вы поделились по ссылке. Любой, у кого есть ссылка, видит её карточку, пока ссылка не закрыта.",
   "settingsSharingCardLinksNone": "Открытых ссылок нет.",
   "settingsSharingCatalog": "Всё, что может отправлять «Диагностика»",
+  "settingsSharingCatalogAndroidNote": "На телефоне или планшете с Android android_api — это версия Android, а last_run — то, как там завершился последний запуск приложения.",
   "settingsSharingCatalogNote": "Каждое событие также содержит версию приложения и идентификатор установки — и больше ничего: ни вашего текста, ни имён, ни путей.",
   "settingsSharingContribution": "Вклад",
   "settingsSharingContributionDescription": "Записи собственных решений вашего старпома со скрытыми данными, чтобы следующая модель училась на них. Перед отправкой они показываются целиком.",

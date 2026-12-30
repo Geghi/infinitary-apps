@@ -217,7 +217,7 @@ O Diagnóstico envia eventos de uso anônimos:
 - um cartão que você compartilha com **Criar link**, sem nada do cartão nem do link,
 - e, de um iPhone, iPad ou celular Android que você adicionou, o app sendo aberto, sendo configurado, uma mensagem enviada e um cartão respondido.
 
-Um celular Android também envia o nível de qualidade em que a cena da tripulação se estabilizou: completo, leve ou econômico.
+Um celular Android também envia a versão do Android, como terminou a última execução do app, por exemplo normalmente ou com uma falha, e o nível de qualidade em que a cena da tripulação se estabilizou: completo, leve ou econômico.
 Cada evento leva a versão do app e um ID de instalação aleatório.
 O ID não está ligado a nada sobre você nem sobre seu computador, e é trocado sempre que o Diagnóstico é desligado e ligado de novo.
 Nenhum texto que você escreveu, nenhum nome e nenhum caminho são enviados: nunca uma conversa, código ou cartão.

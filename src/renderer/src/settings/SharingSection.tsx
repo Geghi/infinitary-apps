@@ -333,6 +333,7 @@ function EventCatalog() {
     <div data-sharing-catalog style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       <div style={viewerHeading}>{m.settingsSharingCatalog()}</div>
       <div style={viewerNote}>{m.settingsSharingCatalogNote()}</div>
+      <div style={viewerNote}>{m.settingsSharingCatalogAndroidNote()}</div>
       {DIAGNOSTIC_EVENT_NAMES.map((name) => {
         const spec: DiagnosticEventSpec = DIAGNOSTIC_EVENTS[name];
         const fields = Object.entries(spec.fields);

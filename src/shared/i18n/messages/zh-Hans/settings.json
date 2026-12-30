@@ -2707,6 +2707,7 @@
   "settingsSharingCardLinksDescription": "你以链接分享的卡片。拿到链接的人在链接结束前都能看到对应的卡片。",
   "settingsSharingCardLinksNone": "没有开放中的链接。",
   "settingsSharingCatalog": "诊断可能发送的全部内容",
+  "settingsSharingCatalogAndroidNote": "在 Android 手机或平板电脑上，android_api 是它的 Android 版本，last_run 是应用上次在上面运行时如何结束的。",
   "settingsSharingCatalogNote": "每个事件还会附带应用版本和安装 ID，除此之外没有别的：没有你写的文字，没有名称，也没有路径。",
   "settingsSharingContribution": "贡献",
   "settingsSharingContributionDescription": "你的大副自身决定的脱敏记录，供下一个模型从中学习。发送前会完整展示。",

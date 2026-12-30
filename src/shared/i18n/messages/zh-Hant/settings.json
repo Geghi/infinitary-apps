@@ -2707,6 +2707,7 @@
   "settingsSharingCardLinksDescription": "你以連結分享的卡片。拿到連結的人在連結結束前都能看到對應的卡片。",
   "settingsSharingCardLinksNone": "沒有開放中的連結。",
   "settingsSharingCatalog": "診斷可能傳送的所有內容",
+  "settingsSharingCatalogAndroidNote": "在 Android 手機或平板電腦上，android_api 是它的 Android 版本，last_run 是應用程式上次在上面執行時如何結束的。",
   "settingsSharingCatalogNote": "每個事件還會附上程式版本和安裝 ID，除此之外什麼都沒有：沒有你寫的文字、沒有名稱、沒有路徑。",
   "settingsSharingContribution": "貢獻",
   "settingsSharingContributionDescription": "你的大副自己所做決定的去識別化紀錄，讓下一個模型從中學習。傳送前會完整顯示。",

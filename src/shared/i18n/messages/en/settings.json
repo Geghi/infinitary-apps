@@ -2765,6 +2765,7 @@
   "settingsSharingCardLinksDescription": "Cards you shared as links. Whoever has a link can see its card until it ends.",
   "settingsSharingCardLinksNone": "No open links.",
   "settingsSharingCatalog": "Everything Diagnostics can send",
+  "settingsSharingCatalogAndroidNote": "On an Android phone or tablet, android_api is its Android version and last_run is how the app’s last run there ended.",
   "settingsSharingCatalogNote": "Each event also carries the app version and the install ID, and nothing else: no text you wrote, no names, no paths.",
   "settingsSharingContribution": "Contribution",
   "settingsSharingContributionDescription": "Redacted records of your first mate's own decisions, so the next model learns from them. Shown in full before anything is sent.",

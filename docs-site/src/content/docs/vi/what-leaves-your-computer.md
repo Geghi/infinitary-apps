@@ -217,7 +217,7 @@ Chẩn đoán gửi các sự kiện sử dụng ẩn danh:
 - việc bạn chia sẻ một thẻ bằng **Tạo liên kết**, không kèm gì của thẻ hay liên kết,
 - và, từ iPhone, iPad hoặc điện thoại Android bạn đã thêm, việc mở ứng dụng, việc thiết lập, một tin nhắn được gửi và một thẻ được trả lời.
 
-Điện thoại Android còn gửi mức chất lượng mà cảnh thủy thủ đoàn đã ổn định: đầy đủ, nhẹ hoặc tiết kiệm.
+Điện thoại Android còn gửi phiên bản Android, lần chạy trước của ứng dụng đã kết thúc thế nào, chẳng hạn bình thường hay do sự cố, và mức chất lượng mà cảnh thủy thủ đoàn đã ổn định: đầy đủ, nhẹ hoặc tiết kiệm.
 Mỗi sự kiện mang phiên bản ứng dụng và một ID cài đặt ngẫu nhiên.
 ID này không gắn với bất cứ điều gì về bạn hay máy tính của bạn, và được thay mới mỗi khi Chẩn đoán được tắt rồi bật lại.
 Không có chữ nào bạn viết, không có tên và không có đường dẫn nào được gửi: không bao giờ có cuộc trò chuyện, mã nguồn hay thẻ.

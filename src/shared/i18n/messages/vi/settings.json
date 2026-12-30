@@ -2707,6 +2707,7 @@
   "settingsSharingCardLinksDescription": "Các thẻ bạn đã chia sẻ dưới dạng liên kết. Ai có liên kết cũng xem được thẻ đó cho đến khi liên kết kết thúc.",
   "settingsSharingCardLinksNone": "Không có liên kết nào đang mở.",
   "settingsSharingCatalog": "Mọi thứ Chẩn đoán có thể gửi",
+  "settingsSharingCatalogAndroidNote": "Trên điện thoại hoặc máy tính bảng Android, android_api là phiên bản Android của máy, còn last_run là lần chạy gần nhất của ứng dụng trên đó đã kết thúc ra sao.",
   "settingsSharingCatalogNote": "Mỗi sự kiện chỉ kèm theo phiên bản ứng dụng và mã cài đặt, không có gì khác: không có văn bản bạn viết, không tên, không đường dẫn.",
   "settingsSharingContribution": "Đóng góp",
   "settingsSharingContributionDescription": "Các bản ghi quyết định đã ẩn thông tin riêng của thuyền phó, giúp mô hình tiếp theo học hỏi. Hiển thị đầy đủ trước khi có gì được gửi đi.",

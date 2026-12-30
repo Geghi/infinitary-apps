@@ -159457,6 +159457,22 @@
                       "light",
                       "lean"
                     ]
+                  },
+                  "android_api": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999
+                  },
+                  "last_run": {
+                    "type": "string",
+                    "enum": [
+                      "fine",
+                      "crash",
+                      "native_crash",
+                      "not_responding",
+                      "other",
+                      "unknown"
+                    ]
                   }
                 },
                 "required": [

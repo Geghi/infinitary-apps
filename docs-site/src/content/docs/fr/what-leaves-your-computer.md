@@ -217,7 +217,7 @@ Diagnostics envoie des événements d’utilisation anonymes :
 - une carte que vous partagez avec **Créer le lien**, sans rien de la carte ni du lien,
 - et, depuis un iPhone, un iPad ou un téléphone Android que vous avez ajouté, l’ouverture de l’app, sa configuration, un message envoyé et une carte répondue.
 
-Un téléphone Android envoie aussi le niveau de qualité auquel la scène de l’équipage s’est stabilisée : complet, léger ou sobre.
+Un téléphone Android envoie aussi sa version d’Android, la façon dont la dernière exécution de l’app s’est terminée, par exemple normalement ou par un plantage, et le niveau de qualité auquel la scène de l’équipage s’est stabilisée : complet, léger ou sobre.
 Chaque événement transporte la version de l’app et un identifiant d’installation aléatoire.
 L’identifiant n’est lié à rien qui vous concerne ni à votre ordinateur, et il est remplacé chaque fois que Diagnostics est désactivé puis réactivé.
 Aucun texte que vous avez écrit, aucun nom et aucun chemin ne sont envoyés : jamais une conversation, du code ou une carte.
