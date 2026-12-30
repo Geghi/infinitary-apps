@@ -480,6 +480,17 @@ On Chat, a LiteLLM-style gateway in front of Claude sends Claude's thinking as `
 Pi's Chat adapter, as this project patches it (`patches/@earendil-works__pi-ai@1.10.0.patch`), reads those blocks, streamed one entry per delta or whole in one entry, into the thinking block's saved signature, and sends them back unchanged as `thinking_blocks` on that assistant message, beside the `reasoning_content` replay.
 It merges streamed entries as LiteLLM's own stream builder does: text until a signature ends a block, a redacted block whole, thinking never signed dropped and the stream-only `index` not kept.
 Only an assistant message whose reply carried `thinking_blocks` sends them, so a server that never sends them sees no new field; a saved session keeps them, so a reopened session's next tool turn sends them too.
+On Chat,
+Google's own address puts a Gemini 3 or 4 tool call's thought signature at `tool_calls[].extra_content.google.thought_signature`,
+on the first call alone when a reply holds several,
+and refuses a turn's later requests whose first call of any step comes back without it ("Function call is missing a thought_signature in functionCall parts").
+The same patch keeps that signature on the saved tool call and sends it back unchanged in the same place, only on a call that came with one (`src/core/pi/chatToolCallSignatures.test.ts`).
+Google checks only the calls after the newest user message.
+So a conversation that moves to a Gemini model needs no stand-in signature for its earlier calls:
+a move waits for the turn to end,
+the next turn opens with a user message,
+and Pi drops the signatures another model made.
+Google sends a signature with some plain replies too, which it does not ask back; the app does not keep those.
 The wrapper retains paired-history checks,
 safe tool names,
 the tool call id rule below,
@@ -536,6 +547,11 @@ A reply that did not stop at its output limit keeps a zero token count, so a lon
 A reply that stopped at its output limit and reported no count stays unknown, so it is kept and does not become the size of the chat.
 Chat's checked profile is `pi-capabilities-v4` and Responses' is `pi-capabilities-v3`, so saved models need one fresh check before use; a server rejecting the usage field fails that check without a fallback.
 A saved check never counts for another profile.
+A change that only sends back what the server's own reply carried,
+such as Claude's `thinking_blocks` or Google's thought signature,
+keeps the profile:
+a server that sends neither gets the same requests its check proved,
+and one that needs them back could not pass the check before.
 When the first mate was chosen on a connection whose saved checks no longer count, the first-launch gate names that connection and runs its fresh check in place (`docs/first-launch.md`).
 That check, `CustomApiAccountOwner.recheck` over `inf:accounts:custom:recheck`, sends Check model's text and optional picture requests for each unchecked model to the saved address, key and settings, which the person already approved, and changes only the proofs.
 It checks the models several at once, as Save does ("Checking several models at once" above), saves each passing model at once, starts no further check after the first failure and returns that model's reason, and gives the connection its runtime once every model passes, as a checked replacement does.
