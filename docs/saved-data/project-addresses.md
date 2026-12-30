@@ -11,6 +11,7 @@ The folder's own git settings keep the address as the person wrote it, so git th
 - An address no URL reader takes loses everything up to its last `@`.
 
 `withoutSignIns` applies it to every address inside other text, such as what a failed git prints (`src/core/workspace/gitProcess.ts`).
+What a host said is free text, where a password can hold a quote or a slash, so `src/core/workspace/fetchFailure.ts` takes out everything up to the last `@` there.
 
 - **Where an address arrives.**
   `RepoRegistry` reads a folder's origin through `folderOrigin`,
@@ -23,6 +24,9 @@ The folder's own git settings keep the address as the person wrote it, so git th
   The project's address is matched against the folder's with the sign-in taken out,
   in Settings' check,
   a plain Git host's write check (`PlainGitForge`) and the check before a story's range is read (`ChangeContext`).
+- **Where an address is handed on.**
+  A task's own clone carries the project's remotes, and what its branches follow, without a sign-in (`carrySettings`, `inheritWorktreeRemotes`),
+  and the reviewer of an action is told the folder's remotes without one (`trustedPlaces`).
 - **When the record opens.**
   `src/core/storage/savedAddresses.ts` reads the project rows and the app's own project cards.
   When an address there holds a sign-in, it rewrites that address in every text column of the record, down to JSON inside JSON and a card's markup.

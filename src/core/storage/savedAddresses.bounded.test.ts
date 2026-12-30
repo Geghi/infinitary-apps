@@ -291,6 +291,8 @@ describe("opening a record that names a project's address with a sign-in", () =>
       expect(readHome(db)).toEqual(CLEAN);
       db.close();
       expect(write).toHaveBeenCalledTimes(writes);
+      // A write the thread refused is made good on the main thread, which cleans the record too.
+      expect(write).toHaveResolvedTimes(writes);
     }
     expect(bytesOf(home).includes(KEY)).toBe(false);
   });

@@ -36,7 +36,7 @@ vi.setConfig({ testTimeout: 30_000 });
  * Source: INF-23793's ask. Bounded: every form of sign-in below by every way
  * a project's address arrives here. Real git over HTTP, at a host that lets
  * only the made-up key in. A folder on another computer has its own check
- * (`folderBundle.bounded.test.ts`).
+ * (`src/core/files/folderBundle.test.ts`).
  */
 
 const KEY = "made-up-key";
