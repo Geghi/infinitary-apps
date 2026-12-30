@@ -40,6 +40,7 @@ import { currentChange, storyNeverSent } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { earlyPublication, unresolvedPublication } from "../tasks/liveValidation";
 import { reviewDiffBase } from "../workspace/changeReading";
+import { copyReading } from "../workspace/copyReadings";
 import { git, gitFailure, renamedFrom } from "../workspace/git";
 import { checkLocalMergeTree, LocalMergeConflict, landingBranch } from "../workspace/localLand";
 import { checkedOutRefFor } from "../workspace/workspaceService";
@@ -75,9 +76,12 @@ export async function checkedOutBranch(
     const there = await options.checkedOut?.(record.id);
     return there ? (there.branch ?? undefined) : record.branch;
   }
-  if (!record.worktreeDir) return undefined;
+  const dir = record.worktreeDir;
+  if (!dir) return undefined;
   const branch = (
-    await git(record.worktreeDir, ["rev-parse", "--abbrev-ref", "HEAD"]).catch(() => "")
+    await copyReading(record.id, `branch:${dir}`, () =>
+      git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]),
+    ).catch(() => "")
   ).trim();
   return branch && branch !== "HEAD" ? branch : undefined;
 }
@@ -404,6 +408,14 @@ export class ChangePublication {
   async presentationHead(taskId: string): Promise<string> {
     const record = this.options.tasks.get(taskId);
     if (!record?.branch) throw new Error("The task has no committed branch.");
+    const { branch, deviceId, worktreeDir } = record;
+    // Named by all it is read from, so a call that moves the task's branch reads it anew.
+    const from = `head:${deviceId ?? worktreeDir ?? ""}:${branch}`;
+    return copyReading(taskId, from, () => this.readPresentationHead(record));
+  }
+
+  private async readPresentationHead(record: TaskRecord): Promise<string> {
+    const taskId = record.id;
     let dir = record.worktreeDir;
     if (record.deviceId) {
       // A working copy there reads its own checkout (INF-2490): another
