@@ -529,6 +529,10 @@
                 "computer"
               ]
             },
+            "notOpen": {
+              "type": "boolean",
+              "const": true
+            },
             "missed": {
               "type": "string",
               "enum": [
@@ -894,6 +898,10 @@
                 "state",
                 "computer"
               ]
+            },
+            "notOpen": {
+              "type": "boolean",
+              "const": true
             },
             "missed": {
               "type": "string",
