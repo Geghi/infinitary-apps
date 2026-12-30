@@ -265,7 +265,7 @@ describe("a decision", () => {
   const LOOKED: Record<string, { gave: Look | null; made?: object; repeats?: true; means: Means }> =
     {
       "finds nothing": { gave: look(), means: "nothing" },
-      "finds a fault": { gave: look({ findings: [FINDING] }), made: HOLDS, means: "stands" },
+      "finds a fault": { gave: look({ findings: [FINDING] }), made: {}, means: "stands" },
       "is wrong about an ordinary one": {
         gave: look({ findings: [FINDING] }),
         made: { verdict: "fails" },
