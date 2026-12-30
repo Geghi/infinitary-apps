@@ -73,7 +73,7 @@ export function validationPermissionsOf(
 export function refuseDroppedRequest(
   task: Pick<TaskRecord, "delivery"> | undefined,
   cardId: string | undefined,
-  card: Pick<EmittedCardInput, "actions" | "validationDecision">,
+  card: Pick<EmittedCardInput, "validationDecision"> & { actions: readonly unknown[] },
 ): void {
   if (!cardId || card.validationDecision || card.actions.length === 0) return;
   const waiting = (task?.delivery?.liveValidation?.permissions ?? []).filter(
