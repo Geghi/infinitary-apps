@@ -10,6 +10,7 @@ import {
   buildLoadSupervisor,
   buildTaskKeeper,
 } from "./scripts/build-load-supervisor";
+import { bundleCatalogFencePlugin } from "./scripts/bundle-catalog-fence";
 import { BUNDLED_PACKAGES, bundledPackagesPlugin } from "./scripts/bundled-packages";
 import { frameLibPlugin } from "./scripts/frame-lib";
 import { writeCompiledMessages } from "./scripts/generate-messages";
@@ -146,7 +147,7 @@ export default defineConfig({
     ],
   },
   preload: {
-    plugins: [asciiSourcePlugin()],
+    plugins: [bundleCatalogFencePlugin(__dirname), asciiSourcePlugin()],
     build: {
       outDir: "out/preload",
       // The preload runs sandboxed, where require() only resolves electron
