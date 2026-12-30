@@ -8,6 +8,7 @@ import {
 } from "@shared/keyboard";
 import { openStyleList } from "../ambient/styleList";
 import { anyCallOn, endCall, startCall, toggleMute } from "../call/callController";
+import { callElsewhere, endOtherCall } from "../call/callElsewhere";
 import { captureDesk, useCapture } from "../capture/windowCapture";
 import { openCardFind, stepCardFind, useCardFind } from "../cards/cardFind";
 import { cardTaskOf } from "../cards/cardTask";
@@ -640,7 +641,7 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   },
   "call.toggle": () => {
     if (anyCallOn()) endCall();
-    else callFirstMate();
+    else if (!endOtherCall()) callFirstMate();
   },
   "call.mute": () => toggleMute(),
   "firstmate.reply": () => {
@@ -899,6 +900,7 @@ function windowFacts(s: ShellState): WindowFacts {
     cardArriving: entryId !== undefined && !cardReadyForCommands(s, entryId),
     dialogOpen: modalOpen(),
     onCall: anyCallOn(),
+    callElsewhere: callElsewhere() !== null,
     viewerPointAt: viewerPointAt() !== null,
     viewerOpen: document.querySelector("[data-picture-viewer], [data-file-viewer]") !== null,
     browserPointAt: (() => {
