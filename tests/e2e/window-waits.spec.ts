@@ -125,7 +125,8 @@ test("a window controlling another computer's first mate records its long waits,
       // Its window hears the list as the link is sent it, a moment after the move is answered.
       await home.page.evaluate(async () => {
         const listed = new Promise<void>((resolve) => {
-          const stop = window.infinitary.cards.onCards(() => {
+          const stop = window.infinitary.cards.onCards((cards) => {
+            if (!cards.find((card) => card.id === "charts")?.minimized) return;
             stop();
             resolve();
           });
