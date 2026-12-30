@@ -313,6 +313,9 @@ try {
   // The phone lists it, so its home sends which stop a waiting automation rule has and each integration row's Use on.
   const integrationUseOnChange = "integration-use-on";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${integrationUseOnChange}.md`))) throw new Error(`No contract change ${integrationUseOnChange}`);
+  // The phone lists it, so its home sends an event rule's event as facts the Settings pages word in the phone's language.
+  const automationEventFactChange = "automation-event-fact";
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationEventFactChange}.md`))) throw new Error(`No contract change ${automationEventFactChange}`);
   // The phone lists it because it leaves out its own steps lead for a body holding the host's, so its home sends that body whole.
   const planStepsInBodyChange = "plan-steps-in-body";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${planStepsInBodyChange}.md`))) throw new Error(`No contract change ${planStepsInBodyChange}`);
@@ -517,6 +520,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     public static let listedPictures = ${JSON.stringify(listedPicturesChange)}
     public static let projectFileRules = ${JSON.stringify(projectFileRulesChange)}
     public static let integrationUseOn = ${JSON.stringify(integrationUseOnChange)}
+    public static let automationEventFact = ${JSON.stringify(automationEventFactChange)}
     public static let sentPictures = ${JSON.stringify(sentPicturesChange)}
     public static let sentFiles = ${JSON.stringify(sentFilesChange)}
     public static let pictureSets = ${JSON.stringify(pictureSetsChange)}
@@ -807,7 +811,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
       automationSeveralTimes: automationSeveralTimesChange, automationPreviewRule: automationPreviewRuleChange,
       communityFind: communityFindChange, communityTabs: communityTabsChange,
       communityItemPages: communityItemPagesChange, listedPictures: listedPicturesChange,
-      projectFileRules: projectFileRulesChange, integrationUseOn: integrationUseOnChange,
+      projectFileRules: projectFileRulesChange, integrationUseOn: integrationUseOnChange, automationEventFact: automationEventFactChange,
       sentPictures: sentPicturesChange, sentFiles: sentFilesChange,
       pictureSets: pictureSetsChange, crewmateTabFiles: crewmateTabFilesChange,
       crewmateTranscriptHeld: crewmateTranscriptHeldChange, crewmateTranscriptTails: crewmateTranscriptTailsChange,
