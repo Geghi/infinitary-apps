@@ -155,7 +155,7 @@ describe("a crewmate's call about its change on a computer that runs work", () =
     const story = footerStory(at.project.main, at.tip);
 
     const prepared = await at.call("prepare_change", { story });
-    expect(prepared.said).toContain("revision 1");
+    expect(prepared.said).toContain("Prepared presentation 1 for");
     expect(prepared).toMatchObject({ readings: 1, bundles: 1 });
 
     const opened = await at.call("open_change", { title: story.title, presentation: 1 });
