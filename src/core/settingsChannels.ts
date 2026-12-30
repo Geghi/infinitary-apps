@@ -61,6 +61,8 @@ export function plainSettingsChannels(
     | "videos"
     | "policy"
     | "hooks"
+    | "cloudSandboxes"
+    | "repos"
   > &
     Partial<Pick<CoreServices, "placed" | "policy">>,
 ) {

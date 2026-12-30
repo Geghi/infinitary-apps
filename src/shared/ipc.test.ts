@@ -772,6 +772,7 @@ describe("ipc contract", () => {
       "inf:integrations:add",
       "inf:integrations:check",
       "inf:integrations:client",
+      "inf:integrations:cloud",
       "inf:integrations:configure",
       "inf:integrations:discord",
       "inf:integrations:forget-place",

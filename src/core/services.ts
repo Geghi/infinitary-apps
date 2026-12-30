@@ -30,7 +30,7 @@ import { CaptainPlaces } from "./devices/captainPlaces";
 import { ownComputerName } from "./devices/computerName";
 import { homeDeviceServices, startHomeDevices } from "./devices/homeDevices";
 import { homeSourceOf, ownSourceLocation, starterBuild } from "./devices/sourceArchive";
-import { computerEnvironments } from "./environments/computerEnvironments";
+import { homeEnvironments } from "./environments/homeEnvironments";
 import { createEventSeam } from "./eventSeam";
 import type { CoreEventSink } from "./events";
 import { startHomeFeedback } from "./feedback/feedbackHost";
@@ -505,7 +505,7 @@ async function buildServices(
     tasks,
     contained: (taskId) => {
       const task = tasks.get(taskId);
-      return Boolean(task && runsInOf(task, task.repoId ? repos.get(task.repoId) : undefined));
+      return task ? runsInOf(task, task.repoId ? repos.get(task.repoId) : undefined) : null;
     },
     // A resume or pick on a computer that runs work narrows its last report once per run of reads.
     readFacts: (read) => tasks.readProjection(read),
@@ -720,6 +720,17 @@ async function buildServices(
   );
   // The home's action gate, built once the decision models exist below.
   let actionGate: ActionGate;
+  const { cloud, environments } = homeEnvironments({
+    host,
+    paths,
+    standIns,
+    db,
+    tasks,
+    secrets: integrationKeys,
+    integrations: () => integrations,
+    load: loadLine,
+    sample: sampleHere,
+  });
   // Integrations (docs/integrations.md): every binding, the inbox and the asks.
   const {
     integrations,
@@ -745,6 +756,7 @@ async function buildServices(
     decisions: () => decisions,
     deleteOutside: (label) => savedOutsideData.deleteNow(label),
     policy: { home: policy, on: devicePolicy },
+    cloud,
     now: ticker.now,
     emit,
     port: () => computerPort,
@@ -803,17 +815,6 @@ async function buildServices(
     noteCutOff,
     recordUsage,
     broadcastEvent,
-  });
-  // The containers of the tasks here whose project runs in one (docs/worker-environments.md).
-  const environments = computerEnvironments({
-    dataDir: paths.userData,
-    resourcesDir: host.app.packaged ? host.app.resourcesDir : host.app.appDir,
-    folderOf: (taskId) => join(paths.crewmatesDir, taskId),
-    runsInside: (taskId) => Boolean(tasks.get(taskId)?.runsIn),
-    load: loadLine,
-    sample: sampleHere,
-    copyInside: standIns.copyInside,
-    log: (line) => console.warn(`[environments] ${line}`),
   });
   const { browserData, readBrowsers, browserDisabled } = startHomeBrowsers({
     host,
@@ -1666,6 +1667,7 @@ async function buildServices(
     stopGitRoute: () => {
       // Each container's relay carries to that endpoint, so it goes first.
       const asksEnded = environments.dispose();
+      cloud.dispose();
       gitRoute.close();
       return asksEnded;
     },
@@ -1747,6 +1749,7 @@ async function buildServices(
     keptRunning,
     leftovers: leftoverPrograms,
     webSearchKeys,
+    cloudSandboxes: cloud,
     liveVoice,
     voiceSamples,
     calls,
