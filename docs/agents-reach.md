@@ -287,9 +287,11 @@ What it says reaches the first mate between `reader-data` marks (`src/core/orche
   and a copy that names none is marked whoever's card it was.
   The captain's choice that a reader's report passes on (`captain_words_from`) is marked whole on the report and in the origin of work filed from it;
   a reply or a Crewmate tab line it passes on stays as written.
-  An agents' SQL query holds the line back by the same rule (`docs/ui-plugins.md`,
-  "The agents' form of the views"),
-  and the captain's screens show the words alone.
+  An agents' SQL query holds back every line that field marks,
+  and also the line on work filed from a choice on the first mate's card on a reader's task,
+  or on any card of a task whose title a reader wrote (`docs/ui-plugins.md`,
+  "The agents' form of the views").
+  The captain's screens show the words alone.
 - Its report refuses `recovery_ways`, `work_wait`, `result` and `check_back`, and a reader takes no `result_schema`: each is free text the host would pass on unmarked, so what it would say goes in the report's own words.
 - Its `file_followup` refuses `priority` high,
   and the host keeps each of its follow-ups at normal,

@@ -2,8 +2,8 @@
  * How the record tells the "Filed from your choice" line of work filed from
  * the captain's choice, and the card it quotes: read by the agents' by-key
  * read (`servedChoiceLines`) and their SQL views (`agentViewSql`), which must
- * agree on which lines may hold a reader's words. Both writers of the line are
- * in `TaskCapture` (`saveOrigin`, `carryStartAgain`).
+ * hold back at least every line the by-key read marks. Both writers of the
+ * line are in `TaskCapture` (`saveOrigin`, `carryStartAgain`).
  */
 
 /** The message the line is saved as (`originNoteSaid`). */

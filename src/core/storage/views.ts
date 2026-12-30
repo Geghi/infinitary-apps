@@ -839,15 +839,18 @@ const FILED_FROM =
 const RUN_CARD = (card: string) =>
   `substr(${card}.id, 1, ${RUN_CARD_PREFIX.length}) = '${RUN_CARD_PREFIX}'`;
 // A card the captain's reply typed under it carries a reader's words from:
-// a held task's card or a run card. The timeline's ask line and the
-// messages view both read this one rule.
+// a held task's card or a run card. The timeline's ask line, the line of work
+// filed from a choice and the messages view all read this one rule. It takes in
+// more than `readerWroteCard`: the first mate's card on a reader's task too, and
+// any card on a task whose title a reader wrote.
 const READER_CARD = (card: string) => `(${ANY_HELD(`${card}.task_id`)} OR ${RUN_CARD(card)})`;
 // i18n-exempt: SQL, never words a person reads
 const TYPED_UNDER_READER_CARD = `(e.kind = 'ask' AND EXISTS (SELECT 1 FROM captain_asks a JOIN cards c ON c.id = a.typed_card_id
       WHERE a.id = e.ref AND ${READER_CARD("c")}))`;
 // The line of work filed from a choice quotes the button's label and the
-// card's title. It is held unless the record names a card no reader's words
-// reach, as the by-key read marks it (`servedChoiceLines`).
+// card's title. It is held unless the record names a card outside
+// `READER_CARD`, so it goes wherever the by-key read marks it
+// (`servedChoiceLines`).
 // i18n-exempt: SQL, never words a person reads
 const CHOSE_ON_READER_CARD = `(${isChoiceLine("e")} AND NOT EXISTS (SELECT 1 FROM cards c
       WHERE c.id = ${choiceLineCard("e")} AND NOT ${READER_CARD("c")}))`;

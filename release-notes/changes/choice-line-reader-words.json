@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "choice-line-reader-words",
-      "reason": "Agent reads only: the line on work filed from a choice on an unsafe data reader's card, an automation run's card or the app's card on a reader's task carries the card's title and the button's label between the same marks as a read of the card itself; what a person sees on their screens stays as it was."
+      "reason": "Agent reads only: the line on work filed from a choice on a card an unsafe data reader's words reach marks the card's title and the button's label as a read of the card does, and the app's card on a reader's task counts whole as the reader's in every agent read: the card itself, the first mate's context, open work, wakes and briefs; what a person sees on their screens stays as it was."
     }
   ]
 }
