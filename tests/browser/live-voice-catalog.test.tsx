@@ -220,7 +220,7 @@ test("OpenAI's ready row says when a connection stands in for a key OpenAI refus
     redrawn(beside(openAiKey));
     await shown('[data-live-voice-voice="openai/gpt-live-1.2"]');
     return text('[data-live-voice-source="openai"]').includes(
-      "OpenAI refused the key added here · calls use your saved OpenAI connection",
+      "OpenAI refused the key added here. Calls use your saved OpenAI connection.",
     );
   };
   expect([await said("rejected"), await said("kept"), await said("none")]).toEqual([
