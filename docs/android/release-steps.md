@@ -100,7 +100,8 @@ Everything else is built from `main`: leave `source` empty.
    since `android.yml` refuses a second whole request.
    The version code is the run's number, as for every upload.
 6. **Tag the source** when the last job says GitHub refused the tag, which it does for a commit whose workflow files differ from `main`'s.
-   Make `android-v<version>` on the source with a person's sign-in, then rerun that failed job so the whole run reads passed: the six hours need it.
+   Make `android-v<version>` on the source with the app's own GitHub sign-in, which the crew's `git push origin <source>:refs/tags/android-v<version>` uses.
+   Then rerun that failed job, which reads the tag and passes: the six hours need the whole run to read passed.
 7. **Delete the branch**, then go on with `closed` and `replaces`.
 
 A starting build whose `android.yml` has no `older_android` input, which is 0.2.3 and every one before it, cannot run the checks, so the run stops before anything is signed.
