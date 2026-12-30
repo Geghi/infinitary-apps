@@ -39,6 +39,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { builtinOfferRow } from "../../../tests/helpers/readerOffers";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 import type { IntegrationAskTaken } from "../integrations";
 import type { TaskRecord } from "../storage/taskRecordTypes";
 import { seedTask } from "../tasks/seedTask";
@@ -798,6 +799,7 @@ describe("a run's card it cannot compose within its limits", () => {
       const mid = Math.floor((fits + fails) / 2);
       if (alone(mid)) fits = mid;
       else fails = mid;
+      await freeSpentMemory();
     }
     const h = await crew(2);
     const big = await h.ask(0, RUN, logged(fits));
@@ -815,7 +817,7 @@ describe("a run's card it cannot compose within its limits", () => {
     expect(card?.body).not.toContain(`data-inf-run-row="${big.cardId}"`);
     expect(cardWindowLength(card?.body ?? "")).toBeLessThanOrEqual(FRAME_TEMPLATE_MAX_BYTES);
     expect(h.cards().map((entry) => entry.id)).toContain(big.cardId);
-  });
+  }, 45_000);
 });
 
 describe("a run's card once a reader's row left its body", () => {

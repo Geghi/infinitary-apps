@@ -1,8 +1,15 @@
-import { setFlagsFromString } from "node:v8";
+import { getHeapStatistics, setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 
 /** How far a file may grow its worker before what its tests let go of is first collected. */
 const FIRST_GROWTH_BYTES = 512 * 1024 ** 2;
+
+/**
+ * How far the JavaScript heap may grow after a collection before the next. The worker does not grow
+ * while the heap fills what one freed, so counted by the worker alone, each round let more garbage
+ * gather than the last.
+ */
+const HEAP_GROWTH_BYTES = 512 * 1024 ** 2;
 
 /**
  * How far each collection lets the worker grow before the next. What one frees is used again but
@@ -20,7 +27,10 @@ setFlagsFromString("--no-expose-gc");
 const nextTurn = setImmediate;
 const { rss } = process.memoryUsage;
 
+const heapUsed = () => getHeapStatistics().used_heap_size;
+
 let limit = rss() + FIRST_GROWTH_BYTES;
+let heapLimit = Number.POSITIVE_INFINITY;
 
 /**
  * Once the worker has grown to its limit, collects what its tests let go of and takes the turn of the
@@ -30,8 +40,9 @@ let limit = rss() + FIRST_GROWTH_BYTES;
  * (docs/test-cohorts/long-tests-close-databases.md).
  */
 export async function freeSpentMemory(): Promise<void> {
-  if (rss() < limit) return;
+  if (rss() < limit && heapUsed() < heapLimit) return;
   collect();
   await new Promise<void>((resolve) => nextTurn(() => resolve()));
   limit = Math.max(limit, rss() + NEXT_GROWTH_BYTES);
+  heapLimit = heapUsed() + HEAP_GROWTH_BYTES;
 }

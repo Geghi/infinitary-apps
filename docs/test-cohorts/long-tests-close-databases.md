@@ -5,9 +5,11 @@ SQLite holds a statement's memory outside the JavaScript heap, where V8 does not
 The better-sqlite3 package frees what V8 has collected only on a later turn of the event loop, and awaiting a promise never reaches one.
 A test file that checks thousands of cases therefore kept most of what they compiled, 2 to 7 GB in the longest files.
 
-`freeSpentMemory` (`tests/helpers/spentMemory.ts`) collects and takes that turn once the file has grown its worker by 512 MiB, then after each 64 MiB more.
+`freeSpentMemory` (`tests/helpers/spentMemory.ts`) collects and takes that turn once the file has grown its worker by 512 MiB,
+then after each 64 MiB more, or once the JavaScript heap has grown 512 MiB since the last collection.
 Until then it costs a memory reading.
 Linux keeps what a collection frees with the process, where the next cases use it again, so the step has to be small: each one adds to the peak.
+For the same reason the worker's size alone cannot say when to collect: it stays as it is while the heap fills with garbage again.
 A setup file calls it after every test, so a file of many tests needs nothing of its own.
 A test that checks thousands of cases calls it after each case, as `src/core/tasks/stepWaits.test.ts` does.
 
