@@ -19,11 +19,16 @@ Seus logins ficam no seu computador.
 
 ## O que o Claude Code envia por conta própria {#what-claude-code-sends-on-its-own}
 
-No trabalho com o Claude, o próprio Claude Code também envia à Anthropic relatórios sobre o funcionamento dele, como uso e erros, a menos que você os desligue.
+No trabalho com o Claude, o próprio Claude Code também envia relatórios sobre o funcionamento dele, a menos que você os desligue: métricas de uso à Anthropic e a serviços de registro de outras empresas, e relatórios de erros ao serviço de rastreamento de erros de outra empresa.
+Antes de ler uma página da web, o Claude também envia à Anthropic o nome do site, para conferi-lo em uma lista de sites não seguros.
 O que você desligou para o Claude Code continua desligado no Infinitary, esteja isso no seu arquivo de ajustes, `~/.claude/settings.json`, ou no seu shell: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` e as outras opções que [a página de uso de dados do Claude Code](https://code.claude.com/docs/en/data-usage) lista.
+Essa verificação de sites fica desligada quando o arquivo define `skipWebFetchPreflight` como `true`.
 Uma mudança no arquivo vale na próxima vez que o Claude iniciar, e uma no seu shell, na próxima vez que o Infinitary iniciar.
+O arquivo é o lugar mais garantido para uma opção: o Infinitary consulta seu shell uma única vez ao iniciar, e um shell que leva mais de três segundos para responder pode deixar suas opções de fora.
 Cada computador que executa trabalho segue a escolha feita naquele computador.
 O Infinitary continua mostrando quanto custa o trabalho do Claude: o Claude Code informa isso ao Infinitary no mesmo computador, e a mais ninguém.
+
+Com o Antigravity, seus tripulantes seguem a escolha de **Enable Telemetry** salva na sua conta do Google.
 
 ## Pesquisas na web que sua tripulação faz {#web-searches-your-crew-makes}
 

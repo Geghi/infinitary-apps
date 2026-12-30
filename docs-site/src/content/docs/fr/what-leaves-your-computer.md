@@ -19,11 +19,16 @@ Vos connexions restent sur votre ordinateur.
 
 ## Ce que Claude Code envoie de lui-même {#what-claude-code-sends-on-its-own}
 
-Pour le travail avec Claude, Claude Code lui-même envoie aussi à Anthropic des rapports sur son fonctionnement, comme l’utilisation et les erreurs, sauf si vous les désactivez.
+Pour le travail avec Claude, Claude Code lui-même envoie aussi des rapports sur son fonctionnement, sauf si vous les désactivez : les mesures d’utilisation à Anthropic et à des services de journalisation d’autres entreprises, et les rapports d’erreurs au service de suivi des erreurs d’une autre entreprise.
+Avant de lire une page web, Claude envoie aussi à Anthropic le nom du site, pour le vérifier dans une liste de sites dangereux.
 Ce que vous avez désactivé pour Claude Code reste désactivé dans Infinitary, que ce soit dans votre fichier de réglages, `~/.claude/settings.json`, ou dans votre shell : `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` et les autres options que liste [la page de Claude Code sur l’utilisation des données](https://code.claude.com/docs/en/data-usage).
+Cette vérification des sites est désactivée quand le fichier règle `skipWebFetchPreflight` sur `true`.
 Un changement dans le fichier s’applique au prochain démarrage de Claude, et un changement dans votre shell au prochain démarrage d’Infinitary.
+Le fichier est l’endroit le plus sûr pour une option : Infinitary interroge votre shell une seule fois à son démarrage, et un shell qui met plus de trois secondes à répondre peut laisser ses options de côté.
 Chaque ordinateur qui exécute du travail suit le choix fait sur cet ordinateur.
 Infinitary affiche toujours ce que coûte le travail de Claude : Claude Code le signale à Infinitary sur le même ordinateur, et nulle part ailleurs.
+
+Avec Antigravity, vos équipiers suivent le choix **Enable Telemetry** enregistré avec votre compte Google.
 
 ## Les recherches web de votre équipage {#web-searches-your-crew-makes}
 

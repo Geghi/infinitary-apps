@@ -1,4 +1,4 @@
-import { loginPathInFlight } from "../hostEnv";
+import { captureLoginPath } from "../hostEnv";
 import { NO_PROXY_KEYS, setVariable, withLoopbackDirect } from "../loopbackDirect";
 import { hostPlatform } from "../platform";
 import {
@@ -43,13 +43,15 @@ export type ClaudePersonEnv = Readonly<Record<string, string>>;
  * Claude Code lays the file over the environment a terminal started it in.
  * A settings file that cannot be read sets nothing, as in Claude Code.
  *
- * An ask of the shell still under way is waited for: a client started in the
- * app's first moments would otherwise send what the shell turns off.
+ * The shell's one answer is awaited here, and asked for where nothing has
+ * yet: a computer that runs work reads its sign-ins, and one leaving its home
+ * signs them out, before anything else there needs the shell, and those
+ * clients would otherwise send what the shell turns off.
  */
 export async function readClaudePersonEnv(
   resolve: ResolveClaudeSettings = resolveSettings,
   shell: () => Promise<Readonly<Record<string, string>> | undefined> = async () =>
-    (await loginPathInFlight())?.claudeKeys,
+    (await captureLoginPath()).claudeKeys,
 ): Promise<ClaudePersonEnv> {
   const person: Record<string, string> = {};
   for (const [key, value] of Object.entries((await shell()) ?? {}))

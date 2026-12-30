@@ -16,14 +16,30 @@ import {
 import { createServer as createHttpsServer } from "node:https";
 import type { AddressInfo, Socket } from "node:net";
 import { join } from "node:path";
+import type { Settings } from "@anthropic-ai/claude-agent-sdk";
+import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { sdkBundledClaudeClient, writeMockClaudeClient } from "../../../tests/e2e/mockClaudeClient";
-import { answerText, type StubApi, startStubApi } from "../../../tests/helpers/anthropicDialect";
+import { seedAccountRegistry, seedAccountStore } from "../../../tests/e2e/accountFixtures";
+import {
+  claudeOwnFolderHome,
+  sdkBundledClaudeClient,
+  writeMockClaudeClient,
+} from "../../../tests/e2e/mockClaudeClient";
+import {
+  answerText,
+  beginAnthropicStream,
+  finishAnthropicStream,
+  type Reply,
+  type StubApi,
+  startStubApi,
+  writeAnthropicToolUse,
+} from "../../../tests/helpers/anthropicDialect";
 import { codingSpec } from "../../../tests/helpers/codingSession";
 import { collectorTlsFixture } from "../../../tests/helpers/collectorTlsFixture";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seatSpec } from "../../../tests/helpers/seatSession";
 import { runClientInstaller } from "../accounts/clientSetup";
+import { startComputerAccounts } from "../helper/accounts";
 import { captureLoginPath, loginPathCapture, resetLoginPathForTests } from "../hostEnv";
 import { writeLoginShellStub } from "../loginShellStub";
 import { questionSessionSpec } from "../session/questionSession";
@@ -53,6 +69,7 @@ import { createClaudeSessionFactory } from "./session";
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const PROVIDER = "provider.invalid";
+const SITE = "docs.site.invalid";
 const PASSWORD = "proxy-password-5e1d";
 const SIGN_IN = `dev:${PASSWORD}`;
 const MODEL = "claude-haiku-4-5";
@@ -134,13 +151,15 @@ async function startProxy(upstream: string) {
   };
 }
 
+/** The client's own report names each call by the provider's request id. */
+const sayAye: Reply = (request, res) => {
+  res.setHeader("request-id", `req_network_${request.n}`);
+  answerText(request, res, "Aye.");
+};
+
 beforeAll(async () => {
   api = await startStubApi((body) => (body.system ?? []).length > 0);
-  // The client's own report names each call by the provider's request id.
-  api.answer((request, res) => {
-    res.setHeader("request-id", `req_network_${request.n}`);
-    answerText(request, res, "Aye.");
-  });
+  api.answer(sayAye);
   proxy = await startProxy(api.url);
 });
 
@@ -153,22 +172,39 @@ const stores: SessionRecordStore[] = [];
 
 afterEach(async () => {
   vi.unstubAllEnvs();
+  resetLoginPathForTests();
   resetStoreLeasesForTest();
   await Promise.all(stores.splice(0).map((store) => store.flushed()));
 });
 
-/** A throwaway HOME whose own Claude Code settings file holds `env`. */
-function homeWith(env: Record<string, string> | undefined): string {
+/**
+ * A throwaway HOME whose own Claude Code settings file holds `env` and
+ * `others`, and whose login shell exports nothing.
+ */
+function homeWith(env: Record<string, string> | undefined, others: Settings = {}): string {
   const home = scratchDir("infinitary-claude-network-home-");
   const own = join(home, ".claude");
   mkdirSync(own, { recursive: true });
-  if (env) writeFileSync(join(own, "settings.json"), JSON.stringify({ env }));
+  if (env) writeFileSync(join(own, "settings.json"), JSON.stringify({ ...others, env }));
   vi.stubEnv("HOME", home);
   vi.stubEnv("USERPROFILE", home);
   vi.stubEnv("CLAUDE_CONFIG_DIR", own);
   // A developer's own choice must not stand in for the one under test.
   for (const key of PRIVACY_CHOICES) vi.stubEnv(key, undefined);
+  loginShellExporting({});
   return home;
+}
+
+/** The person's login shell from here on, not asked yet: it exports `exported` after `seconds`. */
+function loginShellExporting(exported: Record<string, string>, seconds = 0): void {
+  const { shell } = writeLoginShellStub(scratchDir("infinitary-claude-network-shell-"), {
+    interactive: [
+      `sleep ${seconds}`,
+      ...Object.entries(exported).map(([key, value]) => `export ${key}=${value}`),
+    ].join("\n"),
+  });
+  vi.stubEnv("SHELL", shell);
+  resetLoginPathForTests();
 }
 
 /** A client in front of `client` that keeps the privacy choices in each start's environment. */
@@ -176,7 +212,11 @@ function recordingClient(home: string, client: string) {
   const dir = join(home, "starts");
   mkdirSync(dir);
   const path = join(home, "recording-client");
-  writeFileSync(path, `#!/bin/sh\nenv > '${dir}'/$$\nexec '${client}' "$@"\n`);
+  // Moved into place whole, since a start may be read while another begins.
+  writeFileSync(
+    path,
+    `#!/bin/sh\nenv > '${home}'/start-$$\nmv '${home}'/start-$$ '${dir}'/$$\nexec '${client}' "$@"\n`,
+  );
   chmodSync(path, 0o755);
   return {
     client: path,
@@ -211,9 +251,14 @@ function specFor(role: Role, home: string): SessionSpec {
 async function turn(
   role: Role,
   env: Record<string, string> | undefined,
-  address = `https://${PROVIDER}`,
+  {
+    address = `https://${PROVIDER}`,
+    settings,
+    before = () => {},
+  }: { address?: string; settings?: Settings; before?: () => void } = {},
 ) {
-  const home = homeWith(env);
+  const home = homeWith(env, settings);
+  before();
   const started = join(home, "client-arguments");
   const client = join(home, "client");
   writeFileSync(
@@ -332,7 +377,7 @@ describe("the proxy and certificate authority in the person's own Claude Code se
   });
 
   it("change nothing for a person who set neither", async () => {
-    const ran = await turn("crewmate", { DISABLE_TELEMETRY: "1" }, api.url);
+    const ran = await turn("crewmate", { DISABLE_TELEMETRY: "1" }, { address: api.url });
     expect(ran.reached, ran.said).toBe(1);
     expect(ran.through).toEqual([]);
   });
@@ -377,7 +422,7 @@ describe("the privacy choices a person made for Claude Code", () => {
   it.each<Role>(["crewmate", "first mate", "question"])(
     "reach every client a %s starts, from their settings file",
     async (role) => {
-      const ran = await turn(role, OFF, api.url);
+      const ran = await turn(role, OFF, { address: api.url });
       expect(ran.reached, ran.said).toBe(1);
       expect(ran.choices.length).toBeGreaterThan(0);
       for (const start of ran.choices) expect(start).toEqual(OFF);
@@ -388,28 +433,59 @@ describe("the privacy choices a person made for Claude Code", () => {
   // may start a client before the shell it asked has answered.
   it("reach a client from the login shell alone, while the shell is still answering", async () => {
     const exported = Object.fromEntries(PRIVACY_CHOICES.map((key, at) => [key, `${at}`]));
-    const shell = writeLoginShellStub(scratchDir("infinitary-claude-privacy-shell-"), {
-      interactive: `sleep 1\n${Object.entries(exported)
-        .map(([key, value]) => `export ${key}=${value}`)
-        .join("\n")}`,
+    const ran = await turn("crewmate", undefined, {
+      address: api.url,
+      before: () => {
+        loginShellExporting(exported, 1);
+        void captureLoginPath();
+        expect(loginPathCapture(), "the shell has not answered yet").toBeUndefined();
+      },
     });
-    vi.stubEnv("SHELL", shell.shell);
-    resetLoginPathForTests();
-    const asked = captureLoginPath();
+    expect(ran.reached, ran.said).toBe(1);
+    expect(ran.choices.length).toBeGreaterThan(0);
+    for (const start of ran.choices) expect(start).toEqual(exported);
+  });
+
+  // The careful review of this change: a computer that runs work loads the
+  // sign-ins it keeps as its work starts, before anything there asks the shell.
+  it("reach a work computer's own sign-ins from its login shell alone, before anything asked it", async () => {
+    const home = homeWith(undefined);
+    loginShellExporting(OFF);
+    const starts = recordingClient(home, "/usr/bin/true");
+    vi.stubEnv("INFINITARY_CLAUDE_CLI", starts.client);
+    vi.stubEnv("PI_OFFLINE", "1");
+    const dataDir = scratchDir("infinitary-claude-network-computer-");
+    const id = "acct_claude_there";
+    seedAccountStore(dataDir, CLAUDE_PROVIDER_ID, id);
+    seedAccountRegistry(dataDir, [
+      {
+        id,
+        providerId: CLAUDE_PROVIDER_ID,
+        kind: "subscription_oauth",
+        label: "Mac mini",
+        enabled: true,
+        createdAt: Date.parse("2026-12-01T00:00:00Z"),
+      },
+    ]);
+    claudeOwnFolderHome(dataDir)(home);
+    expect(loginPathCapture(), "nothing has asked the shell yet").toBeUndefined();
+    const accounts = await startComputerAccounts({
+      dataDir,
+      clock: false,
+      onAllowance: () => {},
+      http: () => Promise.reject(new Error("no provider answers here")),
+    });
     try {
-      expect(loginPathCapture(), "the shell has not answered yet").toBeUndefined();
-      const ran = await turn("crewmate", undefined, api.url);
-      expect(ran.reached, ran.said).toBe(1);
-      expect(ran.choices.length).toBeGreaterThan(0);
-      for (const start of ran.choices) expect(start).toEqual(exported);
+      expect(starts.choices().length, "it starts a client as it loads them").toBeGreaterThan(0);
+      await accounts.readModels?.(id);
+      for (const start of starts.choices()) expect(start).toEqual(OFF);
     } finally {
-      await asked;
-      resetLoginPathForTests();
+      accounts.close();
     }
   });
 
   it("are never made for a person who made none", async () => {
-    const ran = await turn("crewmate", { EDITOR: "vim" }, api.url);
+    const ran = await turn("crewmate", { EDITOR: "vim" }, { address: api.url });
     expect(ran.reached, ran.said).toBe(1);
     expect(ran.choices.length).toBeGreaterThan(0);
     for (const start of ran.choices) expect(start).toEqual({});
@@ -435,6 +511,41 @@ describe("the privacy choices a person made for Claude Code", () => {
       expect(env).toMatchObject(OFF);
     });
     expect(ran.length).toBeGreaterThan(0);
+  });
+
+  // The captain's answer to the careful review: a person who told Claude Code
+  // not to ask Anthropic about each site before it reads a page there is
+  // followed here too. The stand-in proxy refuses both.
+  it.each([
+    { said: "asked not to", settings: { skipWebFetchPreflight: true }, asks: false },
+    { said: "said nothing", settings: {}, asks: true },
+  ])("tell Anthropic each site a crewmate reads only where the person $said", async (person) => {
+    api.answer((request, res) => {
+      if (JSON.stringify(request.body.messages).includes("tool_result")) {
+        sayAye(request, res);
+        return;
+      }
+      beginAnthropicStream(res, 42, request.n);
+      writeAnthropicToolUse(res, 0, {
+        id: `toolu_network_${request.n}`,
+        name: "WebFetch",
+        args: { url: `https://${SITE}/page`, prompt: "What does it say?" },
+      });
+      finishAnthropicStream(res, "tool_use", 7);
+    });
+    try {
+      const ran = await turn("crewmate", proxy.settings, {
+        address: api.url,
+        settings: person.settings,
+      });
+      const asked = ran.through.includes("api.anthropic.com:443");
+      expect(asked, ran.said).toBe(person.asks);
+      expect(ran.through.includes(`${SITE}:443`), "the page itself was asked for").toBe(
+        !person.asks,
+      );
+    } finally {
+      api.answer(sayAye);
+    }
   });
 
   // The person keeps live Spend: the client reports each call's price to the

@@ -107,11 +107,6 @@ export function loginPathCapture(): LoginPathCapture | undefined {
   return captured;
 }
 
-/** The capture, once an ask under way has answered; starts none, and is undefined where none was asked for. */
-export async function loginPathInFlight(): Promise<LoginPathCapture | undefined> {
-  return captured ?? capturing;
-}
-
 export function resetLoginPathForTests(): void {
   captured = undefined;
   capturing = undefined;

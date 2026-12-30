@@ -19,11 +19,16 @@ description: ما يرسله Infinitary، وإلى أين يذهب، والمف�
 
 ## ما يرسله Claude Code بنفسه {#what-claude-code-sends-on-its-own}
 
-في العمل على Claude، يرسل Claude Code نفسه أيضًا إلى Anthropic تقارير عن طريقة عمله، مثل الاستخدام والأخطاء، ما لم توقفها.
+في العمل على Claude، يرسل Claude Code نفسه أيضًا تقارير عن طريقة عمله ما لم توقفها: مقاييس الاستخدام إلى Anthropic وإلى خدمات تسجيل لدى شركات أخرى، وتقارير الأخطاء إلى خدمة لتتبّع الأخطاء لدى شركة أخرى.
+وقبل أن يقرأ Claude صفحة ويب، يرسل أيضًا اسم الموقع إلى Anthropic للتحقق منه في قائمة بالمواقع غير الآمنة.
 ما أوقفته في Claude Code يبقى متوقفًا في Infinitary، سواء حدّدته في ملف إعداداتك `~/.claude/settings.json` أو في الصدفة لديك: `DISABLE_TELEMETRY` و`DISABLE_ERROR_REPORTING` و`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` والمفاتيح الأخرى التي تذكرها [صفحة استخدام البيانات في Claude Code](https://code.claude.com/docs/en/data-usage).
+يتوقف هذا التحقق من المواقع حين يضبط الملف `skipWebFetchPreflight` على `true`.
 يسري التغيير في الملف في المرة التالية التي يبدأ فيها Claude، والتغيير في الصدفة في المرة التالية التي يبدأ فيها Infinitary.
+الملف هو المكان الأضمن لأي مفتاح: يسأل Infinitary الصدفة لديك مرة واحدة عند بدئه، والصدفة التي تستغرق أكثر من ثلاث ثوانٍ للرد قد لا تصل مفاتيحها.
 يتّبع كل حاسوب يشغّل العمل الاختيار المحدد على ذلك الحاسوب.
 يظل Infinitary يعرض تكلفة عمل Claude: يبلّغ Claude Code بها Infinitary على الحاسوب نفسه، ولا يرسلها إلى أي مكان آخر.
+
+ومع Antigravity، يتّبع أفراد طاقمك اختيار **Enable Telemetry** المحفوظ مع حسابك على Google.
 
 ## عمليات البحث على الويب التي يجريها طاقمك {#web-searches-your-crew-makes}
 

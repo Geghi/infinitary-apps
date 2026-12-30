@@ -43,16 +43,16 @@ import { ClaudeTranscriptLookup, carryTranscript } from "./claudeTranscript";
  * (`settingSources: []`, `strictMcpConfig: true`, and the client's auto
  * memory off: `CLAUDE_SESSION_ENV`) but a gateway's custom headers beside
  * the address, the proxy, certificate authority and privacy choices
- * (`claudePersonEnv.ts`) and a company's usage reporting, which the app's receiver
- * passes on (`claudeReporting.ts`), no built-in tool unless the spec asks
- * for the coding set - which also brings its working copy's own instruction
- * file and skills (`claudeProjectResources.ts`) and turns the client's
- * commit and pull request attribution off (`CLAUDE_CODING_SETTINGS`) - and
- * the spec's tools served always-load by the app's own in-process server,
- * spoken by their bare names. Nothing here is emulated: Claude's
- * streaming-input mode gives native mid-turn steer, a turn-granular
- * `interrupt()`, live deltas and resume by id. The shapes differ in what the
- * spec asks for:
+ * (`claudePersonEnv.ts`, and `carriedAccess` for the one with no variable)
+ * and a company's usage reporting, which the app's receiver passes on
+ * (`claudeReporting.ts`), no built-in tool unless the spec asks for the
+ * coding set - which also brings its working copy's own instruction file and
+ * skills (`claudeProjectResources.ts`) and turns the client's commit and
+ * pull request attribution off (`CLAUDE_CODING_SETTINGS`) - and the spec's
+ * tools served always-load by the app's own in-process server, spoken by
+ * their bare names. Nothing here is emulated: Claude's streaming-input mode
+ * gives native mid-turn steer, a turn-granular `interrupt()`, live deltas
+ * and resume by id. The shapes differ in what the spec asks for:
  *
  * - A one-shot is ONE query: the spec's base instruction as the only system
  *   prompt the app supplies (the client adds its own identity line, and a

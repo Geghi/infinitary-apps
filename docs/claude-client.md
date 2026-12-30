@@ -532,7 +532,8 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   It rides the client's flag settings layer,
   which `settingSources: []` leaves on,
   so the person's own Claude settings stay unread,
-  but for their company access ("Access a company set up") and the proxy and certificate authority ("A proxy and certificate authority") below.
+  but for their company access ("Access a company set up"),
+  the proxy and certificate authority ("A proxy and certificate authority") and their privacy choices ("What a person turned off") below.
   `claudeAttribution.integration.test.ts` holds it on the client the product would run, with a control that serves both lines once the setting is taken out.
   Every coding session also sets the client's documented `BASH_MAX_TIMEOUT_MS` to 3 days (`CLAUDE_CODING_ENV`; the captain, 2026-11-04: "change highest to 3 days, not 24 which is too much"), over any value the host's shell has.
   The client counts a command's limit from its start, so a heavy run waiting in its computer's line ([heavy runs](heavy-runs.md)) spends its limit while it waits, and left to its default the client stops a background command after 2 hours at most.
@@ -880,6 +881,8 @@ and the app's crew shell runs a crewmate's own commands without the variable ("A
 On Windows that flag setting is the command itself,
 since `cmd.exe` expands variables once,
 so those a command names would stay as written if it came out of another.
+One key that is no part of the access goes with them as a flag setting,
+the person's `skipWebFetchPreflight` ([below](#what-a-person-turned-off)).
 The client's own configuration file (`.claude.json`) can hold environment variables too,
 which it lays over the environment it was started with and under its flag settings.
 So where that file sets another address or other headers than the person did,
@@ -979,14 +982,17 @@ on macOS and Windows.
 
 ## What a person turned off
 
-Claude Code sends Anthropic usage metrics and error reports, reads feature flags and makes other requests of its own unless its person turns them off.
+Claude Code sends usage metrics to Anthropic and to third-party logging infrastructure,
+and error reports to a third-party error tracking service,
+as its [data usage page](https://code.claude.com/docs/en/data-usage) says;
+it also reads feature flags and makes other requests of its own, unless its person turns them off.
 Its client reads each such choice as a switch in its environment.
 `settingSources: []` keeps the person's settings file, and so its `env`, out of every client the app starts,
 so the app carries the switches itself, on the same path as the proxy above (`claudePersonEnv.ts`):
 each client named there gets them.
 
 - **Which switches.**
-  Every opt-out Claude Code's [data usage page](https://code.claude.com/docs/en/data-usage) names,
+  Every opt-out that page names,
   with the older names the client still reads (`CLAUDE_PRIVACY_KEYS`,
   `src/core/claude/claudePrivacyKeys.ts`):
   `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_TELEMETRY`, `DO_NOT_TRACK`, `DISABLE_ERROR_REPORTING`,
@@ -998,10 +1004,18 @@ each client named there gets them.
 - **Where they are read.**
   The `env` of the person's settings file wins, then their login shell, then the environment the app was started from, as in a terminal; an empty value in one turns off the one below it.
   The shell matters where the app opens from the Dock, without the shell's variables:
-  its one-time ask (`src/core/userBin.ts`) prints these keys beside the reporting keys,
-  and a client that starts while the ask is under way waits for its answer (`loginPathInFlight`).
-  The file is read again each time a client starts, the shell once as the app starts.
+  its one-time ask (`captureLoginPath`, `src/core/hostEnv.ts`) prints these keys beside the reporting keys.
+  Every client start waits for that answer, and asks where nothing has yet,
+  as a computer that runs work does when it reads its sign-ins at its start.
+  The file is read again each time a client starts, the shell once while the app runs.
   An organization's managed settings still win, since the client lays them over its environment.
+- **When the shell does not answer.**
+  The ask has 3 seconds (`SHELL_LOOKUP_TIMEOUT_MS`, `src/core/userBin.ts`).
+  A shell whose interactive start takes longer is read by its login files alone,
+  which leave out `.zshrc`,
+  so a switch exported only there is not carried until the app starts again;
+  a shell that answers neither way carries none.
+  The settings file has no such limit, so it is the sure place for a choice, and the user guide says so.
 - **Whose choice counts on a computer that runs work.**
   That computer's own: its person's settings file and login shell there, never the home's.
 - **Nothing is turned off for a person who chose nothing.**
@@ -1009,9 +1023,19 @@ each client named there gets them.
 - **Live spend stays.**
   Under `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` the client still reports each call's cost to the app's receiver on the same computer (`docs/usage.md`, "Claude calls during a turn"),
   and its requests off the computer are the same with that receiver as without (measured on 2.1.234 and 2.1.358 with every request held at a local proxy).
+- **The check of each site Claude reads.**
+  Before its page reader opens a page, the client sends the site's name to `api.anthropic.com`, to check it against Anthropic's list of unsafe sites;
+  `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` leaves that check on.
+  Its opt-out, `skipWebFetchPreflight`, is a settings key with no variable,
+  so a person's `true` in their own settings file goes with the client's flag settings (`carriedAccess`, `src/core/claude/claudeAccess.ts`).
+  It is a safety check, so whoever turned it off for Claude Code reads pages without it here too,
+  which the captain chose over keeping it on for them (2026-12-29).
 
-`skipWebFetchPreflight` is not carried: it is a settings key, not a switch in the environment, and it skips the client's check of a site before it reads it, which is a safety check.
 A crewmate's commands inherit these switches with the client's environment, as commands Claude Code runs do.
 
-`claudeNetwork.integration.test.ts` holds this on the client the product would run, from the settings file and from the shell alone, and with neither set;
+`claudeNetwork.integration.test.ts` holds this on the client the product would run,
+from the settings file and from the shell alone,
+on a computer that runs work before anything there asks the shell,
+and with neither set,
+and that the client asks about a site only where the person did not turn that off;
 `claudePrivacy.bounded.test.ts` holds which of the three places wins, for every switch.
