@@ -1116,6 +1116,9 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
         continue;
       }
       const placed = this.load(entry.task, device.id);
+      // A contact can follow another with no drop heard between them: what this one holds back
+      // is let go again once caught up.
+      placed.released = false;
       const earlier = this.rosterFindsEarlier(placed, entry.seq);
       const counted = earlier ? this.takeCount(placed, entry.seq, entry.seq) : undefined;
       this.passLetGo(placed, entry);
@@ -1126,8 +1129,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       // again, and a Secrets program it started there tells nothing more.
       if (session && !entry.open) {
         this.requests.secretUsesGone(entry.task, device.id);
-        // A contact can follow another with no drop heard between them.
-        placed.released = false;
         adopting.push(this.opens.reopen(placed, session, device.id, { after: brought }));
       } else if (session) session.adopt(entry, entry.seq >= placed.through);
       // A turn this Mac does not follow: a restart here left it running there.
