@@ -9,7 +9,8 @@ const REMOVED_BEFORE_PAUSE = 200;
  * Node's own recursive removal queues every file of a folder at once and
  * leaves the process's other reads and writes waiting behind them. The short
  * pauses hold no process open: one that ends meanwhile leaves the rest, which
- * the keeper removes at its next start.
+ * the next start of the side that was removing takes: the computer that keeps
+ * a copy, or the home's stream.
  */
 export async function removeTree(dir: string): Promise<void> {
   let removed = 0;

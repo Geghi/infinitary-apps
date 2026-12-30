@@ -32,11 +32,14 @@ vi.mock("./watchThread", async (load) => ({
 }));
 
 /** While full, the disk takes no new file, as one with no room left. */
-const disk = vi.hoisted(() => ({ full: false }));
+const disk = vi.hoisted(() => ({ full: false, refused: 0 }));
 vi.mock("node:fs", async (load) => {
   const actual = await load<typeof import("node:fs")>();
   const writeFileSync = ((...args: Parameters<typeof actual.writeFileSync>) => {
-    if (disk.full) throw new Error("ENOSPC: no space left on device");
+    if (disk.full) {
+      disk.refused += 1;
+      throw new Error("ENOSPC: no space left on device");
+    }
     return actual.writeFileSync(...args);
   }) as typeof actual.writeFileSync;
   return { ...actual, writeFileSync };
@@ -133,12 +136,14 @@ function home(ids: string[]) {
     /** A save the home cannot keep on its disk, which starts the stream anew. */
     loseSave: () => {
       disk.full = true;
+      disk.refused = 0;
       try {
         insert.run("a note not kept");
         s.flush();
       } finally {
         disk.full = false;
       }
+      if (!disk.refused) throw new Error("the home kept a save on a full disk");
     },
     /** Each computer is heard as come into reach or gone, which also ends a wait after a failure. */
     hear: () => {
@@ -189,8 +194,10 @@ describe("letting go of the changes that wait for a copy", () => {
     at.s.name("one", true);
     await vi.waitFor(() => expect(one.fulls).toBeGreaterThan(0), { interval: 10 });
     for (let index = 0; index < DATABASE_CHANGES; index++) at.save();
+    const { heard } = watching;
+    if (!heard) throw new Error("the home does not listen to the stand-in watch");
     for (let index = 0; index < fileChanges; index += files.length) {
-      watching.heard?.touched(files);
+      heard.touched(files);
       await turn();
     }
     expect(keptOnDisk(at.stagingDir)).toBe(DATABASE_CHANGES);
