@@ -264,8 +264,9 @@ export class AccountHolds {
    * each task the move it can make, so that one waits for the routing that
    * reads it (`movesRead`).
    *
-   * Runs on the tick, at boot, when a turn meets a cut-off, and when the
-   * vault records or clears one; every run is idempotent.
+   * Runs on the tick, at boot, when a turn meets a cut-off, when the vault
+   * records or clears one, and when an account's switches or reading change;
+   * every run is idempotent.
    */
   checkCutOffs(): void {
     const serveability = this.host.serveability;

@@ -15,6 +15,8 @@ export function sayAccountHeld(options: {
     deviceId: string | null,
   ): readonly { id: string; label: string; providerId: string }[] | undefined;
   onSpentAt(piProviders: string[], deviceId?: string, accountId?: string): void;
+  /** The model's name as Settings shows it (`Router.modelLabel`). */
+  modelName(model: { provider: string; id: string }): string;
   say(fact: Said): void;
 }): (news: AccountHeldNews) => void {
   return ({ account: key, provider, hold, unrefused }) => {
@@ -32,8 +34,9 @@ export function sayAccountHeld(options: {
     const several = accounts.filter((account) => account.providerId === held.providerId).length > 1;
     const account = several && held.label ? `${provider} · ${held.label}` : provider;
     if (hold.class === "paused") options.say(said("feedAccountPausedCrewWaits", { account }));
-    else if (hold.model)
-      options.say(said("feedModelSpentCrewWaits", { account, model: hold.limit ?? hold.model }));
-    else options.say(said("feedAccountSpentCrewWaits", { account }));
+    else if (hold.model) {
+      const model = options.modelName({ provider: held.providerId, id: hold.model });
+      options.say(said("feedModelSpentCrewWaits", { account, model }));
+    } else options.say(said("feedAccountSpentCrewWaits", { account }));
   };
 }

@@ -214,7 +214,17 @@ A reopened task keeps the account it ran on there while that account serves and 
 The account cards and run-out moves there are this Mac's own, one `ClaudeAccountCards` and one `ClaudeRunoutMoves` per computer, read through the computer port (`ComputerSignInsSide.now`, `startClaudeAccountCards`); an account there is named by its key (`accountKey`), and each card says where it is.
 An account there that still uses that computer's Terminal login is asked about once on its own card ("Sign in to … on … once more"), which names the organization its client last signed in under when the computer sends it (`organization` on its row), and whose Sign in starts that account's sign-in there, as its row's Sign in does; the row keeps that Sign in by the same condition as this Mac's (`asksOwnFolderSignIn`), and the card goes once the row reads its own folder, and a sign-in there that leaves it on the Terminal's login raises it again (`DeviceSignIns` `accountSignInEnded`).
 A sign-in card a turn raises, a crewmate's or the first mate's, names the account its turn was served by, by the key its row is found by (`accountKey` for a computer's own), so its Sign in, or Try again for access set up for Claude Code, lands on that account's row with that row's sign-in started; Move to another model stays the default beside it, and a card that knows no account keeps Open settings, landing on Settings → Intelligence (`authDecisionCard`).
-When a spent allowance cuts an account there off (`no_headroom`), each started task there still bound to it moves by itself between turns, with its conversation, to the account of that computer's own with the most room that serves its model and allows its project, ranked by room alone as on this Mac (`compareRunOutRoom`), never to this Mac's or another computer's (`claudeRunOutTarget`, `AccountSelector.runOutTarget`, `TaskMoves.switchAccount`), and its timeline and the feed say so.
+When an account there takes no crew turn for its spent allowance (`no_headroom`;
+`docs/quota.md`,
+"An account that takes no turn"),
+each started task there still bound to it moves by itself between turns,
+with its conversation,
+to the account of that computer's own with the most room that serves its model and allows its project,
+ranked by room alone as on this Mac (`compareRunOutRoom`),
+never to this Mac's or another computer's (`claudeRunOutTarget`,
+`AccountSelector.runOutTarget`,
+`TaskMoves.switchAccount`),
+and its timeline and the feed say so.
 When no account there its project allows has room, the task waits; a switch card names the computer and offers only an account there with room its project allows (`AccountSelector.roomElsewhere`).
 A computer that has said nothing of its sign-ins since a restart keeps its cards until it does, and one the home lets go takes them with it.
 Each sync of the cards and moves, on the tick or after a change to the task record, runs inside one read projection of the task record and the facts it composes (`TaskService.readProjection`), so it narrows each computer's last report at most once, however many tasks wait on a spent account there, and it reads each computer's sign-ins once, however many accounts it asks about.

@@ -1095,8 +1095,8 @@ export class CrewSupervisor {
 
   /**
    * Run the cut-off watch now (`IdleLadder.checkCutOffs`): the vault just
-   * recorded or cleared a cut-off, or a computer that runs work said
-   * something new of its own sign-ins, so the Firstmate hears it and a held
+   * recorded or cleared a cut-off, an account's switches or reading changed,
+   * or a computer that runs work said something new of its own sign-ins, so the Firstmate hears it and a held
    * lane goes on without waiting for the tick.
    */
   reconcileCutOffs(): void {

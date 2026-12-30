@@ -16,12 +16,19 @@ export function stopTurnSafely(
 ): void {
   const session = task.session;
   if (!session || !task.turn.running || task.turn.closing || task.turn.pause) return;
-  const row = inbox.enqueue(task.id, { facts: { kind: "turn-resumed", stopped } });
-  task.turn.hold({ row, held: stopped });
+  task.turn.hold({ row: carryOnRow(inbox, task, stopped), held: stopped });
   const asked = session.stopSafely ? session.stopSafely() : session.abort();
   void Promise.resolve(asked).catch((caught: unknown) => {
     console.warn(`[crew] a turn held by its ${stopped} could not be stopped:`, caught);
   });
+}
+
+function carryOnRow(
+  inbox: Pick<InboxStore, "enqueue">,
+  task: TaskRuntime,
+  stopped: "cost-limit" | "account",
+): number {
+  return inbox.enqueue(task.id, { facts: { kind: "turn-resumed", stopped } });
 }
 
 /**
@@ -46,5 +53,25 @@ export class AccountTurnStops {
   checkTurn(task: TaskRuntime): void {
     if (task.turn.running && this.host.stopped(task.id))
       stopTurnSafely(this.host.inbox, task, "account");
+  }
+
+  /**
+   * Whether a turn about to hand its prompt over must not: a hold's stop
+   * already stands on it (`stopTurnSafely`), or its account takes none now.
+   * It then ends unstarted: its rows go again, and the saved row carries on
+   * one that had none.
+   */
+  stopsBeforeStart(task: TaskRuntime): boolean {
+    if (task.turn.closing) return false;
+    const { pause } = task.turn;
+    if (pause?.held) task.turn.hold({ ...pause, unstarted: true });
+    else if (this.host.stopped(task.id))
+      task.turn.hold({
+        row: carryOnRow(this.host.inbox, task, "account"),
+        held: "account",
+        unstarted: true,
+      });
+    else return false;
+    return true;
   }
 }

@@ -550,6 +550,7 @@ export function startHomeCrew({
     accountHeld: sayAccountHeld({
       accountsOf: (deviceId) => later.port().at(deviceId).signIns.now()?.accounts,
       onSpentAt,
+      modelName: (model) => router.modelLabel(model),
       say: (fact) => broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
     }),
     costLimits: {

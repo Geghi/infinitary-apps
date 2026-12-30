@@ -355,6 +355,9 @@ export class CrewTurns {
         if (!task.turn.pause) task.turn.hold({});
         throw new StoppedBeforeStartError();
       }
+      // Preparing the turn can take minutes (an install, a review's refresh): what began to hold
+      // it meanwhile found no request to stop.
+      if (this.accountStops.stopsBeforeStart(task)) throw new StoppedBeforeStartError();
       // Held once the session reads this input (`heardDirections`).
       const conversation = task.session?.sessionId;
       if (conversation)
@@ -1259,8 +1262,14 @@ export class CrewTurns {
     // A lane stuck in those words is not told either: that task's wake named it.
     const stuckToldElsewhere = toldForAccount && accountRefusal.teller !== task.id;
     // A paused turn that reported needs no carrying on: its report stands.
-    // Nor does one its model never took: its own rows carry it.
-    if (paused?.row !== undefined && (report || paused.unstarted))
+    // Nor does one its model never took whose own rows carry it, which a new conversation's
+    // reason alone does not: it rides a turn and starts none (`CrewFacts.served`).
+    const rowsCarryOn =
+      paused?.unstarted === true &&
+      inFlight.some(
+        (id) => this.core.options.inbox.get(id)?.facts?.kind !== "conversation-restart",
+      );
+    if (paused?.row !== undefined && (report || rowsCarryOn))
       this.core.options.inbox.withdraw([paused.row]);
     task.turn.rest();
     this.turnOver(task.id);

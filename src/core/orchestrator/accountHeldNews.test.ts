@@ -89,6 +89,8 @@ function home() {
   const say = sayAccountHeld({
     accountsOf: (deviceId) => (deviceId === null ? ACCOUNTS : ACCOUNTS.slice(0, 1)),
     onSpentAt: (providers, deviceId, accountId) => cards.spentAt(providers, deviceId, accountId),
+    modelName: ({ provider, id }) =>
+      provider === "openai-codex" && id === "gpt-6.3-astra" ? "GPT-6.3 Astra" : id,
     say: (fact) => lines.push(wordSaid(fact)),
   });
   return { say, raised, lines, answers };
@@ -135,7 +137,7 @@ describe("an account that begins to hold its crew work", () => {
     expect(h.raised).toEqual([]);
     expect(h.lines).toEqual([
       "Crew work on Codex · Work is waiting while the account is paused.",
-      "Crew work on Codex · Home that needs astra is waiting for that allowance to reset.",
+      "Crew work on Codex · Home that needs GPT-6.3 Astra is waiting for that allowance to reset.",
       "Crew work on Codex on Mac mini is waiting for its allowance to reset.",
     ]);
   });

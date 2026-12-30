@@ -636,9 +636,10 @@ export type CrewSupervisorOptions = {
     seat: (accountKey: string) => boolean;
   };
   /**
-   * Whether each account serves, and the cut-off standing on it (the
-   * cut-off contract): a lane is held while a cut-off stands on its
-   * account, and the Firstmate hears the cut-off once and its end once.
+   * Whether each account serves, the cut-off standing on it, and what its
+   * own settings and reading stop (docs/quota.md, "An account that takes no
+   * turn"): either holds the account's lanes, and the Firstmate hears the
+   * hold once and its end once.
    * Absent = no account is ever held.
    */
   serveability?: AccountServeability;

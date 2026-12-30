@@ -700,16 +700,17 @@ export class CrewFacts {
   }
 
   /**
-   * A task lane is held while a typed cut-off stands on its account (the
-   * cut-off contract, docs/inbox.md; `IdleLadder.cutOffHolds`, the one
-   * predicate the wakes read too): its rows are not attempted at all - no
-   * attempt spent, no backoff advanced, no session resumed - until the
-   * cut-off ends. A resumed task keeps its account even so
-   * (`reselectForResume`), so the record's account is read too. The idle
-   * ladder reads the hold as the task moving. A lane whose computer that
-   * runs work is out of reach, or back and not yet caught up, is held the
-   * same way (`outOfReach`), and so is a review's until that computer caught
-   * up with its builder too (`ReviewReads.awaitsBuilder`).
+   * A task lane is held while a typed cut-off stands on its account, or the
+   * account takes no turn by its own settings or reading (docs/inbox.md, "A
+   * lane on a withheld account"; `IdleLadder.cutOffHolds`, the one predicate
+   * the wakes read too): its rows are not attempted at all - no attempt
+   * spent, no backoff advanced, no session resumed - until that ends. A
+   * resumed task keeps its account even so (`reselectForResume`), so the
+   * record's account is read too. The idle ladder reads the hold as the task
+   * moving. A lane whose computer that runs work is out of reach, or back
+   * and not yet caught up, is held the same way (`outOfReach`), and so is a
+   * review's until that computer caught up with its builder too
+   * (`ReviewReads.awaitsBuilder`).
    */
   laneHeld(taskId: string): boolean {
     return this.laneHold(taskId) !== undefined;

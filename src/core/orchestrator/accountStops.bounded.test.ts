@@ -25,9 +25,11 @@ import {
   fakeCrewTimersEachTest,
   intentOf,
   reboot,
+  reportTurn,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { deferred } from "../../../tests/helpers/deferred";
 import { wakesThroughInbox } from "../../../tests/helpers/idleLadderHarness";
 import { crewAccountStop } from "../quota/accountStops";
 import { parseClaudeUsage } from "../quota/providers/claude";
@@ -140,9 +142,12 @@ class Account {
 }
 
 /** A crewmate whose turn runs until it is asked to stop, and then ends as a session does once its call returned. */
-function workingCrewmate(model: string): FakeCrewmate & { stops: number } {
+function workingCrewmate(
+  model: string,
+  more: Parameters<typeof fakeCrewmate>[0] = {},
+): FakeCrewmate & { stops: number } {
   const crewmate = Object.assign(
-    fakeCrewmate({ model: { provider: "anthropic-claude", id: model } }),
+    fakeCrewmate({ ...more, model: { provider: "anthropic-claude", id: model } }),
     { stops: 0 },
   );
   crewmate.stopSafely = async () => {
@@ -153,7 +158,16 @@ function workingCrewmate(model: string): FakeCrewmate & { stops: number } {
   return crewmate;
 }
 
-async function working(model: string) {
+async function working(
+  model: string,
+  {
+    installing,
+    ...more
+  }: Parameters<typeof setup>[1] & {
+    /** The first turn's dependency install, when the case holds it open. */
+    installing?: Promise<{ outcome: "skipped" }>;
+  } = {},
+) {
   vi.setSystemTime(READ_AT);
   const account = new Account();
   const crewmate = workingCrewmate(model);
@@ -161,6 +175,7 @@ async function working(model: string) {
   // The hold's end is told from the wake that told of its start, so wakes go through the inbox.
   const h = wakesThroughInbox(
     setup(crewmate, {
+      ...more,
       accounts: {
         selectForSpawn: () => ACCOUNT,
         reselectForResume: (_taskId, accountId) => ({
@@ -174,6 +189,7 @@ async function working(model: string) {
       accountHeld: (held) => news.push(held),
     }),
   );
+  if (installing) vi.mocked(h.workspace.installDependencies).mockReturnValue(installing);
   const { taskId } = await h.supervisor.intake.commission({
     title: "Rewrite the importer",
     intent: intentOf("rewrite the importer"),
@@ -284,5 +300,94 @@ describe("what waits on the account", () => {
     expect(open).not.toHaveBeenCalled();
     expect(ops).toEqual([]);
     await fresh.disposeAll();
+  });
+});
+
+// The careful review of #2612's fix: a turn is prepared for minutes before its
+// prompt goes out, and an account that stops meanwhile has no request to stop.
+describe("a turn still being prepared when its account stops", () => {
+  it.each(["pause", "allowance used up"] as const)(
+    "sends no first prompt after an install the account stopped during (%s), and sends the brief once it is over",
+    async (event) => {
+      const install = deferred<{ outcome: "skipped" }>();
+      const h = await working(OPUS, { installing: install.promise });
+      expect(h.workspace.installDependencies).toHaveBeenCalled();
+      await h.does(event);
+      install.resolve({ outcome: "skipped" });
+      await tick();
+      expect(h.crewmate.promptCalls).toEqual([]);
+      expect(h.inbox.inFlight(h.taskId)).toEqual([]);
+      expect(h.supervisor.facts.laneHeld(h.taskId)).toBe(true);
+
+      await h.does(event === "pause" ? "pause ends" : "reset passes");
+      expect(h.crewmate.promptCalls).toHaveLength(1);
+      expect(h.crewmate.promptCalls[0]).toContain("rewrite the importer");
+      expect(h.crewmate.promptCalls[0]).not.toContain("Your last turn stopped at a safe point");
+      await h.supervisor.disposeAll();
+    },
+  );
+
+  it("sends a review nothing after a refresh the account was paused during, and its words once it is over", async () => {
+    const HEAD = "0123456789abcdef0123456789abcdef01234567";
+    const reviewer = workingCrewmate(OPUS);
+    const h = await working(OPUS, { crewmates: [reviewer] });
+    await reportTurn(h.crewmate, h.taskId, "The importer is committed.");
+    vi.mocked(h.workspace.branchHead).mockResolvedValue(HEAD);
+    const { taskId: reviewId } = await h.supervisor.intake.commission({
+      title: "Review the importer",
+      intent: intentOf("rewrite the importer"),
+      shape: { review_of: h.taskId },
+    });
+    await tick();
+    expect(reviewer.promptCalls).toHaveLength(1);
+    reviewer.finishPrompt();
+    await tick();
+    const before = reviewer.promptCalls.length;
+
+    const head = deferred<string>();
+    vi.mocked(h.workspace.branchHead).mockReturnValue(head.promise);
+    const words = "Read the queue flush again";
+    const sent = h.supervisor.steer.steerCrewmate(reviewId, words);
+    await tick();
+    expect(h.supervisor.facts.turnStartedAt(reviewId)).not.toBeNull();
+    await h.does("pause");
+    head.resolve(HEAD);
+    await sent;
+    await tick();
+    expect(reviewer.promptCalls).toHaveLength(before);
+    expect(h.inbox.inFlight(reviewId)).toEqual([]);
+
+    await h.does("pause ends");
+    expect(reviewer.promptCalls).toHaveLength(before + 1);
+    expect(reviewer.promptCalls.at(-1)).toContain(words);
+    expect(reviewer.promptCalls.at(-1)).not.toContain("Your last turn stopped at a safe point");
+    await h.supervisor.disposeAll();
+  });
+
+  it("starts no fresh conversation's turn on a paused account, and carries the work on once it is over", async () => {
+    const fresh = workingCrewmate(OPUS, {
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+    });
+    const h = await working(OPUS, { crewmates: [fresh] });
+    // Paused as the turn overflows, before the pass that would have stopped it.
+    h.account.apply("pause");
+    h.crewmate.emit({
+      type: "turn_failed",
+      taskId: h.taskId,
+      error: "This request exceeds the context window.",
+      contextOverflow: true,
+    });
+    h.crewmate.emit({ type: "turn_end", taskId: h.taskId });
+    h.crewmate.finishPrompt();
+    await tick();
+    h.supervisor.reconcileCutOffs();
+    await tick();
+    expect(fresh.promptCalls).toEqual([]);
+
+    await h.does("pause ends");
+    expect(fresh.promptCalls).toHaveLength(1);
+    expect(fresh.promptCalls[0]).toContain("rewrite the importer");
+    await h.supervisor.disposeAll();
   });
 });
