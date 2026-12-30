@@ -126,7 +126,8 @@ The host judges nothing: no dispatch rule reads a row's children.
   The choice, the submitted answers and the thread stay words in the brief; answers no going-on choice submitted come only as what the captain changed (`docs/card-evidence.md`).
   A discovered-from origin's card goes the same way; a card that cannot be saved rides in the brief whole.
 - The card the basis section carries is the one its own crewmate answered with,
-  never a merge decision while another card exists,
+  never a merge decision,
+  a browser hand-off or an ask to send a write (`asksSideStep`) while another card exists,
   and never a first mate or host card filed under the task (`CardStore.answersForTask`).
   An answer task stays open while another of its cards asks,
   so several of its cards can each have answered it:

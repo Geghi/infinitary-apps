@@ -470,9 +470,9 @@ export class CardService {
   }
 
   /**
-   * What a basis answered, never a merge decision or a permission its
-   * crewmate asked: each card that answered an answer task, and any other
-   * task's newest answered card alone.
+   * What a basis answered, never a permission its crewmate asked, and a merge
+   * decision or a side step's ask only when it is all there is: each card that
+   * answered an answer task, and any other task's newest answered card alone.
    */
   answersForTask(taskId: string): Card[] {
     const record = this.host.tasks.get(taskId);

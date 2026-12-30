@@ -824,7 +824,9 @@ describe("the deliverable axis (Task B)", () => {
     });
     await tick();
     const brief = builderCrew.promptCalls[0] ?? "";
-    expect(brief).toContain(`grounded in ${key}`);
+    // Answered only in words, so whether it is the spec is theirs to read.
+    expect(brief).toContain(`This task names ${key} `);
+    expect(brief).not.toContain("whose answer is the spec for it");
     expect(brief).toContain("Found it: the claim query filters on repo_id.");
     // The card is a file of the builder's own the brief names, whole, past
     // the old 16 KiB cut; the brief itself carries none of its HTML.

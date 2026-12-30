@@ -6,10 +6,12 @@
  * hides what the captain turned down, wrote or picked on a later one, while a
  * yes to a side step answers for nothing.
  */
+import { replyWithSettings } from "@shared/cardAnswerLines";
 import type { Card, CardAnswer } from "@shared/cards";
 import { afterEach, expect, it, vi } from "vitest";
 import { fakeCrewmate, setup } from "../../../tests/helpers/crewHarness";
 import { seedTask } from "../tasks/seedTask";
+import type { CardService } from "./cardService";
 import { renderAnswerBasisSection, renderBasisSection } from "./intentBrief";
 import { sourceFacts } from "./workShape";
 
@@ -33,6 +35,10 @@ const ACTIONS: Card["actions"] = [
   { id: "no", label: "Not now", declines: true },
   { id: "drop", label: "Drop it", effect: { kind: "settle", mode: "discard" } },
 ];
+
+/** A captain's reply as the app saves it, its settings under the words (`CardReplies.replyToCard`). */
+const reply = (cards: CardService, card: string, words: string, answers?: CardAnswer[]) =>
+  cards.addMessage(card, "captain", replyWithSettings(words, answers), undefined, answers);
 
 /** What happened on the card, in order, and which of its forms counts as submitted. */
 const ENDINGS: {
@@ -79,7 +85,7 @@ it("submits a form only by a choice that goes on, in every ending and answer sta
           const cards = h.supervisor.cards;
           const shown = cards.get(card) as Card;
           if (step === "reply") {
-            cards.addMessage(card, "captain", "Not like this.", undefined, answers);
+            reply(cards, card, "Not like this.", answers);
           } else if (step === "withdrawn") {
             h.cardStore.resolve(card, "done here", undefined, {
               how: "author-withdrawal",
@@ -123,7 +129,7 @@ const GOES_ON: readonly Act[] = ["go", "done"];
 const NO_SAY: readonly Act[] = ["side", "leave"];
 
 /** The card each act happens on, where it is not the one with a Not now of its own. */
-const SHOWN: Partial<Record<Act, Partial<Card>>> = {
+const SHOWN: Partial<Record<Act, Partial<Pick<Card, "actions" | "answering" | "attachment">>>> = {
   done: { actions: [], answering: true },
   "app-decline": { actions: [GO_ON, OTHER_WAY] },
   side: {
@@ -169,9 +175,9 @@ it("hands over what the captain said after the last choice to go on, in every se
         "Claude",
       );
       vi.setSystemTime(Date.now() + 1_000);
-      if (act === "reply") cards.addMessage(card, "captain", "Not like this.");
+      if (act === "reply") reply(cards, card, "Not like this.");
       else if (act === "picks")
-        cards.addMessage(card, "captain", "", undefined, [
+        reply(cards, card, "", [
           { name: "size", values: ["p"], labels: [`Pick ${c}`], changed: true },
         ]);
       else if (act === "done")
