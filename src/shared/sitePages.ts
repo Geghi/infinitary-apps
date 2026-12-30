@@ -13,7 +13,7 @@ export const DOWNLOADS_PAGE = "https://getinfinitary.com/downloads/";
  * shows both links to any other device. It is one code because two side by side are easy to scan the wrong one of. Every
  * version that draws this address keeps needing it to answer, so the page may change but never move.
  */
-export const GET_APP_PAGE = "https://getinfinitary.com/get/";
+export const GET_APP_PAGE = "https://getinfinitary.com/mobile/";
 /**
  * Infinitary for iPhone and iPad on the App Store, which About in the iPhone's Settings opens. The address names no
  * country, so Apple sends each visitor to their own country's store.

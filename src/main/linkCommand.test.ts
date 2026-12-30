@@ -237,7 +237,7 @@ describe("what it prints", () => {
     expect(said.out.split("\n")).toEqual([
       ...LINK_SAY.phone,
       // INF-10738: one address for every phone, whose page sends each to its own store, the captain's ask.
-      "Get Infinitary for iPhone, iPad and Android phones. https://getinfinitary.com/get/",
+      "Get Infinitary for iPhone, iPad and Android phones. https://getinfinitary.com/mobile/",
       "",
       ...terminalCode(phoneCodeModules(invite.link)),
       "",
