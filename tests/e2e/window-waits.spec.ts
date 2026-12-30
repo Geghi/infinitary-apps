@@ -7,7 +7,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { slowLink } from "../helpers/slowLink";
 import { joinAsView } from "./joinView";
 import { launchApp } from "./launch";
-import { cardLeave, showCard, shownCard } from "./stack";
+import { cardLeave, showCard, shownCard, stageAtRest } from "./stack";
 import { inReach } from "./twoComputers";
 
 /**
@@ -128,6 +128,7 @@ test("a window controlling another computer's first mate records its long waits,
     await test.step("a click behind a long card list leaves one line naming both, and the same click on a quick link none", async () => {
       const from = Date.now();
       await showCard(page, BUOYS);
+      await stageAtRest(page);
       await cardLeave(page).click();
       await expect
         .poll(() =>
@@ -138,6 +139,7 @@ test("a window controlling another computer's first mate records its long waits,
         )
         .toBe(false);
       await showCard(page, TIDES);
+      await stageAtRest(page);
       const slowed = Date.now();
       between.slowTo(SLOW);
       // The first mate's own window moves the long card, so its words are sent to this one again.
