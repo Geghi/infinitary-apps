@@ -913,6 +913,7 @@
         "!src/core/computers/computerPort.contract.test.ts",
         "!src/core/files/folderBundle.test.ts",
         "!src/core/files/folderBundle.bounded.test.ts",
+        "!src/core/files/heldTogether.bounded.test.ts",
         "!src/core/workspace/repoRegistry.folderElsewhere.test.ts",
         "!src/core/workspace/naming.test.ts",
         "!tests/naming-replacement.test.ts",
