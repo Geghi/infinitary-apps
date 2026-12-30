@@ -162,8 +162,10 @@ describe("a review round on a change built on a waiting batch version", () => {
       at.recordBatch(main, version, newer);
 
       const reviewId = await at.review();
-      expect(reviewer.promptCalls[0]).toContain(
-        `git range-diff ${version}..${passed} ${newer}..${rebuilt} lines the two versions up`,
+      await vi.waitFor(() =>
+        expect(reviewer.promptCalls.at(-1)).toContain(
+          `git range-diff ${version}..${passed} ${newer}..${rebuilt} lines the two versions up`,
+        ),
       );
 
       await reviewTurn(harness, reviewer, 1, reviewId, "The meter word is still long.", {

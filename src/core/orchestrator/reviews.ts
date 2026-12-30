@@ -319,7 +319,7 @@ export class Reviews {
       filesTree = headSha
         ? ((await this.options.workspace.filesTree(builder.repoDir, headSha)) ?? undefined)
         : undefined;
-      // From where the checklist above starts, never another task's approved version as a merge
+      // From where the checklist starts, never another task's approved version as a merge
       // card counts (`ownChangeLines`): the reviewer reads both as one change, and an approval
       // that comes or goes between rounds must not read as the change growing.
       const { workspace } = this.options;
