@@ -3427,7 +3427,11 @@ Each is read as it stood then (`scripts/intake/review/trial.ts`):
 the words, labels and open issues of that moment, GitHub's edit history included,
 and `main` as it was, laid beside the checkout for both readers to open.
 A version GitHub cannot date is left out with why.
-A trial posts nothing and records nothing as read, whatever `GITHUB_REVIEWS` says; its decisions are the same artifact, and its reviews count in the day's 60, 3 at once and after issue replies as ever.
+A trial posts nothing and records nothing as read,
+whatever `GITHUB_REVIEWS` says;
+its decisions are the same artifact,
+and its reviews count in the day's 60,
+3 at once and after issue replies as ever.
 The titles of other open pull requests are today's, since dating each takes a read of its own.
 `tests/outside-review-trial.bounded.test.ts` checks that nothing else from after the moment reaches a reader.
 
