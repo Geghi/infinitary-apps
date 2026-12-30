@@ -55,8 +55,9 @@ export function hostSaid(caught: unknown): string {
 }
 
 /**
- * Git's own first error line from a failure `runGitProcess` rejected with,
- * or the reason SSH gave just before git's closing line for it, cut to
+ * The app's refusal line (`refusalLine`) from a failure `runGitProcess`
+ * rejected with, or else git's own first error line, or the reason SSH gave
+ * just before git's closing line for it, cut to
  * `SAID_CHARS` once any sign-in is taken out. With `ownWords`, the failure's
  * own message stands in when git wrote nothing, as when git could not start.
  */

@@ -719,7 +719,10 @@ export async function writeGitBlob(repoDir: string, object: string, to: string):
     });
 }
 
-/** A git failure's first meaningful line, for a timeline-sized reason. */
+/**
+ * The app's refusal line (`refusalLine`), or else a git failure's first
+ * meaningful line, for a timeline-sized reason.
+ */
 export function gitFailure(caught: unknown): string {
   const failure = caught as { stderr?: string; message?: string };
   const lines = `${failure.stderr ?? ""}\n${failure.message ?? String(caught)}`

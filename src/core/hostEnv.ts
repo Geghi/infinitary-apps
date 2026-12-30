@@ -473,7 +473,8 @@ export function takeGitCreated(taskId: string): Readonly<Record<string, readonly
 /**
  * What keeps every child's git and ssh from opening a password window on
  * the person's desktop: the app has its own sign-in, and nobody waits at
- * that window while a crewmate works.
+ * that window while a crewmate works. Only the app's own signing command is
+ * let past it (`signingWindowEnv`).
  *
  * Empty rather than unset, since each program looks further when the name
  * is missing: git to `core.askPass` and then `SSH_ASKPASS`, and ssh to the

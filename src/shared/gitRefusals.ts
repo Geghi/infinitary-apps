@@ -3,7 +3,8 @@
  * (`resources/git-credential-infinitary`), when it would ask for a password
  * at a host the app signs in to: no window opens (`hostEnv`), so these words
  * name the way that passes. Printed in crew shells and git's own output, and
- * read back by every reader of a failed git command.
+ * read back by `forgeAuthRequired`, `plainProblem` and the readers that
+ * keep one line of a failed git command (`refusalLine`).
  */
 
 // i18n-exempt: printed by git in a crewmate's shell and in git's own errors, in English
