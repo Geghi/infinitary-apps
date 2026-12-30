@@ -32,7 +32,7 @@ export const MISSING_HOURS = 3;
 /** Something read, with the time it speaks for; null when it could not be read. */
 export type Reading<T> = { at: number; value: T } | null;
 
-/** One crash or freeze Google groups under an id, first seen after the public build this one goes out over. */
+/** One crash or freeze Google groups under an id, which the public build this one goes out over did not have. */
 export type Fault = { id: string; kind: "crash" | "freeze"; people: number };
 
 export type Readings = {
@@ -121,7 +121,7 @@ export type Watch = {
   phase: Phase;
   /** The stopped build this one replaces. */
   replaces: string | null;
-  /** The public build it goes out over; a crash first seen after that one is new. */
+  /** The public build it goes out over; a crash that one did not have is new. */
   over: string | null;
   testersSince: number | null;
   publicSince: number | null;

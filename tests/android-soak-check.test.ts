@@ -44,8 +44,8 @@ function setUp() {
   });
   const world = {
     now: START,
-    /** Google's crash list: the build whose crash it is, the first build that had it, and its people. */
-    issues: [] as { build: string; first: string; id: string; people: number }[],
+    /** Google's crash list: a build that had the crash and its people there, one entry for each build. */
+    issues: [] as { build: string; id: string; people: number }[],
     phones: { used: 31, sixteen: 9, seventeen: 2, crashed: 0, frozen: 0 },
     diagnosticsUp: true,
     records: [] as Sent[],
@@ -66,12 +66,13 @@ function setUp() {
       return {
         errorIssues: world.issues
           .filter((issue) => issue.build === build)
-          .map(({ id, first, people }) => ({
+          .map(({ id, people }) => ({
             name: `apps/com.getinfinitary.app/errorIssues/${id}`,
             type: "CRASH",
             errorReportCount: String(people),
             distinctUsers: String(people),
-            firstAppVersion: { versionCode: first },
+            // Google names the first version among the reports the filter matched.
+            firstAppVersion: { versionCode: build },
           })),
       };
     }
@@ -188,7 +189,7 @@ describe("the hourly look", () => {
     expect(await lookIn(0)).toEqual([]);
     testersGetIt();
     // A crash build 18 already had is not new.
-    world.issues.push({ build: "19", first: "18", id: "a1", people: 3 });
+    world.issues.push({ build: "18", id: "a1", people: 3 }, { build: "19", id: "a1", people: 3 });
     expect(await lookIn(1)).toEqual([]);
     expect(await lookIn(22)).toEqual([]);
     const card =
@@ -215,7 +216,7 @@ describe("the hourly look", () => {
     await lookIn(1);
     give("production");
     await lookIn(1);
-    world.issues.push({ build: "19", first: "19", id: "b7", people: 2 });
+    world.issues.push({ build: "19", id: "b7", people: 2 });
     expect(await lookIn(1)).toEqual([
       "Android 0.3.0, build 19: stop: it was halted for everyone, tell the captain and fix it",
     ]);

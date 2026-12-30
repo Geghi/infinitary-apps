@@ -58,34 +58,42 @@ const freshest = ({ freshnessInfo }: Freshness, period?: string) =>
 
 type Asked = { build: string; since: number; now: number };
 
-/** Crashes and freezes Google lists for one build, first seen after the public build it goes out over. */
+/** How far back a crash of the public build counts as one it already had. */
+const HISTORY_HOURS = 60 * 24;
+
+/** Crashes and freezes Google lists for one build that the public build it goes out over did not have. */
 export async function readFaults(token: string, { build, since, now, over }: Asked & { over: string | null }, request: typeof fetch = fetch): Promise<Readings["play"]> {
   const read = <T>(path: string) => answer<T>(request, "Google's reporting service", `${REPORTING}${path}`, json(token));
   const end = freshest(await read<Freshness>("/errorCountMetricSet"));
   if (!end) throw new Error("Google does not say how recent its crash list is.");
-  const query = new URLSearchParams({ filter: `versionCode = ${build}`, pageSize: "100" });
-  // Google takes whole hours only.
-  for (const [name, time] of [["startTime", Math.floor(since / HOUR) * HOUR], ["endTime", Math.ceil(now / HOUR) * HOUR]] as const) {
-    const at = new Date(time);
-    for (const [part, value] of [["year", at.getUTCFullYear()], ["month", at.getUTCMonth() + 1], ["day", at.getUTCDate()], ["hours", at.getUTCHours()]] as const) {
-      query.set(`interval.${name}.${part}`, String(value));
-    }
-  }
-  type Issue = { name?: string; type?: string; distinctUsers?: string; firstAppVersion?: { versionCode?: string } };
   const kinds: Record<string, Fault["kind"]> = { CRASH: "crash", APPLICATION_NOT_RESPONDING: "freeze", ANR: "freeze" };
-  const faults: Fault[] = [];
-  let page = "";
-  do {
-    const listed = await read<{ errorIssues?: Issue[]; nextPageToken?: string } | null>(`/errorIssues:search?${query}${page && `&pageToken=${encodeURIComponent(page)}`}`);
-    for (const { name = "", type = "", distinctUsers, firstAppVersion } of listed?.errorIssues ?? []) {
-      const kind = kinds[type];
-      if (!kind || (over !== null && firstAppVersion?.versionCode && Number(firstAppVersion.versionCode) <= Number(over))) continue;
-      // Google's estimate can say 0 for an issue it lists.
-      faults.push({ id: name.split("/").at(-1)!, kind, people: Math.max(1, Number(distinctUsers ?? 1)) });
+  const faultsOf = async (code: string, from: number): Promise<Fault[]> => {
+    const query = new URLSearchParams({ filter: `versionCode = ${code}`, pageSize: "100" });
+    // Google takes whole hours only.
+    for (const [name, time] of [["startTime", Math.floor(from / HOUR) * HOUR], ["endTime", Math.ceil(now / HOUR) * HOUR]] as const) {
+      const at = new Date(time);
+      for (const [part, value] of [["year", at.getUTCFullYear()], ["month", at.getUTCMonth() + 1], ["day", at.getUTCDate()], ["hours", at.getUTCHours()]] as const) {
+        query.set(`interval.${name}.${part}`, String(value));
+      }
     }
-    page = listed?.nextPageToken ?? "";
-  } while (page);
-  return { at: Math.min(now, moment(end)), value: faults };
+    const faults: Fault[] = [];
+    let page = "";
+    do {
+      const listed = await read<{ errorIssues?: { name?: string; type?: string; distinctUsers?: string }[]; nextPageToken?: string } | null>(`/errorIssues:search?${query}${page && `&pageToken=${encodeURIComponent(page)}`}`);
+      for (const { name = "", type = "", distinctUsers } of listed?.errorIssues ?? []) {
+        const kind = kinds[type];
+        // Google's estimate can say 0 for an issue it lists.
+        if (kind) faults.push({ id: name.split("/").at(-1)!, kind, people: Math.max(1, Number(distinctUsers ?? 1)) });
+      }
+      page = listed?.nextPageToken ?? "";
+    } while (page);
+    return faults;
+  };
+  // An issue's own firstAppVersion counts only the reports a search matched, so a search for one build always names
+  // that build. What the public build already had takes a search of its own.
+  const [mine, before] = await Promise.all([faultsOf(build, since), over === null ? [] : faultsOf(over, now - HISTORY_HOURS * HOUR)]);
+  const had = new Set(before.map(({ id }) => id));
+  return { at: Math.min(now, moment(end)), value: mine.filter(({ id }) => !had.has(id)) };
 }
 
 /** The newest daily share of the build's people with a crash and with a freeze, null while Google shows none. */

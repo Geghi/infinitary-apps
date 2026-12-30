@@ -16,7 +16,7 @@ The steps it follows are in `docs/android/release-steps.md`.
 | Reading | From | Counts for |
 | --- | --- | --- |
 | Where the build is | Google Play's tracks and `android-release.yml`'s own runs | Which bars apply, and since when |
-| New crashes and freezes | Google's reporting service, for that version code; one an earlier public build already had is not new | 48 hours |
+| New crashes and freezes | Google's reporting service, for that version code; one the public build before it already had in the last 60 days is not new | 48 hours |
 | Shares of people with a crash or a freeze | Google's daily rates for that version code | 96 hours |
 | Phones that used it, by Android version, and phones that started after a crash or a freeze | Diagnostics, for that version (`docs/sharing.md`, "A phone's events") | 2 hours |
 | Testers' reports | The crew, who read them and say so | From the end of the testers' time |
@@ -69,7 +69,7 @@ The website id is the repository variable `INFINITARY_UMAMI_WEBSITE_ID`.
 
 The crew does this once, on the captain's sign-ins and yes:
 
-1. In the service account's Google Cloud project, turn on the Google Play Developer Reporting API, and in Play Console let the account view app information.
+1. In the service account's Google Cloud project, turn on the Google Play Developer Reporting API. The account's release access already lets it read crashes there.
 2. In Diagnostics, make a user who may only view the app's website.
 3. Set that user's `DIAGNOSTICS_READER_USER` and `DIAGNOSTICS_READER_PASSWORD` in the `android-release` environment from Secrets.
 4. Save the two rules below.
