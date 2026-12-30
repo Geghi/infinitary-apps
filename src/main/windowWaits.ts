@@ -52,7 +52,12 @@ export class WindowWaits {
   follow(shown: boolean): FollowedWaits {
     const link: Link = {
       shown,
-      answers: new SlowAnswers({ now, shown: () => link.shown, open: this.open }),
+      answers: new SlowAnswers({
+        now,
+        beat: this.beat,
+        shown: () => link.shown,
+        open: this.open,
+      }),
     };
     this.links.add(link);
     this.reconcile();
@@ -81,7 +86,7 @@ export class WindowWaits {
   }
 
   private reconcile(): void {
-    const watch = [...this.links].some((link) => link.shown);
+    const watch = !this.failed && [...this.links].some((link) => link.shown);
     if (watch === (this.timer !== undefined)) return;
     if (!watch) {
       clearInterval(this.timer);
@@ -92,7 +97,9 @@ export class WindowWaits {
     }
     this.lastBeat = now();
     this.stamp();
-    this.start()?.postMessage({ watch: true });
+    const watcher = this.start();
+    if (!watcher) return;
+    watcher.postMessage({ watch: true });
     this.timer = setInterval(() => {
       this.beat();
       for (const link of this.links) link.answers.tick();
@@ -102,39 +109,55 @@ export class WindowWaits {
   }
 
   private start(): Worker | null {
-    if (this.watcher || this.failed) return this.watcher;
-    const watcher = new Worker(WAIT_WATCHER_SOURCE, {
-      eval: true,
-      workerData: {
-        path: this.path,
-        version: this.version,
-        beatAt: this.beatAt,
-        beatMs: WAIT_BEAT_MS,
-        slowMs: SLOW_WAIT_MS,
-        againMs: WAIT_AGAIN_MS,
-        maxLines: WAIT_LINES_MAX,
-      },
-    });
-    watcher.on("error", (error) => {
-      this.failed = true;
-      this.watcher = null;
-      console.warn(`[window waits] the record stopped: ${String(error)}`);
-    });
-    watcher.unref();
-    this.watcher = watcher;
-    return watcher;
+    if (this.watcher) return this.watcher;
+    try {
+      const watcher = new Worker(WAIT_WATCHER_SOURCE, {
+        eval: true,
+        workerData: {
+          path: this.path,
+          version: this.version,
+          beatAt: this.beatAt,
+          beatMs: WAIT_BEAT_MS,
+          slowMs: SLOW_WAIT_MS,
+          againMs: WAIT_AGAIN_MS,
+          maxLines: WAIT_LINES_MAX,
+        },
+      });
+      watcher.on("error", (error) => {
+        this.stopped(error);
+        this.reconcile();
+      });
+      watcher.unref();
+      this.watcher = watcher;
+    } catch (error) {
+      // The system can refuse a thread; the window opens its first mate with no record.
+      this.stopped(error);
+    }
+    return this.watcher;
+  }
+
+  private stopped(error: unknown): void {
+    this.failed = true;
+    this.watcher = null;
+    console.warn(`[window waits] the record stopped: ${String(error)}`);
   }
 
   /**
    * The main process runs now. A gap since its last beat is its own hold, so
-   * the thread hears where one long enough began and ended, and no page is
-   * blamed for an answer the main process could not hear.
+   * the thread hears where one long enough began and ended, and neither a page
+   * nor the first mate's computer is blamed for an answer the main process
+   * could not hear.
    */
   private readonly beat = (): void => {
+    // With no first mate shown nothing beats, so the time since the last one is no hold.
+    if (this.timer === undefined) return;
     const at = now();
     const gap = at - this.lastBeat;
     if (gap > SLOW_WAIT_MS) this.watcher?.postMessage({ held: { from: this.lastBeat, to: at } });
-    if (gap > WAIT_BEAT_MS * 2) for (const page of this.pages) page.mainHeld(gap);
+    if (gap > WAIT_BEAT_MS * 2) {
+      for (const page of this.pages) page.mainHeld(this.lastBeat, at);
+      for (const link of this.links) link.answers.mainHeld(this.lastBeat, at);
+    }
     this.lastBeat = at;
     this.stamp();
   };

@@ -61,7 +61,7 @@ type Frame = { kind: FrameKind; channel?: string; bytes: number; answers?: numbe
 type Ask = {
   readonly channel: string;
   readonly at: string;
-  readonly since: number;
+  since: number;
   id: number;
   bytes: number;
   /** The frame whose parts are arriving, and what of it came since the ask. */
@@ -91,6 +91,8 @@ export class SlowAnswers {
   constructor(
     private readonly options: {
       now: () => number;
+      /** Notes that the main process runs, before a wait is measured. */
+      beat: () => void;
       /** Whether the window shows this link's first mate: nobody waits on another's answers. */
       shown: () => boolean;
       open: () => WriteWait;
@@ -120,7 +122,9 @@ export class SlowAnswers {
         ask.id = next;
       },
       ended: (how) => {
-        if (!this.asks.delete(ask)) return;
+        if (!this.asks.has(ask)) return;
+        this.options.beat();
+        this.asks.delete(ask);
         const now = this.options.now();
         if (ask.write || now - ask.since > SLOW_WAIT_MS) this.write(ask, now, how);
       },
@@ -149,6 +153,11 @@ export class SlowAnswers {
       ask.most = frame;
       ask.mostBytes = came;
     }
+  }
+
+  /** The main process was held from `from` to `to`, so it heard no answer that came meanwhile. */
+  mainHeld(from: number, to: number): void {
+    for (const ask of this.asks) ask.since += to - Math.max(from, ask.since);
   }
 
   /** Writes the line of each wait that has just grown long, and again of one that goes on. */

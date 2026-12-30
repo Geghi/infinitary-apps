@@ -639,7 +639,8 @@ So no line can hold a card's words, a message, a path or an address.
 The main process says it runs every half second (`WAIT_BEAT_MS`), so a length can read up to that much long, and asks the page to answer at the same pace, one ask at a time.
 A thread of the window's own (`src/main/waitWatcher.ts`) reads that and alone writes the file, so a held main process has its line while it is held, even when someone then forces the app to quit.
 A stretch in which that thread did not run either is the computer asleep, not a hold.
-A page is not blamed for a stretch in which the main process was held.
+Neither a page nor the first mate's computer is blamed for a stretch in which the main process was held: its `ms` leaves that stretch out.
+A thread that cannot start leaves the window as it is, with no record.
 It watches only while the window shows another computer's first mate, and only that one's answers: a connection kept in the background is not waited on.
 The file keeps the newest 500 lines (`WAIT_LINES_MAX`), about 100 KB.
 

@@ -64,6 +64,7 @@ it("holds only the app's own names, and counts exactly what arrived during the w
     const lines: AnswerLine[] = [];
     const slow = new SlowAnswers({
       now: () => now,
+      beat: () => {},
       shown: () => true,
       open: () => (line) => lines.push(line as AnswerLine),
     });

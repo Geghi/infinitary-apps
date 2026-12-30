@@ -73,20 +73,30 @@ it("blames no page for the time the main process itself was held", async () => {
   const { page, waits, skip, answer } = watched();
   page.tick();
   skip(5_000);
-  page.mainHeld(5_000);
+  page.mainHeld(10_000, 15_000);
   await answer();
   page.tick();
   expect(waits).toEqual([]);
 });
 
-it("ends a held page's line when the page goes, and drops the answer of the one that went", async () => {
-  const { contents, waits, pass, answer } = watched();
-  pass(3_000);
-  contents.emit("render-process-gone");
-  await answer();
-  expect(waits.map((written) => written.at(-1))).toEqual([
-    expect.objectContaining({ wait: "page", ms: 3_000, ended: "gone" }),
-  ]);
+it.each(["render-process-gone", "did-navigate", "destroyed"])(
+  "ends a held page's line at %s, and drops the answer of the page that went",
+  async (gone) => {
+    const { contents, waits, pass, answer } = watched();
+    pass(3_000);
+    contents.emit(gone);
+    await answer();
+    expect(waits.map((written) => written.at(-1))).toEqual([
+      expect.objectContaining({ wait: "page", ms: 3_000, ended: "gone" }),
+    ]);
+    pass(3_000);
+    expect(waits).toHaveLength(1);
+  },
+);
+
+it("goes on watching after a navigation the app blocks", () => {
+  const { contents, waits, pass } = watched();
+  contents.emit("did-start-navigation", { isMainFrame: true, isSameDocument: false });
   pass(3_000);
   expect(waits).toHaveLength(1);
 });

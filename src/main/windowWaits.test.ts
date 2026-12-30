@@ -114,10 +114,13 @@ it("writes that the main process is held while it still is, and keeps only the n
     JSON.stringify({ wait: "page", at: "2026-12-29T19:44:29.100Z", ms: 3_000 + n }),
   );
   writeFileSync(path, `${old.join("\n")}\n`);
-  recording(path);
+  const { link } = recording(path);
+  // Answered as the hold ends, before the next beat: the hold's own time, not the home's.
+  const request = link.answers.asked("inf:cards:close", 1);
   // The watcher has the record read once it runs; the hold below lets nothing else run here.
   const from = performance.now();
   while (lines(path).at(-1)?.wait !== "main" && performance.now() - from < 15_000);
+  request?.ended("answered");
   const during = lines(path).at(-1);
   expect(during).toMatchObject({ wait: "main" });
   expect(during).not.toHaveProperty("ended");
@@ -125,7 +128,28 @@ it("writes that the main process is held while it still is, and keeps only the n
   await expect.poll(() => lines(path).at(-1)?.ended).toBe("answered");
   const kept = lines(path);
   expect(kept).toHaveLength(WAIT_LINES_MAX);
+  expect(kept.filter((line) => line.wait === "answer")).toEqual([]);
   expect(kept[0]).toMatchObject({ ms: 3_001 });
   expect(kept.filter((line) => line.wait === "main")).toHaveLength(1);
   expect(kept.at(-1)?.ms).toBeGreaterThan(2_000);
 }, 30_000);
+
+it("leaves the window as it is when its thread cannot start", () => {
+  // A value no thread can be handed makes the start itself throw, as a refused thread does.
+  const unsent = (() => {}) as unknown as string;
+  const path = join(scratchDir("infinitary-window-waits-"), "window-waits.jsonl");
+  const link = new WindowWaits(path, unsent).follow(true);
+  stops.push(link.close);
+  link.showing(false);
+  link.showing(true);
+  expect(link.answers.asked("inf:cards:close", 1)).toBeDefined();
+});
+
+it("takes no hold from the time its first mate was not shown", async () => {
+  const { path, link } = recording();
+  const request = link.answers.asked("inf:cards:close", 1);
+  link.showing(false);
+  await new Promise((resolve) => setTimeout(resolve, 2_200));
+  request?.ended("answered");
+  await expect.poll(() => lines(path)).toMatchObject([{ wait: "answer" }]);
+});

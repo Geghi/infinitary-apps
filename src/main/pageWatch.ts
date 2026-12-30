@@ -31,10 +31,10 @@ export class PageWatch {
       this.loaded = true;
       if (options.watching()) this.heardAt = options.now();
     });
-    contents.on("did-start-navigation", (details) => {
-      if (details.isMainFrame && !details.isSameDocument) this.gone();
-    });
+    // Not `did-start-navigation`, which also comes for one the app then blocks.
+    contents.on("did-navigate", () => this.gone());
     contents.on("render-process-gone", () => this.gone());
+    contents.on("destroyed", () => this.gone());
   }
 
   tick(): void {
@@ -46,9 +46,9 @@ export class PageWatch {
     if (this.loaded && !this.asking) this.ask();
   }
 
-  /** The main process was held for `ms`, so it heard nothing the page answered meanwhile. */
-  mainHeld(ms: number): void {
-    if (this.heardAt !== null) this.heardAt += ms;
+  /** The main process was held from `from` to `to`, so it heard nothing the page answered meanwhile. */
+  mainHeld(from: number, to: number): void {
+    if (this.heardAt !== null) this.heardAt += to - Math.max(from, this.heardAt);
   }
 
   /** The window shows no other computer's first mate now: what was measured ends. */

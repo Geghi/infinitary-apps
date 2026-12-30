@@ -23,13 +23,16 @@ import { inReach } from "./twoComputers";
  * Promised result: a click behind a long card list, a held page and a held
  * main process each leave one line that says so, none holds a card's words,
  * a path or an address, and the first mate's own computer keeps no such
- * record. Data: one card with a long body and two notes. Completion signal:
+ * record. Data: one note with a long body and two short ones. Completion signal:
  * the line's `ended`. Platform prerequisites: none beyond a desktop. Shared
  * resources: none.
  */
 
 const CHARTS = "The harbour charts";
 const TIDES = "The tide tables are in";
+const BUOYS = "The buoys are painted";
+const HOME = "Harbour desk";
+const VIEW = "Chart table";
 const WORDS = "Sounded the next mile of the channel and noted the depth at each buoy.";
 const FAST = 256 * 1024 * 1024;
 /** The long card takes about five seconds at this rate. */
@@ -55,6 +58,7 @@ function seed(dir: string): void {
     for (const [index, { id, title, body }] of [
       { id: "charts", title: CHARTS, body: LONG_BODY },
       { id: "tides", title: TIDES, body: `<p>${WORDS}</p>` },
+      { id: "buoys", title: BUOYS, body: `<p>${WORDS}</p>` },
     ].entries())
       store.upsert({
         id,
@@ -73,29 +77,33 @@ function seed(dir: string): void {
 }
 
 /** Holds the page's own thread, as a long drawing would. */
-const holdPage = (page: Page) =>
+const holdPage = (page: Page, held = HELD_MS) =>
   page.evaluate((ms) => {
     const end = performance.now() + ms;
     while (performance.now() < end);
-  }, HELD_MS);
+  }, held);
 
 test("a window controlling another computer's first mate records its long waits, and nothing private", async () => {
   test.setTimeout(180_000);
   const userDataDir = scratchDir("infinitary-window-waits-");
   seed(userDataDir);
-  const home = await launchApp({ userDataDir, withMockProvider: true });
+  const home = await launchApp({
+    userDataDir,
+    withMockProvider: true,
+    env: { INFINITARY_DEVICE_NAME: HOME },
+  });
   let link: Awaited<ReturnType<typeof slowLink>> | undefined;
   let view: Awaited<ReturnType<typeof joinAsView>> | undefined;
   try {
     let homeAt = "";
-    view = await joinAsView(home, {}, async (at) => {
+    view = await joinAsView(home, { INFINITARY_DEVICE_NAME: VIEW }, async (at) => {
       homeAt = at;
       link = await slowLink(at, FAST);
       return link.at;
     });
-    const { app, page } = view;
+    const { app, page, userDataDir: viewDataDir } = view;
     const between = link as unknown as Awaited<ReturnType<typeof slowLink>>;
-    const path = join(view.userDataDir, "window-waits.jsonl");
+    const path = join(viewDataDir, "window-waits.jsonl");
     const lines = (): Line[] =>
       existsSync(path)
         ? readFileSync(path, "utf8")
@@ -117,9 +125,20 @@ test("a window controlling another computer's first mate records its long waits,
       return mine();
     };
 
-    await test.step("a click behind a long card list leaves one line naming both", async () => {
-      await showCard(page, TIDES);
+    await test.step("a click behind a long card list leaves one line naming both, and the same click on a quick link none", async () => {
       const from = Date.now();
+      await showCard(page, BUOYS);
+      await cardLeave(page).click();
+      await expect
+        .poll(() =>
+          home.page.evaluate(async () => {
+            const cards = await window.infinitary.cards.list();
+            return cards.some((card) => card.id === "buoys" && !card.minimized);
+          }),
+        )
+        .toBe(false);
+      await showCard(page, TIDES);
+      const slowed = Date.now();
       between.slowTo(SLOW);
       // The first mate's own window moves the long card, so its words are sent to this one again.
       // Its window hears the list as the link is sent it, a moment after the move is answered.
@@ -139,6 +158,7 @@ test("a window controlling another computer's first mate records its long waits,
       const [line, ...more] = await endedSince(from, "answer", "inf:cards:close");
       between.slowTo(FAST);
       expect(more).toEqual([]);
+      expect(Date.parse(line?.at ?? "")).toBeGreaterThanOrEqual(slowed);
       expect(line).toMatchObject({
         ended: "answered",
         frame: { kind: "push", channel: expect.stringMatching(/^inf:cards/) },
@@ -149,11 +169,15 @@ test("a window controlling another computer's first mate records its long waits,
       expect(line?.bytes).toBeGreaterThan(SLOW);
     });
 
-    await test.step("a held page leaves one line", async () => {
+    let holds = 0;
+    await test.step("a held page leaves one line, and one held for half a second none", async () => {
       await inReach(page);
+      holds = Date.now() - 1_000;
+      await holdPage(page, 500);
       const from = Date.now();
       await holdPage(page);
-      const held = await endedSince(from - 1_000, "page");
+      const held = await endedSince(holds, "page");
+      expect(Date.parse(held[0]?.at ?? "")).toBeGreaterThanOrEqual(from - 1_000);
       expect(held).toHaveLength(1);
       expect(held[0]).toMatchObject({ ended: "answered" });
       expect(held[0]?.ms).toBeGreaterThan(HELD_MS - 1_000);
@@ -180,13 +204,21 @@ test("a window controlling another computer's first mate records its long waits,
 
     await test.step("no line holds a card's words, a path or an address", () => {
       const text = readFileSync(path, "utf8");
-      for (const kept of [CHARTS, TIDES, WORDS, "charts", "tides", userDataDir, homeAt, between.at])
+      for (const kept of [CHARTS, TIDES, BUOYS, WORDS, "charts", "tides", "buoys"])
+        expect(text).not.toContain(kept);
+      for (const kept of [userDataDir, viewDataDir, homeAt, between.at, HOME, VIEW])
         expect(text).not.toContain(kept);
     });
 
     await test.step("the first mate's own computer keeps no such record", async () => {
       await holdPage(home.page);
       expect(existsSync(join(userDataDir, "window-waits.jsonl"))).toBe(false);
+    });
+
+    // Read last, since a line blaming the wrong one would come only after the hold ended.
+    await test.step("neither hold is blamed on the other", () => {
+      const held = lines().filter((line) => line.wait !== "answer" && Date.parse(line.at) >= holds);
+      expect(held.map((line) => line.wait)).toEqual(["page", "main"]);
     });
   } finally {
     await view?.close();
