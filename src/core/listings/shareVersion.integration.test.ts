@@ -1,0 +1,395 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readyPanel } from "../../../tests/helpers/readyPanel";
+import { AUTHOR } from "../../../tests/helpers/shareGitHub";
+import { KNOWN_KEY, type ShareWorld, shareWorld, TASK } from "../../../tests/helpers/shareTask";
+import { commitWorkspace } from "../personal/liveWorkspace";
+import { type ShareAnswer, taskPanelPreview } from "./shareCommand";
+import { shareStrip } from "./shareStrip";
+
+/**
+ * A new version of a shared panel or runbook, through the real gateway, git and
+ * a stand-in GitHub (the approved plan for a new version: it "starts from
+ * GitHub's copy as it is now and adds only what changed in the person's own",
+ * is refused when it "drops or reverts anything on GitHub" its card does not
+ * list, and says what changed in sentences, never as lines). Every mix of the
+ * two sides is versionRules.bounded.integration.test.ts's.
+ */
+
+vi.mock("../utilityQos", async (importOriginal) =>
+  (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
+);
+vi.setConfig({ testTimeout: 60_000 });
+
+const CLOCK = { kind: "panel" as const, id: "clock" };
+const HOME = `${AUTHOR.login}/tokyo-clock`;
+const NOTE = "The clock now keeps up to the second you look at it.";
+const CHANGED = "The clock repaints every ten seconds instead of every thirty.";
+
+/** What each side does to one place of panel.tsx; the first two lines share no neighbor. */
+const FASTER = ["}, 30_000);", "}, 10_000);"] as const;
+const SLOWER = ["}, 30_000);", "}, 60_000);"] as const;
+const ZONE_NOTE = [
+  'const ZONE = "Asia/Tokyo";',
+  'const ZONE = "Asia/Tokyo"; // no daylight time',
+] as const;
+const KEPT = "// My office hours are nine to five.";
+const REPORT = "The clock repaints every ten seconds.";
+
+let world: ShareWorld;
+beforeEach(() => {
+  world = shareWorld();
+});
+afterEach(() => vi.unstubAllEnvs());
+
+const own = (path: string) => join(world.workspace, CLOCK.id, path);
+const turn = (message: string) => commitWorkspace(world.workspace, message);
+const read = (path: string) => readFileSync(path, "utf8");
+const swap = (text: string, [from, to]: readonly [string, string]) => {
+  // The fixture's timer is one line, so the edits name its own end.
+  expect(text).toContain(from);
+  return text.replace(from, to);
+};
+const edit = (path: string, change: readonly [string, string]) =>
+  writeFileSync(path, swap(read(path), change));
+const click = (answer: ShareAnswer) =>
+  world.gateway.sendAsk(TASK, String((answer.data as { ask?: string } | undefined)?.ask));
+const published = () => world.hub.files(HOME, "main");
+const shares = () =>
+  (world.tasks.get(TASK)?.delivery?.writeAsks ?? []).flatMap((one) =>
+    "share" in one && one.share ? [{ id: one.id, share: one.share }] : [],
+  );
+
+/** The clock shared as 1.0.0, from an own panel of another name that reads alike. */
+async function sharedClock(): Promise<void> {
+  const copy = readyPanel(join(world.root, "first"));
+  edit(join(copy, "panel.tsx"), TIMER);
+  cpSync(copy, join(world.workspace, CLOCK.id), { recursive: true });
+  await turn("A clock for Tokyo.");
+  const drafted = await world.share.draft({
+    folder: copy,
+    item: CLOCK.id,
+    name: "Tokyo clock",
+    description: "The time in Tokyo.",
+    license: "MIT",
+    meantPublic: [],
+  });
+  expect(drafted.refused, drafted.text).toBeUndefined();
+  expect((await click(drafted)).ok).toBe(true);
+  world.listed = [world.hub.accept(100)];
+}
+/** Breaks the fixture's one-line timer over two, so a change to its pace is a line of its own. */
+const TIMER = [
+  "setInterval(() => setNow(Date.now()), 30_000);",
+  "setInterval(() => {\n      setNow(Date.now());\n    }, 30_000);",
+] as const;
+
+/** Someone else's change to the shared copy. */
+const onGitHub = (files: Record<string, string | null>, message: string) =>
+  world.hub.commit(HOME, "main", files, message);
+const theirPanel = (change: readonly [string, string]) =>
+  swap(published()["panel.tsx"] as string, change);
+
+type Started = {
+  folder: string;
+  was: string;
+  next: Record<string, string>;
+  changedInTheirs: { files: string[]; changes: { words: string }[] };
+  changedOnGitHub?: { files: string[]; changes?: string };
+  leftOut?: { what: string; files: string[] }[];
+  clashes?: { path: string; sides: string }[];
+  samples?: string;
+};
+async function start(name = "next"): Promise<Started> {
+  const said = await world.share.version({ folder: join(world.root, name), item: CLOCK.id });
+  expect(said.refused, said.text).toBeUndefined();
+  return said.data as Started;
+}
+function numbered(folder: string, version: string, file = "manifest.json"): string {
+  const manifest = JSON.parse(read(join(folder, file)));
+  writeFileSync(join(folder, file), `${JSON.stringify({ ...manifest, version }, null, 2)}\n`);
+  return folder;
+}
+const draft = (folder: string, more: Partial<Parameters<ShareWorld["share"]["draft"]>[0]> = {}) =>
+  world.share.draft({
+    folder,
+    item: CLOCK.id,
+    meantPublic: [],
+    note: NOTE,
+    changed: [CHANGED],
+    ...more,
+  });
+async function strip(answer: ShareAnswer): Promise<string> {
+  expect(answer.refused, answer.text).toBeUndefined();
+  const asked = (answer.data as { ask?: string } | undefined)?.ask;
+  const share = shares().find(({ id }) => id === asked)?.share;
+  if (!share) throw new Error("nothing was kept for the click");
+  return shareStrip(share);
+}
+/** What a card's block says under one heading, up to the next. */
+const under = (html: string, heading: string) =>
+  (html.split(`>${heading}</p>`)[1] ?? "").split(/<p(?: style="[^"]*")?>(?!<span)/)[0] ?? "";
+
+describe("a new version of a shared panel", () => {
+  it("starts from GitHub's copy with only the person's changes since, and goes out with everyone's", async () => {
+    await sharedClock();
+    writeFileSync(own("panel.tsx"), `${KEPT}\n${read(own("panel.tsx"))}`);
+    await turn("Shows my office hours.");
+    const seen = (await world.copies.view(false)).items[0]?.copy?.yours?.seen ?? "";
+    expect(await world.copies.change({ act: "keep", item: CLOCK, seen })).toEqual({ done: true });
+    edit(own("panel.tsx"), FASTER);
+    await turn(REPORT);
+    const before = read(own("panel.tsx"));
+    onGitHub({ "README.md": "# Tokyo clock\n" }, "Say how to add it");
+    onGitHub({ "panel.tsx": theirPanel(ZONE_NOTE) }, "Note the missing daylight time");
+    const writes = world.hub.asked;
+
+    const started = await start();
+    expect(started).toMatchObject({
+      was: "1.0.0",
+      next: { fix: "1.0.1", adds: "1.1.0", breaks: "2.0.0" },
+      keeps: { name: "Tokyo clock", description: "The time in Tokyo.", license: "MIT" },
+      changedInTheirs: { files: ["panel.tsx"], changes: [{ words: REPORT }] },
+      changedOnGitHub: { files: ["README.md", "panel.tsx"] },
+      leftOut: [{ what: "Shows my office hours.", files: ["panel.tsx"] }],
+    });
+    expect(started.changedOnGitHub?.changes).toContain("Say how to add it (ana-r)");
+    expect(started.clashes).toBeUndefined();
+    const panel = read(join(started.folder, "panel.tsx"));
+    for (const [, now] of [ZONE_NOTE, FASTER]) expect(panel).toContain(now);
+    expect(panel).not.toContain(KEPT);
+    expect(existsSync(join(started.folder, "README.md"))).toBe(true);
+    expect(read(own("panel.tsx"))).toBe(before);
+    expect(world.hub.asked).toBe(writes);
+
+    const answer = await draft(numbered(started.folder, "1.0.1"));
+    const html = await strip(answer);
+    expect(html).toContain("1.0.1, after 1.0.0");
+    expect(html).toContain(NOTE);
+    expect(under(html, "Changed")).toContain(CHANGED);
+    expect(under(html, "Kept from GitHub")).toContain("Say how to add it, by ana-r");
+    const left = under(html, "Left out, because you keep it to yourself");
+    expect(left).toContain("Shows my office hours.");
+    expect(left).toContain("panel.tsx");
+    expect(html).not.toContain(KEPT);
+    // Its pictures are the last version's, so they are only counted among the files nobody touched.
+    expect(html).toContain("3 files are the same as in 1.0.0");
+    expect(html).not.toContain("data-inf-share-pictures");
+
+    expect((await click(answer)).ok).toBe(true);
+    const files = published();
+    expect(files["CHANGES.md"]).toContain(NOTE);
+    expect(files["README.md"]).toBe("# Tokyo clock\n");
+    expect(files["panel.tsx"]).toBe(panel);
+    expect(world.hub.git(HOME, "log", "-1", "--format=%s", "main")).toBe("Share Tokyo clock 1.0.1");
+    expect((await world.copies.view(false)).items[0]).toMatchObject({
+      copy: { stands: "in-step" },
+    });
+  });
+
+  it("is refused for each change it loses from GitHub until its card says so in words", async () => {
+    await sharedClock();
+    onGitHub(
+      { "README.md": "# Tokyo clock\n", "panel.tsx": theirPanel(ZONE_NOTE) },
+      "Say more of the clock",
+    );
+    const { folder } = await start();
+    numbered(folder, "1.0.1");
+    rmSync(join(folder, "README.md"));
+    edit(join(folder, "panel.tsx"), [ZONE_NOTE[1], ZONE_NOTE[0]]);
+
+    const refused = await draft(folder);
+    expect(refused.refused).toBe("refused");
+    for (const path of ["README.md", "panel.tsx"])
+      expect(refused.text).toContain(`GitHub gained a change in ${path} since the last share`);
+    const words = "Someone added a page on adding it. This version leaves that page out.";
+    const half = await draft(folder, { settles: [{ path: "README.md", words }] });
+    expect(half.refused).toBe("refused");
+    expect(half.text).not.toContain("a change in README.md");
+    expect(half.text).toContain("a change in panel.tsx");
+    expect(shares().filter(({ share }) => share.version)).toEqual([]);
+
+    const both = [
+      { path: "README.md", words },
+      { path: "panel.tsx", words: "Someone noted the zone. This version drops the note." },
+    ];
+    const undone = under(
+      await strip(await draft(folder, { settles: both })),
+      "Changed on GitHub and undone here",
+    );
+    for (const { path, words } of both) {
+      expect(undone).toContain(path);
+      expect(undone).toContain(words);
+    }
+  });
+
+  it("gives a place both sides changed to the crewmate, whose words are all the card shows of it", async () => {
+    await sharedClock();
+    edit(own("panel.tsx"), FASTER);
+    await turn(REPORT);
+    onGitHub({ "README.md": "# Tokyo clock\n" }, "Say how to add it");
+    onGitHub({ "panel.tsx": theirPanel(SLOWER) }, "Save battery");
+
+    const { folder, clashes } = await start();
+    expect(clashes?.map(({ path }) => path)).toEqual(["panel.tsx"]);
+    const sides = clashes?.[0]?.sides ?? "";
+    expect(["before", "github", "own"].map((side) => read(join(sides, side)))).toEqual(
+      [FASTER[0], SLOWER[1], FASTER[1]].map((line) => expect.stringContaining(line)),
+    );
+    edit(join(folder, "panel.tsx"), [SLOWER[1], "}, 20_000);"]);
+    numbered(folder, "1.0.1");
+    const silent = await draft(folder);
+    expect(silent.refused).toBe("refused");
+    expect(silent.text).toContain("this version has another in the same place");
+
+    const words =
+      "You made it repaint every ten seconds, and someone every sixty. This version does every twenty.";
+    const html = await strip(await draft(folder, { settles: [{ path: "panel.tsx", words }] }));
+    expect(under(html, "Changed on both sides")).toContain(words);
+    // What the version drops of theirs is told of there alone.
+    expect(under(html, "Kept from GitHub")).toContain("Say how to add it, by ana-r");
+    expect(html).not.toContain("Save battery");
+    // The file itself opens whole, once, as it will be; no other side of it is on the card.
+    expect(html).toContain("}, 20_000);");
+    for (const [, line] of [FASTER, SLOWER]) expect(html).not.toContain(line);
+  });
+
+  it("keeps a task's key, a kept change and a held name out of the public note, and asks for both texts", async () => {
+    await sharedClock();
+    writeFileSync(own("panel.tsx"), `${KEPT}\n${read(own("panel.tsx"))}`);
+    await turn("Shows my office hours.");
+    const seen = (await world.copies.view(false)).items[0]?.copy?.yours?.seen ?? "";
+    await world.copies.change({ act: "keep", item: CLOCK, seen });
+    const { folder } = await start();
+    numbered(folder, "1.0.1");
+    for (const [note, why] of [
+      [`Done in ${KNOWN_KEY}.`, `names the task ${KNOWN_KEY}`],
+      ["The clock shows my office hours.", "a change the captain keeps to themself"],
+      ["Asked for by monalisa.", '"monalisa", the person\'s account name'],
+    ] as const) {
+      const said = await draft(folder, { note });
+      expect(said.refused, note).toBe("refused");
+      expect(said.text).toContain(why);
+    }
+    const bare = await world.share.draft({ folder, item: CLOCK.id, meantPublic: [] });
+    expect(bare.text).toContain("needs a note for the people who added it");
+    expect(bare.text).toContain("nothing to say changed");
+    const older = await draft(numbered(folder, "0.9.0"));
+    expect(older.text).toContain("1.0.0 is already listed, and 0.9.0 does not come after it");
+  });
+
+  it("hands the next version the made-up data its pictures were drawn from", async () => {
+    const samples = { reads: [], store: { cities: ["Osaka"] }, integrations: [] };
+    const file = join(world.root, "samples.json");
+    writeFileSync(file, JSON.stringify(samples));
+    const white = (theme: string) =>
+      new Uint8Array(640 * 120 * 4).fill(theme === "dark" ? 40 : 255);
+    world.draws = (theme) => ({
+      pixels: { width: 640, height: 120, rgba: white(theme) },
+      cut: false,
+      unanswered: [],
+    });
+    const drawIn = async (folder: string, from: string) => {
+      const drawn = await taskPanelPreview(world.host, TASK)?.({ folder, samples: from });
+      expect(drawn).toMatchObject({ ok: true });
+      return drawn;
+    };
+    const copy = readyPanel(join(world.root, "first"));
+    await drawIn(copy, file);
+    cpSync(copy, join(world.workspace, CLOCK.id), { recursive: true });
+    await turn("A clock for Tokyo.");
+    const drafted = await world.share.draft({
+      folder: copy,
+      item: CLOCK.id,
+      name: "Tokyo clock",
+      description: "The time in Tokyo.",
+      license: "MIT",
+      meantPublic: [],
+    });
+    expect((await click(drafted)).ok, drafted.text).toBe(true);
+    world.listed = [world.hub.accept(100)];
+
+    const started = await start();
+    expect(JSON.parse(read(started.samples ?? ""))).toEqual(samples);
+    // The same look draws the same pictures, which stay as they are.
+    expect(await drawIn(started.folder, started.samples ?? "")).toMatchObject({ same: true });
+    world.draws = () => ({
+      pixels: { width: 640, height: 120, rgba: white("light") },
+      cut: false,
+      unanswered: [],
+    });
+    expect(await drawIn(started.folder, started.samples ?? "")).not.toHaveProperty("same");
+  });
+
+  it("writes into no folder that is the person's own or holds files, and starts nothing never shared", async () => {
+    await sharedClock();
+    const version = (folder: string, item = CLOCK.id) => world.share.version({ folder, item });
+    expect((await version(own("next"))).text).toContain("inside the captain's own panel");
+    expect((await version(join(world.root, "first"))).text).toContain("holds files already");
+    cpSync(own("."), join(world.workspace, "second"), { recursive: true });
+    expect((await version(join(world.root, "next"), "second")).text).toContain("has not shared");
+    expect((await version(join(world.root, "next"), "no-such")).text).toContain(
+      'no item "no-such"',
+    );
+    expect(existsSync(join(world.root, "next"))).toBe(false);
+  });
+});
+
+describe("a new version of a shared runbook", () => {
+  it("keeps GitHub's change and adds the person's, as a panel's does", async () => {
+    const DESK = "reading-desk";
+    const home = `${AUTHOR.login}/${DESK}`;
+    const folder = join(world.workspace, DESK);
+    mkdirSync(folder);
+    const book = {
+      id: DESK,
+      name: "Reading desk",
+      description: "Keeps a list.",
+      author: AUTHOR.login,
+      version: "1.0.0",
+    };
+    writeFileSync(join(folder, "runbook.json"), `${JSON.stringify(book, null, 2)}\n`);
+    writeFileSync(join(folder, "guide.md"), "Keep the list short.\n\n\n\nAsk before a purchase.\n");
+    writeFileSync(join(folder, "LICENSE.txt"), "MIT License\n");
+    await turn("A reading desk.");
+    const copy = join(world.root, "first", DESK);
+    cpSync(folder, copy, { recursive: true });
+    const first = await world.share.draft({
+      folder: copy,
+      name: book.name,
+      description: book.description,
+      license: "MIT",
+      meantPublic: [],
+    });
+    expect((await click(first)).ok, first.text).toBe(true);
+    world.listed = [world.hub.accept(100)];
+
+    writeFileSync(
+      join(folder, "guide.md"),
+      "Keep the list short.\n\n\n\nAsk before a purchase or a loan.\n",
+    );
+    await turn("The desk asks before a loan too.");
+    world.hub.commit(
+      home,
+      "main",
+      { "guide.md": "Keep the list short, five at most.\n\n\n\nAsk before a purchase.\n" },
+      "Name a limit",
+    );
+    const said = await world.share.version({ folder: join(world.root, "next"), item: DESK });
+    expect(said.refused, said.text).toBeUndefined();
+    const started = said.data as Started;
+    const guide = "Keep the list short, five at most.\n\n\n\nAsk before a purchase or a loan.\n";
+    expect(read(join(started.folder, "guide.md"))).toBe(guide);
+    numbered(started.folder, "1.1.0", "runbook.json");
+    const answer = await draft(started.folder, {
+      item: DESK,
+      note: "The desk asks before you borrow a book.",
+      changed: ["It asks before a loan, not only a purchase."],
+    });
+    const html = await strip(answer);
+    expect(under(html, "Kept from GitHub")).toContain("Name a limit, by ana-r");
+    expect((await click(answer)).ok).toBe(true);
+    expect(world.hub.files(home, "main")["guide.md"]).toBe(guide);
+  });
+});

@@ -84,9 +84,11 @@ The app's own stamp on a panel's manifest (`origin.taskId`) is no change.
 | Shared as version … | Neither copy changed | Share new version, Take back |
 | … Yours has changed since | Only the person's own changed | Share new version, Take back, Keep to myself |
 | … The shared copy has a change yours does not | Only the repository changed | Take back |
-| … Both copies have changed since | Both did | Take back |
+| … Both copies have changed since | Both did | Share new version, Take back |
 
-Share new version waits while the shared copy is ahead: a version made from the person's copy would undo what the shared one gained.
+Share new version waits while only the shared copy changed, since nothing of the person's is new.
+In a window whose first mate lacks the `new-version-keeps-github` contract change it also waits while both did,
+since a version made there could undo the shared copy's changes (`ThisMac.versionsKeepGitHub`).
 Once a copy changed, the row's add count stands beside its line.
 The same line and what changed are on the item's page.
 
@@ -115,13 +117,48 @@ Changes other people proposed on GitHub that touch the item's folder show as a c
 
 An added copy of the person's own item says so in Added, beside Remove.
 
+## A new version
+
+A new version of a shared item starts from GitHub's copy as it is now, and adds only what changed in the person's own since the last share.
+So it undoes nobody's change there, and what the person keeps to themselves stays out.
+
+**The files it starts from** (`version --folder <new folder>`, `startVersion` in `src/core/listings/newVersion.ts`):
+
+1. The repository's default branch is fetched, and the item's folder in it is every file the version starts with.
+2. Each file that changed in the person's own copy since its saved state is merged in, with that saved state as the merge's base (`mergeFile`, `src/core/listings/fileMerge.ts`).
+   A change kept to themself is in the base, so it is no change to bring.
+   A panel's manifest and a `runbook.json` merge by their facts, leaving out the app's own stamp, the author's name and the version number.
+3. Where both sides changed one place, GitHub's file stays and its three sides are written beside the version, under `clashes`, for the crewmate to settle.
+4. The answer tells what changed on each side by its tasks and commits, what stays out, the next version numbers, and the made-up samples its last pictures were drawn from.
+
+It writes to a new folder of the crewmate's, sends GitHub nothing and changes nothing of the person's.
+
+**What a draft is held to** (`onGitHubs`, `src/core/listings/versionDraft.ts`):
+
+- Every file GitHub changed since the last share is read again, and one the draft drops or takes back, in whole or in part, stops it (`lossIn`, `src/core/listings/githubChanges.ts`).
+  The crewmate puts the change back, or names the file with `--settles` and says what each side did and what the version does, which the card then shows.
+- Its number comes after the listed one.
+  The crewmate proposes it: a fix, something new, or a panel that reads more or drops something.
+- It carries `--note`, one or two sentences for the people who added it, and `--changed`, a sentence for each thing that changed.
+  The crewmate writes both from the task records and commit messages and checks them against the files.
+  A note that names a task's key or repeats the words of a change kept to themself is refused, and every personal detail the app holds is looked for in it as in any file ("What stops a share").
+- Its name, line and license stay the listing's unless the draft gives others.
+
+The last share is the link's saved state of the shared copy, or the newest listed commit where there is no link.
+Files put into a repository that no link and no listing knows, as after a first share its review refused, have no last share, so nothing is held against them.
+
+**The note** goes at the top of `CHANGES.md`, beside the files, under its version's heading (`withVersionNote`, `src/shared/versionNotes.ts`), and into the commit's message.
+A listing's file gains no field for it; `docs/personal-panels.md`, "What a version brings", says how people read it.
+
 ## The command
 
 `infinitary-share-axi` (`src/core/axi/shareCommands.ts`, `src/core/listings/shareCommand.ts`) goes to every task on this computer with a command process.
 
 - `list` names the person's own panels and runbooks with their folders.
 - `check --folder <path>` says what stops a share, without GitHub.
-- `draft --folder <path> --name <name> --description <line> --license <id> [--repository <name>] [--public <word>] [--item <id>] [--share-kept <change>]` checks the files and keeps the share for the click.
+- `version --folder <new folder> [--item <id>]` writes the files a new version starts from ("A new version").
+- `draft --folder <path> [--name <name>] [--description <line>] [--license <id>] [--note <words>] [--changed <sentence>] [--settles <path>=<words>] [--repository <name>] [--public <word>] [--item <id>] [--share-kept <change>]` checks the files and keeps the share for the click.
+  A first share needs its name, description and license; a new version needs its note and what changed.
   It refuses a second listing for an item that already has one, naming the id to use.
   `--item` names which of the person's own items the folder was copied from, for a share no Settings press started.
 - `withdraw <id>` keeps taking a listing back for the click.
@@ -159,6 +196,9 @@ The search for personal details reads what the crewmate made up: the stored keys
 The names of reads, integrations and actions are the manifest's, so one of them may be a name the app holds as the captain's; the share check reads them there.
 The keys inside an answer are searched, since a key can carry a real name, so a project called `tasks` stops a panel that answers `tasks.board`.
 A read's `args`, or a call's `input`, keeps an entry to that exact ask.
+
+The link keeps the samples the shared pictures were drawn from, at most 40,000 characters, so the next version draws from the same made-up data.
+A drawing that makes the very pictures the folder already holds says so and changes no file, so pictures are new only when the panel looks different.
 
 On the first mate's computer, a task in no project has this side of `capture_panel`, and so does one on the person's own panels.
 A panel that cannot be drawn, for its own code or where the app opens no window, is not shared: the crewmate's card says why.
@@ -212,6 +252,16 @@ The host draws the share under the crewmate's words (`shareStrip`, `src/core/lis
 - every file whole, marked new, changed or unchanged, and the files a version leaves out;
 - any words about the person that become public.
 
+A new version's card tells it in words instead, never as the lines of a file before and after:
+
+- its number after the one it follows, and the note to people;
+- what changed, a sentence each, then each file it touched, which opens whole as it will be;
+- what is kept from GitHub, by its files and the commits that touched them;
+- each place both sides changed and each change of GitHub's undone, in the crewmate's words;
+- what is left out because the person keeps it to themself, and any file of theirs that changed and is not in the version;
+- the files nobody touched, folded under their count, and the listing, folded unless its words changed.
+  The two pictures stand in the open only when they were drawn again.
+
 It reads each file from the kept copy and refuses the card when one no longer has the hash the share names.
 The first time an account shares under a version of the Contributor License Agreement, the card carries the agreement's text and one required tick.
 A click without that tick, or on an older draft than the card now shows, is refused before the card resolves (`CardActions.act`), and Not now needs none.
@@ -261,6 +311,13 @@ Integration, with GitHub played by `tests/helpers/shareGitHub.ts`: real bare rep
   and a runbook and a take-back,
   which need none.
 - `src/core/listings/shareCommand.integration.test.ts`: what stops a share, the card's strip, the click, following and finishing, and a new version of an item shared under another id.
+- `src/core/listings/shareVersion.integration.test.ts`: a new version from the start command to the click, for a panel and a runbook:
+  both sides' changes in it,
+  what was kept out of it,
+  the refusal for each change it loses and the words that settle one,
+  a clash,
+  the note's own refusals,
+  and the samples of the last pictures.
 - `src/core/listings/sharedCopies.integration.test.ts`:
   where links come from,
   both copies changing,
@@ -275,6 +332,10 @@ Bounded:
 `src/core/listings/copyStands.bounded.test.ts` checks that an item is in step exactly when neither copy differs from its saved state,
 over every pair of copies of up to two files with two contents each,
 unreadable ones included.
+`src/core/listings/versionRules.bounded.integration.test.ts` checks two rules on the same code a share runs,
+over every mix of edits each side makes to two places of a file and every mix of whole files:
+a change kept to themself never appears in a version,
+and a change made on GitHub is lost only when the draft is refused or its card names the file.
 
 Unit:
 
@@ -287,6 +348,7 @@ Unit:
 Browser: `tests/browser/shared-copies.test.tsx` draws every line, what changed, Keep to myself, a listing that asks which item it is, and the older home's answer.
 
 Journeys: `tests/e2e/shared-copies.spec.ts` walks a shared panel from in step through each line and Keep to myself, here and from another computer's window.
+`tests/e2e/share-new-version.spec.ts` shares a panel, changes both its copies and shares its next version, then reads the note as someone who added the first.
 `tests/e2e/share-from-app.spec.ts` walks Share on a panel's and a runbook's row to the live notice, and Mine's states, Share and Take back.
 The panel's walk draws its pictures in the real hidden window, while the panel's own data holds a private title no picture may show.
 It also covers a window controlling another computer, asking the first mate, and no sign-in, and background code, a planted key and a panel that cannot be drawn, each stopped before any share card.

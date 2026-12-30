@@ -5,7 +5,7 @@ import { cutText } from "@shared/textCut";
 import { workingTree } from "../personal/liveWorkspace";
 import { git } from "../workspace/git";
 import type { CopyFiles } from "./copyStands";
-import { blobOf } from "./shareTree";
+import { blobBytes, blobOf } from "./shareTree";
 
 /**
  * The person's own copy of a shared item, read through the personal
@@ -57,6 +57,26 @@ export async function fileIn(
     trim: false,
   }).catch(() => undefined);
   return text !== undefined && isStamped(kind, path) ? withoutStamp(text) : text;
+}
+
+/** One file's own bytes in a kept tree, a panel's manifest without the app's stamp. */
+export async function bytesIn(
+  place: ItemPlace,
+  tree: string,
+  path: string,
+  scratchDir: string,
+): Promise<Buffer | undefined> {
+  if (isStamped(place.kind, path)) {
+    const text = await fileIn(place, tree, path);
+    return text === undefined ? undefined : Buffer.from(text);
+  }
+  const blob = await git(place.workspaceDir, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    `${tree}:${path}`,
+  ]).catch(() => undefined);
+  return blob ? blobBytes(place.workspaceDir, blob, scratchDir) : undefined;
 }
 
 async function filesOf(place: ItemPlace, tree: string): Promise<CopyFiles> {

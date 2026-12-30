@@ -917,12 +917,12 @@ async function buildServices(
   // What the share command and Settings' Share reach (docs/listing-share.md).
   const shareHost = homeShareHost({
     paths,
-    workspaceDir: paths.personalWorkspaceDir,
     builtinRunbooksDir: join(runbookSource, "resources/runbooks"),
     runbooks,
     forgeSignIns,
     accountForge: forges.accountForge,
     githubGateway,
+    isTaskKey: (words) => tasks.byKey(words) !== undefined,
     held: feedbackHost.held,
     drawPreview: host.panelPreviewer,
     now: ticker.now,

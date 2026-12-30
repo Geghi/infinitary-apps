@@ -11,9 +11,11 @@ installed on opening the current schema without a migration version,
 which an older build keeps up to date on its own writes.
 The files of each saved state stay in the personal workspace's git,
 held by `refs/shared-copies/<tree>`.
+`samples` in the facts holds the made-up answers the shared pictures were drawn from, and is absent on a link from before it.
 An older build reads neither the table nor the refs,
 so the saved-data format revision stays.
 A share kept on a task may also hold `own` and `sharesKept` (the kept changes it lets out, each by `keptId`),
-which an older build ignores.
+which an older build ignores,
+as it does `samples` and `version`, what a new version's card says.
 `own.state` is null for a share made before the workspace's first commit,
 and the next read of GitHub saves the person's files then.

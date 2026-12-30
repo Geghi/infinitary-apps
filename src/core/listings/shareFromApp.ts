@@ -56,27 +56,17 @@ export function startShare(item: ShareRequest, parts: ShareParts): Promise<Share
 }
 
 /** What a new version of an item already shared must mind, for its crewmate. */
-function linkedConstraints(
-  { id, kind }: ShareItem,
-  { listing, repository, kept, theirs }: LinkedShare,
-) {
+function linkedConstraints({ id }: ShareItem, { listing, repository, kept }: LinkedShare) {
   const free = (text: string) => ({ kind: "free" as const, text });
   // i18n-exempt: served to the crewmate's model, never shown to a person
   return [
     free(
-      `It is already shared as ${listing}, from ${repository}. Share a new version of that listing and never a second one: give your copy the id ${listing}${kind === "panel" ? " as its folder's name" : " in its runbook.json"}, and draft with --item ${id}.`,
+      `It is already shared as ${listing}, from ${repository}, so this is a new version of that listing and never a second one. Start with ${SHARE_COMMAND} version --folder <a new folder of yours> --item ${id}: it writes GitHub's copy as it is now with what changed in the captain's own, and says what changed on each side. Follow the skill's steps for a new version, and draft with --item ${id}.`,
     ),
     ...(kept.length > 0
       ? [
           free(
-            `The captain keeps these changes to themself, so leave them out of your copy: ${kept.map(keptWords).join(" ")}`,
-          ),
-        ]
-      : []),
-    ...(theirs
-      ? [
-          free(
-            `The shared copy has changes on GitHub that the captain's copy lacks, in ${theirs.files.join(", ")}${theirs.moreFiles > 0 ? ` and ${theirs.moreFiles} more` : ""}. ${theirs.compare} shows them whole. Keep them in the new version, and say on your card what they are.`,
+            `The captain keeps these changes to themself, so they stay out of the version and of everything public: ${kept.map(keptWords).join(" ")}`,
           ),
         ]
       : []),
