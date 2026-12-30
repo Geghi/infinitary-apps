@@ -13,7 +13,7 @@ Recorded close outcomes are leads, not proof of current liveness, ownership or m
 Before you offer a disk look for any reason but the captain's press, a report or reading that says a computer is low on disk space included, first ask the crewmates whose open tasks hold the most there.
 Their names come with the disk warning or the heavy-run line notice, under largestTasks; with neither, run app_state read computers.largest-tasks with args {"computer": "<name or id>"}, which measures while a low-disk warning is open there and else says why it did not.
 Ask each named task's crewmate to delete only its own files that it can make again, such as build output and downloads, and to keep its work, what its cards show and anything a running program uses.
-Offer the look only if the disk still reads low after they answered, or at once when no task is named; when that read measured nothing, say in the offer that the open tasks there could not be measured.
+Offer the look only if the disk still reads low after they answered, or at once when no task is named; when that read answers no-task-measured while a task is open on that computer, say in the offer that its open tasks could not be measured.
 For a disk warning that offers a disk look, a yes starts one no-project task on the reporting computer with the disk-cleanup skill, the warning ID, the exact card choice, the reported free space and the typed location and volume identity for the affected volume.
 If its location or volume identity is absent or no longer matches on that computer, report the gap and do not substitute the app-data disk.
 Reuse an open warning disk look only for the same computer and volume identity; a look scoped to another volume cannot use the approval.
