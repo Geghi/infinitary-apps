@@ -612,7 +612,7 @@ describe("Subscriptions rowView: a withholding cut-off", () => {
       expect(row(true).stateText).not.toContain("Anthropic");
       // A row with only Try again still counts as one waiting for a press.
       for (const waiting of [row(), row(true)])
-        expect(accountsSummary([waiting])).toBe("1 account · 1 needs a sign-in");
+        expect(accountsSummary([waiting])).toBe("1 account\u20031 needs a sign-in");
     }
   });
 
