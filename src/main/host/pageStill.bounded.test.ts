@@ -51,8 +51,9 @@ afterEach(() => {
 
 /**
  * How a screenshot ends that the browser was taking as the page's document was
- * replaced: Chrome 159 did all three, up to a millisecond before the page
- * heard of the new document and some after.
+ * replaced: Chrome 159 did all three, refusing some up to a millisecond before
+ * the page heard of the new document and most after. It also answered a few
+ * after all, which no case here does.
  */
 const LOST_ENDS = ["never answered", "refused before", "refused after"] as const;
 
@@ -71,9 +72,9 @@ const after = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  * for INF-20325 did: a screenshot draws whatever the page holds by then at its
  * own scale, a stream running meanwhile catches that drawing, and each frame
  * is sized as the page is once the browser has it, not as it was drawn. As
- * Chrome 159 did for INF-23653, it never answers or refuses a screenshot it
- * was taking as the page's document was replaced, and keeps the still's scale
- * until the page is laid out again.
+ * Chrome 159 did for INF-23653, it leaves a screenshot it was taking as the
+ * page's document was replaced unanswered, or refuses it (`LOST_ENDS`), and
+ * keeps the still's scale until the page is laid out again.
  */
 function watchedPage(
   { drawMs, shotMs, streamMs, frameMs }: Timing,

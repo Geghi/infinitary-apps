@@ -22,7 +22,7 @@ const STILL_SCALE = 2;
 const STILL_WAIT_MS = 1_000;
 /** How long after a still the browser may yet send the pointer by the page as the still drew it: 25 ms at most where it was measured, on busy Macs too. */
 const STRAYS_MS = 500;
-/** How long a still keeps the page's stream stopped and inputs waiting. Longer than an input waits: a stream started beside a slow still would catch it. */
+/** How long a still keeps the page's stream stopped. Longer than an input waits (`STILL_WAIT_MS`): a stream started beside a slow still would catch it. */
 const STILL_HELD_MS = 5_000;
 /** When a still the browser never answered is given up. A page busy with its own script answers once it is done, and asking again before that would only queue there. */
 const STILL_LOST_MS = 60_000;
@@ -129,11 +129,11 @@ export function inputsBesideStill(send: SessionSend, state: ProtocolState): Sess
  * The visible page at two pixels per point, or nothing when the page changed
  * its size or its document meanwhile, or never answered. Rejects when the
  * browser refuses it on a page that stayed. One the browser was taking as the
- * page's document was replaced is never answered, or is refused, at times
- * shortly before the page hears of the new document (Chrome 159: 54 and 64 of
- * 144 measured beside a navigation, the earliest 0.7 ms before, and none sent
- * after it). So a new document ends the still at once, and one heard of just
- * after a refusal still counts.
+ * page's document was replaced is mostly never answered or refused, and now
+ * and then answered after all. Chrome 159 left 54 of 144 asked for beside a
+ * navigation unanswered and refused 64, the earliest 0.7 ms before the page
+ * heard of the new document. So a new document ends the still at once, and one
+ * heard of just after a refusal still counts.
  */
 export async function takeStill(
   send: ProtocolSend,

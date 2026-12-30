@@ -1060,7 +1060,7 @@ A watch without options, as every window's is, gets the page's stream as it come
   that still is dropped and another is taken once the page rests,
   and each picture of a page gets its still once (`src/main/host/pageStill.bounded.test.ts`).
   A page whose text cursor blinks rests in two pictures, and each gets one still.
-  Chrome refuses a screenshot it was taking as the page's document was replaced, or never answers it,
+  Chrome mostly refuses or never answers a screenshot it was taking as the page's document was replaced,
   so a navigation ends the still at once, whose inputs and stream go on,
   and the new page gets its own still once it rests, even when it looks the same.
   A still that Chrome refuses on a page that stayed is not asked for again until the page's picture changes.
