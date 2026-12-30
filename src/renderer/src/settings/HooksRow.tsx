@@ -425,14 +425,24 @@ function HookEntry({
       </div>
       {hook.notRun ? <div style={QUIET}>{hookNotRunWords(hook.notRun)}</div> : null}
       <HookRuns hook={hook} />
-      {approved && state !== "on" ? <ApprovedCopy approved={approved} state={state} /> : null}
+      {approved && state !== "on" ? (
+        <ApprovedCopy approved={approved} state={state} stops={row.stops ?? false} />
+      ) : null}
       <SettingError error={error ?? null} />
     </div>
   );
 }
 
-/** The copy that keeps running while its source changed or went. */
-function ApprovedCopy({ approved, state }: { approved: ApprovedHook; state: HookRow["state"] }) {
+/** The copy that keeps running while its source changed or went, or that stops its calls. */
+function ApprovedCopy({
+  approved,
+  state,
+  stops,
+}: {
+  approved: ApprovedHook;
+  state: HookRow["state"];
+  stops: boolean;
+}) {
   return (
     <div
       data-hook-approved=""
@@ -445,7 +455,11 @@ function ApprovedCopy({ approved, state }: { approved: ApprovedHook; state: Hook
       }}
     >
       <div style={QUIET}>
-        {state === "removed" ? m.settingsHooksRemovedNote() : m.settingsHooksChangedNote()}
+        {stops
+          ? m.settingsHooksStopsNote()
+          : state === "removed"
+            ? m.settingsHooksRemovedNote()
+            : m.settingsHooksChangedNote()}
       </div>
       <HookRuns hook={approved} />
     </div>

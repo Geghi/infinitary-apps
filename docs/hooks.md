@@ -18,7 +18,25 @@ Turned on, it lists every hook found, each with:
 
 Above the list, a line says hooks run on the computer that runs the crewmate, in its working copy, and that what the programs a command starts do is not kept.
 No hook runs until the person presses its Turn on.
-A hook Infinitary does not run is listed as Not run, with the reason: another event than `PreToolUse` or `PostToolUse` (`Stop`, `SessionStart` and the rest), a hook type other than `command`, a command longer than 8,192 characters, a command naming a file over 1 MiB under the home or project folder, a command naming a file from the project's folder that has no kept copy, which would run what the crewmate's working copy holds (a user hook's `$CLAUDE_PROJECT_DIR/...`, `./...` or `../...` anywhere in the line, or a relative path where the line names its program or the script a shell or interpreter runs, such as `.claude/hooks/guard.sh` or `bash scripts/check.sh`; for a project hook, such a file missing from the project's folder), a matcher that is not a regular expression, a time limit that is not between 1 second and 10 minutes, or more than 64 hooks.
+A hook Infinitary does not run is listed as Not run,
+with the reason:
+another event than `PreToolUse` or `PostToolUse` (`Stop`,
+`SessionStart` and the rest),
+a hook type other than `command`,
+a command longer than 8,192 characters,
+a command naming a file over 1 MiB under the home or project folder,
+a command naming a file from the project's folder that has no kept copy,
+which would run what the crewmate's working copy holds (a user hook's `$CLAUDE_PROJECT_DIR/...`,
+`./...` or `../...` anywhere in the line,
+or a relative path where the line names its program or the script a shell or interpreter runs,
+such as `.claude/hooks/guard.sh` or `bash scripts/check.sh`,
+or that script by its name alone,
+as "A script named with no folder" says;
+for a project hook,
+such a file missing from the project's folder),
+a matcher that is not a regular expression,
+a time limit that is not between 1 second and 10 minutes,
+or more than 64 hooks.
 Turning the row off stops every hook at once and keeps what was turned on, so turning it on again restores them.
 An organization's hooks list above the person's under Set by your organization, whether the row is on or off, read-only, each with its sources ("An organization's hooks").
 
@@ -40,7 +58,61 @@ Turning a hook on keeps a copy of its command and of each file its command names
 A file counts when a word of the command, quotes taken off, names a regular file under the home folder or the project's folder, directly or through `~`, `$HOME` or `$CLAUDE_PROJECT_DIR` (`hookCommandFiles`, `src/core/hooks/hookCommand.ts`).
 The command that runs names each kept copy in place of the file; what the named programs read when they run is not kept.
 Only kept copies run.
-A source that changed since, in its command, matcher, time limit or any file's bytes, shows Changed beside the approved copy, which keeps running until the person presses Turn on again; a hook no longer found shows Removed and keeps running until turned off.
+
+### A script named with no folder
+
+A word with no folder in it, such as `guard.py`, counts as a file only where the line runs it as a script (`lineWords`, `src/core/hooks/hookCommand.ts`):
+
+- It is the first argument that is not an option after `sh`,
+  `bash`,
+  `zsh`,
+  `dash`,
+  `node`,
+  `bun`,
+  `python`,
+  `python3`,
+  `ruby` or `perl`,
+  or the file that program reads with `<`,
+  as in `python3 guard.py`,
+  `bash -e "guard"` and `bash < guard.sh`.
+  The program may be named by its path, with a version (`python3.12`), or as `nodejs` or `py`.
+  It may stand behind a variable (`LINT=1 python3 guard.py`), `env`, `nohup`, `nice`, `exec`, `command`, `time`, `!`, `{` or a word such as `if`.
+- After `bun` the name needs an ending, as in `bun guard.ts`, since `bun lint` runs a package's script.
+
+Such a name is the project folder's file: a project hook keeps a copy of it, and a user hook, or a project hook whose folder holds no such file, is Not run, as for any project file with no kept copy.
+
+Every other word with no folder is left as it is,
+such as an argument after the script,
+an option's value (`python3 -W ignore`),
+a module after `-m`,
+code after `-c`,
+and any argument of a program not named above (`npx eslint index.js`).
+Where Infinitary cannot tell whether such a program runs the word as a script,
+the row says nothing about it:
+it lists a fingerprint only for each file it keeps a copy of,
+so a script with no such line has no kept copy.
+An option Infinitary does not know is read as one that takes no value.
+A value after it is then read as the script, so the row says Not run, that the command names a project file Infinitary cannot keep a copy of, when the project's folder holds no file by that name.
+
+A hook turned on by a version that did not read its script's name was kept with no copy of that script.
+It stops every call it covers,
+and fails every result after one,
+with words that name the script,
+until the person turns it on again or off (`unkeptScript`);
+its row shows Changed,
+or Removed,
+and says so.
+
+### When its source changes
+
+A source that changed since,
+in its command,
+matcher,
+time limit or any file's bytes,
+shows Changed beside the approved copy,
+which keeps running until the person presses Turn on again,
+but for one that stops its calls as above;
+a hook no longer found shows Removed and keeps running until turned off.
 Turn on names the fingerprint of what the person saw, and the home refuses it when the source changed since.
 The kept copies cross with the record in a home move and stream to each computer that keeps a copy of it (`RECORD_ROOTS`, [devices](devices.md)).
 
@@ -117,7 +189,10 @@ A program that is there but cannot start, such as a damaged one, answers exit 1 
 The approved copies travel in the personal set under `.infinitary-hooks/<sha256>/<name>` ([personal resources](personal-resources.md), "One set, kept on each computer"), sent while Hooks is on, whether or not the personal instructions and skills are.
 Each prompt carries the task's turned-on hooks as they stand (`hooks`, `personal-hooks` contract change), and the computer runs them from the set it keeps.
 A copy the computer does not keep yet stops the call it covers, with words saying so.
-A computer without the change is sent no message while the task has a hook turned on, so the task waits there until it updates (`hooksRefusal`); one without the `organization-hooks` change waits the same way while the task has an organization's hook.
+A computer without the change is sent no message while the task has a hook turned on,
+so the task waits there until it updates (`hooksRefusal`);
+one without the `organization-hooks` change waits the same way while the task has an organization's hook,
+or a hook that stops its calls until it is turned on again.
 An administrator's policy that keeps personal resources off a computer keeps the copies off too, so a covered call stops there.
 
 ## Cost
