@@ -150,7 +150,11 @@ Measure each limit on the Linux machine that runs the checks.
 The rule: take each test's fastest measured run; the budget is **five times the slowest of those, rounded up to a whole 5 s**, and never below vitest's 5 s default.
 The investigation measured the ordinary loaded regime on the shared Mac at 1.5 to 3 times a quiet run on sequential spawn chains, so five times leaves headroom above the worst ordinary slowdown without hiding a tenfold regression.
 Past about 25 times (the concurrent-suite regime the investigation also recorded) no budget survives, and none is sized for it.
-On a Mac the product runs every git below the UI (`taskpolicy -c utility`, `src/core/utilityQos.ts`), where it yields to every busier process, so a long chain of them on a Mac loaded by other runs waits on that load rather than its own work, well past five times.
+On a Mac the product runs the home's git below the UI (`taskpolicy -c utility`,
+`src/core/utilityQos.ts`),
+where it yields to every busier process,
+so a long chain of them on a Mac loaded by other runs waits on that load rather than its own work,
+well past five times.
 A file whose cases chain the product's git, or other programs the product starts below the UI, and are not about that clamp runs them at the run's own priority: its `vi.mock` of `atUtilityQos` goes through `tests/helpers/unclampedQos.ts`, which gives it a host with no `taskpolicy`, and its row below says "at the run's own priority".
 `src/core/utilityQos.test.ts` holds the clamp itself, and `src/core/workspace/git.test.ts` keeps running the app's own git under it.
 
