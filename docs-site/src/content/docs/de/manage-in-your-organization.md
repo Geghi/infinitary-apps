@@ -147,7 +147,7 @@ Ein Hook antwortet wie in Claude Code: Vor einer Aktion stoppt sie der Exit-Code
 Ein Hook, der nicht starten kann oder länger als sein `timeout` in Sekunden läuft (60, wenn er fehlt), stoppt die Aktion oder lässt ihr Ergebnis danach fehlschlagen.
 
 Installiere jedes Programm, das ein Hook ausführt, unter einem absoluten Pfad in einem Ordner, den nur Administratoren beschreiben können, denn wer das Programm ändern kann, bestimmt, was der Hook tut.
-Ein Hook, den Infinitary nicht so ausführen kann, wie er geschrieben ist, stoppt jede Aktion, die er abdeckt, sodass ein Fehler nie eine Aktion durchlässt: ein Programm oder Skript ohne seinen absoluten Pfad, eine Datei aus dem Ordner des Projekts, ein `matcher`, der kein regulärer Ausdruck ist, oder ein `timeout`, der nicht zwischen 1 und 600 Sekunden liegt.
+Ein Hook, den Infinitary nicht so ausführen kann, wie er geschrieben ist, stoppt jede Aktion, die er abdeckt, sodass ein Fehler nie eine Aktion durchlässt: ein Programm oder Skript ohne seinen absoluten Pfad, eine Datei aus dem Ordner des Projekts, ein `matcher`, der kein regulärer Ausdruck ist, eine andere `shell` als `bash` oder ein `timeout`, der nicht zwischen 1 und 600 Sekunden liegt.
 Infinitary liest den `if`-Filter von Claude Code nicht, also läuft ein Hook mit einem solchen Filter bei jeder Aktion, die sein `matcher` abdeckt.
 
 Die Hooks aller Orte werden vereint, und jeder Hook läuft einmal, egal wie viele Orte ihn nennen.

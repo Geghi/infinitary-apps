@@ -1490,6 +1490,7 @@
   "settingsHooksProblemMatcher": "Jeho matcher není vzor, který aplikace Infinitary umí přečíst, takže zastaví každé volání.",
   "settingsHooksProblemNoCommand": "Neuvádí žádný příkaz, takže zastaví každé volání, na které se vztahuje.",
   "settingsHooksProblemNotAbsolute": "Program nebo skript, který spouští, nemá absolutní cestu, takže zastaví každé volání, na které se vztahuje.",
+  "settingsHooksProblemShell": "Jeho pole shell žádá jiný shell než bash a ten Infinitary nepoužívá, takže zastaví každé volání, na které se vztahuje.",
   "settingsHooksProblemTimeout": "Jeho časový limit není mezi 1 sekundou a 10 minutami, takže zastaví každé volání, na které se vztahuje.",
   "settingsHooksProblemWorkingCopy": "Spouští soubor ze složky projektu, takže zastaví každé volání, na které se vztahuje.",
   "settingsHooksReadFile": "Přečíst",

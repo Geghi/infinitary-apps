@@ -27546,6 +27546,10 @@
                                           "maxLength": 8192
                                         }
                                       },
+                                      "shell": {
+                                        "type": "string",
+                                        "maxLength": 64
+                                      },
                                       "if": {
                                         "type": "string",
                                         "maxLength": 8192
@@ -27854,6 +27858,10 @@
                                           "type": "string",
                                           "maxLength": 8192
                                         }
+                                      },
+                                      "shell": {
+                                        "type": "string",
+                                        "maxLength": 64
                                       },
                                       "if": {
                                         "type": "string",
@@ -28211,6 +28219,10 @@
                                     "type": "string",
                                     "maxLength": 8192
                                   }
+                                },
+                                "shell": {
+                                  "type": "string",
+                                  "maxLength": 64
                                 },
                                 "if": {
                                   "type": "string",
@@ -140344,6 +140356,10 @@
                                       "maxLength": 8192
                                     }
                                   },
+                                  "shell": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                  },
                                   "if": {
                                     "type": "string",
                                     "maxLength": 8192
@@ -140653,6 +140669,10 @@
                                       "type": "string",
                                       "maxLength": 8192
                                     }
+                                  },
+                                  "shell": {
+                                    "type": "string",
+                                    "maxLength": 64
                                   },
                                   "if": {
                                     "type": "string",
@@ -141017,6 +141037,10 @@
                                 "type": "string",
                                 "maxLength": 8192
                               }
+                            },
+                            "shell": {
+                              "type": "string",
+                              "maxLength": 64
                             },
                             "if": {
                               "type": "string",
@@ -168256,6 +168280,10 @@
                     "args"
                   ]
                 },
+                "problemField": {
+                  "type": "string",
+                  "const": "shell"
+                },
                 "if": {
                   "type": "string",
                   "maxLength": 8192
@@ -168893,6 +168921,10 @@
                     "timeout",
                     "args"
                   ]
+                },
+                "problemField": {
+                  "type": "string",
+                  "const": "shell"
                 },
                 "if": {
                   "type": "string",
@@ -234294,6 +234326,10 @@
                                       "maxLength": 8192
                                     }
                                   },
+                                  "shell": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                  },
                                   "if": {
                                     "type": "string",
                                     "maxLength": 8192
@@ -234603,6 +234639,10 @@
                                       "type": "string",
                                       "maxLength": 8192
                                     }
+                                  },
+                                  "shell": {
+                                    "type": "string",
+                                    "maxLength": 64
                                   },
                                   "if": {
                                     "type": "string",
@@ -234967,6 +235007,10 @@
                                 "type": "string",
                                 "maxLength": 8192
                               }
+                            },
+                            "shell": {
+                              "type": "string",
+                              "maxLength": 64
                             },
                             "if": {
                               "type": "string",

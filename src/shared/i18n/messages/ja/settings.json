@@ -1391,6 +1391,7 @@
   "settingsHooksProblemMatcher": "マッチャーが Infinitary の読み取れるパターンではないため、すべての呼び出しを停止します。",
   "settingsHooksProblemNoCommand": "コマンドが指定されていないため、対象のすべての呼び出しを停止します。",
   "settingsHooksProblemNotAbsolute": "実行するプログラムかスクリプトが絶対パスではないため、対象のすべての呼び出しを停止します。",
+  "settingsHooksProblemShell": "shell フィールドが Infinitary の使わない bash 以外のシェルを指定しているため、対象のすべての呼び出しを停止します。",
   "settingsHooksProblemTimeout": "制限時間が 1 秒から 10 分の範囲にないため、対象のすべての呼び出しを停止します。",
   "settingsHooksProblemWorkingCopy": "プロジェクトのフォルダにあるファイルを実行するため、対象のすべての呼び出しを停止します。",
   "settingsHooksReadFile": "読む",

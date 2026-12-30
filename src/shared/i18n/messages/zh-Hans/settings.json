@@ -1391,6 +1391,7 @@
   "settingsHooksProblemMatcher": "它的匹配器不是 Infinitary 能读懂的模式，所以会停止每次调用。",
   "settingsHooksProblemNoCommand": "它没有指定命令，所以会停止它涵盖的每次调用。",
   "settingsHooksProblemNotAbsolute": "它运行的程序或脚本不是绝对路径，所以会停止它涵盖的每次调用。",
+  "settingsHooksProblemShell": "它的 shell 字段要求使用 bash 以外的 shell，而 Infinitary 不使用它，所以会停止它涵盖的每次调用。",
   "settingsHooksProblemTimeout": "它的时限不在 1 秒到 10 分钟之间，所以会停止它涵盖的每次调用。",
   "settingsHooksProblemWorkingCopy": "它运行项目文件夹中的文件，所以会停止它涵盖的每次调用。",
   "settingsHooksReadFile": "查看",

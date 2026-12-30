@@ -1490,6 +1490,7 @@
   "settingsHooksProblemMatcher": "Jego matcher nie jest wzorcem, który Infinitary potrafi odczytać, więc zatrzymuje każde wywołanie.",
   "settingsHooksProblemNoCommand": "Nie wskazuje żadnego polecenia, więc zatrzymuje każde wywołanie, które obejmuje.",
   "settingsHooksProblemNotAbsolute": "Program lub skrypt, który uruchamia, nie ma ścieżki bezwzględnej, więc hook zatrzymuje każde wywołanie, które obejmuje.",
+  "settingsHooksProblemShell": "Jego pole shell wskazuje powłokę inną niż bash, a takiej Infinitary nie używa, więc zatrzymuje każde wywołanie, które obejmuje.",
   "settingsHooksProblemTimeout": "Jego limit czasu nie mieści się między 1 sekundą a 10 minutami, więc zatrzymuje każde wywołanie, które obejmuje.",
   "settingsHooksProblemWorkingCopy": "Uruchamia plik z folderu projektu, więc zatrzymuje każde wywołanie, które obejmuje.",
   "settingsHooksReadFile": "Pokaż",

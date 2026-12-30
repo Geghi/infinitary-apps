@@ -1457,6 +1457,7 @@
   "settingsHooksProblemMatcher": "O matcher dele não é um padrão que o Infinitary consiga ler, então ele para toda chamada.",
   "settingsHooksProblemNoCommand": "Ele não indica nenhum comando, então para toda chamada que cobre.",
   "settingsHooksProblemNotAbsolute": "Um programa ou script que ele executa não é um caminho absoluto, então ele para toda chamada que cobre.",
+  "settingsHooksProblemShell": "O campo shell dele pede um shell diferente do bash, que o Infinitary não usa, então ele para toda chamada que cobre.",
   "settingsHooksProblemTimeout": "O limite de tempo dele não está entre 1 segundo e 10 minutos, então ele para toda chamada que cobre.",
   "settingsHooksProblemWorkingCopy": "Ele executa um arquivo da pasta do projeto, então para toda chamada que cobre.",
   "settingsHooksReadFile": "Ler",

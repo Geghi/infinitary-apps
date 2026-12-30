@@ -1391,6 +1391,7 @@
   "settingsHooksProblemMatcher": "Matcher của nó không phải là mẫu mà Infinitary đọc được, nên nó dừng mọi lệnh gọi.",
   "settingsHooksProblemNoCommand": "Nó không nêu lệnh nào, nên nó dừng mọi lệnh gọi mà nó áp dụng.",
   "settingsHooksProblemNotAbsolute": "Một chương trình hoặc tập lệnh mà nó chạy không phải là đường dẫn tuyệt đối, nên nó dừng mọi lệnh gọi mà nó áp dụng.",
+  "settingsHooksProblemShell": "Trường shell của nó yêu cầu một shell khác bash, mà Infinitary không dùng, nên nó dừng mọi lệnh gọi mà nó áp dụng.",
   "settingsHooksProblemTimeout": "Giới hạn thời gian của nó không nằm trong khoảng 1 giây đến 10 phút, nên nó dừng mọi lệnh gọi mà nó áp dụng.",
   "settingsHooksProblemWorkingCopy": "Nó chạy một tệp trong thư mục của dự án, nên nó dừng mọi lệnh gọi mà nó áp dụng.",
   "settingsHooksReadFile": "Đọc",

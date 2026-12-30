@@ -1424,6 +1424,7 @@
   "settingsHooksProblemMatcher": "Sein Matcher ist kein Muster, das Infinitary lesen kann, deshalb stoppt er jeden Aufruf.",
   "settingsHooksProblemNoCommand": "Er nennt keinen Befehl, deshalb stoppt er jeden Aufruf, den er abdeckt.",
   "settingsHooksProblemNotAbsolute": "Ein Programm oder Skript, das er ausführt, ist kein absoluter Pfad, deshalb stoppt er jeden Aufruf, den er abdeckt.",
+  "settingsHooksProblemShell": "Sein Feld shell verlangt eine andere Shell als bash, und die verwendet Infinitary nicht, deshalb stoppt er jeden Aufruf, den er abdeckt.",
   "settingsHooksProblemTimeout": "Sein Zeitlimit liegt nicht zwischen 1 Sekunde und 10 Minuten, deshalb stoppt er jeden Aufruf, den er abdeckt.",
   "settingsHooksProblemWorkingCopy": "Er führt eine Datei aus dem Projektordner aus, deshalb stoppt er jeden Aufruf, den er abdeckt.",
   "settingsHooksReadFile": "Lesen",
