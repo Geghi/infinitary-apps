@@ -31,7 +31,7 @@ import {
 import type { Client } from "./connectionState";
 import type { ConnectionOptions, PairedDevice } from "./connectionTypes";
 import { grokPicturesFor } from "./grokPicturesCompatibility";
-import { answerPieces, type Outcome, refusalText, resultParts } from "./heldAnswers";
+import { answerPieces, type Outcome, passingText, refusalText, resultParts } from "./heldAnswers";
 import { keptFilesSavedFor } from "./keptFilesCompatibility";
 import { liveVoiceCatalogFor } from "./liveVoiceCatalogCompatibility";
 import { liveVoiceGeminiListFor } from "./liveVoiceGeminiListCompatibility";
@@ -164,7 +164,8 @@ export async function answerRequest(
   // A channel the device made up is never noted (`whileAnswering`).
   const noted = <T>(make: () => T): T => (refused ? make() : whileAnswering(frame.channel, make));
   // Written and sent on this turn, so nothing pushed after an answer was read goes ahead of it,
-  // but for the answers whose reader takes that in (`OVER_TURNS`).
+  // but for the answers whose reader takes that in (`OVER_TURNS`). A click's short answer may go ahead
+  // of what was pushed before it, and names the newest of those (`after`).
   const reply = async (outcome: Outcome, reads?: TerminalStepReads) => {
     let answer: { text: string; wholeBytes: number };
     try {
@@ -179,7 +180,9 @@ export async function answerRequest(
     noted(() => {
       settled?.(answer.text);
       if (outcome.ok) weigh(frame.channel, frame.args, answer.wholeBytes);
-      send(client, answer.text, answerAbout(frame.channel));
+      const about = answerAbout(frame.channel, outcome);
+      const after = about === "click" && outcome.ok ? client.out.clickPasses : undefined;
+      send(client, after === undefined ? answer.text : passingText(answer.text, after), about);
       if (client.catchUp?.answered(frame.channel, answer.text)) settleCatchUp(client);
     });
   };

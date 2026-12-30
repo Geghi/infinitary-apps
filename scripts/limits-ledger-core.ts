@@ -434,6 +434,9 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
   },
   "src/core/connection/outbox.ts": {
+    CLICK_ANSWER_MAX_BYTES: physical(
+      "a longer answer to a click waits for the frame already being sent, as every other answer does, and still arrives whole",
+    ),
     // Holds the longest order PACKAGE_ORDER_PASSWORD_MAX allows, each character written as six bytes.
     SECRET_ORDER_MAX_BYTES: physical(
       "a longer credential order is refused before it is written, and the update says it could not update",

@@ -825,6 +825,7 @@ export class ViewBackend {
       caughtUp: this.caughtUp,
       ...(this.linkBack > 0 ? { linkBack: this.linkBack } : {}),
       ...(this.replaying ? { replaying: true as const } : {}),
+      ...(state.behind ? { behind: true as const } : {}),
       ...(this.record.grant.kind === "mac" ? { runsWork: true } : {}),
       ...(state.controlOff || this.record.grant.via === "ssh"
         ? {}

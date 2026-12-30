@@ -116,11 +116,20 @@ export const WHOLE_LISTS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 ]);
 
 /** One push of a replay, or the empty push standing in for a whole list a later one replaces. */
-export type ReplayEntry = { readonly entry: JournalEntry; readonly replaced: boolean };
+export type ReplayEntry = {
+  readonly entry: JournalEntry;
+  readonly replaced: boolean;
+  /** For a replaced one, the number of the whole list that carries what it did. */
+  readonly by?: number;
+};
 
-/** The empty push that stands in for a replaced whole list, numbered as it was. */
-export function replacedFrame(seq: number, channel = REPLACED_PUSH_CHANNEL): string {
-  return JSON.stringify({ t: "push", seq, channel, payload: null });
+/**
+ * The empty push that stands in for a replaced whole list, numbered as it
+ * was; `by` names the list that replaced it, to a device that reads it
+ * (`answers-between-parts.md`).
+ */
+export function replacedFrame(seq: number, channel = REPLACED_PUSH_CHANNEL, by?: number): string {
+  return JSON.stringify({ t: "push", seq, channel, payload: null, by });
 }
 
 /**
@@ -137,10 +146,10 @@ export function replayOf(missed: readonly JournalEntry[]): ReplayEntry[] {
   for (const [whole, seq] of newest)
     for (const channel of WHOLE_LISTS.get(whole) ?? [])
       replacedBefore.set(channel, Math.max(seq, replacedBefore.get(channel) ?? 0));
-  return missed.map((entry) => ({
-    entry,
-    replaced: entry.seq < (replacedBefore.get(entry.channel) ?? 0),
-  }));
+  return missed.map((entry) => {
+    const by = replacedBefore.get(entry.channel) ?? 0;
+    return entry.seq < by ? { entry, replaced: true, by } : { entry, replaced: false };
+  });
 }
 
 /** The bytes a replay sends, before any respelling or projection for one device. */

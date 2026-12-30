@@ -29,6 +29,18 @@ const merge = (id: string): Card =>
     actions: DECIDE,
   });
 const lostAnswer = () => Object.assign(new Error("The connection went."), { name: LOST_ANSWER });
+/** This window on a computer that controls a first mate elsewhere. */
+const VIEW = {
+  role: "view",
+  name: "MacBook Pro",
+  address: "192.168.1.20",
+  joinedAt: 0,
+  contact: "in-reach",
+  readOnly: null,
+  heardAt: 0,
+  caughtUp: 0,
+} as const;
+
 const REFUSAL = "This card changed while you pressed.";
 
 /** A window over three cards whose requests wait to be answered by name. */
@@ -252,6 +264,36 @@ describe("a press the home took and no list shows", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(stackIds()).toEqual(["first", "second", "third"]);
     expect(state().cardActionErrors.first).toBeUndefined();
+  });
+
+  // INF-23991: on a slow link the answer passes the very list that shows the press, which takes over a minute to come.
+  it("stays drawn past the wait while that list is still on its way, until it comes", async () => {
+    vi.useFakeTimers();
+    const { answers, cards } = shown();
+    const mac = { ...VIEW, behind: true as const };
+    state().applyThisMac(VIEW);
+    void state().actOnCard("first", "go");
+    state().applyThisMac(mac);
+    answers[0]?.resolve({});
+    await vi.advanceTimersByTimeAsync(81_350);
+    expect(stackIds()).toEqual(["second", "third"]);
+    state().applyCards(cards.slice(1));
+    state().applyThisMac(VIEW);
+    expect(state().presses).toEqual([]);
+    expect(stackIds()).toEqual(["second", "third"]);
+  });
+
+  it("goes after one more wait at most once every update has come and none shows it", async () => {
+    vi.useFakeTimers();
+    const { answers } = shown();
+    void state().actOnCard("first", "go");
+    state().applyThisMac({ ...VIEW, behind: true });
+    answers[0]?.resolve({});
+    await vi.advanceTimersByTimeAsync(PRESS_WAIT_MS * 3);
+    expect(stackIds()).toEqual(["second", "third"]);
+    state().applyThisMac(VIEW);
+    await vi.advanceTimersByTimeAsync(PRESS_WAIT_MS);
+    expect(stackIds()).toEqual(["first", "second", "third"]);
   });
 
   it("no longer counts toward the next reply, which settles on its own line", async () => {
