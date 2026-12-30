@@ -976,7 +976,11 @@ The host never infers a stop from a wait on the captain and keeps no round count
    It stays silent when it declares nothing for the first mate and its assignment is still the head, evidence revision and state revision its last verdict read: that is the card's turn or an answer under it.
    A declared needs_firstmate reaches the first mate as the ordinary report wake, and a turn assigned newer facts that ends with no verdict wakes it as an unstated review.
    A blocked review, a no-op finding that blocks and a failed handoff wake the first mate rather than losing the report.
+   A report that declares `needs_firstmate` beside a findings or blocked verdict changes none of these handoffs (#2386).
+   The ask reaches the first mate as a wake of its own, which names the verdict and says the host hands it on (`reviewed` on the facts).
 6. **A pass goes directly to the builder.**
+   A pass whose report declares `needs_firstmate` is the exception: the builder would deliver on it, so it waits for the ask's answer.
+   The pass is on the builder's record, the review stays open, and the ask's wake tells the first mate that the builder has not heard the pass and to steer it with the pass and the answer.
    A pass with no accepted proof yet keeps the reviewer idle for the proof read; it records the code pass so the next turn reads only proof or the repair's difference.
    Once the proof is accepted, or no scenarios were declared, the host closes the review task (done / finished) and sends the builder its delivery handoff.
    The one feed line is the builder's own event - `review passed at <sha>, risk <level>: <note> - <builder title>` - and the review's close is silent.

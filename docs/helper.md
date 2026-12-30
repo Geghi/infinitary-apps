@@ -2011,7 +2011,18 @@ The app asks one itself only when a computer's own work hours end (`docs/helper/
   from the move's rehearsal at the pause through the work crossing ([A stay's holder](helper/stay-holder.md)),
   and after the commit until the new conversation is open there and its dependencies are installed (`moveHoldsLane`),
   and steers and job results wait on it.
-  The record's footer says what the move still waits for, an open review by what it waits for in turn: its live validation read when it passed the code with the proof still owed, or the first mate's answer when its last report asked for one (`ComputerMoveEligibility.reviewWaits`); and, from the same rule (`ComputerMoveView.messages`), that the crewmate keeps working meanwhile or that messages wait until it is open there; a move off a computer out of reach says neither (`TaskView.computerMove`, `computerMoveLine`), and Cancel move, or `move_task` with `cancel`, ends the ask until the work starts crossing.
+  The record's footer says what the move still waits for,
+  an open review by what it waits for in turn:
+  its live validation read when it passed the code with the proof still owed,
+  or the first mate's answer when its last report asked for one and its verdict is not findings (`ComputerMoveEligibility.reviewWaits`);
+  and,
+  from the same rule (`ComputerMoveView.messages`),
+  that the crewmate keeps working meanwhile or that messages wait until it is open there;
+  a move off a computer out of reach says neither (`TaskView.computerMove`,
+  `computerMoveLine`),
+  and Cancel move,
+  or `move_task` with `cancel`,
+  ends the ask until the work starts crossing.
   A cancel the computer it stays on has not confirmed yet is kept as `WorkShape.move_cancel` (`MoveCancel`), and the footer says the task stays there and its messages wait until that computer confirms the cancel (`ComputerMoveView.cancelling`).
   A move the first mate asks from the captain's choice on a card names that card (`move_task`'s `from_card`, kept as `ComputerMove.card`); its cancel by the first mate then needs `why`, which the app writes in that card's thread as the first mate's line ([Card threads](card-threads.md), "The settle hand-off, with no classifier").
 - **A move's rehearsal** (`ComputerMoveEligibility.landingRefusal`).
