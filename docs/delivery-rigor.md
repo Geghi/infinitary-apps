@@ -266,6 +266,14 @@ Rule 0's first case is its own fact on the record.
 The sequences document marks every plan, retrieval, research and reproduce step read-only, and the constraint’s description says a task without read-only or operation ships a change.
 Folder work is an operation; read-only beside operation or folder work is refused before starting.
 Everything else is a change; no feature-specific kind overrides the typed deliverable.
+Both filing tools refuse work that names neither a kind nor one of those constraints (`undeclaredWorkRefusal`, #3364),
+so work told only in words to post or change nothing cannot start as a change that writes to its project unasked;
+the refusal names the ways that pass.
+A review,
+an outside action,
+the first mate's own work and a panel need no kind,
+since another typed fact settles each (`filingDeclares.bounded.test.ts`).
+A saved record sorted as an answer that still delivers a change keeps that deliverable, and its outside writes ask (`onlyAnswers`; `docs/forge.md`).
 For work the first mate commissioned, the classifier's kind only routes, never decides the deliverable (INF-990 friction 7: a build whose goal asked for a preview first was classified a plan, so its brief said answer only and the captain's choice on the preview closed it).
 A plan is its own answer step since contract v4.6 (`docs/sequences.md`), so the retired `plan-first` constraint - which a stored intent may still name - changes nothing here.
 No agent judges it, the same way none judges the model tier or the care.
