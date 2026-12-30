@@ -2098,7 +2098,17 @@ The app asks one itself only when a computer's own work hours end (`docs/helper/
   An account, model or effort switch is refused at its door too, so it never opens the conversation again on the computer the move leaves, and a run-out switch is tried again at the next sync.
   The work is packed where the task runs (`src/core/workspace/workMove.ts`): the branch's commits cross as a git bundle, and one pack carries what is staged and what is not, as two binary patches against the commit the checkout is at, the files git does not track and does not ignore, the ignored files the move names to keep, and the task's evidence, card bodies, source cards, sessions and handed files.
   A file git ignores stays behind and goes with the old copy unless the ask names it in `keep` (`move_task`), as paths inside the working copy; a kept path that is not there, or that leaves the working copy or passes through a link, refuses the pack.
-  No commit is made to carry them, a checkout off its branch or in a merge, rebase, cherry-pick, revert or bisect is refused, as is one with changes inside a submodule, which git's trees cannot check, or a submodule at a commit none of its remotes holds, or submodules git cannot list, and a link is kept as a link.
+  No commit is made to carry them,
+  a checkout off its branch or in a merge,
+  rebase,
+  cherry-pick,
+  revert or bisect is refused,
+  as is one with changes inside a submodule,
+  which git's trees cannot check,
+  or a submodule at a commit none of its remotes holds,
+  or submodules git cannot list,
+  and a link is kept as a link,
+  except as [A moved task's links](helper/moved-links.md) says.
   A clean submodule is checked out again on the receiving side at the commit that left, or the unpack fails there.
   Unpacking writes nothing through a link already on the receiving side, the working copy and the task's folders themselves included, and reads and writes each file a piece at a time.
   A computer that runs work packs on `inf:working-copy:move-out`, and its pack comes here through `inf:working-copy:read` with the ref `move`; a computer that takes the task gets the bundle and the pack as source files and makes its working copy on `inf:working-copy:move-in`, on the branch the move named (`PlacedCopies.moveOut`, `moveIn`).
