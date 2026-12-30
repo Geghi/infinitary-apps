@@ -1553,6 +1553,26 @@ describe("complete journey selection", () => {
     },
   );
 
+  // INF-23030 split the rungs and the tasks' waits out of idleLadder.ts with no test lost: the
+  // ladder's journey stays requested for them and for what they import in its place.
+  it.each([
+    "src/core/orchestrator/idleRungs.ts",
+    "src/core/orchestrator/idleTaskWaits.ts",
+    "src/core/orchestrator/idleStallCard.ts",
+    "src/core/orchestrator/cardEmit.ts",
+    "src/core/orchestrator/holds.ts",
+    "src/core/orchestrator/keptMergeStop.ts",
+    "src/core/orchestrator/reportWakes.ts",
+    "src/core/tasks/dependencyWaits.ts",
+    "src/core/tasks/taskQuery.ts",
+    "src/shared/recovery.ts",
+  ])("requests the idle ladder's journey when %s changes", (file) => {
+    const chosen = requested(
+      select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: readRepository }),
+    );
+    expect([...chosen.keys()]).toContain("tests/e2e/idle-ladder.spec.ts");
+  });
+
   // The stage view took these imports out of cardService.ts (INF-21008), which these journeys
   // import to seed their record.
   it.each([
