@@ -669,6 +669,7 @@
         "!src/core/orchestrator/reviewCarry.rebuild.test.ts",
         "!src/core/orchestrator/reviews.covered.test.ts",
         "!src/core/orchestrator/reviews.batchLines.test.ts",
+        "!src/core/orchestrator/reviews.onBatch.bounded.test.ts",
         "!src/core/orchestrator/reviews.startedWith.test.ts",
         "!src/core/workspace/changeReading.test.ts",
         "!src/core/orchestrator/handedResult.test.ts",
