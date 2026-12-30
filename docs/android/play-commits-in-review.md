@@ -19,7 +19,9 @@ since the plugin reopens an edit the folder still names.
 A move commits through the script itself, in an edit of its own.
 
 A build and the listing never travel in one request, so a move is never refused because of a listing it sent itself.
-A listing sent earlier and still in review does refuse a move or a halt, as any review does, so the listing goes only when no build is on its way to everyone ([Sending the Play listing](play-listing-request.md)).
+A listing sent earlier and still in review does refuse a move or a halt,
+as any review does,
+so the listing goes only when no build is on its way to everyone ([Sending the Play listing](play-listing-request.md)).
 
 ## A replacement
 
