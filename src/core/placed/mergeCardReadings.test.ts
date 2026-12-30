@@ -65,9 +65,30 @@ async function footerCommittedThere() {
   const home = at.home();
   const { repo } = await adoptHere(home.repos, project.home);
   home.repos.configure(repo.id, { delivery: "direct-pr" });
+  const orders: string[] = [];
+  let bundled = 0;
+  let answered: ((channel: string) => Promise<unknown> | undefined) | undefined;
+  const ask = home.devices.ask.bind(home.devices);
+  home.devices.ask = async (...order: Parameters<typeof ask>) => {
+    if (order[1] === STATUS || order[1] === BUNDLE) orders.push(order[1]);
+    try {
+      const answer = await ask(...order);
+      await answered?.(order[1]);
+      return answer;
+    } finally {
+      if (order[1] === BUNDLE) bundled += 1;
+    }
+  };
+  // Each turn's end brings the branch home once on its own, after the task reads idle. Left
+  // running, it would count in the next call or bring home a commit made meanwhile.
+  const turnOver = async (bundles: number) => {
+    const waits = { timeout: 10_000 };
+    await expect.poll(() => home.tasks.get(TASK)?.activity, waits).toBe("idle");
+    await expect.poll(() => bundled, waits).toBe(bundles + 1);
+  };
   model([{ text: "Started on the footer." }]);
   await at.start(TASK, "Make the footer blue.", repo.id);
-  await expect.poll(() => home.tasks.get(TASK)?.activity).toBe("idle");
+  await turnOver(0);
   const work = at.folders(TASK).work;
   const commitFooter = async (color: string) => {
     writeFileSync(join(work, "footer.html"), `<footer>${color}</footer>\n`);
@@ -75,15 +96,6 @@ async function footerCommittedThere() {
   };
   const tip = await commitFooter("blue");
 
-  const orders: string[] = [];
-  let answered: ((channel: string) => Promise<unknown> | undefined) | undefined;
-  const ask = home.devices.ask.bind(home.devices);
-  home.devices.ask = async (...order: Parameters<typeof ask>) => {
-    if (order[1] === STATUS || order[1] === BUNDLE) orders.push(order[1]);
-    const answer = await ask(...order);
-    await answered?.(order[1]);
-    return answer;
-  };
   return {
     home,
     project,
@@ -99,7 +111,7 @@ async function footerCommittedThere() {
       model(steps);
       const before = api.requests.length;
       let during: string[] = [];
-      // The turn's end brings the branch home again on its own, outside the call.
+      // The answer reaches the model as the call ends, before the turn's own end.
       const stop = vi.waitUntil(
         () => {
           if (api.requests.length - before < 2) return false;
@@ -109,10 +121,11 @@ async function footerCommittedThere() {
         { interval: 1, timeout: 20_000 },
       );
       orders.length = 0;
+      bundled = 0;
       await home.supervisor.steer.steerCrewmate(TASK, `Call ${name}.`);
       await stop;
-      await expect.poll(() => home.tasks.get(TASK)?.activity).toBe("idle");
       const count = (channel: string) => during.filter((order) => order === channel).length;
+      await turnOver(count(BUNDLE));
       return {
         said: said(api.requests[before + 1]),
         readings: count(STATUS),
