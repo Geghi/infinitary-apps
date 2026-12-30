@@ -2281,6 +2281,7 @@
   "settingsProjectsCareNone": "keine",
   "settingsProjectsCarePersonal": "Hier geht nichts durch eine Prüfstelle.",
   "settingsProjectsChangesLabel": "Änderungen",
+  "settingsProjectsContributionNotChosen": "Noch nicht gewählt",
   "settingsProjectsCostAmount": "Kostengrenze des Projekts in geschätzten Dollar",
   "settingsProjectsCostDescription": "Geschätzte Dollar für jede Aufgabe samt all ihren Teilen. Folge der Grenze der App unter Intelligenz, leg einen Betrag fest oder wähl keine Grenze.",
   "settingsProjectsCostFollow": "Wie die App",

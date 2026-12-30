@@ -2331,6 +2331,7 @@
   "settingsProjectsCareNone": "aucun",
   "settingsProjectsCarePersonal": "Rien ici ne passe par un contrôle.",
   "settingsProjectsChangesLabel": "Modifications",
+  "settingsProjectsContributionNotChosen": "Pas encore choisi",
   "settingsProjectsCostAmount": "Plafond de coût du projet en dollars estimés",
   "settingsProjectsCostDescription": "Dollars estimés pour chaque tâche et toutes ses parties. Suivez le plafond de l’app dans Intelligence, fixez un montant ou choisissez aucun plafond.",
   "settingsProjectsCostFollow": "Suivre l’app",

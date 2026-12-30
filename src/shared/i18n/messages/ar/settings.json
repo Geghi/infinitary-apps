@@ -2481,6 +2481,7 @@
   "settingsProjectsCareNone": "لا شيء",
   "settingsProjectsCarePersonal": "لا شيء هنا يمر عبر بوابة.",
   "settingsProjectsChangesLabel": "التغييرات",
+  "settingsProjectsContributionNotChosen": "لم يُختر بعد",
   "settingsProjectsCostAmount": "حد تكلفة المشروع بالدولارات المقدّرة",
   "settingsProjectsCostDescription": "الدولارات المقدّرة لكل مهمة وكل أجزائها. اتبع حد التطبيق في الذكاء، أو حدّد مبلغًا، أو اختر بلا حد.",
   "settingsProjectsCostFollow": "اتباع التطبيق",
