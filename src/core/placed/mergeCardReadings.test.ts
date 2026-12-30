@@ -27,7 +27,7 @@ vi.setConfig({ testTimeout: 25_000 });
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
-placedWorldHooks({ now: () => Date.now() });
+placedWorldHooks({ now: () => Date.now(), reset: () => {} });
 
 const TASK = "t-footer";
 const STATUS = "inf:working-copy:status";

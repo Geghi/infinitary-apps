@@ -513,11 +513,11 @@ export function startPlacedHome(options: {
                     },
                     gateway: {
                       read: (taskId, input, through) =>
-                        integrationGateway?.read(taskId, input, through),
+                        integrationGateway!.read(taskId, input, through),
                       write: (taskId, input, through) =>
-                        integrationGateway?.write(taskId, input, through, true),
-                      readAsSeat: (input) => integrationGateway?.readAsSeat(input),
-                      writeAsSeat: (input) => integrationGateway?.writeAsSeat(input),
+                        integrationGateway!.write(taskId, input, through, true),
+                      readAsSeat: (input) => integrationGateway!.readAsSeat(input),
+                      writeAsSeat: (input) => integrationGateway!.writeAsSeat(input),
                     },
                   }),
                 ]
