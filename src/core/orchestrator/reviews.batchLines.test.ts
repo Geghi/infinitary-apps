@@ -12,9 +12,12 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
+import { mergeApproval } from "../../../tests/helpers/mergeApproval";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { CrewMachines } from "../placed/crewMachines";
+import { seedTask } from "../tasks/seedTask";
+import { renderReviewBrief } from "./reviewBrief";
 
 // This file chains real git and is not about the utility-QoS clamp (tests/helpers/unclampedQos.ts).
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -311,6 +314,63 @@ describe("a review round on a change built on a waiting batch version", () => {
       expect(brief).toContain(`(git diff <default>...${head})`);
       expect(brief).toContain('- "meter.ts"');
       expect(brief).toContain('- "unit.ts"');
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  // INF-12199's review: a list read from the default branch holds the approved change under this one
+  // too, so an earlier passed version read without it would show that change as added since.
+  it("lines a passed version up with the head where the list holds another change's approved work", async () => {
+    const at = await changeInAProject();
+    const { repo, git, commit, worktree, harness } = at;
+    try {
+      const repoId = harness.tasks.get(at.taskId)?.repoId ?? "";
+      const approved = commit(worktree, "feat: add the readings", "readings.ts", "// readings\n");
+      seedTask(harness.tasks, {
+        id: "readings",
+        title: "Add the readings",
+        status: "idle",
+        repoId,
+        branch: "inf/readings",
+        worktreeDir: scratchDir("infinitary-review-readings-"),
+      });
+      seedDelivery(harness.tasks, "readings", {
+        headSha: approved,
+        mergeAuthorization: mergeApproval(repoId, [approved]),
+      });
+      const passed = commit(worktree, "fix: trim the meter words", "meter.ts", "// short\n");
+      const head = commit(worktree, "fix: name the unit", "unit.ts", "// kWh\n");
+      const builder = harness.tasks.get(at.taskId);
+      if (!builder) throw new Error(`${at.taskId} is gone.`);
+
+      const facts = await harness.supervisor["reviews"].reviewFacts(builder, { passed });
+      expect(facts.headSha).toBe(head);
+      expect([...(facts.changedFiles ?? [])].sort()).toEqual([
+        "meter.ts",
+        "readings.ts",
+        "unit.ts",
+      ]);
+      const brief = renderReviewBrief(
+        { goal: "g", userWords: "trim the meter words" },
+        "direct-pr",
+        { ...facts, passedHead: passed },
+      );
+      const [, before = "", after = ""] = /git range-diff (\S+) (\S+) lines/.exec(brief) ?? [];
+      const lined = git(
+        repo.dir,
+        "range-diff",
+        "--no-patch",
+        before.replace("<default>", "main"),
+        after.replace("<default>", "main"),
+      );
+      expect(
+        lined.split("\n").map((line) => line.replace(/^.*?: +\S+ (.) .+?: +\S+ /, "$1 ")),
+      ).toEqual([
+        "= feat: add the readings",
+        "= fix: trim the meter words",
+        "> fix: name the unit",
+      ]);
     } finally {
       repo.dispose();
     }
