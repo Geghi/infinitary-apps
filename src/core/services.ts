@@ -55,7 +55,7 @@ import { startHomeIntegrations } from "./integrations/homeIntegrations";
 import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type KeysReady, keysReadyGate } from "./integrations/keysReady";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
-import { madeItems } from "./listings/madeItems";
+import { homeSharedCopies } from "./listings/homeSharedCopies";
 import { startShare } from "./listings/shareFromApp";
 import { homeShareHost } from "./listings/shareHost";
 import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
@@ -927,6 +927,14 @@ async function buildServices(
     drawPreview: host.panelPreviewer,
     now: ticker.now,
   });
+  const { sharedCopies, start: startSharedCopies } = homeSharedCopies({
+    db,
+    paths,
+    shareHost,
+    githubGateway,
+    tasks,
+    ticker,
+  });
   // A call's voice reads the card in front with its picks, so a change to its draft reaches the call too.
   let draftChanged = () => {};
   const cardDrafts = new CardDrafts(db, (draft) => {
@@ -1126,9 +1134,14 @@ async function buildServices(
     preferences,
     tasks,
     ticker,
-    sharing: { listUrl: standIns.listingsUrl, made: shareHost, counter: sharing },
+    sharing: {
+      listUrl: standIns.listingsUrl,
+      made: { ...shareHost, links: () => sharedCopies.links() },
+      counter: sharing,
+    },
     addedChanged: () => emit("inf:settings:added:changed", {}),
   });
+  startSharedCopies(listings);
   startTimings.mark("crew-plugins");
   const { projectContributions, projectSetups, projectChanges, teamQueueLeft } = startHomeProjects({
     repos,
@@ -1699,15 +1712,14 @@ async function buildServices(
     added,
     listings,
     startShare: (item) =>
-      startShare(item, { items: shareHost.items, runbooks, tasks, intake: supervisor.intake }),
-    madeItems: () =>
-      madeItems({
+      startShare(item, {
         items: shareHost.items,
-        login: shareHost.login,
-        held: listings.held,
-        facts: listings.facts,
+        runbooks,
         tasks,
+        intake: supervisor.intake,
+        linkedShare: (own) => sharedCopies.linkedShare(own),
       }),
+    sharedCopies,
     panelMounts,
     get browsers() {
       return readBrowsers();

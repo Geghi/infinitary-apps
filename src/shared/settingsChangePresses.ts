@@ -257,6 +257,9 @@ export const SETTINGS_CHANGE_PRESSES = {
   "inf:settings:hooks:change": SAVED_VIEW,
   "inf:settings:share": HOME_ASKS,
   "inf:settings:listings:add": HOME_ASKS,
+  "inf:settings:listings:link": working(
+    "Keep to myself and a match are answered with which copy is ahead, which takes both copies' files to say",
+  ),
   "inf:settings:panels:set": SAVED_VIEW,
   "inf:settings:project-panels:set": SAVED_VIEW,
   "inf:settings:project-panels:apply": HOME_ASKS,
