@@ -34,7 +34,7 @@ import { startHomeQuota } from "./homeQuota";
 vi.setConfig({ testTimeout: 20_000 });
 
 const MODEL = "operator-model";
-const BEDROCK_MODEL = "us.anthropic.claude-sonnet-5-6";
+const BEDROCK_MODEL = "us.anthropic.claude-sonnet-5-5";
 /** The person's price for the model, in US dollars per million tokens. */
 const PRICED = { input: 3, output: 15 };
 
