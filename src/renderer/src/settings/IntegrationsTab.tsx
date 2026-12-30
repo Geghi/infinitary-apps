@@ -76,6 +76,7 @@ import {
 } from "./GoogleRowAsides";
 import { McpAddForm, type McpFormWait, McpSignInWait, takeMcpFormAttempt } from "./McpAddForm";
 import { McpCommandEditor } from "./McpCommandEditor";
+import { type McpLeftover, mcpLeftover, mcpLeftoverWords } from "./mcpLeftover";
 import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
 import { SlackSetup } from "./SlackSetup";
@@ -194,6 +195,8 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
   const [discordRemoved, setDiscordRemoved] = useState(false);
   /** An X row was removed here: X keeps the app's access until the person removes it there. */
   const [xRemoved, setXRemoved] = useState(false);
+  /** A web MCP server just removed or signed in again here, whose service may still list Infinitary. */
+  const [leftover, setLeftover] = useState<McpLeftover | null>(null);
   /**
    * Where an MCP server's sign-in waits for the browser: the form that
    * connected, by its key and the server's name, or the row signing in
@@ -460,10 +463,16 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     setDiscordSetup({});
   }, [openMcpForm]);
   // A signed-out MCP server signs in again in the browser; its row waits meanwhile.
-  const mcpSignInAgain = (id: string) => {
+  const mcpSignInAgain = (integration: IntegrationView) => {
+    const { id } = integration;
+    // Read before the sign-in: a row's first sign-in leaves no earlier entry behind.
+    const left = mcpLeftover(integration, "signed-in-again");
     setMcpWait(id);
     void ask(rowAt(id, "sign-in"), () =>
-      window.infinitary.integrations.signInAgain(id).then(take),
+      window.infinitary.integrations.signInAgain(id).then((next) => {
+        take(next);
+        if (left) setLeftover(left);
+      }),
     ).finally(() => setMcpWait((current) => (current === id ? null : current)));
   };
   // Read at render, so a form's own callbacks keep its key after it is replaced.
@@ -662,6 +671,8 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     if (integration.kind === "mcp" && integration.runs && isXAddress(integration.runs))
       setXRemoved(true);
     if (integration.kind === "discord") setDiscordRemoved(true);
+    const left = mcpLeftover(integration, "removed");
+    if (left) setLeftover(left);
   };
 
   const github = forges.signIns.find((row) => row.host === INTEGRATIONS_SIGN_IN_HOST);
@@ -827,7 +838,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             integration.kind === "github"
               ? () => signIn(forge?.key ?? INTEGRATIONS_SIGN_IN_HOST)
               : integration.kind === "mcp"
-                ? () => mcpSignInAgain(integration.id)
+                ? () => mcpSignInAgain(integration)
                 : integration.kind === "discord"
                   ? // A bot signs in again with a new token, pasted in the field under its row.
                     () =>
@@ -1270,6 +1281,15 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             >
               {m.integrationsXOpenConnectedApps()}
             </Button>
+          </p>
+        )}
+        {leftover && (
+          <p
+            className="fm-integrations-renamed"
+            role="status"
+            data-integration-mcp-leftover={leftover.after}
+          >
+            {mcpLeftoverWords(leftover)}
           </p>
         )}
         {connectionsFootOpen && (

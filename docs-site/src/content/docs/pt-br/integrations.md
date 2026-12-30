@@ -235,6 +235,8 @@ O Infinitary guarda o login em [Segredos](/pt-br/secrets/) e o renova sozinho.
 Quando o serviço o encerra, a linha diz **precisa fazer login de novo**, com **Fazer login de novo** na linha e no menu dela.
 Fazer login de novo mantém o botão de cada ação como estava e volta todas as ações para **Pergunta a você**.
 Remover o servidor esquece o login e o encerra no serviço, quando o serviço permite isso.
+O serviço ainda pode listar o Infinitary entre os apps conectados depois que você remove o servidor ou faz login de novo, porque cada login adiciona o Infinitary lá uma vez.
+As configurações então dizem onde removê-lo, como **Settings**, **Notion MCP**, **Manage workspace clients** no Notion.
 
 #### Slack {#slack}
 

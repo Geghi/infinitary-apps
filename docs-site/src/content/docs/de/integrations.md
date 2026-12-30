@@ -235,6 +235,8 @@ Infinitary bewahrt die Anmeldung in [Geheimnisse](/de/secrets/) auf und erneuert
 Wenn der Dienst sie beendet, sagt die Zeile **muss neu angemeldet werden**, mit **Erneut anmelden** in der Zeile und in ihrem Menü.
 Beim erneuten Anmelden bleibt der Schalter jeder Aktion, wie er ist, und jede Aktion steht wieder auf **Fragt dich**.
 Wenn du den Server entfernst, vergisst Infinitary die Anmeldung und beendet sie beim Dienst, sofern der Dienst das zulässt.
+Der Dienst führt Infinitary eventuell weiter unter seinen verbundenen Apps, nachdem du den Server entfernst oder dich erneut anmeldest, denn jede Anmeldung fügt Infinitary dort einmal hinzu.
+Die Einstellungen sagen dann, wo du es entfernst, etwa in Notion unter **Settings**, **Notion MCP**, **Manage workspace clients**.
 
 #### Slack {#slack}
 

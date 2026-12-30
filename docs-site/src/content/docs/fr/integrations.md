@@ -235,6 +235,8 @@ Infinitary garde la connexion dans [Secrets](/fr/secrets/) et la renouvelle de l
 Quand le service y met fin, la ligne indique **doit se reconnecter**, avec **Se reconnecter** sur la ligne et dans son menu.
 Se reconnecter garde l’interrupteur de chaque action, et remet chaque action sur **Vous demande**.
 Retirer le serveur oublie la connexion, et y met fin auprès du service quand celui-ci le permet.
+Le service peut encore lister Infinitary parmi ses apps connectées après que vous avez retiré le serveur ou vous êtes reconnecté, car chaque connexion y ajoute Infinitary une fois.
+Les réglages disent alors où le retirer, comme **Settings**, **Notion MCP**, **Manage workspace clients** dans Notion.
 
 #### Slack {#slack}
 

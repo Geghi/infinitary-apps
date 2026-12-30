@@ -235,6 +235,8 @@ Infinitary guarda el inicio de sesión en [Secretos](/es/secrets/) y lo renueva 
 Cuando el servicio le pone fin, la fila dice **necesita volver a iniciar sesión**, con **Volver a iniciar sesión** en la fila y en su menú.
 Volver a iniciar sesión conserva el interruptor de cada acción, y devuelve todas las acciones a **Te pregunta**.
 Quitar el servidor olvida el inicio de sesión, y le pone fin en el servicio cuando el servicio lo permite.
+Puede que el servicio siga mostrando Infinitary entre sus apps conectadas después de quitar el servidor o volver a iniciar sesión, porque cada inicio de sesión añade Infinitary allí una vez.
+La configuración dice entonces dónde quitarlo, como **Settings**, **Notion MCP**, **Manage workspace clients** en Notion.
 
 #### Slack {#slack}
 
