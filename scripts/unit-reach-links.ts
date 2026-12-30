@@ -1413,6 +1413,15 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
     owns: (path, root) => axiProcessBundle(root).has(path),
     readers: ["src/core/axi/secretTaskFolder.test.ts", "src/core/axi/secretAskStatus.test.ts"],
   },
+  // The silence guard's test builds its process from the entry's path and forks it, so no import
+  // leads from it to what that process ends a Windows server with and starts it again.
+  {
+    owns: (path) =>
+      (path.startsWith("src/core/silence/") && !path.endsWith(".test.ts")) ||
+      path === "src/core/helper/windowsCopy.ts" ||
+      path === "src/core/devices/powerShellWord.ts",
+    readers: ["src/core/silence/guardProcess.integration.test.ts"],
+  },
   // The resume and pack tests reach the transfer through move wiring and OutgoingHomeMove,
   // beyond two hops. They exercise shared cancellation, reuse, interrupted copies and the
   // packs on their way.
