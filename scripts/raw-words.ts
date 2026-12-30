@@ -600,6 +600,7 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/orchestrator/crewSupervisor.ts": 8,
   // Split out of crewSupervisor.ts.
   "src/core/orchestrator/crewSessionPlacement.ts": 1,
+  "src/core/orchestrator/liveTaskNotices.ts": 2,
   "src/core/orchestrator/crewToolHooks.ts": 3,
   "src/core/orchestrator/crewTurns.ts": 13,
   "src/core/orchestrator/crewUpdates.ts": 9,
