@@ -12,6 +12,7 @@ import {
   jobMemory,
   TEST_PROCESS_MEMORY_BYTES,
 } from "./scripts/job-cores.ts";
+import { completeMigrationOrder } from "./scripts/migration-list.ts";
 import { FRAME_FOCUS_BLINK_FEATURE } from "./src/shared/plugins/containment.ts";
 import { axiProcessRunBundle } from "./tests/helpers/axiProcessRunBundle.ts";
 import { chromiumLaunchOptions } from "./tests/helpers/browserChromiumTemp.ts";
@@ -42,6 +43,8 @@ const integration = integrationTests();
 // The catalogs' compiled modules are built, never committed (docs/i18n.md,
 // "The catalog"): the tests read the ones the catalogs make now.
 writeCompiledMessages(__dirname);
+// Before a test, or a bundle one builds, reads the core (scripts/migration-list.ts).
+completeMigrationOrder(__dirname);
 
 // The probes (docs/test-cohorts.md, "Probes"): integration files that can fail
 // with no code change. They stay on the integration list, so the unit fence
