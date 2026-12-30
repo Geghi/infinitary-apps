@@ -1965,7 +1965,8 @@ It makes no Play edit and keeps the checked listing as an artifact (`packaging/p
 UiAutomator's `waitForIdle` waits for accessibility events to end, but Compose sends none while UiAutomator is the only listener.
 `CardNodes.awaitSettled` crosses the frame that consumes the input and reads the app's scroll, keyboard and sheet signals on the main thread (`docs/android.md`, "Home").
 Journeys with a Compose test rule pass it to the wait so its animation clock advances while the app scrolls.
-A swipe can stretch the drawing past the scroll's end without moving the accessibility bounds, so `CardsMergeJourney` also checks the control's bounds and pixels twice a quarter second apart through `whenStill`.
+A swipe can stretch the drawing past the scroll's end without moving the accessibility bounds,
+so `CardPagesJourney` also checks the control's bounds and pixels twice a quarter second apart through `whenStill`.
 Android takes a finger as stopped, and reads no fling, once 40 ms pass between the times of two of its touches, and `UiDevice.swipe` stamps each touch after the app has finished the one before, so a journey that needs a fling sends its own touches with a finger's times (`CardsMediaJourney`'s `flingDown`).
 A Compose long press counts from when the app's main thread reads the finger's down, and an up it reads before its long press timer runs makes the press a tap, while UiAutomator's `longClick` lifts one and a half long press timeouts after the down it sent, whatever the app is doing.
 So a task row's long press (`TalkJourney`'s `openMoves`) holds the finger down until the row's moves show and lifts then (`Journey`'s `longPressUntil`), since a main thread busy as the down arrives and until past a fixed lift, such as on frames of the tablet's stage that take most of a second, reads the down and the lift together and takes the press for a tap (INF-16624).
@@ -2419,7 +2420,7 @@ When the failure needs a repair, the repair makes a new version, which a rerun c
 A diagnostic retry there names only the part that failed and the device it failed on (INF-3726's fix 2): `phone.yml` with that one `parts` value and `device`, at the repaired version; on a `tmp/` branch the `request` job refuses a request without both unless it names `task` and `reason` ("What a task branch requests").
 It never sends the whole affected selection again, and never the device that passed.
 An affected request runs many parts,
-the core set alone about 28 recorded minutes on the iPhone;
+the core set alone about 35 recorded minutes on the iPhone;
 a one-part retry on one device takes minutes and holds one phone Mac,
 which the merge batch's Mac jobs share.
 Read the failed part's logs and repair it before the retry, as for any failed check; a retry that fails again names that same part and device again.

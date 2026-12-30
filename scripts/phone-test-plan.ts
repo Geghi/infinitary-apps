@@ -103,6 +103,8 @@ export const PHONE_PARTS = [
   { name: "task-updates-finish-short", test: "testTaskListFamilyFinishesToFit", photos: false },
   { name: "talk-drafts", test: "testDraftsAcrossHomes", photos: false },
   { name: "cards-merge", test: "testMergeCard", photos: false },
+  // The asked line, readiness, what was seen, the pager's ring, ended and closed cards and a dropped connection: which cards the stack holds.
+  { name: "cards-stack", test: "testCardStack", photos: false },
   // INF-7850 part 2: a card's files as rows with Open, read from the computer with progress and Cancel into the system viewer.
   { name: "cards-files", test: "testCardFiles", photos: false, devices: ["ipad"], why: "the iPad shows the system viewer and its share sheet in a layout of its own, the share sheet as a popover" },
   // INF-9315 part files-place-phone: a task record's Files tab, what its cards hold gathered newest card first.
@@ -236,10 +238,11 @@ export const PHONE_PARTS = [
 export type PhonePart = (typeof PHONE_PARTS)[number]["name"];
 
 /** What an affected request runs once on the iPhone for a file nearly every part owns (SHARED_FILE_OWNERS): one part for
- * each main surface - joining and reading, sending, a card's form, swipe and merge, Panels, a task's record and Settings -
- * 28 recorded minutes in all. The full run checks the rest. */
+ * each main surface - joining and reading, sending, a card's form, swipe and merge, the card stack, Panels, a task's
+ * record and Settings - 35 recorded minutes in all. The full run checks the rest. */
 export const PHONE_CORE_PARTS = [
-  "join-read", "talk-compose", "cards-form", "cards-swipe", "cards-merge", "panels", "task-files", "settings-pages",
+  "join-read", "talk-compose", "cards-form", "cards-swipe", "cards-merge", "cards-stack", "panels", "task-files",
+  "settings-pages",
 ] as const satisfies readonly PhonePart[];
 
 export function partDevices(name: string): PhoneDevice[] {
