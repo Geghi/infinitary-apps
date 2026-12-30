@@ -114,11 +114,18 @@ export type Deliverable = z.infer<typeof deliverableSchema>;
  * assessment - says so by its kind alone, which only the host sets: an
  * `answer` deliverable on its record would give it an answer task's brief
  * and let a choice on its finding card close it.
+ *
+ * So does a record of an answer kind that delivers a change, which the kind
+ * reader or an older version sorted with no read-only mark: the kind must
+ * not decide its deliverable (`deliverableFor`), but a wrong ask here costs
+ * one click and a wrong silence posts what nobody approved. An operation's
+ * effect is what it was filed for, whatever its kind.
  */
 export function onlyAnswers(
   shape: { kind?: string; deliverable?: string } | null | undefined,
 ): boolean {
-  return shape?.deliverable === "answer" || shape?.kind === "review";
+  if (shape?.deliverable === "answer" || shape?.kind === "review") return true;
+  return shape?.deliverable !== "operation" && isAnswerKind(shape?.kind);
 }
 
 /** The kinds a classifier may actually assert; `unclear` is its abstention. */
@@ -146,7 +153,7 @@ export const KINDS_BY_DELIVERABLE = {
   operation: [],
 } as const satisfies Record<Deliverable, ReadonlyArray<(typeof CLASSIFIABLE_KINDS)[number]>>;
 
-export function isAnswerKind(kind: WorkKind | undefined): boolean {
+export function isAnswerKind(kind: string | undefined): boolean {
   return (KINDS_BY_DELIVERABLE.answer as ReadonlyArray<string>).includes(kind ?? "");
 }
 

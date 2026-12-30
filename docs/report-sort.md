@@ -426,7 +426,12 @@ Work that resolved or has an owner gets no card: a new turn ends the episode (a 
 
 A crewmate blocked only by its own host record or a merged host fix absent from the running app files a takeover rather than polling for an alpha.
 A takeover's title begins `Take over:`, distinct from a must-merge-first `Continue:` filing (F2).
-The first mate reuses an existing takeover or starts this one immediately with `branch_from` naming the old task and the original goal and user words, hands files on with `steer_crewmate files_from`, and links the tasks as related and with a `blocks` link from the takeover to the old task, so the old author waits on its successor.
+The first mate reuses an existing takeover or starts this one immediately with `branch_from` naming the old task and the original goal,
+user words,
+kind and constraints,
+hands files on with `steer_crewmate files_from`,
+and links the tasks as related and with a `blocks` link from the takeover to the old task,
+so the old author waits on its successor.
 No blocking edge runs from the old task to the takeover.
 A fresh task retains the evidence and consent requirements; it is not permission to retry an unknown effect or bypass failed checks.
 
