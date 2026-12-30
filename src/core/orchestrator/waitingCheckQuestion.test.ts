@@ -155,8 +155,11 @@ it("refuses a revision that drops the unanswered request, and the card still tak
 
 it("lets a revision with no buttons withdraw the question", async () => {
   const h = await asked();
+  const answersMessage = await h.replied("Leave the check out.");
   await h.show({
     title: "The check is no longer needed",
+    reply: "I left it out.",
+    answersMessage,
     actions: [],
     validationDecision: undefined,
   });
