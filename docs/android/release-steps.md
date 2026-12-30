@@ -26,7 +26,6 @@ Nothing starts while the last build is on its way to everyone, or when nothing c
 
 Every build goes to testers without asking.
 The captain signs in to Play Console when it asks; the crew presses Publish there, for everyone only after the captain's choice.
-Nobody messages testers about a build or a fix, since their phones update by themselves.
 The build's What's new text names three things to try, which `closed` writes from `things_to_try`: three things separated by `|`.
 Testers report in `infinitary-feedback` on Discord, or in Play's private tester feedback.
 
