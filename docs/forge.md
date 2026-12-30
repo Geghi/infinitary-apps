@@ -1287,6 +1287,10 @@ by its host-set kind `review`;
 its record names no answer deliverable,
 because its brief,
 cards and close are a review's own rather than an answer task's (`hostReviewWrites.bounded.test.ts`).
+A task whose record names an answer kind yet delivers a change,
+as an older version's sorting left it,
+counts the same way and keeps its deliverable (`answerKindWrites.bounded.test.ts`).
+An operation sends whatever its kind.
 The merge guard runs first: a merge or default-branch move on the task's own project is refused with its pointer to the merge card, asked or not, and so is deleting a GitLab project or a GraphQL call.
 
 **One tool rule and one approval card.**

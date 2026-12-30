@@ -168,7 +168,8 @@ Its rules are checked over every case in [`cover.bounded.test.ts`](../src/core/y
 [`mode.bounded.test.ts`](../src/core/yeses/mode.bounded.test.ts),
 [`oneCard.bounded.test.ts`](../src/core/forge/providers/github/oneCard.bounded.test.ts),
 [`sentOnce.bounded.test.ts`](../src/core/yeses/sentOnce.bounded.test.ts),
-[`lastingYes.bounded.test.ts`](../src/core/yeses/lastingYes.bounded.test.ts) and,
+[`lastingYes.bounded.test.ts`](../src/core/yeses/lastingYes.bounded.test.ts),
+[`answerKindWrites.bounded.test.ts`](../src/core/yeses/answerKindWrites.bounded.test.ts) and,
 for the reviews and critiques the app starts,
 [`hostReviewWrites.bounded.test.ts`](../src/core/orchestrator/hostReviewWrites.bounded.test.ts).
 
