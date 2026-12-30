@@ -159,7 +159,6 @@ describe.runIf(windows)("a hook on Windows, under cmd.exe", () => {
     const ENTRIES = ["", ".", "bin", ".\\bin", `${work.slice(0, 2)}bin`];
     it.each(ENTRIES.flatMap((entry) => [undefined, "1"].map((off) => ({ entry, off }))))(
       "runs the search path's program, never the working copy's (entry $entry, search off $off)",
-      { timeout: 30_000 },
       async ({ entry, off }) => {
         process.env.PATH = [entry, tools, inherited.path].join(delimiter);
         if (off === undefined) delete process.env[SEARCH_OFF];
