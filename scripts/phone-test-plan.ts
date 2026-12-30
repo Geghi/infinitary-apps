@@ -429,6 +429,22 @@ export function packageTestsStarted(suites: readonly string[], output: string): 
   });
 }
 
+/** What a `swift test` run's output shows as started and not ended: its tests, then the suites still open, since Swift
+ * Testing's lines name a test without its suite. Tests of one name in two suites are counted, never merged. */
+export function packageTestsRunning(output: string): { tests: string[]; suites: string[] } {
+  const open = { Test: new Map<string, number>(), Suite: new Map<string, number>() };
+  const count = (kind: keyof typeof open, name: string, by: number) => open[kind].set(name, (open[kind].get(name) ?? 0) + by);
+  for (const line of output.split("\n")) {
+    const xctest = /^Test Case '(-\[\w+\.\w+ \w+\])' (started|passed|failed|skipped)\b/.exec(line);
+    if (xctest) count("Test", xctest[1]!, xctest[2] === "started" ? 1 : -1);
+    // A test is `name()`, `name(label:)` or a quoted title. "Test run" and "Test case passing ..." lines are neither.
+    const testing = /^\S+ (?:(Test) (".*"|\S+\))|(Suite) (".*"|\S+))(?: with \d+ test cases?)? (started\.|passed after|failed after|skipped)/.exec(line);
+    if (testing) count((testing[1] ?? testing[3]) as keyof typeof open, (testing[2] ?? testing[4])!, testing[5] === "started." ? 1 : -1);
+  }
+  const names = (counts: Map<string, number>) => [...counts].flatMap(([name, left]) => Array<string>(Math.max(left, 0)).fill(name));
+  return { tests: names(open.Test), suites: names(open.Suite) };
+}
+
 /** Whether a part drives the app through a UI journey test, rather than running an app-hosted class alone. */
 export function partRunsJourney(name: string): boolean {
   const part = PHONE_PARTS.find((each) => each.name === name);
