@@ -891,7 +891,13 @@ Every event kind has one place: a `row` of its own, `folded` under the row it le
 
 Each writer of a `note` declares what it is, through `TaskService.note`'s required `news`, stored as `data.news`.
 News is a row: a merge approval or refusal, a kept merge that ended, the captain's override and its take-back (quoting the captain's words, `docs/delivery-rigor.md` "The holds"), a working copy kept, a quiet crewmate, a failed install, what happened to the task's browser.
-Bookkeeping folds: where the working copy came from, dependencies installed, a working copy removed with its work saved, a closed task's leftover files removed, lint findings at a commit, a refused merge card.
+Bookkeeping folds:
+where the working copy came from,
+dependencies installed,
+a working copy cleared with its work saved,
+a closed task's leftover files removed,
+lint findings at a commit,
+a refused merge card.
 A note written before writers declared is news unless the host wrote it.
 
 A reply the captain typed under a card is recorded as the whole message its crewmate was sent.
