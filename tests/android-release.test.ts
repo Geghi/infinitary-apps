@@ -761,8 +761,9 @@ describe("android-release.yml", () => {
     permissions?: Record<string, string>;
     steps?: { name?: string; run?: string }[];
   };
-  const { jobs } = loadYamlFile(".github/workflows/android-release.yml") as {
+  const { jobs, "run-name": runName } = loadYamlFile(".github/workflows/android-release.yml") as {
     jobs: Record<string, Job>;
+    "run-name": string;
   };
 
   it("keeps Play's credentials and the upload key in jobs of the main-only android-release environment", () => {
@@ -898,6 +899,36 @@ describe("android-release.yml", () => {
       "Requested Play listing · Check source and request",
       "Requested Play listing · Publish the store listing",
     ]);
+  });
+
+  // GitHub starts nothing from a file whose run name does not parse, so a slip there stops uploads and moves too.
+  it.each([
+    [{ version: "0.3.0" }, "Infinitary for Android 0.3.0 — internal track"],
+    [
+      { version: "0.3.0", hand_upload: true },
+      "Infinitary for Android 0.3.0 — build for a hand upload",
+    ],
+    [
+      { version: "0.3.0", move: "closed", build: "20" },
+      "Infinitary for Android 0.3.0 — move build 20 to closed",
+    ],
+    [
+      { listing_run: "51195514596" },
+      "Infinitary for Android — store listing from capture run 51195514596",
+    ],
+  ])("names the run of %j by what it sends", (inputs, name) => {
+    expect(
+      workflowString(runName, {
+        inputs: {
+          version: "",
+          move: "none",
+          build: "",
+          hand_upload: false,
+          listing_run: "",
+          ...inputs,
+        },
+      }),
+    ).toBe(name);
   });
 
   it("lets only the tag job's token write", () => {
