@@ -48,6 +48,19 @@ test("an MCP server's wait takes the address the browser ended on and says a ret
     .element(form.getByRole("alert"))
     .toHaveTextContent("longer than 16,384 characters, more than Infinitary takes");
 
+  // An older first mate's refusal, as Electron wraps it on its way to the window.
+  const older =
+    "The address your browser brought back is too long for the version of Infinitary on Mac mini. Update Infinitary there, then connect again.";
+  bridge.answer("inf:integrations:sign-in-return", () => {
+    throw new Error(
+      `Error invoking remote method 'inf:integrations:sign-in-return': Error: ${older}`,
+    );
+  });
+  await userEvent.fill(field, `http://127.0.0.1:53817/callback?code=${"c".repeat(6_000)}`);
+  await userEvent.keyboard("{Enter}");
+  await expect.element(form.getByRole("alert")).toHaveTextContent(older);
+  expect(form.getByRole("alert").element().textContent).toBe(older);
+
   bridge.answer("inf:integrations:sign-in-return", { status: 200, page: "Signed in." });
   const address = `https://127.0.0.1:53817/callback?state=s1&code=${"c".repeat(6_000)}`;
   await userEvent.fill(field, address);
