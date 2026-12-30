@@ -108,6 +108,19 @@ export function assignedToFirstmate(
 export const deliverableSchema = z.enum(["answer", "change", "operation"]);
 export type Deliverable = z.infer<typeof deliverableSchema>;
 
+/**
+ * Whether a task only answers, so its writes ask the captain. A reading the
+ * host starts - a review, a plan critique, review advice, a repair
+ * assessment - says so by its kind alone, which only the host sets: an
+ * `answer` deliverable on its record would give it an answer task's brief
+ * and let a choice on its finding card close it.
+ */
+export function onlyAnswers(
+  shape: { kind?: string; deliverable?: string } | null | undefined,
+): boolean {
+  return shape?.deliverable === "answer" || shape?.kind === "review";
+}
+
 /** The kinds a classifier may actually assert; `unclear` is its abstention. */
 export const CLASSIFIABLE_KINDS = [
   "plan",
