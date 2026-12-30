@@ -808,13 +808,11 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       });
       // Approve and build closes a plan by its click; a saved plan built on the captain's words
       // has no card up to press, so its filing closes it, once every part is written.
-      const plan = tasks.get(record.id);
       if (
-        plan &&
-        plan.delivery?.requiredActionOffer?.chain?.filed &&
-        supervisor.cards.putOffs.savedOn(plan.id).length > 0
+        tasks.get(record.id)?.delivery?.requiredActionOffer?.chain?.filed &&
+        supervisor.cards.putOffs.savedOn(record.id).length > 0
       )
-        await supervisor.settling.done.closeApprovedPlan(plan.id);
+        await supervisor.settling.done.closeApprovedPlan(record.id);
       return text;
     },
     withdrawMerge: (input) =>

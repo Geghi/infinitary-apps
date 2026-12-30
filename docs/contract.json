@@ -44435,10 +44435,6 @@
                           "kind": {
                             "type": "string",
                             "const": "word"
-                          },
-                          "backlog": {
-                            "type": "boolean",
-                            "const": true
                           }
                         },
                         "required": [
@@ -47152,10 +47148,6 @@
                             "kind": {
                               "type": "string",
                               "const": "word"
-                            },
-                            "backlog": {
-                              "type": "boolean",
-                              "const": true
                             }
                           },
                           "required": [
@@ -48725,10 +48717,6 @@
                             "kind": {
                               "type": "string",
                               "const": "word"
-                            },
-                            "backlog": {
-                              "type": "boolean",
-                              "const": true
                             }
                           },
                           "required": [
@@ -56015,10 +56003,6 @@
                               "kind": {
                                 "type": "string",
                                 "const": "word"
-                              },
-                              "backlog": {
-                                "type": "boolean",
-                                "const": true
                               }
                             },
                             "required": [
@@ -57612,10 +57596,6 @@
                             "kind": {
                               "type": "string",
                               "const": "word"
-                            },
-                            "backlog": {
-                              "type": "boolean",
-                              "const": true
                             }
                           },
                           "required": [
@@ -60439,10 +60419,6 @@
                         "kind": {
                           "type": "string",
                           "const": "word"
-                        },
-                        "backlog": {
-                          "type": "boolean",
-                          "const": true
                         }
                       },
                       "required": [
@@ -113816,10 +113792,6 @@
                     "until"
                   ]
                 },
-                "savedPlan": {
-                  "type": "boolean",
-                  "const": true
-                },
                 "pinnedAt": {
                   "type": "number"
                 },
@@ -116633,10 +116605,6 @@
               "until"
             ]
           },
-          "savedPlan": {
-            "type": "boolean",
-            "const": true
-          },
           "pinnedAt": {
             "type": "number"
           },
@@ -119357,10 +119325,6 @@
                     "until"
                   ]
                 },
-                "savedPlan": {
-                  "type": "boolean",
-                  "const": true
-                },
                 "pinnedAt": {
                   "type": "number"
                 },
@@ -122053,10 +122017,6 @@
                     "why",
                     "until"
                   ]
-                },
-                "savedPlan": {
-                  "type": "boolean",
-                  "const": true
                 },
                 "pinnedAt": {
                   "type": "number"
@@ -135941,10 +135901,6 @@
                 "until"
               ]
             },
-            "savedPlan": {
-              "type": "boolean",
-              "const": true
-            },
             "pinnedAt": {
               "type": "number"
             },
@@ -138686,10 +138642,6 @@
                 "why",
                 "until"
               ]
-            },
-            "savedPlan": {
-              "type": "boolean",
-              "const": true
             },
             "pinnedAt": {
               "type": "number"
@@ -141434,10 +141386,6 @@
                     "why",
                     "until"
                   ]
-                },
-                "savedPlan": {
-                  "type": "boolean",
-                  "const": true
                 },
                 "pinnedAt": {
                   "type": "number"
@@ -194773,10 +194721,6 @@
                                 "kind": {
                                   "type": "string",
                                   "const": "word"
-                                },
-                                "backlog": {
-                                  "type": "boolean",
-                                  "const": true
                                 }
                               },
                               "required": [
@@ -197434,10 +197378,6 @@
                       "kind": {
                         "type": "string",
                         "const": "word"
-                      },
-                      "backlog": {
-                        "type": "boolean",
-                        "const": true
                       }
                     },
                     "required": [
@@ -220343,10 +220283,6 @@
                           "kind": {
                             "type": "string",
                             "const": "word"
-                          },
-                          "backlog": {
-                            "type": "boolean",
-                            "const": true
                           }
                         },
                         "required": [
@@ -226301,10 +226237,6 @@
                     "until"
                   ]
                 },
-                "savedPlan": {
-                  "type": "boolean",
-                  "const": true
-                },
                 "pinnedAt": {
                   "type": "number"
                 },
@@ -229068,10 +229000,6 @@
                     "why",
                     "until"
                   ]
-                },
-                "savedPlan": {
-                  "type": "boolean",
-                  "const": true
                 },
                 "pinnedAt": {
                   "type": "number"
