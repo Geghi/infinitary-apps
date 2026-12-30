@@ -42,7 +42,8 @@ const OUTSIDE = "734fcba385914d4c-invoice-2214.pdf";
 const HERE_BYTES = 2700;
 const THERE_BYTES = 72;
 
-const CASES = (["none", "marked", "unmarked", "held"] as const).flatMap((here) =>
+const HERE = ["none", "marked", "unmarked", "held"] as const;
+const CASES = HERE.flatMap((here) =>
   (["none", "marked", "unmarked", "out of reach"] as const).flatMap((there) =>
     [false, true].flatMap((awayCopy) =>
       [false, true].flatMap((keeps) =>
@@ -151,42 +152,47 @@ function setup(asked: Case) {
 const download = (files: string[]) => files.some((file) => file.endsWith("download.zip"));
 
 describe("a closed task's temporary folders on both computers", () => {
-  it(`go, stay or wait by the rule in every one of ${CASES.length} cases`, async () => {
-    expect(CASES).toHaveLength(256);
-    for (const asked of CASES) {
-      const label = JSON.stringify(asked);
-      const at = setup(asked);
-      const waits = asked.here === "held" || asked.there === "out of reach" || asked.awayCopy;
-      if (waits) {
+  it.each(HERE)(
+    "go, stay or wait by the rule in all 64 cases with the home folder %s",
+    async (here) => {
+      const cases = CASES.filter((asked) => asked.here === here);
+      expect(cases).toHaveLength(64);
+      for (const asked of cases) {
+        const label = JSON.stringify(asked);
+        const at = setup(asked);
+        const waits = asked.here === "held" || asked.there === "out of reach" || asked.awayCopy;
+        if (waits) {
+          await at.pass();
+          expect(at.noted("tempRemoved"), label).toEqual([]);
+          expect(at.noted("tempKept"), label).toEqual([]);
+          expect(at.noted("tempPending"), label).toHaveLength(1);
+          at.unblock();
+        }
         await at.pass();
-        expect(at.noted("tempRemoved"), label).toEqual([]);
-        expect(at.noted("tempKept"), label).toEqual([]);
-        expect(at.noted("tempPending"), label).toHaveLength(1);
-        at.unblock();
+
+        const markedHere = asked.here === "marked" || asked.here === "held";
+        const markedThere = asked.there === "marked" || asked.there === "out of reach";
+        expect(download(filesIn(at.tempHere)), label).toBe(asked.here === "unmarked");
+        expect(download(filesIn(at.tempThere)), label).toBe(asked.there === "unmarked");
+        if (asked.here !== "unmarked") expect(existsSync(at.tempHere), label).toBe(false);
+
+        const keptHere = markedHere && asked.keeps;
+        const keptThere = markedThere && asked.keeps && asked.keepsThere;
+        expect(download(at.keptHere()), label).toBe(keptHere);
+        expect(download(at.keptThere()), label).toBe(keptThere);
+        for (const file of [...at.keptHere(), ...at.keptThere()])
+          expect(file.endsWith(OUTSIDE), label).toBe(false);
+        // The ledger lets go of a file from outside only once it cannot stand on that computer.
+        if (asked.outside && asked.there === "unmarked")
+          expect(at.ledger(), label).toEqual([OUTSIDE]);
+
+        const kept = (keptHere ? HERE_BYTES : 0) + (keptThere ? THERE_BYTES : 0);
+        const all = (markedHere ? HERE_BYTES : 0) + (markedThere ? THERE_BYTES : 0);
+        const bytes = (key: string) => at.noted(key).map((data) => data.bytes);
+        expect(bytes("tempKept"), label).toEqual(kept > 0 ? [kept] : []);
+        expect(bytes("tempRemoved"), label).toEqual(all > kept ? [all - kept] : []);
       }
-      await at.pass();
-
-      const markedHere = asked.here === "marked" || asked.here === "held";
-      const markedThere = asked.there === "marked" || asked.there === "out of reach";
-      expect(download(filesIn(at.tempHere)), label).toBe(asked.here === "unmarked");
-      expect(download(filesIn(at.tempThere)), label).toBe(asked.there === "unmarked");
-      if (asked.here !== "unmarked") expect(existsSync(at.tempHere), label).toBe(false);
-
-      const keptHere = markedHere && asked.keeps;
-      const keptThere = markedThere && asked.keeps && asked.keepsThere;
-      expect(download(at.keptHere()), label).toBe(keptHere);
-      expect(download(at.keptThere()), label).toBe(keptThere);
-      for (const file of [...at.keptHere(), ...at.keptThere()])
-        expect(file.endsWith(OUTSIDE), label).toBe(false);
-      // The ledger lets go of a file from outside only once it cannot stand on that computer.
-      if (asked.outside && asked.there === "unmarked")
-        expect(at.ledger(), label).toEqual([OUTSIDE]);
-
-      const kept = (keptHere ? HERE_BYTES : 0) + (keptThere ? THERE_BYTES : 0);
-      const all = (markedHere ? HERE_BYTES : 0) + (markedThere ? THERE_BYTES : 0);
-      const bytes = (key: string) => at.noted(key).map((data) => data.bytes);
-      expect(bytes("tempKept"), label).toEqual(kept > 0 ? [kept] : []);
-      expect(bytes("tempRemoved"), label).toEqual(all > kept ? [all - kept] : []);
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 });
