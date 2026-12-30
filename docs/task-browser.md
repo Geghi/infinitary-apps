@@ -2300,6 +2300,21 @@ and a page nothing answers at:
 one wake name for each outage,
 ended once the address answers,
 and only an address the crewmate opened on this computer checked.
+`taskBrowsers.fact.test.ts` holds the fact where it is more than one page's own words:
+two pages by their own sites and titles,
+a page on a refused address named by its host,
+Open over http's allowance,
+no Hide this page on the captain's own page
+and at most eight sites.
+`taskBrowsers.watching.test.ts` holds several views on one browser:
+one stream for all of them, each view's own pictures,
+the first view's check of whether anything answers,
+and a maximized view's room, which no other view changes.
+`taskBrowsers.opens.test.ts` holds a page from the project and Open again when a stop,
+the policy, a full computer or a folder that cannot be served comes while they wait:
+each refused in words, with the folder's server closed.
+`taskBrowsers.kept.test.ts` holds what stays of a stopped browser after a restart:
+the folder its page served and the sites its task may use.
 `taskBrowsers.starts.test.ts` holds a page's saved start against a stand-in: the open with `--start` keeping it and running it when nothing answers, only keeping it when something does, its wait for the build outside the task's queue so the captain's press answers meanwhile, its failure's words, its refusal off this computer; the captain's press running it instead of waking the crewmate and loading the page once it answers, once and only while the page is still on that address, a failure waking the crewmate once with how it failed, and the build stopped with the browser, forgotten at the close and stopped at the quit; each turn's begin and end told to the start owner with whether the browser is open again; and `emit_card`'s line said for a page this computer serves until a start is saved for it, and never for another site or on a computer that keeps no starts.
 `cardActions.browser.test.ts` holds that the crew's turn owner tells the task's browsers when a turn begins and ends, and that `emit_card` puts the card up with that one line.
 `pageStarts.integration.test.ts` runs a start through a real shell: the owner-only kept file read again by a new run, a loopback server in the saved folder answering and stopped on request, a start that exits first with its code, and a wait that runs out stopping its group, and a start whose folder is gone failing at once with the reason in its log, the corrected start then running; a build left alone when its browser stops during a turn, kept when the browser opened again by the turn's end and stopped at the end of a turn it is still stopped at, and one stopped at once with no turn running or at a close mid-turn.
