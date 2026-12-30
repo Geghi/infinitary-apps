@@ -37,6 +37,18 @@ import { staySchema } from "./workStay";
  */
 export const CHECKED_FILES_MAX_PER_ORDER = 64;
 
+/**
+ * How a prepare order's id says it follows the task's project to a new
+ * address: a started task's copy keeps its work and takes the new address,
+ * where any other prepare order reuses only a copy of the project it names.
+ * Homes from before these were named sent the same ids.
+ */
+export const followProjectOrder = (id: string): string => `follow-project:${id}`;
+export const movedAddressOrder = (orderId: string, digest: string): string =>
+  `${orderId}:origin:${digest}`;
+export const followsProjectAddress = (orderId: string): boolean =>
+  orderId.startsWith(followProjectOrder("")) || orderId.includes(movedAddressOrder("", ""));
+
 /** A task's branch name, as git would take it; git itself refuses the rest when it makes the branch. */
 const taskBranchSchema = z.string().min(1).max(255);
 
