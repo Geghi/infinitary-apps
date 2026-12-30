@@ -14,7 +14,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -127,7 +127,16 @@ function run({ command: [program = "", ...args] }: Check, { tree, home, main, wr
 }
 
 /** Runs main's checks over `head` merged into the main that `tree` is checked out at. */
-export async function checkVersion({ tree: folder, head }: { tree: string; head: string }): Promise<Checked> {
+export async function checkVersion(version: { tree: string; head: string }): Promise<Checked> {
+  const home = mkdtempSync(join(tmpdir(), "outside-checks-"));
+  try {
+    return await checkIn(home, version);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+async function checkIn(home: string, { tree: folder, head }: { tree: string; head: string }): Promise<Checked> {
   const tree = realpathSync(folder);
   const git = new Objects(tree);
   const main = (await git.read("rev-parse", "HEAD")).trim();
@@ -144,7 +153,6 @@ export async function checkVersion({ tree: folder, head }: { tree: string; head:
 
   const who = ["-c", "user.name=checks", "-c", "user.email=checks@localhost"];
   const commit = (await git.read(...who, "commit-tree", merged, "-p", main, "-p", head, "-m", "chore: merge the version into main")).trim();
-  const home = mkdtempSync(join(tmpdir(), "outside-checks-"));
   const written = paths.map((path) => join(tree, path));
   const { check } = JSON.parse(await git.read("show", `${main}:package.json`)).scripts as { check: string };
   const present = changes.filter((file) => file.status !== "D").map((file) => file.path);
