@@ -175,16 +175,19 @@ class ProjectFilterJourney : TalkJourney() {
         tap(By.res("focus-clear"))
         requireGone(By.res("focus-row"), "The × shows every project")
 
-        // With both panels set to south-pier, a pick of north-pier on Panels leaves the tab with none.
+        // With both panels set to south-pier, a pick of north-pier on Panels leaves the tab with none. The computer changes
+        // the panels' projects after the relaunches above, so the window that replaced another must still hear it.
         home("project-filter-panels-all-south")
         tab("panels")
         requireVisible(title(tally), "At All projects the panels show", 20_000)
         pickInFilter(north)
         val panels = By.res(tabRes("panels"))
-        requireGone(panels, "No panel shows in north-pier, so the tab leaves")
+        val left = waitForGone(panels)
+        CardNodes.awaitSettled()
+        picture("9-no-panel-focused")
+        requireThat(left, "No panel shows in north-pier, so the tab leaves")
         val instead = if (isWide()) "sidebar-tab-tasks" else "tab-home"
         requireSoon("The Panels tab gives way to $instead") { device.findObject(By.res(instead))?.let { it.isChecked || it.isSelected } == true }
-        picture("9-no-panel-focused")
         tap(By.res("focus-clear"))
         requireVisible(panels, "All projects brings the Panels tab back", 20_000)
     }

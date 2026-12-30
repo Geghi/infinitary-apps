@@ -169,14 +169,19 @@ class PanelsModel(private val session: PhoneSession, context: Context) {
     val undecided: List<PhonePanel> get() = panels.filterNot(::counts)
     private fun counts(panel: PhonePanel): Boolean = !panel.ownPresence || pages[panel.id]?.said == true
 
+    // Kept as values, so [release] can tell the session's handlers are still this model's.
+    private val onPush: (List<PhonePanelPush>) -> Unit = { pushes -> heard(pushes) }
+    private val onResync: () -> Unit = {
+        for (page in all()) page.resync()
+        scope.launch { read() }
+    }
+    private val onGrant: () -> Unit = { for (page in all()) page.regrant() }
+
     /** Hears the computer's pushes for as long as the model lives, and reads its panels and layout now. */
     suspend fun run() {
-        session.onPanelPush = { pushes -> heard(pushes) }
-        session.onPanelResync = {
-            for (page in all()) page.resync()
-            scope.launch { read() }
-        }
-        session.onPanelGrant = { for (page in all()) page.regrant() }
+        session.onPanelPush = onPush
+        session.onPanelResync = onResync
+        session.onPanelGrant = onGrant
         // What the phone holds became the computer's now again: the folded headers' pages catch up.
         scope.launch {
             merge(session.catchingUp, session.reach).collect { if (session.readsCurrent) for (page in pages.values) page.current() }
@@ -191,9 +196,14 @@ class PanelsModel(private val session: PhoneSession, context: Context) {
         }
     }
 
-    /** The model's pages go: the workspace left. */
+    /**
+     * The model's pages go: the workspace left. The session outlives the window, and Android can end a closing window after
+     * the one that replaced it has started, so the handlers of the new window's model stay.
+     */
     fun release() {
-        session.onPanelPush = null; session.onPanelResync = null; session.onPanelGrant = null
+        if (session.onPanelPush === onPush) session.onPanelPush = null
+        if (session.onPanelResync === onResync) session.onPanelResync = null
+        if (session.onPanelGrant === onGrant) session.onPanelGrant = null
         for (page in all()) page.release()
         pages.clear(); cardPages.clear()
         scope.cancel()

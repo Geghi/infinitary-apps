@@ -11,6 +11,18 @@
       "provenance": {
         "origin": "change"
       }
+    },
+    {
+      "id": "android-panels-keep-up-after-reopening",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Panels on your Android phone keep up after you reopen the app",
+      "body": "If you opened the Android app again while its last window was still closing, the Panels tab could stop following your computer until you next opened the app. It now keeps following it.",
+      "noPicture": "The panels look the same; they keep changing with the computer.",
+      "noDocsSite": "No docs site page describes the app closing and opening, and no page covers the Android app's tabs.",
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []
