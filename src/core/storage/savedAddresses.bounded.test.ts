@@ -265,7 +265,7 @@ const readHome = (db: Database.Database) => ({
 
 const CLEAN = { origins: KEPT, goal: `Clone it again from ${KEPT[0]}.` };
 
-/** The bytes of the home's database files, once it is closed. */
+/** The bytes of the home's database files, once it is closed; compared as a yes or no, since a failure would print them all. */
 const bytesOf = (home: string) =>
   readdirSync(home)
     .filter((file) => /\.db/.test(file))
@@ -275,11 +275,11 @@ const bytesOf = (home: string) =>
 describe("opening a record that names a project's address with a sign-in", () => {
   it("cleans it before anything reads a project, and leaves none in its file", () => {
     const home = homeWithSignIns();
-    expect(bytesOf(home)).toContain(KEY);
+    expect(bytesOf(home).includes(KEY)).toBe(true);
     const db = openDatabase(home);
     expect(readHome(db)).toEqual(CLEAN);
     db.close();
-    expect(bytesOf(home)).not.toContain(KEY);
+    expect(bytesOf(home).includes(KEY)).toBe(false);
   });
 
   // INF-17565: a start holds the main thread under 50 ms at a time while it opens the record.
@@ -292,7 +292,7 @@ describe("opening a record that names a project's address with a sign-in", () =>
       db.close();
       expect(write).toHaveBeenCalledTimes(writes);
     }
-    expect(bytesOf(home)).not.toContain(KEY);
+    expect(bytesOf(home).includes(KEY)).toBe(false);
   });
 
   it("makes the word index again, so its file holds no word of the sign-in", async () => {
@@ -315,14 +315,14 @@ describe("opening a record that names a project's address with a sign-in", () =>
     });
     indexed(old);
     old.close();
-    expect(words()).toContain(token.slice(3));
+    expect(words().includes(token.slice(3))).toBe(true);
 
     const db = await openDatabaseForStart(home);
     indexed(db);
     const found = db.prepare("SELECT count(*) FROM words.task_search WHERE task_search MATCH ?");
     expect(found.pluck().get("bakery")).toBe(2);
     db.close();
-    expect(words()).not.toContain(token.slice(3));
+    expect(words().includes(token.slice(3))).toBe(false);
   });
 
   it("cleans it at a start whose database thread fails", async () => {
@@ -332,6 +332,6 @@ describe("opening a record that names a project's address with a sign-in", () =>
     const db = await openDatabaseForStart(home);
     expect(readHome(db)).toEqual(CLEAN);
     db.close();
-    expect(bytesOf(home)).not.toContain(KEY);
+    expect(bytesOf(home).includes(KEY)).toBe(false);
   });
 });
