@@ -64,13 +64,13 @@ test("the captain sets the app's cost limit by keys and sees which recent tasks 
     await typeInto(amount, "8");
     await pressKey(amount, "Enter");
     await expect(row).toContainText(costLimitDescription({ limit: { usd: 8 }, recent: recent(2) }));
-    expect(saved()).toEqual({ usd: 8 });
+    await expect.poll(saved).toEqual({ usd: 8 });
 
     await focusOn(toggle);
     await pressKey(toggle, "Space");
     await expect(toggle).not.toBeChecked();
     await expect(amount).toHaveCount(0);
-    expect(saved()).toEqual({ none: true });
+    await expect.poll(saved).toEqual({ none: true });
   } finally {
     await launched.close();
   }
