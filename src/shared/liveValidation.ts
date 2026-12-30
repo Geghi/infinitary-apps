@@ -725,7 +725,8 @@ export function checkApproval(
             entry.card === permission.yes &&
             (entry.checks
               ? yesListsCheck(entry.checks, scenario)
-              : entry.at === permission.answer?.at &&
+              : // `answer.at` may be when a direction's words were given, earlier than its save.
+                entry.at === (permission.allowanceSnapshot?.at ?? permission.answer?.at) &&
                 entry.revision === permission.allowanceSnapshot?.revision),
         )),
   );

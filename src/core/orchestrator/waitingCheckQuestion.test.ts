@@ -5,6 +5,9 @@
  * approved from a standing direction about spelling. Each case drives the
  * crewmate's card and report tools and the captain's click.
  */
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ValidationScenario } from "@shared/liveValidation";
 import { expect, it, vi } from "vitest";
 import {
@@ -17,6 +20,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { KnowledgeService } from "../knowledge/knowledgeService";
+import { crewmateCardPicturesDir } from "../paths";
 import { seedProject } from "../workspace/seedProject";
 
 fakeCrewTimersEachTest();
@@ -110,6 +114,61 @@ async function asked() {
         },
       },
     });
+  /** Records a run in which only `scenario` ran, and passed. */
+  const run = (scenario: ValidationScenario) => {
+    const transcript = "read the account\n";
+    const dir = crewmateCardPicturesDir(h.paths, taskId);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${taskId}-transcript.txt`), transcript);
+    return onReport("The check ran.", undefined, {
+      validation: {
+        kind: "run",
+        id: "run-1",
+        head: HEAD,
+        scenarioRevision: 1,
+        completion: "complete",
+        verdict: "inconclusive",
+        reason: "One check ran; the other waits.",
+        observations: [CHECK, OTHER].map(({ id, expected }) =>
+          id === scenario.id
+            ? {
+                scenario: id,
+                result: "pass" as const,
+                live: true,
+                actual: expected,
+                evidence: ["transcript"],
+                standIns: [],
+                unproven: [],
+                attempted: [],
+              }
+            : {
+                scenario: id,
+                result: "untested" as const,
+                live: false,
+                actual: "It did not run this time.",
+                evidence: [],
+                standIns: [],
+                unproven: [expected],
+                attempted: ["The other check alone"],
+                reason: "Only the other check ran.",
+              },
+        ),
+        evidence: [
+          {
+            id: "transcript",
+            description: "The check's transcript",
+            digest: createHash("sha256").update(transcript).digest("hex"),
+            bytes: Buffer.byteLength(transcript),
+            file: `${taskId}-transcript.txt`,
+          },
+        ],
+      },
+    });
+  };
+  const runs = () =>
+    h.tasks
+      .get(taskId)
+      ?.delivery?.liveValidation?.runs.map(({ id, checkApprovals }) => ({ id, checkApprovals }));
   await request("ask-1");
   const show = async (over: Partial<Parameters<typeof onCard>[0]> = {}) =>
     onCard({
@@ -147,7 +206,7 @@ async function asked() {
     );
     return askedOn(h.supervisor, card.id);
   };
-  return { ...h, crewmate, taskId, card, direct, request, show, states, click, replied };
+  return { ...h, crewmate, taskId, card, direct, request, run, runs, show, states, click, replied };
 }
 
 it("refuses a revision that drops the unanswered request, and the card still takes the captain's click", async () => {
@@ -243,6 +302,31 @@ it("goes by when the captain said a direction, not when it was saved, also behin
     "standing rests on words heard before that question went up",
   );
 });
+
+// Review of outside request #3225's fix: the approval was recorded, then its run was refused.
+it.each(["direction", "override resting on one"])(
+  "accepts the run of a check approved from a %s saved after its words were given",
+  async (kind) => {
+    const h = await asked();
+    const saidAt = Date.now();
+    vi.advanceTimersByTime(1_000);
+    h.direct("d-late3", "Run live checks on my own accounts.", saidAt);
+    let allowance = "d:d-late3";
+    if (kind !== "direction") {
+      vi.advanceTimersByTime(1_000);
+      const cited = h.supervisor.overrides.citedDirection(h.taskId, allowance);
+      if (!cited.ok) throw new Error(cited.text);
+      const override = { ...cited, holds: ["proof" as const], until: "task" as const };
+      expect(h.supervisor.overrides.declareOverride(h.taskId, override)).toMatchObject({
+        ok: true,
+      });
+      allowance = "standing";
+    }
+    await h.request("from-yes", allowance, OTHER.id);
+    await h.run(OTHER);
+    expect(h.runs()).toEqual([{ id: "run-1", checkApprovals: ["from-yes"] }]);
+  },
+);
 
 it("refuses anyone else's revision of a card whose question waits, and the click still answers it", async () => {
   const h = await asked();

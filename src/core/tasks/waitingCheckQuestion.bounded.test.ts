@@ -4,6 +4,8 @@
  *
  * - A direction approves a check unless a question about that same check
  *   waits on a card and the direction was heard no later than it went up.
+ * - An approval a direction gave counts for the check's run while that
+ *   direction stands as it was saved.
  *
  * Bound: a question that is missing, recorded but on no card, waiting, on a
  * card that offers it no longer, declined or approved with its yes taken
@@ -15,6 +17,7 @@
  * or through an override resting on it.
  */
 import type { LiveValidation, ValidationScenario } from "@shared/liveValidation";
+import { checkApproval, type ValidationAllowance } from "@shared/liveValidation";
 import { expect, it } from "vitest";
 import { ctx, head, scenario } from "../../../tests/helpers/keyboardCloseValidation";
 import { decideValidation, recordValidation } from "./liveValidation";
@@ -120,8 +123,14 @@ it("approves from a direction except one no newer than the waiting question", ()
     const refused = one.question === "waiting" && one.about !== "other" && one.heard <= up;
     const state = asked(one);
     const card = one.named === "override" ? "standing" : "d:d-accounts";
-    const name = () =>
-      recordValidation(
+    const kept: ValidationAllowance & { words: string } = {
+      card,
+      words: "Use my account.",
+      at: one.named === "at-once" ? one.heard : NAMED_AT - 1,
+      heardAt: one.heard,
+    };
+    const name = () => {
+      const named = recordValidation(
         state,
         {
           kind: "request",
@@ -136,17 +145,14 @@ it("approves from a direction except one no newer than the waiting question", ()
         {
           ...ctx,
           at: NAMED_AT,
-          allowances: [
-            {
-              card,
-              words: "Use my account.",
-              at: one.named === "at-once" ? one.heard : NAMED_AT - 1,
-              heardAt: one.heard,
-            },
-          ],
+          allowances: [kept],
           asks: () => one.question !== "off-card",
         },
-      ).permissions.at(-1)?.state;
+      );
+      const counts = (allowance: ValidationAllowance) =>
+        checkApproval(named, CHECK, [allowance])?.request.id === "from-direction";
+      return counts(kept) && !counts({ ...kept, at: NAMED_AT + 1 }) ? "counts" : "does not count";
+    };
     let answer: string | undefined;
     try {
       answer = name();
@@ -155,6 +161,6 @@ it("approves from a direction except one no newer than the waiting question", ()
         ? "refused"
         : String(error);
     }
-    expect({ one, answer }).toEqual({ one, answer: refused ? "refused" : "approved" });
+    expect({ one, answer }).toEqual({ one, answer: refused ? "refused" : "counts" });
   }
 });
