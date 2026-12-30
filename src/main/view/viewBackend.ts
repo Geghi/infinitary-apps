@@ -783,10 +783,20 @@ export class ViewBackend {
     return splitDialAddress(at)?.host ?? at;
   }
 
-  /** The other Mac's name: as it says it, as it was saved when this Mac joined, or its address. */
+  /**
+   * The other Mac's name: as it says it, as it was saved when this Mac
+   * joined, as its welcome told this computer's work, or its address. A
+   * window refused for Can control is never welcomed, so it learns the name
+   * only from its work, once that work was let in (docs/view.md, "A computer
+   * that cannot control").
+   */
   private homeName(): string {
     return (
-      this.link.state().name ?? this.joined.read()?.name ?? this.record.name ?? this.homeAddress()
+      this.link.state().name ??
+      this.joined.read()?.name ??
+      this.record.name ??
+      this.workHere?.homeName() ??
+      this.homeAddress()
     );
   }
 
