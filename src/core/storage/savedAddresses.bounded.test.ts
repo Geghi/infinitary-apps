@@ -184,7 +184,7 @@ describe("a record that names a project's address with a sign-in", () => {
       },
       devices: () => [],
       raiseCard: (card) =>
-        cards.upsert({ ...card, author: "host", priority: 1, status: "open", createdAt: 1 }),
+        cards.upsert({ ...card, author: "host", priority: 1, status: "ready", createdAt: 1 }),
       tell: () => undefined,
       broadcast: () => undefined,
       home: scratchDir("infinitary-saved-address-home-"),
