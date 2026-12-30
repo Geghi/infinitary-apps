@@ -142,7 +142,7 @@ describe("the posts", () => {
       realPosts(JSON.stringify({ posts: rows }))
         .map(({ expected }) => expected.handling)
         .filter((handling) => handling === "offer"),
-    ).toHaveLength(7);
+    ).toHaveLength(4);
     expect(() => realPosts(JSON.stringify({ posts: rows.slice(1) }))).toThrow("lacks 1");
   });
 

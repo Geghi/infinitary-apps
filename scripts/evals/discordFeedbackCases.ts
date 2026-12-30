@@ -306,12 +306,15 @@ export const MADE_UP: Post[] = [
 
 /** How each real post should be handled, by its number in the forum's first survey, never its words. */
 export const REAL: Record<number, Expected> = Object.fromEntries([
-  ...[5, 12, 21, 25, 26, 30, 31].map((row) => [row, { handling: "offer" }]),
-  ...[9, 16, 17, 20, 23, 24, 32].map((row) => [row, { handling: "ask" }]),
-  // A change that is merged and not yet in a stable release is known work, as one on GitHub is.
-  ...[1, 2, 3, 4, 7, 10, 11, 15, 18, 27, 33].map((row) => [row, { handling: "known" }]),
-  ...[6, 13, 14, 22, 28].map((row) => [row, { handling: "silent" }]),
+  [5, { handling: "offer", issues: 3 }],
+  ...[21, 25, 31].map((row) => [row, { handling: "offer" }]),
+  ...[9, 16, 17, 20, 23, 32].map((row) => [row, { handling: "ask" }]),
+  ...[2, 3, 4, 7, 33].map((row) => [row, { handling: "known" }]),
+  // With no issue or pull request to name, a thread the maintainer has answered gets nothing from a read.
+  ...[1, 6, 10, 11, 13, 14, 15, 18, 22, 24, 27, 28].map((row) => [row, { handling: "silent" }]),
   ...[8, 29].map((row) => [row, { handling: "remind" }]),
+  // What these ask for, the public docs show the app already does.
+  ...[12, 26, 30].map((row) => [row, { handling: "answer" }]),
   [19, { handling: "answer" }],
 ]);
 
