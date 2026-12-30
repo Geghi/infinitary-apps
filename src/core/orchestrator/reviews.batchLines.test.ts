@@ -12,6 +12,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { CrewMachines } from "../placed/crewMachines";
 
@@ -95,6 +96,79 @@ async function changeInAProject() {
     });
   };
   return { repo, harness, reviewer, taskId, worktree, git, commit, review, recordBatch };
+}
+
+/**
+ * The brief of a review of a change on another computer, built on the batch version `version`:
+ * with `carriesOwn`, that version carried the change's earlier version too, and the computer goes
+ * away before it answers the read that names it.
+ */
+async function placedReview(carriesOwn: boolean) {
+  const head = "0123456789abcdef0123456789abcdef01234567";
+  const version = "fedcba9876543210fedcba9876543210fedcba98";
+  const repo = gitRepo();
+  try {
+    const machines = {
+      computers: () => [],
+      ready: () => true,
+      folders: (device: string, id: string) => ({
+        work: `/${device}/${id}/work`,
+        sessions: `/${device}/${id}/sessions`,
+        evidence: `/${device}/${id}/evidence`,
+      }),
+      checkedOut: async () => null,
+      revision: async (...ask: Parameters<CrewMachines["revision"]>) => {
+        if (ask[8]?.length) throw new Error("The connection closed.");
+        return {
+          headSha: head,
+          changedFiles: ["src/meter.ts", "src/readings.ts"],
+          onBatch: { from: version, changedFiles: ["src/meter.ts"] },
+          changeLines: { base: version, added: 1, deleted: 0 },
+        };
+      },
+    } as unknown as CrewMachines;
+    const { supervisor, tasks, repos } = setup(fakeCrewmate(), { machines });
+    const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
+    repos.configure(view.id, { delivery: "direct-pr" });
+    const { taskId } = await supervisor.intake.commission({
+      title: "Trim the meter words",
+      intent: intentOf("trim the meter words"),
+      repoId: view.id,
+    });
+    await tick();
+    tasks.placement.setDevice(taskId, "mini");
+    if (carriesOwn)
+      repos.recordBatch(view.id, {
+        ...EMPTY_BATCH_RECORD,
+        open: {
+          branch: "infinitary/batch/one",
+          head: version,
+          base: "main",
+          since: 1,
+          members: ["readings", taskId].map((id) => ({
+            taskId: id,
+            branch: `inf/${id}`,
+            head: version,
+            commit: version,
+            title: id,
+            body: `${id}.`,
+            at: 1,
+          })),
+        },
+      });
+    // Whether the reviewer then starts on that computer is the placement tests' to pin.
+    await supervisor.intake
+      .commission({
+        title: "Review",
+        intent: intentOf("trim the meter words"),
+        shape: { review_of: taskId },
+      })
+      .catch(() => {});
+    const [opened] = tasks.graph.children(taskId).filter((child) => child.shape?.kind === "review");
+    return { prompt: opened?.prompt, head, version };
+  } finally {
+    repo.dispose();
+  }
 }
 
 // A change its crewmate built on a waiting batch's version, without being
@@ -194,56 +268,106 @@ describe("a review round on a change built on a waiting batch version", () => {
     }
   });
 
-  // INF-12199, for a change that runs on another computer: that computer reads it, and an answer
-  // from one that names no batch version is `reviews.test.ts`'s placed case.
-  it("gives the reviewer the paths and the commit another computer read the change from", async () => {
-    const HEAD = "0123456789abcdef0123456789abcdef01234567";
-    const VERSION = "fedcba9876543210fedcba9876543210fedcba98";
-    const repo = gitRepo();
+  // INF-12199's review: where the batch version holds an earlier version of the change that a later
+  // change of the batch edited again, that work cannot be taken out, and a list read from there
+  // would leave out the change's own first file with no word of it.
+  it("lists every file against the default branch where the version holds the change's own earlier work", async () => {
+    const at = await changeInAProject();
+    const { repo, git, commit, worktree, harness, reviewer } = at;
     try {
-      const machines = {
-        computers: () => [],
-        ready: () => true,
-        folders: (device: string, id: string) => ({
-          work: `/${device}/${id}/work`,
-          sessions: `/${device}/${id}/sessions`,
-          evidence: `/${device}/${id}/evidence`,
-        }),
-        checkedOut: async () => null,
-        revision: async () => ({
-          headSha: HEAD,
-          changedFiles: ["src/meter.ts", "src/readings.ts"],
-          onBatch: { from: VERSION, changedFiles: ["src/meter.ts"] },
-          changeLines: { base: VERSION, added: 1, deleted: 0 },
-        }),
-      } as unknown as CrewMachines;
-      const builder = fakeCrewmate();
-      const { supervisor, tasks, repos } = setup(builder, { machines });
-      const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
-      repos.configure(view.id, { delivery: "direct-pr" });
-      const { taskId } = await supervisor.intake.commission({
-        title: "Trim the meter words",
-        intent: intentOf("trim the meter words"),
-        repoId: view.id,
+      const main = git(repo.dir, "rev-parse", "main");
+      git(repo.dir, "checkout", "-q", "-b", "infinitary/batch/one", "main");
+      const earlier = commit(repo.dir, "fix: trim the meter words", "meter.ts", "// short\n");
+      const version = commit(repo.dir, "feat: name the meter", "meter.ts", "// short name\n");
+      git(repo.dir, "checkout", "-q", "main");
+      git(worktree, "reset", "-q", "--hard", version);
+      const head = commit(worktree, "fix: name the unit", "unit.ts", "// kWh\n");
+      const member = (taskId: string, commitSha: string, title: string) => ({
+        taskId,
+        branch: `inf/${taskId}`,
+        head: commitSha,
+        commit: commitSha,
+        title,
+        body: `${title}.`,
+        at: 1,
       });
-      await tick();
-      tasks.placement.setDevice(taskId, "mini");
-      // Whether the reviewer then starts on that computer is the placement tests' to pin.
-      await supervisor.intake
-        .commission({
-          title: "Review",
-          intent: intentOf("trim the meter words"),
-          shape: { review_of: taskId },
-        })
-        .catch(() => {});
-      const [opened] = tasks.graph
-        .children(taskId)
-        .filter((child) => child.shape?.kind === "review");
-      expect(opened?.prompt).toContain(`(git diff ${VERSION} ${HEAD})`);
-      expect(opened?.prompt).toContain('- "src/meter.ts"');
-      expect(opened?.prompt).not.toContain("src/readings.ts");
+      harness.repos.recordBatch(harness.tasks.get(at.taskId)?.repoId ?? "", {
+        ...EMPTY_BATCH_RECORD,
+        open: {
+          branch: "infinitary/batch/one",
+          head: version,
+          base: main,
+          since: 1,
+          members: [
+            member(at.taskId, earlier, "Trim the meter words"),
+            member("names", version, "Name the meter"),
+          ],
+        },
+      });
+
+      await at.review();
+      await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(1));
+      const brief = reviewer.promptCalls[0] ?? "";
+      expect(brief).toContain(`(git diff <default>...${head})`);
+      expect(brief).toContain('- "meter.ts"');
+      expect(brief).toContain('- "unit.ts"');
     } finally {
       repo.dispose();
     }
+  });
+
+  // INF-12199's review: a reviewer's own clone holds the commits its branch names, and the commit
+  // a change starts at is none of them once the change took newer commits from the default branch.
+  it("names what to read in a clone that lacks the commit the change starts at", async () => {
+    const at = await changeInAProject();
+    const { repo, git, commit, worktree, reviewer } = at;
+    const clone = scratchDir("infinitary-review-clone-");
+    try {
+      const main = git(repo.dir, "rev-parse", "main");
+      git(repo.dir, "checkout", "-q", "-b", "infinitary/batch/one", "main");
+      const version = commit(repo.dir, "feat: add the readings", "readings.ts", "// readings\n");
+      const newer = commit(repo.dir, "feat: add the units", "units.ts", "// units\n");
+      git(repo.dir, "checkout", "-q", "main");
+      commit(repo.dir, "feat: add a clock", "clock.ts", "// clock\n");
+      git(worktree, "reset", "-q", "--hard", version);
+      commit(worktree, "fix: trim the meter words", "meter.ts", "// short\n");
+      git(worktree, "merge", "-q", "--no-edit", "main");
+      at.recordBatch(main, version, newer);
+
+      await at.review();
+      await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(1));
+      const brief = reviewer.promptCalls[0] ?? "";
+      git(clone, "clone", "-q", "--no-local", repo.dir, ".");
+      const [, start = "", head = ""] = /\(git diff (\S+) (\S+)\)/.exec(brief) ?? [];
+      expect(() => git(clone, "cat-file", "-e", `${start}^{commit}`)).toThrow();
+      const [, instead = ""] =
+        new RegExp(`if ${start} is not in this working copy.*?git diff (\\S+) -- <path>`).exec(
+          brief,
+        ) ?? [];
+      expect(instead).toBe(`<default>...${head}`);
+      expect(
+        git(clone, "diff", "--name-only", instead.replace("<default>", "main"), "--", "meter.ts"),
+      ).toBe("meter.ts");
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  // INF-12199, for a change that runs on another computer: that computer reads it, and an answer
+  // from one that names no batch version is `reviews.test.ts`'s placed case.
+  it("gives the reviewer the paths and the commit another computer read the change from", async () => {
+    const { prompt, head, version } = await placedReview(false);
+    expect(prompt).toContain(`(git diff ${version} ${head})`);
+    expect(prompt).toContain('- "src/meter.ts"');
+    expect(prompt).not.toContain("src/readings.ts");
+  });
+
+  // INF-12199's review: that computer's first answer is read before it hears which of the version's
+  // changes are the change's own, so it cannot stand in for the second.
+  it("lists every file where another computer could not say which work of the version is the change's own", async () => {
+    const { prompt, head } = await placedReview(true);
+    expect(prompt).toContain(`(git diff <default>...${head})`);
+    expect(prompt).toContain('- "src/meter.ts"');
+    expect(prompt).toContain('- "src/readings.ts"');
   });
 });

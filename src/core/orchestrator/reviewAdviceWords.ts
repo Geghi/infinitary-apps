@@ -113,9 +113,11 @@ export function renderReviewAdviceBrief(facts: ReviewAdviceFacts): string {
           facts.card.body,
         ];
   // i18n-exempt: served to the adviser crewmate, stays English
+  const whole = `git diff against its merge base with ${facts.base ?? "the default branch"}`;
+  // i18n-exempt: served to the adviser crewmate, stays English
   const reads = facts.onBatch
-    ? `git diff ${facts.onBatch} ${facts.headSha}, which leaves out the other changes in the batch or practice version it is built on`
-    : `git diff against its merge base with ${facts.base ?? "the default branch"}`;
+    ? `git diff ${facts.onBatch} ${facts.headSha}, which leaves out the other changes in the batch or practice version it is built on; if ${facts.onBatch} is not in your working copy, use ${whole}, which shows those changes too`
+    : whole;
   // i18n-exempt: served to the adviser crewmate in its brief, stays English
   return [
     `Goal: advise the captain on the review findings about "${facts.builderTitle}", and report one typed verdict.`,

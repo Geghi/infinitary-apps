@@ -124,6 +124,12 @@ export type TaskWorkspace = {
 /** What a change adds and deletes in text lines, against the commit it was read from. */
 export type ChangeLineCount = {
   base: string;
+  /**
+   * `base` holds earlier work of this change that could not be taken out of
+   * the batch version under it (`batchCountBase`), so what it changed since
+   * leaves that work out.
+   */
+  ownLeftIn?: true;
   /** Lines in files the project does not mark generated. */
   added: number;
   deleted: number;
@@ -409,30 +415,41 @@ export class WorkspaceService {
 
   /**
    * The change at a head as a review reads it where `changeLines` counted it
-   * from a batch or practice version (`base`): that commit and the paths
-   * changed since. Undefined where the count starts at `builtOn` or where the
-   * head left the branch work goes into, which `reviewChangedFiles` reads from.
+   * from a batch or practice version: that commit and the paths changed
+   * since. Undefined where the count starts at `builtOn` or where the head
+   * left the branch work goes into, and where it holds the change's own work
+   * (`ownLeftIn`), whose files that list would miss: `reviewChangedFiles`
+   * then reads the change.
    */
   async changeOnBatch(
     repoDir: string,
     headSha: string,
-    /** The commit `changeLines` counted from at this head. */
-    base: string,
+    /** What `changeLines` counted at this head. */
+    { base, ownLeftIn }: Pick<ChangeLineCount, "base" | "ownLeftIn">,
     /** The approved version the head builds on, as `builtOnAt` read it. */
     builtOn?: string,
     /** As `reviewChangedFiles`'s. */
     defaultBranch?: string,
   ): Promise<ChangeOnBatch | undefined> {
-    if (base === builtOn) return undefined;
-    const main = await reviewDiffBase(
-      repoDir,
-      defaultBranch,
-      this.options.workingBranch?.(repoDir),
-    );
-    if (base === (await git(repoDir, ["merge-base", main, headSha]))) return undefined;
+    if (ownLeftIn || base === builtOn) return undefined;
+    if (await this.onReviewBase(repoDir, base, defaultBranch)) return undefined;
     // The base may be a merge no branch names (`stackedBase`), which shares several commits with the
     // head: `base...head` would read from one of them, so the two are compared directly.
     return { from: base, changedFiles: await changedPaths(repoDir, base, headSha) };
+  }
+
+  /** Whether the branch a review measures from holds a commit; false where this checkout lacks it. */
+  async onReviewBase(
+    repoDir: string,
+    commit: string,
+    /** As `reviewChangedFiles`'s. */
+    defaultBranch?: string,
+  ): Promise<boolean> {
+    return isAncestor(
+      repoDir,
+      commit,
+      await reviewDiffBase(repoDir, defaultBranch, this.options.workingBranch?.(repoDir)),
+    );
   }
 
   /**
@@ -564,15 +581,22 @@ export class WorkspaceService {
         this.options.workingBranch?.(repoDir),
       );
       const batch = await nearestAncestor(repoDir, headSha, batchBases);
+      const under =
+        batch && (await batchCountBase(repoDir, { batch, head: headSha, main, ownEarlier }));
       const base = await stackedBase(repoDir, {
         head: headSha,
         main,
         fork: await git(repoDir, ["merge-base", main, headSha]),
-        batch: batch && (await batchCountBase(repoDir, { batch, head: headSha, main, ownEarlier })),
+        ...(under ? { batch: under.base } : {}),
         versions: typeof builtOn === "string" ? [{ head: builtOn }] : builtOn,
       });
       const lines = await countChangeLines(repoDir, base, headSha);
-      return { base, ...lines, ...(await projectFolderChanges(repoDir, base, headSha)) };
+      return {
+        base,
+        ...(under?.ownLeftIn ? { ownLeftIn: true } : {}),
+        ...lines,
+        ...(await projectFolderChanges(repoDir, base, headSha)),
+      };
     } catch {
       return null;
     }

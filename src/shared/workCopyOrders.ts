@@ -287,7 +287,7 @@ export const workingCopyOrders = {
        * Where `changeLines` counts from a batch version: that commit and the
        * paths changed since it, which a review reads in place of
        * `changedFiles` (`revision-change-on-batch.md`). Absent for any other
-       * version, and from an older computer.
+       * version, beside `changeLines.ownLeftIn`, and from an older computer.
        */
       onBatch: changeOnBatchSchema.optional(),
       fileStats: z.array(changeFileStatSchema).optional(),
@@ -301,6 +301,11 @@ export const workingCopyOrders = {
       changeLines: z
         .object({
           base: commitSchema,
+          /**
+           * `base` holds earlier work of this change that could not be taken
+           * out of the batch version under it (`revision-change-on-batch.md`).
+           */
+          ownLeftIn: z.literal(true).optional(),
           added: z.number().int().nonnegative(),
           deleted: z.number().int().nonnegative(),
           /** Lines in files marked generated, apart from the counts above; absent from an older computer. */

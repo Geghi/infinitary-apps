@@ -243662,6 +243662,10 @@
                   "type": "string",
                   "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
                 },
+                "ownLeftIn": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "added": {
                   "type": "integer",
                   "minimum": 0,

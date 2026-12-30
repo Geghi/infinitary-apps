@@ -55,7 +55,8 @@ A later turn whose assignment changed is served only the difference (`renderRevi
    such as by bringing it up to date,
    is said as rewritten with the `git range-diff` that lines the two versions up,
    each from what it was read from,
-   which for a change built on a batch version is that version;
+   which for a change built on a batch version is that version,
+   and with the same command from the branch work goes into for a working copy that lacks it;
    a range the host could not read is said with the `git log` and `git diff` that read it.
    Then the checklist's count at the new head and the paths that entered or left it.
 4. Each other part whose words changed,

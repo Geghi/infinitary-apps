@@ -331,6 +331,8 @@ describe("renderReviewHandoff", () => {
     });
     const text = handoff(readOf(facts({ onBatch: FIRST })), now);
     expect(text).toContain(`git range-diff ${FIRST}..${HEAD} ${SECOND}..${NEXT} lines`);
+    // INF-12199's review: a reviewer's own clone may hold neither version.
+    expect(text).toContain(`git range-diff <default>..${HEAD} <default>..${NEXT} does`);
     expect(text).toContain(`git diff --name-only ${SECOND} ${NEXT} lists them all`);
   });
 

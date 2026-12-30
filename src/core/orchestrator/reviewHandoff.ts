@@ -194,6 +194,7 @@ function checklistLines(input: {
     return built.parts.find((entry) => entry.key === "checklist")?.lines ?? [];
   const head = facts.headSha;
   const since = facts.sinceRead?.from === read.head ? facts.sinceRead : undefined;
+  const wholeRanges = `${built.from}..${read.head} ${built.from}..${head}`;
   const lines: string[] = [];
   if (facts.headSha !== read.head) {
     // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
@@ -203,7 +204,11 @@ function checklistLines(input: {
       );
     else if (!since.ancestor)
       lines.push(
-        `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${read.commits} ${built.range.commits} lines the two versions up commit by commit.`,
+        `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${read.commits} ${built.range.commits} lines the two versions up commit by commit.${
+          `${read.commits} ${built.range.commits}` === wholeRanges
+            ? ""
+            : ` If a commit it starts at is not in this working copy, git range-diff ${wholeRanges} does, with other changes' commits too.`
+        }`,
       );
     else
       lines.push(

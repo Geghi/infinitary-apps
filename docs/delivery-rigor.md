@@ -815,9 +815,17 @@ The host never infers a stop from a wait on the captain and keeps no round count
    "Line counts on merge cards"),
    so they leave out that version's other changes,
    which have reviews of their own.
+   Where that version holds earlier work of the change itself that cannot be taken out of it,
+   or the computer holding the change could not answer,
+   they start at the branch work goes into,
+   so the checklist is longer and misses none of the change's files.
+   The brief also says what to read in a working copy that lacks the commit they start at,
+   which no branch may name.
    A review commissioned after an earlier review of the same builder passed at another version names that passed version and reads only what changed since it, not the whole change again (INF-401, the captain's direction for an unavoidable update).
    Its brief gives the reviewer `git range-diff` between the two versions,
-   each from the version it was built on,
+   each from what was under it,
+   a batch's version or another task's approved version (`Reviews.ownStart`),
+   or both from the branch work goes into where the checklist itself holds another task's work,
    keeps the complete checklist to compare path by path,
    and says a path whose change reads the same was reviewed at the pass.
    The review task records that version as `passedHead`, so each later turn of that review, a re-review after findings included, keeps the same scope.

@@ -11,6 +11,10 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
+import { mergeApproval } from "../../../tests/helpers/mergeApproval";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { seedTask } from "../tasks/seedTask";
 import { renderReviewBrief } from "./reviewBrief";
 
 // This file chains real git and is not about the utility-QoS clamp (tests/helpers/unclampedQos.ts).
@@ -32,8 +36,9 @@ vi.setConfig({ testTimeout: 60_000 });
 // Bounded check: every place a version may start, against whether it took newer commits from the
 // default branch since, whether the batch version carried an earlier version of the same change,
 // whether another change there edits the same file, and where the version an earlier review passed
-// was built. The facts, the brief and git are the app's own; each command is run as the brief
-// words it. `combine.oldVersion.bounded.test.ts` owns the line count's own routes.
+// was built: on the default branch, on an older version of the batch, or on the approved version of
+// another change the batch then took in. The facts, the brief and git are the app's own; each
+// command is run as the brief words it. `combine.oldVersion.bounded.test.ts` owns the line count's own routes.
 
 const STARTS = [
   "the default branch",
@@ -44,7 +49,12 @@ const STARTS = [
 type Start = (typeof STARTS)[number];
 
 const EITHER = [false, true] as const;
-const PASSED = ["nowhere", "the default branch", "the older batch version"] as const;
+const PASSED = [
+  "nowhere",
+  "the default branch",
+  "the older batch version",
+  "another change's approved version",
+] as const;
 
 const METER = "src/meter.ts";
 const LABELS = "src/labels.ts";
@@ -102,6 +112,14 @@ describe("a review's checklist and commands on a change built on a batch version
       const first = commit(git(repo.dir, "rev-parse", "main"), "feat: add the labels", {
         [LABELS]: labels("// kWh", "// total"),
       });
+      seedTask(harness.tasks, {
+        id: "readings",
+        title: "Add the readings",
+        status: "idle",
+        repoId: view.id,
+        branch: "inf/readings",
+        worktreeDir: scratchDir("infinitary-review-readings-"),
+      });
 
       const carries = start === "a version whose batch merged" ? [false] : EITHER;
       for (const newerDefault of EITHER)
@@ -113,6 +131,11 @@ describe("a review's checklist and commands on a change built on a batch version
               ...(sameFile ? { [LABELS]: labels("// kWh, read hourly", "// total") } : {}),
             };
             const earlierOwn = commit(first, TRIM, mine);
+            const approved = commit(first, "feat: read the meters", others);
+            seedDelivery(harness.tasks, "readings", {
+              headSha: approved,
+              mergeAuthorization: mergeApproval(view.id, [approved]),
+            });
             const readings = commit(first, "feat: add the readings", others);
             const older = carriesOwn ? commit(readings, TRIM, mine) : readings;
             const newer = commit(older, "feat: add the units", {
@@ -120,9 +143,9 @@ describe("a review's checklist and commands on a change built on a batch version
             });
             /** The change on `on`, its label worded `last`: a batch version that carried its first commit has it already. */
             const change = (on: string, last: string) => {
-              const batch = on !== first;
-              return commit(batch && carriesOwn ? on : commit(on, TRIM, mine), NAME_UNIT, {
-                [LABELS]: labels(batch && sameFile ? "// kWh, read hourly" : "// kWh", last),
+              const holdsFirst = carriesOwn && (on === older || on === newer);
+              return commit(holdsFirst ? on : commit(on, TRIM, mine), NAME_UNIT, {
+                [LABELS]: labels(on !== first && sameFile ? "// kWh, read hourly" : "// kWh", last),
               });
             };
             const merged = start === "a version whose batch merged";
@@ -196,10 +219,13 @@ describe("a review's checklist and commands on a change built on a batch version
 
             for (const passedOn of PASSED) {
               const where = JSON.stringify({ newerDefault, carriesOwn, sameFile, passedOn });
-              const passed =
-                passedOn === "nowhere"
-                  ? undefined
-                  : change(passedOn === "the default branch" ? first : older, "// total, kWh");
+              const passedAt = {
+                nowhere: undefined,
+                "the default branch": first,
+                "the older batch version": older,
+                "another change's approved version": approved,
+              }[passedOn];
+              const passed = passedAt && change(passedAt, "// total, kWh");
               git(worktree, "checkout", "-q", "-B", task.branch, head);
               const builderNow = harness.tasks.get(taskId);
               if (!builderNow) throw new Error(`${taskId} is gone.`);

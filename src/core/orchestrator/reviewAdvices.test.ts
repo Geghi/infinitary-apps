@@ -172,12 +172,15 @@ describe("Advise on a Review finding card", () => {
     {
       now: "still at the version the findings read",
       head: FINDING_HEAD,
-      reads: `Read what it changes with git diff ${BATCH_VERSION} ${FINDING_HEAD},`,
+      reads: [
+        `Read what it changes with git diff ${BATCH_VERSION} ${FINDING_HEAD},`,
+        `if ${BATCH_VERSION} is not in your working copy, use git diff against its merge base`,
+      ],
     },
     {
       now: "moved on since",
       head: "9e8d7c6b5a49382716051423f3e2d1c0b9a8f7e6",
-      reads: "Read what it changes with git diff against its merge base with the default branch.",
+      reads: ["Read what it changes with git diff against its merge base with the default branch."],
     },
   ])("reads a change built on a batch version from that version, $now", async ({ head, reads }) => {
     const h = await reviewedFinding();
@@ -207,13 +210,14 @@ describe("Advise on a Review finding card", () => {
       deleted: 0,
     });
     Object.assign(h.workspace, {
-      changeOnBatch: async (_repo: string, _head: string, from: string) => ({
-        from,
+      changeOnBatch: async (_repo: string, _head: string, counted: { base: string }) => ({
+        from: counted.base,
         changedFiles: ["src/board.ts"],
       }),
     });
     h.press();
-    expect(await h.briefed()).toContain(reads);
+    const brief = await h.briefed();
+    for (const words of reads) expect(brief).toContain(words);
   });
 
   it("tells the reviewer once, and brings the card back unread at the turn that answers", async () => {

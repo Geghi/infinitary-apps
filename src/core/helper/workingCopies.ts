@@ -906,7 +906,7 @@ export class WorkingCopies {
     // A count that leaves out approved versions too is a merge card's, which no review reads.
     const onBatch =
       changeLines && batchBases?.length && !countFrom.length
-        ? await this.workspace.changeOnBatch(workspace.repoDir, head, changeLines.base, from, base)
+        ? await this.workspace.changeOnBatch(workspace.repoDir, head, changeLines, from, base)
         : undefined;
     const commitsUnder = await this.workspace.commitsUnder(workspace.repoDir, head, base);
     const sinceRead = since ? await this.workspace.sinceRead(workspace.repoDir, since, head) : null;
