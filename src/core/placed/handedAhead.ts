@@ -5,7 +5,7 @@ import type { TaskService } from "../tasks/taskService";
  * The stops a closed task handed on, on a computer that runs work, to a task
  * that had no computer yet (docs/leftover-programs.md, "On a computer that
  * runs work"). They wait in that task's folder there: a start on that
- * computer finds them as its own, and one anywhere else, or a close, leaves
+ * computer finds them as its own; another place for it, or a close, leaves
  * them to the leftover rule (`PlacedCopies.retireLeftover`), which runs them.
  *
  * The record alone says whether they wait, so the rule holds after a restart.
@@ -15,8 +15,6 @@ import type { TaskService } from "../tasks/taskService";
 export class HandedAhead {
   /** The computers each unplaced task was handed stops on in this run. */
   private readonly computers = new Map<string, Set<string>>();
-  /** The folders left to the leftover rule in this run, by computer and task. */
-  private readonly retired = new Set<string>();
 
   constructor(
     private readonly options: {
@@ -50,19 +48,20 @@ export class HandedAhead {
       if (there && (record.status === "open" || record.activity === "starting")) continue;
       computers.delete(deviceId);
       if (there) continue;
-      this.retired.add(`${deviceId}:${task}`);
       this.options.retire(deviceId, task);
     }
     if (computers.size === 0) this.computers.delete(task);
   }
 
   /**
-   * Whether that computer only ran stops handed on to the task, which never
-   * ran there: its crewmate started none of what they stop, so it hears
-   * nothing of them, as when they run at the first task's own close.
+   * Whether that close order of a task still open only ran stops handed on
+   * to it: its crewmate started none of what they stop, so it hears nothing
+   * of them, as when they run at the first task's own close. The close of a
+   * task that ran there and left names an order of its own (`move-close`,
+   * `left-close`); the plain one is the leftover rule's.
    */
-  neverRanThere(deviceId: string, task: string): boolean {
-    return this.retired.has(`${deviceId}:${task}`);
+  onlyHandedOn(deviceId: string, task: string, order: string): boolean {
+    return order === `close:${task}` && this.followsOneOn(deviceId, task);
   }
 
   /** Whether a task it carries on or retries, however far back, closed on that computer. */

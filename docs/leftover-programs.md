@@ -225,7 +225,7 @@ or as the earlier attempt of a stronger-model retry,
 hands its stops to that task,
 after the successor's own,
 and runs none of them:
-what it registered belongs to the work that goes on (`openSuccessor`).
+what it registered belongs to the work that goes on (`keepsDecision`).
 
 The successor's own close decides its keeps (`keepsDecision`, the one rule the home's sweep, each close order and each later decision read), and until then each job runs on, its kept folder in place:
 
@@ -256,13 +256,19 @@ for a task still open,
 as after a move off that computer (`kept-jobs.md`),
 or for one carried on by a task that does not run there,
 and the order's answer carries the report (`leftovers`),
-which the home writes on the task's timeline once (`PlacedCloses.closeThere`).
+which the home takes once (`PlacedCloses.closeThere`):
+it records the kept jobs,
+then writes the report on the task's timeline with the order it answers (`leftoversOrder`).
+A computer answers an order asked again as it answered it first,
+and a closed task's order is asked again after each start and at its file cleanup,
+so that line, matched by order and report and outlasting a restart, keeps a job removed or forgotten since from being listed, or removed, again.
 An order that says nothing on keeps, as from a home without the change, removes them, or hands them on with the stops when it names a task that carries the work on.
 With both, the stops go to that task and the jobs stay running; an older version hands both on, and they are decided there by that task's close.
 
 Stops handed there to a task with no computer yet wait in its folder on that computer (`HandedAhead`, `src/core/placed/handedAhead.ts`).
 A start there finds them as its own.
-A start anywhere else,
+Another computer chosen for the task,
+its start here,
 or a close before any start,
 leaves them to the leftover rule (`PlacedCopies.retireLeftover`),
 which runs them there at once,

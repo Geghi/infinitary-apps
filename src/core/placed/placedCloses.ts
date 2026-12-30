@@ -61,7 +61,7 @@ export type PlacedClosesOptions = {
 };
 
 export class PlacedCloses {
-  /** Close orders whose report is already noted on their task's timeline in this run, by computer and order. */
+  /** The answers already taken in this run for tasks recorded here, by computer, order and report. */
   private readonly leftoversNoted = new Set<string>();
   /** The answers taken for tasks with no record here, so a job the person removed or forgot stays gone. */
   private readonly unrecordedTaken = new Set<string>();
@@ -176,37 +176,28 @@ export class PlacedCloses {
             `could not drop the stops ${task} left with ${deviceId}: ${caught instanceof Error ? caught.message : String(caught)}`,
           ),
       );
-    // An order asked again is answered as it was: its report is noted once.
-    const noted = `${deviceId}:${orderId}`;
-    if (report && this.options.tasks.get(task) && !this.leftoversNoted.has(noted)) {
-      this.leftoversNoted.add(noted);
-      const same = JSON.stringify(report);
-      const already = this.options.tasks
-        .timeline(task)
-        .some(
-          (event) =>
-            event.data?.leftoversComputerId === deviceId &&
-            JSON.stringify(leftoversOf(event.data)) === same,
-        );
-      if (!already) noteLeftovers(this.options.tasks, task, report, deviceId);
-    }
     if (next && nextUnplaced && report?.handed) this.options.handedAhead?.(deviceId, next.id);
     // Its kept jobs run there now, recorded here by that computer (`KeptJobs`, once per job).
     // The record is read again: the task may have closed while that computer
-    // swept, and an order asked again is answered as it was asked first, so
-    // only a keeping close it has now leaves them kept for good. The rest
-    // wait for the close that decides them, which is asked now if it came.
+    // swept, so only a keeping close it has now leaves them kept for good. The
+    // rest wait for the close that decides them, which is asked now if it came.
     const now = this.options.tasks.get(task);
-    // The leftover rule asks a task with no record again at every contact
-    // while its folder there stays, and each answer is the first one again.
-    const takenBefore = unrecorded && now === undefined && this.unrecordedTaken.has(noted);
-    if (unrecorded && now === undefined) this.unrecordedTaken.add(noted);
+    // An order asked again, as each start and each cleanup of a closed task
+    // does, is answered as it was asked first: its answer is taken once, or a
+    // job removed since would be listed again and its remove run again.
+    const noted = `${deviceId}:${orderId}`;
+    const answered = `${noted}:${JSON.stringify(report)}`;
+    const takenBefore = now
+      ? this.leftoversNoted.has(answered) ||
+        (report !== undefined && this.notedBefore(deviceId, task, orderId, report))
+      : unrecorded && this.unrecordedTaken.has(noted);
     const kept = takenBefore ? [] : (report?.kept ?? []);
     const closedNow = now !== undefined && TaskService.isClosed(now);
     const decided = closedNow ? keepsDecision(this.options.tasks, now) : undefined;
     // Kept for good with no record here: no close of it is ever coming.
     const untilClose =
       !(unrecorded && now === undefined) && !(decided?.keeps === "keep" && !decided.next);
+    let recorded = true;
     if (kept.length > 0)
       try {
         this.options.keptJobs.record(kept, {
@@ -215,13 +206,22 @@ export class PlacedCloses {
           key: now?.key ?? task,
           ...(untilClose ? { untilClose: true as const } : {}),
         });
-        if (untilClose && closedNow) void this.options.decideKept?.(task);
       } catch (caught) {
-        // The close's line already names each kept job; the order's answer still goes back.
+        // Not taken, so the order asked again lists them; its answer still goes back.
+        recorded = false;
         this.options.log(
           `could not record the kept jobs of ${task}: ${caught instanceof Error ? caught.message : String(caught)}`,
         );
       }
+    // The timeline's line is what says the answer was taken, so it follows the jobs' record.
+    if (report && !takenBefore && recorded) {
+      if (now) {
+        this.leftoversNoted.add(answered);
+        noteLeftovers(this.options.tasks, task, report, { computer: deviceId, order: orderId });
+      } else if (unrecorded) this.unrecordedTaken.add(noted);
+    }
+    if (kept.length > 0 && recorded && untilClose && closedNow)
+      void this.options.decideKept?.(task);
     if (
       unrecorded &&
       now === undefined &&
@@ -233,6 +233,30 @@ export class PlacedCloses {
     if (open && report && toldToCrewmate(report))
       this.options.leftComputer?.(task, deviceId, report, orderId);
     return answer;
+  }
+
+  /**
+   * Whether the task's timeline already holds that order's report. Both are
+   * compared: a job set up again after another move can answer the same
+   * report to a new order, and a computer that removed the task's folder
+   * forgets its orders, so a task placed there later answers the same order
+   * anew. A line an earlier version wrote names no order.
+   */
+  private notedBefore(
+    deviceId: string,
+    task: string,
+    orderId: string,
+    report: LeftoversReport,
+  ): boolean {
+    const same = JSON.stringify(report);
+    return this.options.tasks
+      .timeline(task)
+      .some(
+        ({ data }) =>
+          data?.leftoversComputerId === deviceId &&
+          (data.leftoversOrder === undefined || data.leftoversOrder === orderId) &&
+          JSON.stringify(leftoversOf(data)) === same,
+      );
   }
 }
 

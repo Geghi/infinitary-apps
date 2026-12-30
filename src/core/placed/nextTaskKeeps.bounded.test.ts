@@ -26,6 +26,9 @@ import type { WorkDevices } from "./workDevices";
  *    the next task runs and while that task has no computer yet, and the next
  *    task's own close decides it, whether it comes after or before the first
  *    task's.
+ *    A computer that is asked the first task's close again afterwards, as
+ *    after every start of the app, repeats its first answer, which changes
+ *    nothing: the job is neither listed nor removed again (review INF-24000).
  * 2. The first task's ordinary stops run once: at the next task's close when
  *    that runs on the same computer, and otherwise once it is known not to.
  *
@@ -137,16 +140,18 @@ function world(jobOn: Case["jobOn"]) {
     tasks,
     retire: (device, task) => void retired.push(closes.closeThere(device, task)),
   });
-  const closes = new PlacedCloses({
-    tasks,
-    devices,
-    keptJobs,
-    listsStops: () => true,
-    decideKept: (task) => leftovers.decideKept(task),
-    handedAhead: (device, task) => ahead.handed(device, task),
-    crewmatesDir,
-    log: () => {},
-  });
+  const closesHere = () =>
+    new PlacedCloses({
+      tasks,
+      devices,
+      keptJobs,
+      listsStops: () => true,
+      decideKept: (task) => leftovers.decideKept(task),
+      handedAhead: (device, task) => ahead.handed(device, task),
+      crewmatesDir,
+      log: () => {},
+    });
+  let closes = closesHere();
   tasks.onChange((change) => {
     for (const task of change.taskIds) ahead.changed(task);
   });
@@ -155,13 +160,16 @@ function world(jobOn: Case["jobOn"]) {
     on === "home" ? join(crewmatesDir, task) : computers[on].ensure(task).root;
   const job = join(dir, "com.example.nightly-backup.plist");
   const stopRan = join(dir, "stop-ran.log");
+  const removeRan = join(dir, "remove-ran.log");
+  const runsOf = (log: string) =>
+    existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").length : 0;
   writeFileSync(job, "<plist/>\n");
   const command = taskStopsCommand(folderOf(TASK, jobOn), () => 1);
   command.add({ label: "the preview server", command: `echo ran >> '${stopRan}'` });
   const { kept } = command.keep({
     label: "the nightly backup",
     check: `test -f '${job}'`,
-    remove: `rm '${job}'`,
+    remove: `echo ran >> '${removeRan}'; rm '${job}'`,
   });
   if (!kept) throw new Error("the keep was refused");
   seedTask(tasks, {
@@ -186,6 +194,17 @@ function world(jobOn: Case["jobOn"]) {
       if (device) await closes.closeThere(device, id);
       await leftovers.begin(id);
       await settled();
+    },
+    /** The app starts again, holding only its record, and asks the first task's close again. */
+    askedAgain: async () => {
+      closes = closesHere();
+      const device = tasks.get(TASK)?.deviceId;
+      if (device) await closes.closeThere(device, TASK);
+      await settled();
+    },
+    /** The person's own Remove under Kept running. */
+    removeListed: async () => {
+      for (const each of keptRunning.list().jobs) await keptRunning.remove(each.id);
     },
     /** The next task closes while nothing has decided the first one's yet. */
     recordClosed: (id: string, reason: TaskClosedReason) =>
@@ -214,7 +233,8 @@ function world(jobOn: Case["jobOn"]) {
       decided: keptJobs.list().every((each) => !each.untilClose),
       /** Whether the next task on the job's own computer holds the keep itself. */
       heldByNext: (readStops(folderOf(NEXT, jobOn)).keeps ?? []).length === 1,
-      stopRuns: existsSync(stopRan) ? readFileSync(stopRan, "utf8").trim().split("\n").length : 0,
+      stopRuns: runsOf(stopRan),
+      removeRuns: runsOf(removeRan),
     }),
   };
 }
@@ -267,23 +287,17 @@ async function run(each: Case): Promise<void> {
     await here.close(NEXT, each.reason);
   }
 
-  const after = here.facts();
-  expect(
-    {
-      runs: after.runs,
-      listed: after.listed,
-      decided: after.decided,
-      heldByNext: after.heldByNext,
-      stopRuns: after.stopRuns,
-    },
-    `${name}: after both closes`,
-  ).toEqual({
+  const decided = {
     runs: keeps,
     listed: keeps ? [each.jobOn] : [],
     decided: true,
     heldByNext: false,
     stopRuns: 1,
-  });
+    removeRuns: keeps ? 0 : 1,
+  };
+  expect(here.facts(), `${name}: after both closes`).toEqual(decided);
+  await here.askedAgain();
+  expect(here.facts(), `${name}: the first close asked again`).toEqual(decided);
 }
 
 describe("a kept job and the stops of a task another carries on", () => {
@@ -313,7 +327,19 @@ describe("a kept job and the stops of a task another carries on", () => {
         decided: true,
         heldByNext: false,
         stopRuns: 1,
+        removeRuns: 1,
       });
     }
+  });
+
+  it("a job the person removed after both closes stays gone when the first close is asked again", async () => {
+    const here = world("mini");
+    seedTask(here.tasks, { id: NEXT, title: "Back up the notes folder", status: "idle" });
+    here.follow("carried on");
+    await here.close(TASK, "superseded");
+    await here.close(NEXT, "finished");
+    await here.removeListed();
+    await here.askedAgain();
+    expect(here.facts()).toMatchObject({ runs: false, listed: [], removeRuns: 1 });
   });
 });

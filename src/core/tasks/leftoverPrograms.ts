@@ -418,7 +418,7 @@ const closed = (record: TaskRecord): boolean =>
  * that runs work (docs/leftover-programs.md, "A task carried on by another").
  */
 export type KeepsDecision = {
-  /** The open task that carries the work on, whose own close decides them. */
+  /** The open task that carries the work on: its own close decides them, and it takes the stops. */
   next?: TaskRecord;
   /** What this close does with them: kept while `next` is open, else as the deciding close says. */
   keeps: "keep" | "remove";
@@ -448,19 +448,6 @@ export function keepsDecision(
   return { ...(last.id !== record.id ? { next: last } : {}), keeps: "keep" };
 }
 
-/**
- * The open task that carries a superseded task's work on, which takes its
- * stops (docs/leftover-programs.md, "A task carried on by another"). A
- * closed successor would never run them, so none is answered and the stops
- * run at this close.
- */
-export function openSuccessor(
-  tasks: Pick<TasksPart, "get" | "graph">,
-  record: TaskRecord,
-): TaskRecord | undefined {
-  return keepsDecision(tasks, record).next;
-}
-
 /** A task that has not started and has no computer yet; one running at the home has started. */
 export function unplaced(record: Pick<TaskRecord, "status" | "deviceId">): boolean {
   return record.status === "open" && !record.deviceId;
@@ -472,8 +459,8 @@ export type LeftoverProgramsOptions = {
   keptJobs?: KeptJobs;
   /**
    * Runs a recorded job's remove where it runs, as Kept running's Remove
-   * does (`KeptRunning.remove`), saying how it went; for the jobs a task
-   * left running on a computer it moved off, which its discard removes.
+   * does (`KeptRunning.remove`), saying how it went; for the jobs left
+   * running until a close decided them, which a discard removes.
    */
   removeKept?: (job: KeptJob, say: (text: string) => void) => Promise<{ removed: boolean }>;
   pauses?: DiskPauses;
@@ -488,7 +475,8 @@ export function noteLeftovers(
   tasks: Pick<TasksPart, "note">,
   taskId: string,
   report: LeftoversReport,
-  computerId: string | null = null,
+  /** The computer that runs work whose close order answered it; absent for this computer's own sweep. */
+  from?: { computer: string; order: string },
 ): void {
   if (!reportsAnything(report)) return;
   const kept = leftoversKept(report);
@@ -500,7 +488,8 @@ export function noteLeftovers(
       (report.leftWith ?? []).some((home) => home.stops.length > 0),
     data: {
       [LEFTOVERS_DATA_KEY]: report,
-      leftoversComputerId: computerId,
+      leftoversComputerId: from?.computer ?? null,
+      ...(from ? { leftoversOrder: from.order } : {}),
       leftoversUnresolved: kept.stops.length > 0 || kept.programs.length > 0,
       ...(report.keptInFile ? { leftoversKeptInFile: true } : {}),
     },
@@ -517,7 +506,7 @@ export function noteLeftovers(
  */
 export class LeftoverPrograms {
   private readonly sweeps = new Map<string, Promise<void>>();
-  /** The task's last decision on the jobs it left running elsewhere (`decideKept`), which the next waits for. */
+  /** The task's last decision on the jobs left running until a close (`decideKept`), which the next waits for. */
   private readonly deciding = new Map<string, Promise<void>>();
   /** The home's record of the jobs closes kept running, which piece 2 lists (`KeptJobs`). */
   readonly keptJobs: KeptJobs;
@@ -718,7 +707,7 @@ export class LeftoverPrograms {
       .catch((caught: unknown) =>
         this.options.log?.(
           // i18n-exempt: a log line, never shown to a person
-          `could not close the jobs ${taskId} kept on computers it left: ${caught instanceof Error ? caught.message : String(caught)}`,
+          `could not decide the jobs ${taskId} left running: ${caught instanceof Error ? caught.message : String(caught)}`,
         ),
       );
     this.deciding.set(taskId, next);

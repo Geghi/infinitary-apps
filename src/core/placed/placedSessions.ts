@@ -320,7 +320,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       keptJobs: this.keptJobs,
       listsStops: (deviceId) => this.listsStops(deviceId),
       leftComputer: (task, deviceId, report, order) => {
-        if (!this.ahead.neverRanThere(deviceId, task))
+        if (!this.ahead.onlyHandedOn(deviceId, task, order))
           this.host?.leftComputer?.(task, deviceId, report, order);
       },
       decideKept: (task) => this.host?.decideKept?.(task),
