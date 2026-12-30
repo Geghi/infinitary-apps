@@ -12,7 +12,10 @@ Turned on, it lists every hook found, each with:
 
 - when it runs, before or after a call, and which calls it covers on every model, read from its matcher;
 - its exact command;
-- each file the command names, with the first 16 hex characters of the SHA-256 of its bytes and a Read button that shows its text, as the source holds it at that fingerprint or as its kept copy (`inf:settings:hooks:file`), or says a program is not text;
+- each file the command names,
+  with the first 16 hex characters of the SHA-256 of its bytes and a Read button that shows its text,
+  as the source holds it at that fingerprint or as its kept copy (`inf:settings:hooks:file`),
+  or says a program is not text;
 - its time limit, its own or 60 seconds, at most 10 minutes;
 - where it was found.
 
@@ -54,17 +57,36 @@ Plugin hooks never reach a crewmate.
 
 ## Kept copies
 
-Turning a hook on keeps a copy of its command and of each file its command names but a native program (`HomeHooks`, `src/core/hooks/homeHooks.ts`, the one writer, under `userData/hooks/files/<sha256>/<name>`).
+Turning a hook on keeps a copy of its command and of each file its command names but a native program (`HomeHooks`,
+`src/core/hooks/homeHooks.ts`,
+the one writer,
+under `userData/hooks/files/<sha256>/<name>`).
 A file counts when a word of the command, quotes taken off, names a regular file under the home folder or the project's folder, directly or through `~`, `$HOME` or `$CLAUDE_PROJECT_DIR` (`hookCommandFiles`, `src/core/hooks/hookCommand.ts`).
 The command that runs names each kept copy in place of the file; what the named programs read when they run is not kept.
 
-A file that counts and is a native program, such as python.org's Python installed for one account or a version manager's Node, is not copied, whatever its size: it runs where it is installed, by the path the command names, since it loads the libraries beside it and a copy may not start.
-On Windows a native program is a file ending in `.exe` or `.com`; on a Mac it is a Mach-O file and on Linux an ELF one, read from its first bytes, so a script with a `#!` line, a `.cmd` or a `.bat` is copied (`needsItsFolder`, `src/core/programFile.ts`, which a secret's recipient reads too).
+A file that counts and is a native program,
+such as python.org's Python installed for one account or a version manager's Node,
+is not copied,
+whatever its size:
+it runs where it is installed,
+by the path the command names,
+since it loads the libraries beside it and a copy may not start.
+On Windows a native program is a file ending in `.exe` or `.com`;
+on a Mac it is a Mach-O file and on Linux an ELF one,
+read from its first bytes,
+so a script with a `#!` line,
+a `.cmd` or a `.bat` is copied (`needsItsFolder`,
+`src/core/programFile.ts`,
+which a secret's recipient reads too).
 Turning the hook on records the program's fingerprint, and the runner reads the program again right before each run (`otherProgram`, `src/core/hooks/hookRunner.ts`).
 When its bytes differ, or it is gone, the hook is one that cannot start: it stops the call before it and fails the result after it, and never runs the changed program.
 So an update to the program shows Changed and stops every call the hook covers until the person presses Turn on again.
 Only the program's own file is checked: the libraries beside it are not, nor is a program outside the two folders or one the command names without a path.
-A hook an earlier version turned on, which ran its program from a copy, runs it in place from the first start of a version with this rule, with no new Turn on (`placePrograms`, `src/core/hooks/homeHooks.ts`).
+A hook an earlier version turned on,
+which ran its program from a copy,
+runs it in place from the first start of a version with this rule,
+with no new Turn on (`placePrograms`,
+`src/core/hooks/homeHooks.ts`).
 
 Of the files that count, only kept copies and unchanged programs run.
 
@@ -130,7 +152,7 @@ a path that starts with a substitution or a variable such as `%USERPROFILE%` (bu
 and any argument of a program not named above (`npx eslint index.js`).
 Where Infinitary cannot tell whether such a program runs the word as a script,
 the row says nothing about it:
-it lists a fingerprint only for each file it keeps a copy of,
+it lists a fingerprint only for each file it keeps a copy of and each program it checks,
 so a script with no such line has no kept copy.
 A command inside a double-quoted substitution, as in `out="$(python3 guard.py)"` is not read either,
 nor a script given with `<` before the program's name (`< guard.py python3`),
