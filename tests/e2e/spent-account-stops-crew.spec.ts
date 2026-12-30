@@ -198,10 +198,11 @@ async function taskOf(page: Page) {
   return board.tasks.find((task) => task.title === TITLE);
 }
 
+/** The dot of a Claude crewmate at rest reads `unknown` until its client has named its background work. */
 async function turnEnds(page: Page): Promise<void> {
   await expect
     .poll(async () => (await taskOf(page))?.workPosture?.state, { timeout: 90_000 })
-    .toMatch(/idle|paused/);
+    .toMatch(/idle|paused|unknown/);
 }
 
 /** Asks the first mate to pass `words` to the crewmate, and waits until they are on its lane. */

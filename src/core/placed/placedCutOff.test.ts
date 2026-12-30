@@ -585,7 +585,7 @@ async function world(options: { api?: boolean } = {}) {
     providers: () => [],
     allowance: () => allowanceThere,
     readAllowance: async () => null,
-    setKeepGoingOnCredits: () => {},
+    setKeepGoingOnCredits: (accountId, on) => computerVault.setKeepGoingOnCredits(accountId, on),
     noteCutOff,
     recordClaudeRateLimit: () => {},
     close: () => {},
@@ -603,14 +603,15 @@ async function world(options: { api?: boolean } = {}) {
   // What it tells the home of its sign-ins unasked can come late - its
   // Claude Code's own status read is slow - so a test can hold it back.
   let late: Promise<void> | undefined;
+  let signInsThere: Awaited<ReturnType<typeof startSignIns>> | undefined;
   let run: HelperRun | undefined;
   const started = startHelper({
     dataDir,
     say: () => {},
     retryMs: [20],
     // Its real SignInHost answers the home from this vault.
-    signIns: (start) =>
-      startSignIns({
+    signIns: async (start) => {
+      signInsThere = await startSignIns({
         ...start,
         tell: async (channel, args) => {
           if (channel === "inf:work:sign-ins") await late;
@@ -633,7 +634,9 @@ async function world(options: { api?: boolean } = {}) {
           git: { gitSignIn: async () => undefined, rejected: () => {} },
           close: () => {},
         }),
-      }),
+      });
+      return signInsThere;
+    },
     conversations: async ({ dataDir: dir, ask }) => {
       const copies = new WorkingCopies(dir, { pool: false });
       const host = new SessionHost({
@@ -744,8 +747,14 @@ async function world(options: { api?: boolean } = {}) {
         late = undefined;
       };
     },
-    readsAllowanceThere: (snapshot: QuotaSnapshotView) => {
+    /** A new reading there, which it tells the home of as `startComputerAccounts`' `onAllowance` does. */
+    readsAllowanceThere: async (snapshot: QuotaSnapshotView) => {
       allowanceThere = snapshot;
+      await signInsThere?.host.report();
+    },
+    /** The home's order to that Mac to turn an account's Keep going on credits switch. */
+    keepGoingThere: async (accountId: string, on: boolean) => {
+      await signInsThere?.host.answer("inf:sign-ins:keep-going", [{ accountId, on }]);
     },
     signInThere: async () => {
       credential.signInAgain();
@@ -1051,7 +1060,8 @@ describe("a task on another Mac while that Mac's account takes no turn", () => {
     const { home } = at;
     await at.dispatch("t1", "website footer", "Fix the footer.");
     const resetsAtMs = at.clock.now() + 60 * MINUTE;
-    at.readsAllowanceThere({
+    await at.keepGoingThere(at.computerAccount, true);
+    await at.readsAllowanceThere({
       generatedAt: new Date(at.clock.now()).toISOString(),
       fetchedAt: at.clock.now(),
       providers: [
@@ -1066,11 +1076,10 @@ describe("a task on another Mac while that Mac's account takes no turn", () => {
         },
       ],
     } as QuotaSnapshotView);
-    at.computerVault.setKeepGoingOnCredits(at.computerAccount, true);
     await at.tick(MINUTE);
     expect(home.supervisor.facts.laneHold("t1")).toBeUndefined();
 
-    at.computerVault.setKeepGoingOnCredits(at.computerAccount, false);
+    await at.keepGoingThere(at.computerAccount, false);
     await expect
       .poll(() => postureOf(at, "t1").hold)
       .toEqual({
@@ -1085,7 +1094,7 @@ describe("a task on another Mac while that Mac's account takes no turn", () => {
     await at.ticks(5 * MINUTE);
     expect(at.claude.turns).toHaveLength(1);
 
-    at.computerVault.setKeepGoingOnCredits(at.computerAccount, true);
+    await at.keepGoingThere(at.computerAccount, true);
     await expect.poll(() => at.claude.turns.length).toBe(2);
     expect(at.claude.turns[1]?.text).toContain("Also the header.");
   });
