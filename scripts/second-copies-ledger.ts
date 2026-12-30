@@ -497,7 +497,7 @@ export const LEDGER: Ledger = {
           stands("hold writer", "carry the proposed start gate into the new row and its event", 3),
         ],
         "src/core/orchestrator/reasoningHolds.ts": [stands("hold writer", "save the new allowance gate for the requested model level", 1)],
-        "src/core/orchestrator/starts.ts": [stands("hold wording", "describe the gate being cleared at dispatch", 2)],
+        "src/core/orchestrator/queuedStarts.ts": [stands("hold wording", "describe the gate being cleared at dispatch", 2)],
         "src/core/orchestrator/idleLadder.ts": [stands("hold writer", "compare the proposed captain gate before replacing the saved one", 1)],
         "src/core/orchestrator/idleTimedWaits.ts": [stands("hold wording", "name the expired timer in the wake", 2)],
         "src/core/tasks/taskService.ts": [stands("hold writer", "stamp a new row’s proposed start wait", 1)],
