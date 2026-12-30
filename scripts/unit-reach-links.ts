@@ -1223,6 +1223,16 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/orchestrator/starts.queued.test.ts",
     ],
   },
+  // The queued half of a start is one import further from the tests that read starts.ts
+  // (docs/testing/queued-starts-reach.md).
+  {
+    owns: (path, root) => moduleImports(root, QUEUED_STARTS).has(path),
+    readers: [
+      "src/core/orchestrator/starts.settle.test.ts",
+      "src/core/routing/router.test.ts",
+      "tests/replay-captain-session.test.ts",
+    ],
+  },
   // The automatic decision tests reach the decision owner through the crew harness.
   {
     owns: (path) => path === "src/core/orchestrator/cardDecisionActions.ts",
@@ -1520,6 +1530,7 @@ const ACTION_CATALOG = "src/shared/actions.ts";
 const APP_TOOL_COMMANDS = "src/core/axi/appToolCommands.ts";
 const PLACED_SESSION = "src/core/placed/placedSession.ts";
 const PI_STUB_RUNTIME = "tests/helpers/piStubRuntime.ts";
+const QUEUED_STARTS = "src/core/orchestrator/queuedStarts.ts";
 const CORE_INDEX = "src/core/index.ts";
 
 const AXI_PROCESS_ENTRY = "src/core/axi/axiProcess.ts";

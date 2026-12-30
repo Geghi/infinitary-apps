@@ -663,6 +663,8 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/orchestrator/ownBatches.ts": 4,
   "src/core/orchestrator/personalRead.ts": 2,
   "src/core/orchestrator/putOffs.ts": 1,
+  // Split out of starts.ts with the words each held.
+  "src/core/orchestrator/queuedStarts.ts": 7,
   "src/core/orchestrator/reasoningHolds.ts": 3,
   "src/core/orchestrator/replyLine.ts": 1,
   "src/core/orchestrator/reportIntake.ts": 51,
@@ -693,7 +695,7 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/orchestrator/sinceSeen.ts": 8,
   "src/core/orchestrator/startSettle.ts": 16,
   "src/core/orchestrator/startedFromCard.ts": 2,
-  "src/core/orchestrator/starts.ts": 26,
+  "src/core/orchestrator/starts.ts": 11,
   "src/core/orchestrator/startsBehind.ts": 1,
   "src/core/orchestrator/startWakes.ts": 16,
   "src/core/orchestrator/storyAttachments.ts": 2,
