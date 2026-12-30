@@ -1699,6 +1699,7 @@ A full or failing disk can refuse any one commit of a crewmate's start, of its t
   ends as interrupted with its rows back on the lane;
   a start that had begun nothing goes back in line instead.
   An interrupt or a cancel does the same at once.
+  A message sent meanwhile waits on the lane and goes once the pass has ended it.
 - **The first mate is told once.**
   The `record-refused` wake says what happened, and the idle ladder counts the task as stalled.
 
