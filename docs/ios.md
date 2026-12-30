@@ -188,6 +188,12 @@ Each frame from the computer is parsed, and its board, delta, card, feed and pre
 While a page of the computer's panels hears its pushes, a push it hears, the board among them, is also read into the form the panels take there, so the panels' copy of a large board is not read again on the main thread at every task write (INF-8811).
 A read waits on the connection from the greeting until the connection ends, also while earlier frames are still being read, because URLSession keeps the computer's close code only for a read already waiting when the close arrives: a send after the close with no read waiting fails the connection without its code (INF-6476).
 A payload that cannot decode fails only where the session reads it, as decoding in place did.
+Once a connection's first card list is held,
+the computer sends only the cards that changed (`docs/connection.md`,
+"Changed cards"):
+`PhoneFrame` puts the whole list back together off the main thread and hands the session and the panels an ordinary `inf:cards`,
+each unchanged card the one already held.
+A change it cannot place ends the connection with the phone's place before it, and the catch-up brings the list whole (`PhonePushHoldTests`).
 Only a delta whose base is not the board held requests a coalesced full board, the published resynchronization path.
 While a board read is out, such a delta waits and folds onto that read's answer, which a push can reach the phone ahead of, and only a gap it leaves there reads the board again (INF-14706), so a large board is not read twice at the start, and no second read still out when the connection ends changes the board again after the next catch-up shows.
 `PhoneCatchUpTests` pushes a task change while the phone's first board read is held (`board-task-pushed`) and checks the phone reads the board once.
@@ -217,7 +223,28 @@ Reopening the app, or a change of network once the path has kept still for `Phon
 A kept connection that does not answer in time but is still receiving is answering, so the check goes on from the last thing it heard; one silent for a whole window is doubted, never cut at once: the phone dials a replacement and cuts the kept connection only once the replacement opened, unless the kept one is heard first.
 A replacement that does not open leaves the kept connection to the watchdog, and the next reopen checks it again.
 `PhoneReopenTests` reopens against the test home through a route that goes silent under a kept connection, and during a wait between rounds.
-`PhoneWeakLinkTests` holds INF-2666's seven checks of a weak link, INF-2669's catch-up of four card lists of about 20 KB cards and the task board pushed with each, on a link of at least 1 KB/s that carries the lighter of the replay and the phone's own re-read, the catch-up the home sends, in about 85 s (`heavy-away`), and INF-2832's reload whose card list of over 80 KB takes about a minute to arrive (`heavy-card`) beside a read the home holds unanswered, still cut 40 s after it was asked (`hold-card-action`), INF-14320's card list of that heavy card arriving in about 25 s on one connection, on a link that slowed once the phone had nothing out after a card list of a megabyte went out on it fast (`heavy-archive`, `heavy-archive-close`), and INF-6476's removal heard right behind a feed line the phone answers with a read (`remove` with `feedFirst`), through the test home's relay, which can slow, delay, stall and drop the path or take it away (`relay-shape`, `relay-stall`, `relay-drop`, `relay-offline`, `relay-online`, `relay-readings`).
+`PhoneWeakLinkTests` holds INF-2666's seven checks of a weak link,
+INF-2669's catch-up of four card lists of about 20 KB cards and the task board pushed with each,
+on a link of at least 1 KB/s that carries the lighter of the replay and the phone's own re-read,
+the catch-up the home sends,
+in about 85 s (`heavy-away`),
+and INF-2832's reload whose card list of over 80 KB takes about a minute to arrive (`heavy-card`) beside a read the home holds unanswered,
+still cut 40 s after it was asked (`hold-card-action`),
+INF-14320's changed cards,
+that heavy card written anew as the megabyte card beside it closes,
+arriving in about 25 s on one connection,
+on a link that slowed once the phone had nothing out after that megabyte went out on it fast (`heavy-archive`,
+`heavy-archive-close`),
+and INF-6476's removal heard right behind a feed line the phone answers with a read (`remove` with `feedFirst`),
+through the test home's relay,
+which can slow,
+delay,
+stall and drop the path or take it away (`relay-shape`,
+`relay-stall`,
+`relay-drop`,
+`relay-offline`,
+`relay-online`,
+`relay-readings`).
 The app keeps only its in-memory view while out of reach and shows its last-heard time.
 Out of reach is said once, by the reach line under the top bar with since when the computer was last heard, naming the day when that was not today (`PhoneFormats.since`); what the message capsule holds and a card's reply row dim, while the capsule's glass stays whole so it still blurs the crew scene behind it, and `changesOffLine` puts the Mac's own words (`changesOffWords`, `src/renderer/src/devices/viewWords.ts`) under the message box.
 `ReadOnlySession.returns` counts the times the computer came back in reach after the reach line said Out of reach, so the app marks a return without mistaking a redial the line never showed, or the ordinary reconnection when it opens, for one.
