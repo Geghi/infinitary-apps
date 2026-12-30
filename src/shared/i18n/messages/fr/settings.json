@@ -1457,6 +1457,7 @@
   "settingsHooksProblemMatcher": "Son matcher n’est pas un motif qu’Infinitary sait lire, il arrête donc chaque appel.",
   "settingsHooksProblemNoCommand": "Il n’indique aucune commande, il arrête donc chaque appel qu’il couvre.",
   "settingsHooksProblemNotAbsolute": "Un programme ou un script qu’il exécute n’est pas un chemin absolu, il arrête donc chaque appel qu’il couvre.",
+  "settingsHooksProblemShell": "Son champ shell demande un autre shell que bash, qu’Infinitary n’utilise pas, il arrête donc chaque appel qu’il couvre.",
   "settingsHooksProblemTimeout": "Son délai n’est pas compris entre 1 seconde et 10 minutes, il arrête donc chaque appel qu’il couvre.",
   "settingsHooksProblemWorkingCopy": "Il exécute un fichier du dossier du projet, il arrête donc chaque appel qu’il couvre.",
   "settingsHooksReadFile": "Lire",

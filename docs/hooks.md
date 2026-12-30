@@ -52,7 +52,18 @@ Infinitary reads them from its own policy, never from Claude Code's settings fil
 
 Each `command` hook at `PreToolUse` or `PostToolUse` runs ahead of the person's hooks at every crewmate call it covers, whether or not Hooks is on (`organizationRuns`, `src/core/hooks/organizationHooks.ts`).
 It runs as written, with no kept copy, since the administrator installed what it runs: each program the line runs, and each script a shell or interpreter it names runs, is an absolute path, and no word names a file from the project's folder (`organizationCommandProblem`, `src/core/hooks/hookCommand.ts`).
-A hook written another way stops every call it covers, and fails every result after one, rather than being left out, so a policy written wrong fails closed: a command that is missing, not absolute or from the project's folder, a matcher that is not a regular expression (it then covers every call), a time limit not between 1 second and 10 minutes, or `args`.
+A hook written another way stops every call it covers,
+and fails every result after one,
+rather than being left out,
+so a policy written wrong fails closed:
+a command that is missing,
+not absolute or from the project's folder,
+a matcher that is not a regular expression (it then covers every call),
+a time limit not between 1 second and 10 minutes,
+`args`,
+or a `shell` other than `bash`,
+`shell` with a value that is not text included.
+With no `shell`, or `bash`, the line runs in the system shell ("Where it runs").
 Another event or hook type is listed as Not run and does nothing.
 Infinitary does not read Claude Code's `if` filter: such a hook runs on every call its matcher covers, and its Settings row shows the rule and says so.
 Its answers are read as the person's are ("Answers"), except on Claude for a hook left to the client (below); an organization's stop or ask is the answer without the person's hooks running, and after a call the organization's hooks run first and every hook still runs.

@@ -1391,6 +1391,7 @@
   "settingsHooksProblemMatcher": "매처가 Infinitary가 읽을 수 있는 패턴이 아니어서 모든 호출을 멈춰요.",
   "settingsHooksProblemNoCommand": "명령이 없어서 해당하는 모든 호출을 멈춰요.",
   "settingsHooksProblemNotAbsolute": "실행하는 프로그램이나 스크립트가 절대 경로가 아니어서 해당하는 모든 호출을 멈춰요.",
+  "settingsHooksProblemShell": "shell 필드가 Infinitary가 사용하지 않는 bash 이외의 셸을 요청해서 해당하는 모든 호출을 멈춰요.",
   "settingsHooksProblemTimeout": "제한 시간이 1초에서 10분 사이가 아니어서 해당하는 모든 호출을 멈춰요.",
   "settingsHooksProblemWorkingCopy": "프로젝트 폴더의 파일을 실행해서 해당하는 모든 호출을 멈춰요.",
   "settingsHooksReadFile": "읽기",
