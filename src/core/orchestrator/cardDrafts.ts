@@ -1,3 +1,4 @@
+import type { AllowKind } from "@shared/allowMenu";
 import { answersQuestion } from "@shared/cardAnswers";
 import {
   type CardDraft,
@@ -18,7 +19,7 @@ import type { AppDatabase } from "../storage/db";
 /**
  * Each shown card's unsent draft (docs/card-authoring.md, "Unsent picks
  * follow you"): the one writer of `card_drafts`, the review button's model
- * pick among its parts. Every window that shows a
+ * pick and the Allow button's yes among its parts. Every window that shows a
  * card reads its draft at each welcome and sends what it changed, and the
  * app writes Recommend defaults' picks as a card arrives, is revised or
  * comes back (`prefill`) and empties the field's words and notes with a
@@ -53,6 +54,8 @@ const WORDS = "words";
 const NOTES = "notes";
 /** The review button's pick, JSON null once it went back to Auto. */
 const REVIEW_MODEL = "review-model";
+/** The Allow button's pick, JSON null once it went back to its start. */
+const ALLOW = "allow";
 /** The app's own last pick of a question (`prefill`), which no draft carries. */
 const APP = "app:";
 /** Beside an open card's answer: it was brought over from an ended card, with the option values its question had then. */
@@ -72,6 +75,7 @@ function draftOf(cardId: string, lifecycle: string | null, rows: readonly Row[])
     else if (row.part === NOTES) draft.notes = value as CardNote[];
     else if (row.part === REVIEW_MODEL && value !== null)
       draft.reviewModel = value as StoredReviewModelPick;
+    else if (row.part === ALLOW && value !== null) draft.allow = value as AllowKind;
   }
   return draft;
 }
@@ -152,6 +156,7 @@ function partsOf(change: Partial<CardDraftChange>): Map<string, string> {
   if (change.words !== undefined) parts.set(WORDS, JSON.stringify(change.words));
   if (change.notes !== undefined) parts.set(NOTES, JSON.stringify(change.notes));
   if (change.reviewModel !== undefined) parts.set(REVIEW_MODEL, JSON.stringify(change.reviewModel));
+  if (change.allow !== undefined) parts.set(ALLOW, JSON.stringify(change.allow));
   return parts;
 }
 
@@ -511,6 +516,7 @@ export class CardDrafts {
           if (part === WORDS) passed.words = true;
           else if (part === NOTES) passed.notes = true;
           else if (part === REVIEW_MODEL) passed.reviewModel = true;
+          else if (part === ALLOW) passed.allow = true;
           else passed.answers = [...(passed.answers ?? []), part.slice(ANSWER.length)];
           continue;
         }

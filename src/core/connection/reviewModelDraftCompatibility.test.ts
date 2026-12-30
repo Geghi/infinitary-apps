@@ -1,3 +1,4 @@
+import { ALLOW_MENU } from "@shared/allowMenu";
 import {
   BROUGHT_OVER_PICKS,
   CARD_DRAFTS,
@@ -113,4 +114,33 @@ it("says which picks were brought over only to a window listing its change", asy
   });
   expect(await older.invoke("inf:cards:drafts", [])).toEqual([withoutPick]);
   expect(await current.invoke("inf:cards:drafts", [])).toEqual([given]);
+});
+
+// The yes picked on a card's Allow menu (`allow-menu.md`), a part added later:
+// a window that reads the review pick and not this one keeps the pick it reads.
+it("sends a window that reads the review pick but not the Allow menu's each draft without that yes", async () => {
+  const both: CardDraft = { ...draft, allow: "task" };
+  const at = await home({
+    dispatch: (async (channel) => {
+      if (channel === "inf:cards:drafts") return [both];
+      if (channel === "inf:cards:draft") return { draft: both, passed: { allow: true } };
+      throw new Error("Unexpected request");
+    }) as CoreDispatch,
+  });
+  const older = await connectClient(await at.join(), {
+    changes: [CARD_DRAFTS, REVIEW_MODEL_MENU],
+  });
+  const current = await connectClient(await at.join(), {
+    changes: [CARD_DRAFTS, REVIEW_MODEL_MENU, ALLOW_MENU],
+  });
+
+  expect(await older.invoke("inf:cards:drafts", [])).toEqual([draft]);
+  expect(await current.invoke("inf:cards:drafts", [])).toEqual([both]);
+
+  const change = { since: 1, allow: "task" as const };
+  expect(await older.invoke("inf:cards:draft", ["card-1", change])).toEqual({ draft, passed: {} });
+  expect(await current.invoke("inf:cards:draft", ["card-1", change])).toEqual({
+    draft: both,
+    passed: { allow: true },
+  });
 });
