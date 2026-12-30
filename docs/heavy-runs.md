@@ -779,7 +779,8 @@ and with it the wrapper,
 so that place is kept for 30 minutes (`MOVED_PLACE_MS`):
 the new conversation first hears that the move ended the command,
 and runs it again in a turn of its own (`LoadLine.accountMoved`).
-An ask the ended wrapper left behind never takes the place: a claim from an exited process is refused.
+An ask the ended wrapper left behind never takes the place: a claim from an exited process is refused,
+and so is a new one whose process group has ended, even while the last process table, up to seconds old, still lists it.
 A run that leaves for a task's move to another computer keeps its place until the move ends instead ("A task that moves");
 one that can never fit or that its task cancelled keeps no place,
 and these 2-minute and 30-minute places live in memory.

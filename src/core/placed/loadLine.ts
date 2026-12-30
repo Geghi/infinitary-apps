@@ -480,6 +480,7 @@ export class LoadLine {
       snapshot: () => this.snapshot(),
       runOf: (id) => this.runOf(id),
       rowsFor: (pid) => this.rowsFor(pid),
+      groupExists: (group) => this.groupExists(group),
       most: () => this.most(),
       empty: () => this.empty(),
       scheduled: () => this.scheduled(),
@@ -1534,7 +1535,11 @@ export class LoadLine {
    */
   private groupLives(held: Held): boolean {
     if (hostPlatform() !== "win32" && !shownTheTasks(held, this.options.owners)) return true;
-    return (this.options.groupExists ?? loadGroupExists)(held.pid);
+    return this.groupExists(held.pid);
+  }
+
+  private groupExists(group: number): boolean {
+    return (this.options.groupExists ?? loadGroupExists)(group);
   }
 
   private jobs(): LoadJobs | undefined {
