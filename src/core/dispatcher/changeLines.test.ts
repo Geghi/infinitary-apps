@@ -1,3 +1,4 @@
+import type { CoreInvokeChannel } from "@shared/ipc";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { CommandWaits, commandStore } from "../orchestrator/commandWaits";
@@ -64,3 +65,23 @@ it("names the earlier change a command waits behind", async () => {
     "It has changed nothing yet: it waits its turn behind an earlier change, account-rename on Studio, which has had no answer for 30 seconds.",
   );
 });
+
+// The rule its fix must hold: a change that waits on another computer never holds this computer's own.
+it.each<[CoreInvokeChannel, unknown[]]>([
+  ["inf:devices:tailscale:set", [{ enabled: true, deviceId: "d-1" }]],
+  ["inf:accounts:use-saved-reset", ["acct_1", { deviceId: "d-1" }]],
+  ["inf:retention:delete-outside", []],
+  ["inf:retention:kept-files:set", ["week"]],
+])(
+  "lets this computer's own change run while %s waits on another computer",
+  async (channel, args) => {
+    const lines = new ChangeLines(() => undefined);
+    void lines.ask(channel, args, "direction", undefined, () => new Promise<never>(() => {}));
+    let saved = false;
+    void lines.ask("inf:knowledge:direction:set", [], "direction", undefined, async () => {
+      saved = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(saved).toBe(true);
+  },
+);

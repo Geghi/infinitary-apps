@@ -45,12 +45,19 @@ const CHANGES_THERE: Partial<Record<string, number>> = {
   "inf:forges:sign-out": 1,
 };
 
-/** The computer such a change is for, by id or as its options' `deviceId`. */
+/** The computer a request's argument names: by its id, or as its options' `deviceId`. */
+export function deviceNamed(argument: unknown): string | undefined {
+  const named =
+    typeof argument === "string"
+      ? argument
+      : (argument as { deviceId?: unknown } | null | undefined)?.deviceId;
+  return typeof named === "string" ? named : undefined;
+}
+
+/** The computer such a change is for. */
 export function changeThere(channel: string, args: readonly unknown[]): string | undefined {
   const index = CHANGES_THERE[channel];
-  const at = index === undefined ? undefined : args[index];
-  const named = typeof at === "string" ? at : (at as { deviceId?: unknown } | null)?.deviceId;
-  return typeof named === "string" ? named : undefined;
+  return index === undefined ? undefined : deviceNamed(args[index]);
 }
 
 /**

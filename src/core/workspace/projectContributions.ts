@@ -472,6 +472,7 @@ export class ProjectContributions {
   async clearPushAddress(repoId: string): Promise<void> {
     const repo = this.options.repos.get(repoId);
     if (!repo?.contribution) return;
+    this.options.repos.refuseLateAddress(repoId);
     await this.preservePrepared(repo);
     await clearManagedOriginPush(repo.path);
   }
@@ -529,6 +530,7 @@ export class ProjectContributions {
         `+refs/heads/${branch}:refs/remotes/origin/${branch}`,
       ]);
     }
+    this.options.repos.refuseLateAddress(repoId);
     await clearManagedOriginPush(repo.path);
     if (destination === "upstream")
       await setManagedOriginPush(

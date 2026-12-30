@@ -42,19 +42,24 @@ export function duringChange<T>(turn: ChangeTurn, work: () => T): T {
   return running.run(turn, work);
 }
 
+/** Call before a step no refused save can undo, such as a git address: throws as `noteSave` would. */
+export function refuseLateSave(db: AppDatabase, key: string): void {
+  const turn = running.getStore();
+  if (!turn?.late) return;
+  const last = lastSaves.get(db)?.get(key);
+  // A still earlier change's late save is no newer choice; one no change made is.
+  if (last && last.at > turn.began && (!last.by || last.by.order > turn.order))
+    throw new Error(m.settingsLateChangeRefused());
+}
+
 /** Call in the same step as the write, before it: it throws where the write must not happen. */
 export function noteSave(db: AppDatabase, key: string): void {
+  refuseLateSave(db, key);
   let kept = lastSaves.get(db);
   if (!kept) {
     kept = new Map();
     lastSaves.set(db, kept);
   }
-  const turn = running.getStore();
-  const last = kept.get(key);
-  if (turn?.late && last && last.at > turn.began) {
-    // A still earlier change's late save is no newer choice; one no change made is.
-    if (!last.by || last.by.order > turn.order) throw new Error(m.settingsLateChangeRefused());
-  }
   saves += 1;
-  kept.set(key, { at: saves, by: turn });
+  kept.set(key, { at: saves, by: running.getStore() });
 }

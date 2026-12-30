@@ -38,6 +38,7 @@ import { createChangeDelivery } from "../orchestrator/changeDelivery";
 import { contributionStatusLine } from "../orchestrator/settleWords";
 import { taskContributesUpstream } from "../orchestrator/workShape";
 import { appPathsFor } from "../paths";
+import { ChangeTurn, duringChange } from "../storage/changeTurns";
 import { openInMemoryDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
@@ -590,6 +591,63 @@ describe("approved once-per-project contribution consent", () => {
     expect(await git(world.folder, ["config", "--get-all", "remote.origin.pushurl"])).toBe(
       "https://github.com/examples/another-project.git",
     );
+  });
+
+  // Outside issue #2549: a late answer never overwrites a newer choice, the folder's git addresses included.
+  it("leaves a newer choice's addresses when the host answers a destination change late", async () => {
+    const world = await fixture(true);
+    const { id } = world.repo;
+    const route = { upstream: world.upstream, fork: world.fork };
+    world.repos.setContribution(id, { ...route, destination: "fork" });
+    let answer = (_branch: string) => {};
+    world.branchReader.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const service = world.make();
+    const turn = new ChangeTurn();
+    const late = duringChange(turn, () => service.choose(id, "upstream"));
+    turn.letGo();
+    world.repos.configure(id, { origin: world.fork.origin });
+    answer("main");
+    await expect(late).rejects.toThrow("The newer choice was kept.");
+    expect(await git(world.folder, ["config", "--get", "remote.origin.url"])).toBe(
+      world.fork.origin,
+    );
+    expect(world.repos.get(id)?.contribution?.destination).toBe("fork");
+  });
+
+  it("keeps a newer choice's push address when an earlier address change comes late", async () => {
+    const world = await fixture(true);
+    const { id } = world.repo;
+    const route = { upstream: world.upstream, fork: world.fork };
+    world.repos.setContribution(id, { ...route, destination: "fork" });
+    const service = world.make();
+    const turn = new ChangeTurn();
+    turn.letGo();
+    await service.choose(id, "upstream");
+    await expect(duringChange(turn, () => service.clearPushAddress(id))).rejects.toThrow(
+      "The newer choice was kept.",
+    );
+    expect(await git(world.folder, ["config", "--get", "remote.origin.pushurl"])).toBe(
+      world.fork.origin,
+    );
+  });
+
+  it("refuses a late destination once a newer one is saved", async () => {
+    const world = await fixture(true);
+    const { id } = world.repo;
+    const route = { upstream: world.upstream, fork: world.fork };
+    const turn = new ChangeTurn();
+    turn.letGo();
+    world.repos.setContribution(id, { ...route, destination: "fork" });
+    expect(() =>
+      duringChange(turn, () =>
+        world.repos.setContribution(id, { ...route, destination: "upstream" }),
+      ),
+    ).toThrow("The newer choice was kept.");
+    expect(world.repos.get(id)?.contribution?.destination).toBe("fork");
   });
 
   // N2/N4/N5 and the settled F4 decision: own task routing, not person-owned worktree format or transport.

@@ -3,7 +3,7 @@ import type { CoreInvokeChannel } from "@shared/ipc";
 import { sayHold } from "../orchestrator/commandHolds";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { ChangeTurn, duringChange } from "../storage/changeTurns";
-import { changeThere } from "./accountHandlers";
+import { changeThere, deviceNamed } from "./accountHandlers";
 
 /**
  * How long one change keeps its line from the next while it has no answer: a
@@ -18,11 +18,18 @@ const SAVES_NO_SETTING: ReadonlySet<string> = new Set<CoreInvokeChannel>([
   "inf:models:check",
 ]);
 
-/** Changes that wait on the computer their first argument names. */
-const WAITS_ON_DEVICE: ReadonlySet<string> = new Set<CoreInvokeChannel>([
-  "inf:devices:remove",
-  "inf:devices:restart",
-  "inf:devices:set-scheduler",
+/** Changes that wait on one computer, with the argument that names it (`deviceNamed`). */
+const WAITS_ON_DEVICE: Partial<Record<CoreInvokeChannel, number>> = {
+  "inf:devices:remove": 0,
+  "inf:devices:restart": 0,
+  "inf:devices:set-scheduler": 0,
+  "inf:devices:tailscale:set": 0,
+  "inf:accounts:use-saved-reset": 1,
+};
+/** Changes that ask every computer in reach: any one may be silent, so each kind has a line. */
+const ASKS_EVERY_COMPUTER: ReadonlySet<string> = new Set<CoreInvokeChannel>([
+  "inf:retention:delete-outside",
+  "inf:retention:kept-files:set",
 ]);
 /** Changes that run a kept job's own command, on the computer that keeps it. */
 const RUNS_KEPT_JOB: ReadonlySet<string> = new Set<CoreInvokeChannel>([
@@ -36,10 +43,11 @@ const RUNS_KEPT_JOB: ReadonlySet<string> = new Set<CoreInvokeChannel>([
  */
 function lineOf(channel: CoreInvokeChannel, rawArgs: unknown): string {
   const args: readonly unknown[] = Array.isArray(rawArgs) ? rawArgs : [];
-  const [first] = args;
-  if (RUNS_KEPT_JOB.has(channel)) return `kept-job:${String(first)}`;
-  if (WAITS_ON_DEVICE.has(channel) && typeof first === "string") return first;
-  return changeThere(channel, args) ?? LOCAL_MACHINE_ID;
+  if (RUNS_KEPT_JOB.has(channel)) return `kept-job:${String(args[0])}`;
+  if (ASKS_EVERY_COMPUTER.has(channel)) return channel;
+  const index = WAITS_ON_DEVICE[channel];
+  const device = index === undefined ? changeThere(channel, args) : deviceNamed(args[index]);
+  return device ?? LOCAL_MACHINE_ID;
 }
 
 /** One change as its line knows it. */

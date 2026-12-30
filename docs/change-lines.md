@@ -9,8 +9,9 @@ No change that waits on something outside this computer's own saved settings hol
 
 - A change of this computer's own settings, a direction's Keep included, waits in this computer's line.
 - A change that another computer must answer,
-  such as its account's name or its commit identity,
+  such as its account's name, its commit identity or its built-in Tailscale,
   waits only behind that computer's others.
+- Delete outside words now and the length kept files stay ask every computer in reach, so each has a line.
 - A kept job's Check and Remove run its own command, so each job has a line.
 - Refresh and Check for new models save no setting and wait in no line.
 
@@ -25,9 +26,17 @@ and a sign-in that waits on a person waits in none.
 - **It lets the next one go after two minutes** (`CHANGE_LINE_LIMIT_MS`).
   The change itself goes on, and what it saves late is kept when nobody chose since.
 - **A late save never replaces a newer choice.**
-  Every save of a setting and of a project's own settings passes `noteSave` (`src/core/storage/changeTurns.ts`),
+  Every save of a setting,
+  and of what a project's own settings page saves,
+  passes `noteSave` (`src/core/storage/changeTurns.ts`),
   which refuses a let-go change's save where a later change, or no change at all, saved the same setting since it began.
   The refusal says that the newer choice was kept.
+  A project's folder keeps the newer choice's git addresses too (`refuseLateAddress`, `src/core/workspace/repoRegistry.ts`).
+  Other stores,
+  such as Automation rules,
+  runbooks,
+  Knowledge and accounts,
+  have no such check: a late save there lands as it comes.
 - **A change given up before its turn never runs.**
   The first mate's `app_change` passes the signal its command was run with,
   so a cut turn takes its waiting change out of the line and the answer says that nothing was changed.

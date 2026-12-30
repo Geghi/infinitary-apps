@@ -68,7 +68,7 @@ import type { FolderComputers } from "../computers/folders";
 import type { FileRouter } from "../files/fileRouter";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { folderLinkType } from "../platform";
-import { noteSave } from "../storage/changeTurns";
+import { noteSave, refuseLateSave } from "../storage/changeTurns";
 import { CostLimitStore } from "../storage/costLimitStore";
 import type { AppDatabase } from "../storage/db";
 import { joinableProject, type ProjectRecord, ProjectStore } from "../storage/projectStore";
@@ -811,11 +811,19 @@ export class RepoRegistry {
     return row ? this.savedView(row) : undefined;
   }
 
+  /** Call before git takes an address: a change past its time leaves a newer choice's there. */
+  refuseLateAddress(id: string): void {
+    for (const field of ["origin", "contributionDestination"])
+      refuseLateSave(this.db, `repo:${id}:${field}`);
+  }
+
   /** The registry is the only writer of verified host identities and contribution consent. */
   setContribution(id: string, route: ContributionRoute): RepoView {
     const repo = this.get(id);
     if (!repo) throw new Error("That project is no longer here.");
     const contribution = contributionRouteSchema.parse(route);
+    if (contribution.destination !== (repo.contribution?.destination ?? null))
+      noteSave(this.db, `repo:${id}:contributionDestination`);
     this.db
       .prepare("UPDATE repos SET contribution_json = ? WHERE id = ?")
       .run(JSON.stringify(contribution), id);
