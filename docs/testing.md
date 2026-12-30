@@ -934,7 +934,7 @@ The routes:
 | Journeys | `pnpm exec playwright test` naming a committed journey (`playwright.config.ts`) | Portable proof uses `journeys.yml` with `platforms=linux`; the admitted selected-native route above is allowed locally without changing CI mode |
 | The phone check | `pnpm test:phone` and `scripts/test-phone.ts` | `phone.yml` on request ("The phone check on request") |
 | The replay gate | `pnpm replay:gate` | `replay.yml` on request (`docs/replay-harness.md`, "The gate") |
-| The typecheck | `pnpm typecheck` | the branch check's `code-checks` job; on a branch no push checks, or one built on a batch's or practice version, `ci.yml` on request |
+| The typecheck | `pnpm typecheck` | the branch check's `code-checks` job; on a branch no push checks, `ci.yml` on request; on one built on a batch's or practice version, that request with `branch_check` ("A conflict repair's gate") |
 | The lint | `pnpm check`, `pnpm lint` and `pnpm lint:adherence` | the branch check's `code-checks` job runs `pnpm check`; the adherence lint runs in `ci.yml` on request |
 
 `pnpm check` (`scripts/check.ts`) runs every step it names in `package.json`, one after another, even after one fails, and ends by naming each step that failed, so one failure never hides the lints after it (INF-5379).
@@ -971,7 +971,7 @@ The adherence lint is the one step of `pnpm check:changed` that a push's code ch
 A branch built on a batch's or a practice version,
 whose branch check runs the release notes check and `pnpm check` but skips the rest of its code checks,
 the typecheck included ("A pushed branch"),
-gets them when it needs them from a plain `ci.yml` request on the branch,
+gets its typecheck when it needs one from a `ci.yml` request with `branch_check`,
 made once its branch check has ended ("A conflict repair's gate").
 A push owes the rest of its proof as before:
 three local rounds of each edited file hosted Linux cannot prove ("This project's rulings on tests"),
@@ -1033,7 +1033,14 @@ or regenerates the file with its script on `main` and keeps the version's copy o
 Run them together as `pnpm test --focused <test files>` directly, never inside `infinitary-load-axi run`,
 which puts the command in the line the focused run bypasses ([Focused tests beside the heavy-run line](testing/focused-tests.md)).
 Then push, read the branch checks and declare the repair; the batch's own checks run everything else beside the other changes.
-When the resolution edits anything beyond the clashing files, or the repair carries a fix for the change's own failing check, the code checks prove that too before the repair is declared: the branch check's own on a branch rebuilt on `main`, and on a branch rebuilt on a batch's or practice version, whose branch check runs `pnpm check` but skips the typecheck, a plain `ci.yml` request on the branch (`docs/forge.md`, "Verification workflow requests"), which runs the typecheck and the full lint on GitHub but not the size headroom.
+When the resolution edits anything beyond the clashing files,
+or the repair carries a fix for the change's own failing check,
+the code checks prove that too before the repair is declared:
+the branch check's own on a branch rebuilt on `main`,
+and on a branch rebuilt on a batch's or practice version,
+whose branch check runs `pnpm check` but skips the typecheck,
+one `ci.yml` request on the branch with `{"ref":"<branch>","inputs":{"branch_check":"true"}}`,
+which runs both but not the size headroom ([The typecheck on a version](testing/stale-generated-files.md#the-typecheck-on-a-version)).
 Make that request only once the branch check has ended: both runs share `ci.yml`'s concurrency group for the branch, so the request cancels a branch check still running, and a push made while the request runs cancels the request.
 The trade:
 on `main` a break that the resolution brings in shows in the branch check,
@@ -2085,7 +2092,7 @@ The step then names that version as its `batch` output and in a notice,
 `Checked in the batch`,
 and every later step skips except the code checks' setup,
 release notes check (`docs/testing/release-notes-on-a-batch.md`),
-install, `pnpm check` (`docs/testing/stale-generated-files.md`) and job order step, with the stand-ins it starts (`docs/testing/job-order.md`),
+install, `pnpm check`, on a request the typecheck (`docs/testing/stale-generated-files.md`) and job order step, with the stand-ins it starts (`docs/testing/job-order.md`),
 which run measured from that version,
 so its ledger checks,
 such as the raw-words count,
@@ -2138,10 +2145,20 @@ A push of `main` or of a batch's own branch, `infinitary-batch/<id>`, starts not
 A branch pushed only to request another check, such as a Windows, phone or journeys diagnostic, follows the naming runbook: `tmp/` and a few hyphenated lowercase words.
 Its push starts no branch check of its own because the workflow allows only task branch names on push.
 A request names a version a branch of the project holds (`docs/public-ci.md`, "A check requested by hand"), so the push is what lets the request run, and the branch is deleted once its diagnostic ends.
-A diagnostic that needs the branch check asks for it by name: `ci.yml` requested on the branch with `branch_check: true` runs the jobs and steps a push of a task branch runs, measured from where the branch left `main`, or from the batch version it is built on, current or earlier, or the practice version, as a push finds it ("A pushed branch"), under `Manual request` names such as `Manual request · Build and critical path (Linux)`.
+A diagnostic that needs the branch check asks for it by name:
+`ci.yml` requested on the branch with `branch_check: true` runs the jobs and steps a push of a task branch runs,
+measured from where the branch left `main`,
+or from the batch version it is built on,
+current or earlier,
+or the practice version,
+as a push finds it ("A pushed branch"),
+where it adds the typecheck a push leaves to the batch,
+under `Manual request` names such as `Manual request · Build and critical path (Linux)`.
 A request without it runs only the code checks and the build, as before.
 A task's own branch keeps its `inf/` name and its branch check at each push, since that check is what its change needs to join a batch ("The swept batch").
-`tests/batch-pull.test.ts` holds that a `tmp/` push starts no branch check, and `tests/release-workflows-pr-checks.test.ts` holds that a request for the branch check runs what a push runs.
+`tests/batch-pull.test.ts` holds that a `tmp/` push starts no branch check,
+and `tests/release-workflows-pr-checks.test.ts` holds that a request for the branch check runs what a push runs,
+and `tests/push-proof.test.ts` that on a batch's version it adds only the typecheck.
 
 ### An outside contributor's pull request
 
