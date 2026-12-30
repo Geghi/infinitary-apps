@@ -10,6 +10,7 @@ import {
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
 import { ANTIGRAVITY_ON_COMPUTERS, checkAntigravitySave } from "../antigravity/placedContract";
 import { contractChange, listsChange } from "../connection/contractChanges";
+import { ConversationNotOpenError } from "../connection/conversationNotOpen";
 import { revisionFor } from "../connection/projectFileCompatibility";
 import { HomeLinkStoppedError, HomeRefusalError } from "../devices/homeLink";
 import { type JobExit, jobRun } from "../jobs/jobManager";
@@ -875,7 +876,7 @@ export class SessionHost {
   }
 
   private conversation(held: Held): ModelSession {
-    if (!held.session) throw new Error("No conversation is open for this task here.");
+    if (!held.session) throw new ConversationNotOpenError();
     return held.session;
   }
 
