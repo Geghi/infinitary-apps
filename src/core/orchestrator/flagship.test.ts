@@ -16,7 +16,7 @@ type FakeAccount = {
   connected?: boolean;
   /** Connected, but withheld from serving: its reason (a missing client, a standing cut-off). */
   withheld?: string;
-  cutOff?: { class: "signed_out" | "no_headroom" | "refused"; resetsAt?: number };
+  cutOff?: ReturnType<FlagshipVaultView["cutOff"]>;
   /** Simulates a non-Pi store (the Claude backend, phase 7). */
   via?: string;
   keepGoingOnCredits?: boolean;

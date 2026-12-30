@@ -7,8 +7,8 @@ import type { AccountHeldNews } from "./idleAccountHolds";
 /**
  * What the person sees when an account begins to hold its crew work
  * (docs/quota.md, "An account that takes no turn"): the run-out card for a
- * spent allowance, and a feed line, which names a spent spending budget. A refusal gets no line, since the turn it
- * failed already said so.
+ * spent allowance, and a feed line, which names a spent spending budget. A
+ * refusal gets no line, since the turn it failed already said so.
  */
 export function sayAccountHeld(options: {
   /** A computer's own accounts, null for this one; undefined until it has said them. */
