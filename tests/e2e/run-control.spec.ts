@@ -10,6 +10,7 @@ import {
   INTEGRATION_NOTICES,
   INTEGRATIONS_MCP_WORDS,
 } from "@shared/integrations";
+import { sentenceCase } from "@shared/sentenceCase";
 import electronPath from "electron";
 import { HOST_CARD_PRIORITY, PROVIDER_SIGN_IN_TITLE } from "../../src/core/orchestrator/hostCards";
 import { CardStore } from "../../src/core/storage/cardStore";
@@ -313,7 +314,7 @@ async function mcpSignInFromHere(
       await pressKey(field, "Enter");
     }
     await expect(tab.locator('[data-integration-row="mcp-notes"]')).toContainText(
-      INTEGRATIONS_MCP_WORDS.connected,
+      sentenceCase(INTEGRATIONS_MCP_WORDS.connected),
       { timeout: 30_000 },
     );
     await expect(field).toHaveCount(0);
