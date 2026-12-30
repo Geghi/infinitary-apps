@@ -96,10 +96,16 @@ const changes: Record<string, Partial<SessionSpec>> = {
   "a tool reworded": { tools: [read("Read one part of a long document")] },
   "a tool added": { tools: [read(), read("Count the parts", "session_count")] },
 };
-for (const [change, over] of Object.entries(changes))
-  it(`goes on after ${change}, refused once and never again`, async () => {
+// The two are opened by different functions, and each has to resend.
+const openers = { "a first mate": "none", "a crewmate": "coding" } as const;
+const cases = Object.entries(openers).flatMap(([who, builtins]) =>
+  Object.entries(changes).map(([change, changed]) => ({ who, builtins, change, changed })),
+);
+for (const { who, builtins, change, changed } of cases)
+  it(`goes on for ${who} after ${change}, refused once and never again`, async () => {
     const { events, prompt } = await connection();
-    const before = await prompt("Read the parts.");
+    const over = { ...changed, builtins };
+    const before = await prompt("Read the parts.", { builtins });
     expect(statuses(before)).toEqual([200, 200, 200]);
 
     const after = await prompt("Read them again.", over);
