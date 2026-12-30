@@ -1,7 +1,7 @@
 /**
  * Runs one of GitHub's intake agents with Claude Code (docs/outside-intake.md, "On GitHub",
  * "Closed on GitHub" and "Reviewed on GitHub"): the reader with no tools, and every other role with file reads
- * inside the checkout alone. No role has a shell, a web tool or a write tool. The answer is refused
+ * inside the one folder `--cwd` names, the checkout or a trial's older main. No role has a shell, a web tool or a write tool. The answer is refused
  * before it is stored when it holds anything token-shaped, so a steered agent cannot carry the
  * plan's sign-in out through its answer.
  */
