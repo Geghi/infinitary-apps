@@ -45,6 +45,7 @@ import { updatePauseLine } from "./crewUpdates";
 import { HeldWords } from "./heldWords";
 import { type BriefPart, briefText } from "./intentBrief";
 import { checkBackAskOnce } from "./jobWakes";
+import { noteQuestionsRead } from "./keepsOpen";
 import { outageFailedWake, type SameComputer } from "./outageWakes";
 import { commitLiveTurn } from "./personalCommit";
 import { dropOlderNotices, isPriorityNotice } from "./priorityNotice";
@@ -1119,7 +1120,7 @@ export class CrewTurns {
           task.id,
           task.session?.sessionId,
           inFlight,
-          task.heardRows ?? new Set(),
+          task.heardRows ?? new Map(),
         );
         // A spent allowance is not asked again before its reset.
         released = this.core.options.inbox.holds.releaseAfterProviderFailure(
@@ -1332,6 +1333,8 @@ export class CrewTurns {
     const missing = tasks.together(() => {
       const reportEventId = recordEnd();
       let noted: number[] = [];
+      if (!providerError && !cutByUpdate && !cut)
+        noteQuestionsRead(this.core, task.id, consumed, paused !== undefined && !report);
       if (!providerError && !cutByUpdate && !cut && consumed.length) {
         // The ordered remote event lane supplies the same completed-turn
         // boundary. An interrupted, paused or failed turn proves no miss.
