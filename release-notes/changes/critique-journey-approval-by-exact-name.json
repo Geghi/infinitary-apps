@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "critique-journey-approval-by-exact-name",
-      "reason": "Test only: the journey that critiques a plan finds its approval button by its exact name, now that an arrow beside the button also names it; nothing a person sees changes."
+      "reason": "Test only: the journey that critiques a plan finds its approval button by its exact name and reads its choices row by row, now that an arrow widens that button, and the journey that drags a model waits for its levels to be saved; nothing a person sees changes."
     }
   ]
 }

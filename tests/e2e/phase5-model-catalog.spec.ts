@@ -345,11 +345,15 @@ test("dragging a model moves it, ⌥ keeps both levels, and Not in use takes it 
   await expect(modelPill(models, "off", key)).toBeVisible();
   await expect(modelPill(models, to, key)).toHaveCount(0);
   await expect(modelPill(models, spare, key)).toHaveCount(0);
-  expect(
-    (await page.evaluate(() => window.infinitary.models.slots())).models.find(
-      (model) => `${model.provider}/${model.id}` === key,
-    )?.slots,
-  ).toEqual([]);
+  // The board shows the drop at once, before the levels are saved.
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate(() => window.infinitary.models.slots())).models.find(
+          (model) => `${model.provider}/${model.id}` === key,
+        )?.slots,
+    )
+    .toEqual([]);
 
   // Dragging it out of Not in use places it again, back where it started.
   await dragModel(page, modelPill(models, "off", key), lane(from), {
