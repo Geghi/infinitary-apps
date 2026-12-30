@@ -21953,6 +21953,10 @@
                 },
                 "until": {
                   "type": "number"
+                },
+                "words": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -22719,6 +22723,10 @@
                   },
                   "until": {
                     "type": "number"
+                  },
+                  "words": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -23954,6 +23962,10 @@
                   },
                   "until": {
                     "type": "number"
+                  },
+                  "words": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -26107,6 +26119,10 @@
                     },
                     "until": {
                       "type": "number"
+                    },
+                    "words": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -28529,6 +28545,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -29272,6 +29292,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -29929,6 +29953,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -30942,6 +30970,10 @@
                   },
                   "until": {
                     "type": "number"
+                  },
+                  "words": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -44004,6 +44036,550 @@
                         ]
                       }
                     ]
+                  },
+                  "yes": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "once",
+                          "short",
+                          "more",
+                          "task",
+                          "no-limit",
+                          "project",
+                          "place",
+                          "always",
+                          "standing"
+                        ]
+                      },
+                      "row": {
+                        "type": "object",
+                        "properties": {
+                          "m": {
+                            "type": "string"
+                          },
+                          "a": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "time": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "time"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "m"
+                        ]
+                      },
+                      "detail": {
+                        "type": "object",
+                        "properties": {
+                          "m": {
+                            "type": "string"
+                          },
+                          "a": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "time": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "time"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "m"
+                        ]
+                      },
+                      "button": {
+                        "type": "object",
+                        "properties": {
+                          "m": {
+                            "type": "string"
+                          },
+                          "a": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "time": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "time"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "m"
+                        ]
+                      },
+                      "reach": {
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        }
+                      },
+                      "named": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "without": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "once",
+                                "short",
+                                "more",
+                                "task",
+                                "no-limit",
+                                "project",
+                                "place",
+                                "always",
+                                "standing"
+                              ]
+                            },
+                            "row": {
+                              "type": "object",
+                              "properties": {
+                                "m": {
+                                  "type": "string"
+                                },
+                                "a": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "m": {
+                                            "type": "string"
+                                          },
+                                          "a": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "number"
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "time": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "time"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "m"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "m"
+                              ]
+                            },
+                            "why": {
+                              "type": "object",
+                              "properties": {
+                                "m": {
+                                  "type": "string"
+                                },
+                                "a": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "m": {
+                                            "type": "string"
+                                          },
+                                          "a": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "number"
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "time": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "time"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "m"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "m"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "row",
+                            "why"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "row",
+                      "detail",
+                      "button",
+                      "reach"
+                    ]
                   }
                 },
                 "required": [
@@ -46169,6 +46745,550 @@
                           ]
                         }
                       ]
+                    },
+                    "yes": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "once",
+                            "short",
+                            "more",
+                            "task",
+                            "no-limit",
+                            "project",
+                            "place",
+                            "always",
+                            "standing"
+                          ]
+                        },
+                        "row": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "detail": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "button": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "reach": {
+                          "minItems": 1,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          }
+                        },
+                        "named": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "without": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "once",
+                                  "short",
+                                  "more",
+                                  "task",
+                                  "no-limit",
+                                  "project",
+                                  "place",
+                                  "always",
+                                  "standing"
+                                ]
+                              },
+                              "row": {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "m": {
+                                              "type": "string"
+                                            },
+                                            "a": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "time": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "time"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "m"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              },
+                              "why": {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "m": {
+                                              "type": "string"
+                                            },
+                                            "a": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "time": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "time"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "m"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "row",
+                              "why"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "row",
+                        "detail",
+                        "button",
+                        "reach"
+                      ]
                     }
                   },
                   "required": [
@@ -47189,6 +48309,550 @@
                             "kind"
                           ]
                         }
+                      ]
+                    },
+                    "yes": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "once",
+                            "short",
+                            "more",
+                            "task",
+                            "no-limit",
+                            "project",
+                            "place",
+                            "always",
+                            "standing"
+                          ]
+                        },
+                        "row": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "detail": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "button": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "reach": {
+                          "minItems": 1,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          }
+                        },
+                        "named": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "without": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "once",
+                                  "short",
+                                  "more",
+                                  "task",
+                                  "no-limit",
+                                  "project",
+                                  "place",
+                                  "always",
+                                  "standing"
+                                ]
+                              },
+                              "row": {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "m": {
+                                              "type": "string"
+                                            },
+                                            "a": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "time": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "time"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "m"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              },
+                              "why": {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "m": {
+                                              "type": "string"
+                                            },
+                                            "a": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "time": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "time"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "m"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "row",
+                              "why"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "row",
+                        "detail",
+                        "button",
+                        "reach"
                       ]
                     }
                   },
@@ -50852,6 +52516,20 @@
                 "minLength": 1,
                 "maxLength": 200
               }
+            },
+            "allow": {
+              "type": "string",
+              "enum": [
+                "once",
+                "short",
+                "more",
+                "task",
+                "no-limit",
+                "project",
+                "place",
+                "always",
+                "standing"
+              ]
             }
           },
           "required": [
@@ -51279,6 +52957,27 @@
                       "pick"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "allow": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "once",
+                      "short",
+                      "more",
+                      "task",
+                      "no-limit",
+                      "project",
+                      "place",
+                      "always",
+                      "standing"
+                    ]
                   },
                   {
                     "type": "null"
@@ -51718,6 +53417,20 @@
                       "minLength": 1,
                       "maxLength": 200
                     }
+                  },
+                  "allow": {
+                    "type": "string",
+                    "enum": [
+                      "once",
+                      "short",
+                      "more",
+                      "task",
+                      "no-limit",
+                      "project",
+                      "place",
+                      "always",
+                      "standing"
+                    ]
                   }
                 },
                 "required": [
@@ -51749,6 +53462,10 @@
                     "const": true
                   },
                   "reviewModel": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "allow": {
                     "type": "boolean",
                     "const": true
                   }
@@ -53500,6 +55217,550 @@
                             ]
                           }
                         ]
+                      },
+                      "yes": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "once",
+                              "short",
+                              "more",
+                              "task",
+                              "no-limit",
+                              "project",
+                              "place",
+                              "always",
+                              "standing"
+                            ]
+                          },
+                          "row": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          },
+                          "detail": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          },
+                          "button": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          },
+                          "reach": {
+                            "minItems": 1,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "m": {
+                                  "type": "string"
+                                },
+                                "a": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "m": {
+                                            "type": "string"
+                                          },
+                                          "a": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "number"
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "time": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "time"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "m"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "m"
+                              ]
+                            }
+                          },
+                          "named": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "without": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "once",
+                                    "short",
+                                    "more",
+                                    "task",
+                                    "no-limit",
+                                    "project",
+                                    "place",
+                                    "always",
+                                    "standing"
+                                  ]
+                                },
+                                "row": {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "m": {
+                                                "type": "string"
+                                              },
+                                              "a": {
+                                                "type": "object",
+                                                "propertyNames": {
+                                                  "type": "string"
+                                                },
+                                                "additionalProperties": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "time": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "time"
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "m"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                },
+                                "why": {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "m": {
+                                                "type": "string"
+                                              },
+                                              "a": {
+                                                "type": "object",
+                                                "propertyNames": {
+                                                  "type": "string"
+                                                },
+                                                "additionalProperties": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "time": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "time"
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "m"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "row",
+                                "why"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "row",
+                          "detail",
+                          "button",
+                          "reach"
+                        ]
                       }
                     },
                     "required": [
@@ -54544,6 +56805,550 @@
                             "kind"
                           ]
                         }
+                      ]
+                    },
+                    "yes": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "once",
+                            "short",
+                            "more",
+                            "task",
+                            "no-limit",
+                            "project",
+                            "place",
+                            "always",
+                            "standing"
+                          ]
+                        },
+                        "row": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "detail": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "button": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        },
+                        "reach": {
+                          "minItems": 1,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          }
+                        },
+                        "named": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "without": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "once",
+                                  "short",
+                                  "more",
+                                  "task",
+                                  "no-limit",
+                                  "project",
+                                  "place",
+                                  "always",
+                                  "standing"
+                                ]
+                              },
+                              "row": {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "m": {
+                                              "type": "string"
+                                            },
+                                            "a": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "time": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "time"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "m"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              },
+                              "why": {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "m": {
+                                              "type": "string"
+                                            },
+                                            "a": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "time": {
+                                                        "type": "number"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "time"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "m"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "row",
+                              "why"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "row",
+                        "detail",
+                        "button",
+                        "reach"
                       ]
                     }
                   },
@@ -56819,6 +59624,550 @@
                         "kind"
                       ]
                     }
+                  ]
+                },
+                "yes": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "once",
+                        "short",
+                        "more",
+                        "task",
+                        "no-limit",
+                        "project",
+                        "place",
+                        "always",
+                        "standing"
+                      ]
+                    },
+                    "row": {
+                      "type": "object",
+                      "properties": {
+                        "m": {
+                          "type": "string"
+                        },
+                        "a": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "time": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "time"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "m"
+                      ]
+                    },
+                    "detail": {
+                      "type": "object",
+                      "properties": {
+                        "m": {
+                          "type": "string"
+                        },
+                        "a": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "time": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "time"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "m"
+                      ]
+                    },
+                    "button": {
+                      "type": "object",
+                      "properties": {
+                        "m": {
+                          "type": "string"
+                        },
+                        "a": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "time": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "time"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "m": {
+                                    "type": "string"
+                                  },
+                                  "a": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "m"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "m"
+                      ]
+                    },
+                    "reach": {
+                      "minItems": 1,
+                      "maxItems": 4,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "m": {
+                            "type": "string"
+                          },
+                          "a": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "time": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "time"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "m"
+                        ]
+                      }
+                    },
+                    "named": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "without": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "once",
+                              "short",
+                              "more",
+                              "task",
+                              "no-limit",
+                              "project",
+                              "place",
+                              "always",
+                              "standing"
+                            ]
+                          },
+                          "row": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          },
+                          "why": {
+                            "type": "object",
+                            "properties": {
+                              "m": {
+                                "type": "string"
+                              },
+                              "a": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "time": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "time"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "m": {
+                                          "type": "string"
+                                        },
+                                        "a": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "time": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "time"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "m"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "m"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "row",
+                          "why"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "row",
+                    "detail",
+                    "button",
+                    "reach"
                   ]
                 }
               },
@@ -93786,6 +97135,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94004,6 +97357,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94232,6 +97589,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94532,6 +97893,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94750,6 +98115,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -94937,6 +98306,10 @@
           },
           "until": {
             "type": "number"
+          },
+          "words": {
+            "type": "boolean",
+            "const": true
           },
           "letGo": {
             "type": "object",
@@ -95135,6 +98508,10 @@
           "until": {
             "type": "number"
           },
+          "words": {
+            "type": "boolean",
+            "const": true
+          },
           "letGo": {
             "type": "object",
             "properties": {
@@ -95316,6 +98693,10 @@
           "until": {
             "type": "number"
           },
+          "words": {
+            "type": "boolean",
+            "const": true
+          },
           "letGo": {
             "type": "object",
             "properties": {
@@ -95496,6 +98877,10 @@
           },
           "until": {
             "type": "number"
+          },
+          "words": {
+            "type": "boolean",
+            "const": true
           },
           "letGo": {
             "type": "object",
@@ -95687,6 +99072,10 @@
           },
           "until": {
             "type": "number"
+          },
+          "words": {
+            "type": "boolean",
+            "const": true
           },
           "letGo": {
             "type": "object",
@@ -100846,6 +104235,75 @@
         },
         "required": [
           "shown"
+        ]
+      }
+    },
+    "inf:call:now": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "callId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "callId"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended": {
+            "type": "object",
+            "properties": {
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "hung-up",
+                  "no-model",
+                  "unavailable",
+                  "busy",
+                  "failed",
+                  "provider-closed",
+                  "listener-gone",
+                  "limited"
+                ]
+              }
+            },
+            "required": [
+              "callId",
+              "reason"
+            ]
+          }
+        },
+        "required": [
+          "call"
         ]
       }
     },
@@ -185611,6 +189069,33 @@
         ]
       }
     },
+    "inf:own-window:unsent-words": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "boolean"
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
     "inf:own-window:answer": {
       "effect": "change",
       "reach": "home",
@@ -185787,6 +189272,10 @@
                           },
                           "until": {
                             "type": "number"
+                          },
+                          "words": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -186675,6 +190164,10 @@
               },
               "until": {
                 "type": "number"
+              },
+              "words": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -192353,6 +195846,10 @@
                         }
                       ]
                     }
+                  },
+                  "baseMeasured": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -193801,6 +197298,10 @@
                             }
                           ]
                         }
+                      },
+                      "baseMeasured": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -213102,6 +216603,550 @@
                         ]
                       }
                     ]
+                  },
+                  "yes": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "once",
+                          "short",
+                          "more",
+                          "task",
+                          "no-limit",
+                          "project",
+                          "place",
+                          "always",
+                          "standing"
+                        ]
+                      },
+                      "row": {
+                        "type": "object",
+                        "properties": {
+                          "m": {
+                            "type": "string"
+                          },
+                          "a": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "time": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "time"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "m"
+                        ]
+                      },
+                      "detail": {
+                        "type": "object",
+                        "properties": {
+                          "m": {
+                            "type": "string"
+                          },
+                          "a": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "time": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "time"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "m"
+                        ]
+                      },
+                      "button": {
+                        "type": "object",
+                        "properties": {
+                          "m": {
+                            "type": "string"
+                          },
+                          "a": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "time": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "time"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "m": {
+                                      "type": "string"
+                                    },
+                                    "a": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "m"
+                        ]
+                      },
+                      "reach": {
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "time": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "time"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "m": {
+                                        "type": "string"
+                                      },
+                                      "a": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "time": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "time"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "m"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        }
+                      },
+                      "named": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "without": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "once",
+                                "short",
+                                "more",
+                                "task",
+                                "no-limit",
+                                "project",
+                                "place",
+                                "always",
+                                "standing"
+                              ]
+                            },
+                            "row": {
+                              "type": "object",
+                              "properties": {
+                                "m": {
+                                  "type": "string"
+                                },
+                                "a": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "m": {
+                                            "type": "string"
+                                          },
+                                          "a": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "number"
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "time": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "time"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "m"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "m"
+                              ]
+                            },
+                            "why": {
+                              "type": "object",
+                              "properties": {
+                                "m": {
+                                  "type": "string"
+                                },
+                                "a": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "time": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "time"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "m": {
+                                            "type": "string"
+                                          },
+                                          "a": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "number"
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "time": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "time"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "m"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "m"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "row",
+                            "why"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "row",
+                      "detail",
+                      "button",
+                      "reach"
+                    ]
                   }
                 },
                 "required": [
@@ -215241,6 +219286,20 @@
               "minLength": 1,
               "maxLength": 200
             }
+          },
+          "allow": {
+            "type": "string",
+            "enum": [
+              "once",
+              "short",
+              "more",
+              "task",
+              "no-limit",
+              "project",
+              "place",
+              "always",
+              "standing"
+            ]
           }
         },
         "required": [
@@ -226405,6 +230464,68 @@
         ]
       }
     },
+    "inf:call:now": {
+      "payload": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "callId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "callId"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended": {
+            "type": "object",
+            "properties": {
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "hung-up",
+                  "no-model",
+                  "unavailable",
+                  "busy",
+                  "failed",
+                  "provider-closed",
+                  "listener-gone",
+                  "limited"
+                ]
+              }
+            },
+            "required": [
+              "callId",
+              "reason"
+            ]
+          }
+        },
+        "required": [
+          "call"
+        ]
+      }
+    },
     "inf:integrations": {
       "payload": {
         "type": "object",
@@ -227639,6 +231760,10 @@
                 },
                 "until": {
                   "type": "number"
+                },
+                "words": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
