@@ -280,6 +280,11 @@ export class TaskTempFiles {
   private lastPassAt = Number.NEGATIVE_INFINITY;
   /** Closed tasks a pass could not clear yet, tried again at the next. */
   private retry = new Set<string>();
+  /**
+   * What the folder here came to, by close, while the task still waits for
+   * another computer: the pass that clears it finds the folder already gone.
+   */
+  private readonly wentHere = new Map<string, TempRemoval>();
 
   constructor(private readonly options: TaskTempFilesOptions) {}
 
@@ -351,7 +356,7 @@ export class TaskTempFiles {
       try {
         await this.options.leftoversSettled?.(record.id);
         const storeWent = await this.removeProgramStore(record.id);
-        const results = await this.remove(record);
+        const results = await this.remove(record, key);
         const waits = results.find((result) => result.status === "pending");
         if (waits) {
           this.notePending(record.id, waits.reason);
@@ -367,6 +372,7 @@ export class TaskTempFiles {
           this.noteKept(record.id, record.closedAt, bytesOf(results, "kept"));
         if (!storeWent) continue;
         this.cleared.add(key);
+        this.wentHere.delete(key);
         this.retry.delete(record.id);
       } catch (caught) {
         this.notePending(record.id, pendingReason(caught));
@@ -392,12 +398,12 @@ export class TaskTempFiles {
    * with its other leftover files a week on, or later while live work builds
    * on it (`closedTaskFiles.ts`).
    */
-  private async remove(record: TaskRetentionFields): Promise<TempRemoval[]> {
-    if (!record.deviceId) return [await this.removeHere(record)];
+  private async remove(record: TaskRetentionFields, key: string): Promise<TempRemoval[]> {
+    if (!record.deviceId) return [await this.removeHere(record, key)];
     const there = await this.removeThere(record, record.deviceId);
     // This one waits for that answer: `keptThere` first remembers which files
     // from outside still stand here, so they are deleted and never kept.
-    return there.status === "pending" ? [there] : [there, await this.removeHere(record)];
+    return there.status === "pending" ? [there] : [there, await this.removeHere(record, key)];
   }
 
   private async removeThere(record: TaskRetentionFields, deviceId: string): Promise<TempRemoval> {
@@ -412,7 +418,7 @@ export class TaskTempFiles {
     return result;
   }
 
-  private async removeHere(record: TaskRetentionFields): Promise<TempRemoval> {
+  private async removeHere(record: TaskRetentionFields, key: string): Promise<TempRemoval> {
     const keep = this.options.keep;
     const closedAt = record.closedAt;
     const keeping = keep && closedAt !== null && keep.keptUntil(closedAt) !== null;
@@ -423,8 +429,10 @@ export class TaskTempFiles {
       this.options.deleteInBackground,
       keeping ? (temp) => keep.keepTemp(record.id, closedAt, temp) : undefined,
     );
-    if (result.status !== "pending") await keep?.homeTempWent(record.id);
-    return result;
+    if (result.status === "pending") return result;
+    if (result.status !== "absent") this.wentHere.set(key, result);
+    await keep?.homeTempWent(record.id);
+    return this.wentHere.get(key) ?? result;
   }
 
   // Each note is written once: the pass tries every task it could not clear
