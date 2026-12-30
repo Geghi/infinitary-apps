@@ -29,7 +29,6 @@ export function startHomeAccountCards({
   placed,
   supervisor,
   ticker,
-  router,
   broadcastEvent,
   offerAnswers,
   vault,
@@ -40,12 +39,11 @@ export function startHomeAccountCards({
 }: {
   deviceSignIns: Pick<HomeDevices["signIns"], "view" | "deviceIds">;
   computerPort: ReturnType<typeof computerPortOf>;
-  homeRouting: Pick<HomeRouting, "selectors">;
+  homeRouting: Pick<HomeRouting, "selectors" | "router">;
   tasks: TaskService;
   placed: Pick<PlacedSessions, "accountOf">;
   supervisor: Pick<CrewSupervisor, "moves" | "cards" | "facts" | "reconcileCutOffs">;
   ticker: Ticker;
-  router: HomeRouting["router"];
   broadcastEvent: (event: FmEvent) => void;
   offerAnswers: OfferAnswers;
   vault: Pick<
@@ -75,7 +73,7 @@ export function startHomeAccountCards({
         ? placed.accountOf(record.deviceId, record.id)
         : (record.accountId ?? undefined),
     waitsToRun: (taskId) => supervisor.facts.servesTurn(taskId, ticker.now()),
-    router,
+    router: homeRouting.router,
     supervisor,
     ticker,
     broadcastEvent,

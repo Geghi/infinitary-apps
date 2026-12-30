@@ -201,7 +201,7 @@ function world(here: Record<"max" | "pro", Standing>, there: Record<"max" | "pro
       } as never,
       { signIns, copies: { copiesOn: () => ({}) } } as never,
     ),
-    homeRouting: { selectors },
+    homeRouting: { selectors, router: { servedChoice: () => ({ model: MODEL }) } },
     tasks,
     placed: {
       accountOf: (deviceId: string, id: string) => `${id.replace("there-", "")}@${deviceId}`,
@@ -227,7 +227,6 @@ function world(here: Record<"max" | "pro", Standing>, there: Record<"max" | "pro
         return () => {};
       },
     },
-    router: { servedChoice: () => ({ model: MODEL }) },
     broadcastEvent: () => {},
     offerAnswers: undefined,
     vault,

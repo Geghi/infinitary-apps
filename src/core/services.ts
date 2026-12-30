@@ -1494,7 +1494,6 @@ async function buildServices(
     placed,
     supervisor,
     ticker,
-    router,
     broadcastEvent,
     offerAnswers,
     vault,
