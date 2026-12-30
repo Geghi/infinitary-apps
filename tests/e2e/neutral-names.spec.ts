@@ -4,6 +4,7 @@ import { PROJECT_POLICY_WORDS } from "../../src/renderer/src/settings/projectsWo
 import { batchBranchName, batchStoriesMark } from "../../src/shared/projectNames";
 import { scratchDir } from "../helpers/scratchDirs";
 import { hostRepo, seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
+import { leaveSettings } from "./handoverCards";
 import { type LaunchedApp, launchApp, SHORT_TICK } from "./launch";
 import { heroShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
@@ -90,8 +91,7 @@ test("a project keeps Infinitary's name out from its next batch on, and a batch 
     await pressKey(page().getByRole("tab", { name: "Projects" }), "Enter");
     await pressKey(projectLine(page(), ID).getByRole("button"), "Enter");
     await act();
-    await page().keyboard.press("Escape");
-    await expect(projectSettings(page(), ID)).toBeHidden();
+    await leaveSettings(page());
   };
   const setting = () =>
     projectSettings(page(), ID).getByRole("switch", {
