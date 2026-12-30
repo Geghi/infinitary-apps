@@ -347,8 +347,9 @@ export function createCustomApiTransport(
               const category = statusCategory(status);
               // Listing, redirects and auth failures are classified without
               // reading. A generation failure is read only far enough to tell
-              // an overflow, which Pi compacts on, from any other server error,
-              // and to keep a short excerpt of a refusal's reason.
+              // an overflow, which Pi compacts on, and Claude's refusal of
+              // earlier thinking, which goes again without it, from any other
+              // server error, and to keep a short excerpt of a refusal's reason.
               if (category === "server" && !listing) {
                 classifyServerError(reply, status, fail, heard, (text) => !echoes(text));
                 return;
@@ -555,8 +556,9 @@ const certificateCodes = new Set([
 
 /**
  * Read at most 16 KiB of bytes from a generation error, test the decoded text
- * with Pi's overflow check, and discard it. Only the yes or no leaves the
- * transport, and for a refusal a short excerpt of its reason, kept only when
+ * with Pi's overflow check, and discard it. Only that yes or no leaves the
+ * transport, and for a refusal whether Claude refused earlier thinking
+ * (`refusesBoundThinking`) and a short excerpt of its reason, kept only when
  * `safe` finds no echoed secret in the excerpt or the whole reason it was cut from.
  */
 function classifyServerError(
@@ -586,7 +588,20 @@ function classifyServerError(
       const cut = said === undefined ? undefined : excerpt(said);
       const reason =
         said !== undefined && cut !== undefined && safe(said) && safe(cut) ? cut : undefined;
-      fail(new CustomApiError("server", status, undefined, undefined, reason));
+      fail(
+        new CustomApiError(
+          "server",
+          status,
+          undefined,
+          undefined,
+          reason,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          status === 400 && said !== undefined && refusesBoundThinking(said) ? true : undefined,
+        ),
+      );
     }
     reply.destroy();
   };
@@ -603,6 +618,18 @@ function classifyServerError(
   reply.on("end", finish);
   reply.on("error", finish);
   reply.on("aborted", finish);
+}
+
+/**
+ * Claude's refusal of a thinking block whose instructions, tools or earlier
+ * messages changed since Claude wrote it. The refusal has no error code, and
+ * Claude's docs name this sentence as the only part to match ("Handle the
+ * error in code", platform.claude.com, Preserved thinking). Read on the whole
+ * message: a gateway may put enough before it that the kept excerpt loses it.
+ */
+function refusesBoundThinking(said: string): boolean {
+  // i18n-exempt: the server's own sentence, matched and never shown
+  return said.includes("The block is bound to a different conversation");
 }
 
 /**
