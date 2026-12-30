@@ -401,7 +401,7 @@ export type TaskRuntime = {
    */
   quietLook?: number;
   /**
-   * A command that recorded the task's short story as its report
+   * A command that recorded the task's story as its report
    * (`reportFromStory`) ended between turns, and the turn that hears its end
    * is still to come: that turn's closing words are no second report.
    */

@@ -1,6 +1,6 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ShortStory } from "@shared/changePresentation";
+import type { ChangePresentationDraft } from "@shared/changePresentation";
 import { RISK_DIMENSIONS } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
 import { homeWorkspace } from "../../../tests/helpers/placedHome";
@@ -136,15 +136,19 @@ describe("a task of a project with no origin on a computer that runs work", () =
   });
 });
 
-const STORY: ShortStory = {
+const STORY: ChangePresentationDraft = {
   title: "docs: the list",
-  why: "The shopping list was missing.",
-  changed: ["The list is there."],
+  why: ["The shopping list was missing."],
+  whatChanged: ["The list is there."],
+  before: ["There was no list."],
+  after: ["The list names milk."],
+  noPicture: "A text file has no screen.",
   checked: [{ check: "Read the list", result: "It names milk." }],
+  verification: [],
   risk: Object.fromEntries(
-    RISK_DIMENSIONS.map((dimension) => [dimension, "low"]),
-  ) as ShortStory["risk"],
-  open: [],
+    RISK_DIMENSIONS.map((dimension) => [dimension, { level: "low", why: "One new text file." }]),
+  ) as ChangePresentationDraft["risk"],
+  unfinished: [],
 };
 
 describe("a task with no project on a computer that runs work", () => {
@@ -201,7 +205,7 @@ describe("a task with no project on a computer that runs work", () => {
     const reviewWork = at.folders(handle.taskId).work;
     expect(await git(reviewWork, ["diff", "--name-only", range])).toBe("list.md");
 
-    // The merge card's short story, staged where the crewmate works, starts there too.
+    // The merge card's story, staged where the crewmate works, starts there too.
     const dir = join(at.folders("t-list").evidence, "cards");
     const staged = await stageChangePresentation(STORY, { taskId: "t-list", worktree: work, dir });
     expect(staged).toMatchObject({ base: sent, head: tip });
