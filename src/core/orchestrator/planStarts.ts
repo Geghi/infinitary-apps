@@ -43,7 +43,9 @@ export { keepPlanSteps } from "../tasks/planSteps";
  */
 export type PlanStartHost = {
   options: Pick<CrewSupervisorOptions, "tasks" | "repos" | "machines" | "router">;
-  cards: Pick<CardService, "newestResolutionForTask" | "holdStepsForTurn">;
+  cards: Pick<CardService, "newestResolutionForTask" | "holdStepsForTurn"> & {
+    putOffs: Pick<CardService["putOffs"], "savedAnswers">;
+  };
   intake: Pick<TaskIntake, "plan" | "announcePlanned" | "closeUnhandled" | "dropTask">;
   /** The captain's pending Starts (`HostOps.pendingStarts`), and ending one without a start. */
   pendingStarts: { has(taskId: string): boolean; forget(taskId: string): boolean };
@@ -230,6 +232,22 @@ function planResolution(host: Pick<PlanStartHost, "options" | "cards">, planId: 
   return offer ? host.cards.newestResolutionForTask(planId, offer.cardId, true) : undefined;
 }
 
+/**
+ * The answers that decide a plan's conditional parts. A saved plan is read from
+ * its save, since a choice clicked on its card before that may be older; the
+ * branch check and the filing must read the same ones, or a branch would be
+ * checked or made for a part the filing leaves out.
+ */
+function planAnswers(
+  host: Pick<PlanStartHost, "options" | "cards">,
+  planId: string,
+  resolution: ReturnType<typeof planResolution>,
+) {
+  const offer = host.options.tasks.get(planId)?.delivery?.requiredActionOffer;
+  const saved = offer && host.cards.putOffs.savedAnswers(planId, offer.cardId);
+  return saved ?? resolution?.answers ?? [];
+}
+
 /** What the filing and the check before it both read of the record. */
 function planReads(host: PlanStartHost): Parameters<typeof plannedStart>[0] {
   return {
@@ -265,7 +283,7 @@ export async function planStartBranches(
   const ready = plannedStart(planReads(host), planId, {
     ...input,
     changes: input.changes ?? [],
-    answers: resolution?.answers ?? [],
+    answers: planAnswers(host, planId, resolution),
     ...(resolution?.buildSettings ? { settings: resolution.buildSettings } : {}),
   });
   if ("refused" in ready) return ready;
@@ -277,11 +295,12 @@ export async function planStartBranches(
 /**
  * The first mate's start of an approved plan (`startPlan`): its parts and
  * steps for the captain, filed in one write with the changes the words sent
- * with the approval make. The captain's answers on the plan's card decide its
- * conditional parts and its careful ones, and what their press set for the
- * builds is filed on each (`settingsOfPart`). Each step's card goes up at the end
- * of the first mate's turn, once what it waits on is done, and one sweep
- * starts each part nothing holds. A saved build of the plan the captain
+ * with the approval make. The captain's answers on the plan's card, a saved
+ * plan's as its save kept them (`planAnswers`), decide its conditional parts
+ * and its careful ones, and what their press set for the builds is filed on
+ * each (`settingsOfPart`). Each step's card goes up at the end of the first
+ * mate's turn, once what it waits on is done, and one sweep starts each part
+ * nothing holds. A saved build of the plan the captain
  * pressed Start on is their approval, so the parts take its place
  * (`giveWay`) and its Start ends with nothing started; other open work on
  * the plan stays for the first mate to read.
@@ -301,7 +320,7 @@ export function startApprovedPlan(
     })
   | { refused: string } {
   const resolution = planResolution(host, planId);
-  const answers = resolution?.answers ?? [];
+  const answers = planAnswers(host, planId, resolution);
   // The captain's click that approved the plan is each part's own origin
   // (docs/card-authoring.md, "The You asked line"); one that is no approval
   // of theirs leaves the parts the origin their walk reaches through the plan.
