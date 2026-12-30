@@ -406,7 +406,12 @@ Cards lists every card the task showed, newest first, as the iPhone's record doe
 Each Cards row names the card's kind, Note or Decision, and where it stands: On Home, Put aside, or for a closed card how it ended and when, in the app's language, worded from the fact the Mac saved beside its English (`endingSaid`, read by `PhoneTask.CardRow.read`), or in that English from an older Mac.
 Files shows when the task's cards carry any, with their count (`PhoneTaskFiles.list`, as the Mac's `TaskFilesView` lists them): one group per card, newest first, under a link that shows that card on Home as its Cards row does; a group's files are its card's rows with Open, its pictures and recordings thumbnails that open the picture viewer or play, the viewer paging every picture of the list, and its sound clips rows whose Listen plays in a strip that stops when another tab shows.
 Activity lists the computer's lines, newest at the bottom, follows new lines while the reader is at the bottom, and opens a line's summary or its task's record.
-The project filter (`PhoneProjectFocus`) narrows Tasks, Activity, Panels ("Panels") and Home's cards to one project, lights that project's crew in the scene and dims the rest, is saved on the phone per computer, and says how many tasks wait elsewhere.
+The project filter (`PhoneProjectFocus`) narrows Tasks,
+Activity,
+Panels (`docs/android/panels-follow-the-filter.md`) and Home's cards to one project,
+lights that project's crew in the scene and dims the rest,
+is saved on the phone per computer,
+and says how many tasks wait elsewhere.
 A card that arrives while the app is open raises the iPhone's new-card notice, which, like the phone's notifications, does not follow the computer's Notifications switch (`PhoneSession.notice`): a pill at the top of a compact window's Tasks and Activity, under the reach line and the focus row, with New card and the card's title.
 Its tap, or Enter once Tab reaches it, opens the card on Home, letting a card the project filter holds back through until the focus changes, as a Tasks row's card does, and a swipe up or to the side dismisses it.
 The first read after joining or a reload learns the cards without announcing them, a card put aside is not news, and a new card's notice stays until its card is read on Home, the pill is tapped or swiped, or the connection stops, and Home and a wide window count a new card beside the pager instead of showing its pill.
@@ -602,8 +607,6 @@ and a panel's own cards on Home after the computer's (`PanelsModel`,
 `PanelsColumn`;
 the kit's `PhonePanels`,
 `PhonePanelCards`).
-The phone's own project filter takes panels off the column by the iPhone's rule: a panel the computer's layout sets to other projects (`PhonePanelLayout.panelProjects`) leaves it, its page running on out of sight, and All projects brings it back in its place with its fold; a tab left with no panel gives way to Home, or to Tasks in a wide window's sidebar.
-`PhonePanelOrder.showsIn`, `offForFocus` and `inFocus` port the desktop's `panelShowsIn` and `offForFocus` (`src/shared/panelProjects.ts`), and the kit's `PhonePanelsTest` replays the desktop's readings the iPhone's test does.
 Each panel is one System WebView (`PanelPage`) holding the trusted parent page that runs only the generated `CardCatalog.generated.js` and `PanelHost.generated.js`,
 which frames the panel's own code in a sandboxed frame at its own host.
 A System WebView frame at a custom scheme runs no module script, so Android serves each host the iPhone names `app-frame://<host>/` at `https://<host>.appassets.androidplatform.net/` instead, through the WebView's request interception and never the network; the page is told that site and maps the panel's addresses, its import map, pins and frame policy there.
