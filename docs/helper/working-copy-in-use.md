@@ -7,3 +7,7 @@ The app tries again the next time Mac mini reconnects."
 
 The copy's work is saved here by then, and the program may write more.
 So for a copy no record here explains, the next try takes a newer save over the one on the task's kept ref when the newer one builds on it (`PlacedCopies.buildsOn`).
+A copy a moved task left there (`docs/helper.md`,
+"Moving a task off a computer that is out of reach") is saved again before each try,
+onto its own ref,
+and the task's record names the newest save (`AwayCopies.save`).

@@ -98,4 +98,18 @@ describe("a working copy a program is using", () => {
       expect(await git(repo, ["show", `${keptRefFor(TASK)}:notes.txt`])).toBe("still thinking");
     });
   }
+
+  // A lock refuses git's own move and not the app's rename, so it holds no copy in use.
+  it("goes with its branch when it is only locked with git worktree lock", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { workspace, repo, copy } = await worked("goes to the pool");
+    await git(repo, ["worktree", "lock", copy.cwd]);
+
+    expect(await workspace.retireTaskWorktree(copy)).toMatchObject({ outcome: "removed" });
+    await workspace.deletionsSettled();
+
+    expect(existsSync(copy.cwd)).toBe(false);
+    expect(await git(repo, ["branch", "--list", copy.branch])).toBe("");
+    expect(await git(repo, ["worktree", "list", "--porcelain"])).not.toContain(TASK);
+  });
 });

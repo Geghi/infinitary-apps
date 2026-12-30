@@ -11,7 +11,6 @@ import type { UnremovedMounts } from "@shared/folderMounts";
 import { forgeOf, withoutSignIn } from "@shared/forge";
 import { englishOf, said, saidLine, saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
-import type { AwayCopy } from "@shared/placement";
 import { moveOutOfReachSaid } from "@shared/recordBar";
 import {
   CHECKED_FILES_MAX_PER_ORDER,
@@ -62,7 +61,6 @@ import {
   unmarkTaskBranch,
 } from "../workspace/taskBranches";
 import {
-  awayCopyRefFor,
   checkedOutRefFor,
   type DependencyInstall,
   KEPT_REF_PREFIX,
@@ -72,6 +70,7 @@ import {
   sourceRefFor,
   type WorktreeAcquisition,
 } from "../workspace/workspaceService";
+import { AwayCopies } from "./awayCopies";
 import { PlacedArtifactWrites } from "./placedArtifactWrites";
 import { PlacedMoves } from "./placedMoves";
 import type { MoveCheckInput } from "./placedRehearsal";
@@ -149,7 +148,7 @@ export type PlacedCopiesOptions = {
   closeThere: (deviceId: string, taskId: string, orderId?: string) => Promise<unknown>;
   /** What that computer holds for the task may be stops handed on, waiting for its place (`HandedAhead.waits`). */
   stopsWait?: (deviceId: string, taskId: string) => boolean;
-  /** A copy a task left on a computer it moved off while out of reach is kept now (`keepAwayCopy`). */
+  /** A copy a task left on a computer it moved off while out of reach is kept now (`AwayCopies.keep`). */
   awayCopyKept?: (taskId: string) => void;
   /**
    * A closed task's copy there stays, since its work could not be saved or
@@ -218,6 +217,7 @@ export class PlacedCopies {
   private readonly listedKept = new Set<string>();
 
   private readonly moves: PlacedMoves;
+  private readonly away: AwayCopies;
   private readonly artifacts: PlacedArtifactWrites;
 
   constructor(private readonly options: PlacedCopiesOptions) {
@@ -229,6 +229,12 @@ export class PlacedCopies {
         this.download(deviceId, taskId, ref, size, dir, file),
       seed: (deviceId, taskId) => this.seed(deviceId, taskId),
       movingOrigin: (deviceId, taskId, repoId) => this.movingOrigin(deviceId, taskId, repoId),
+    });
+    this.away = new AwayCopies(options, {
+      ask: (deviceId, channel, args) => this.ask(deviceId, channel, args),
+      take: (deviceId, taskId, repoDir, ref, to) => this.take(deviceId, taskId, repoDir, ref, to),
+      retireThere: (deviceId, order) => this.retireThere(deviceId, order),
+      listInUse: (deviceId, taskIds) => this.listInUse(deviceId, taskIds),
     });
     this.artifacts = new PlacedArtifactWrites(options, (deviceId, channel, args) =>
       this.ask(deviceId, channel, args),
@@ -1157,15 +1163,19 @@ export class PlacedCopies {
       const left = record?.shape?.away_copies?.findLast((entry) => entry.from === deviceId);
       if (left) {
         if (left.kept?.removed !== undefined) return;
-        await this.keepAwayCopy(deviceId, taskId, left, folder).catch((caught: unknown) =>
-          this.options.log(`could not save what ${taskId} left there yet: ${messageOf(caught)}`),
-        );
-        if (record && TaskService.isClosed(record))
-          await this.dropAwayCopy(deviceId, taskId, folder).catch((caught: unknown) =>
-            this.options.log(
-              `could not remove what ${taskId} left there yet: ${messageOf(caught)}`,
-            ),
+        await this.away
+          .keep(deviceId, taskId, left, folder)
+          .catch((caught: unknown) =>
+            this.options.log(`could not save what ${taskId} left there yet: ${messageOf(caught)}`),
           );
+        if (record && TaskService.isClosed(record))
+          await this.away
+            .drop(deviceId, taskId, folder)
+            .catch((caught: unknown) =>
+              this.options.log(
+                `could not remove what ${taskId} left there yet: ${messageOf(caught)}`,
+              ),
+            );
         return;
       }
       try {
@@ -1192,71 +1202,6 @@ export class PlacedCopies {
   }
 
   /**
-   * The copy a task left on a computer it moved off while that computer was
-   * out of reach, now that it is back (docs/helper.md, "Moving a task off a
-   * computer that is out of reach"): its conversation there is closed for
-   * good, so that computer stops running the task; what its working copy
-   * holds that never merged is saved there as one commit and brought here,
-   * onto a ref of its own in the task's project (`awayCopyRefFor`); and
-   * the record notes the commit, the ref and the folder there, once. The
-   * working copy and the task's folder there stay as they are.
-   */
-  private async keepAwayCopy(
-    deviceId: string,
-    taskId: string,
-    left: AwayCopy,
-    folder: string | undefined,
-  ): Promise<void> {
-    if (left.kept) return;
-    const record = this.options.tasks.get(taskId);
-    if (!record) return;
-    await this.options.closeThere(deviceId, taskId, `left-close:${taskId}:${left.at}`);
-    const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
-    const kept: NonNullable<AwayCopy["kept"]> = { at: this.options.now() };
-    if (status.present) {
-      if (folder) kept.folder = folder;
-      const saved = (
-        await this.ask(deviceId, "inf:working-copy:keep", [
-          { orderId: `left-keep:${taskId}:${left.at}`, task: taskId },
-        ])
-      ).kept;
-      const repoDir = saved ? await this.options.homeRepo(record.repoId ?? null) : undefined;
-      // Work it saved that has nowhere to land here is not kept yet: the next contact tries again.
-      if (saved && !repoDir)
-        throw new Error(`${HERE.this} has no repository for its project to save it in`);
-      if (saved && repoDir) {
-        const ref = awayCopyRefFor(taskId, left.at);
-        const sha = await this.take(deviceId, taskId, repoDir, "kept", ref);
-        if (sha !== saved.sha) throw new Error("The kept work that arrived is not what was kept.");
-        kept.sha = sha;
-        kept.ref = ref;
-      }
-    }
-    const now = this.options.tasks.get(taskId);
-    const entries = now?.shape?.away_copies ?? [];
-    if (!now || !entries.some((entry) => entry.from === deviceId && entry.at === left.at)) return;
-    const name = this.options.deviceName(deviceId);
-    this.options.tasks.placement.setAwayCopies(
-      taskId,
-      entries.map((entry) =>
-        entry.from === deviceId && entry.at === left.at ? { ...entry, kept } : entry,
-      ),
-      saidLine(
-        kept.sha && kept.ref
-          ? said("recordNoteAwayCopyBackSaved", {
-              computer: name,
-              here: PLACE_SAID.here,
-              ref: kept.ref,
-            })
-          : status.present
-            ? said("recordNoteAwayCopyBackNothing", { computer: name })
-            : said("recordNoteAwayCopyBackNone", { computer: name }),
-      ),
-    );
-    this.options.awayCopyKept?.(taskId);
-  }
-
-  /**
    * Removes the copy a task left on a computer it moved off while that
    * computer was out of reach (docs/helper.md, "Moving a task off a computer
    * that is out of reach"), before the task moves back there: its closed
@@ -1267,60 +1212,8 @@ export class PlacedCopies {
     return this.serial(taskId, async () => {
       if (!this.options.devices.inReach(deviceId))
         throw new SaidError(moveOutOfReachSaid(this.options.deviceName(deviceId)));
-      await this.dropAwayCopy(deviceId, taskId, folder);
+      await this.away.drop(deviceId, taskId, folder);
     });
-  }
-
-  /**
-   * The copy goes once its work is saved here (`keepAwayCopy`, first if it
-   * was not yet) and its conversation's record is brought home, since this
-   * Mac copied it last at a turn's end there and sessions are never pruned:
-   * the working copy is retired there against what was kept, then the
-   * task's folder there is removed, and the record notes when.
-   */
-  private async dropAwayCopy(deviceId: string, taskId: string, folder?: string): Promise<void> {
-    const leftNow = () =>
-      this.options.tasks
-        .get(taskId)
-        ?.shape?.away_copies?.findLast((entry) => entry.from === deviceId);
-    const left = leftNow();
-    if (!left || left.kept?.removed !== undefined) return;
-    if (!left.kept) await this.keepAwayCopy(deviceId, taskId, left, folder);
-    const kept = leftNow()?.kept;
-    if (!kept) throw new Error("what it left there is not saved here yet");
-    await this.options.copyRecordThere(deviceId, taskId);
-    const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
-    if (status.present)
-      await this.retireThere(deviceId, {
-        orderId: `left-retire:${taskId}:${left.at}`,
-        task: taskId,
-        kept: kept.sha ?? null,
-      }).catch((caught: unknown) => {
-        if (caught instanceof CopyInUse) this.listInUse(deviceId, [taskId]);
-        throw caught;
-      });
-    await this.ask(deviceId, "inf:session:remove", [
-      { orderId: `left-remove:${taskId}:${left.at}`, task: taskId },
-    ]);
-    const entries = this.options.tasks.get(taskId)?.shape?.away_copies ?? [];
-    const name = this.options.deviceName(deviceId);
-    this.options.tasks.placement.setAwayCopies(
-      taskId,
-      entries.map((entry) =>
-        entry.from === deviceId && entry.at === left.at && entry.kept
-          ? { ...entry, kept: { ...entry.kept, removed: this.options.now() } }
-          : entry,
-      ),
-      saidLine(
-        kept.sha && kept.ref
-          ? said("recordNoteAwayCopyRemovedSaved", {
-              computer: name,
-              here: PLACE_SAID.here,
-              ref: kept.ref,
-            })
-          : said("recordNoteAwayCopyRemovedNothing", { computer: name }),
-      ),
-    );
   }
 
   /**

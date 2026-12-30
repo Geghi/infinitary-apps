@@ -1,5 +1,6 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { expect, it, vi } from "vitest";
 import { copyWhole, holdCopy } from "../../../tests/helpers/copyInUse";
 import {
@@ -129,4 +130,56 @@ it("keeps the copy whole for a home that does not ask why it stays", async () =>
   await free();
   await home.listen();
   await expect.poll(() => at.holds().workingCopies, POLL).toEqual([]);
+});
+
+it("removes the copy a moved task left there at a later return, with what a program wrote in it meanwhile", async () => {
+  const project = await gitProject();
+  const at = await world(() => project.forge(Buffer.alloc(0)), { runsHere: true });
+  const home = at.home();
+  const { repo } = await adoptHere(home.repos, project.home);
+  model([{ text: "Started on the footer." }]);
+  await at.start("t-used", "Make the footer blue.", repo.id);
+  await expect.poll(() => home.tasks.get("t-used")?.activity, POLL).toBe("idle");
+  const work = at.folders("t-used").work;
+  await expect
+    .poll(() => home.tasks.get("t-used")?.shape?.home_copy?.sha, POLL)
+    .toBe(await git(work, ["rev-parse", "HEAD"]));
+  writeFileSync(join(work, "notes.txt"), "still thinking\n");
+  const drop = async () => {
+    await home.drop();
+    await expect.poll(() => home.devices.inReach(at.deviceId), POLL).toBe(false);
+  };
+  await drop();
+  expect(
+    await home.supervisor.moves.requestComputerMove(
+      "t-used",
+      RUNS_ON_THIS_MAC,
+      "captain",
+      [],
+      true,
+    ),
+  ).toMatchObject({ ok: true });
+  await expect.poll(() => home.tasks.get("t-used")?.shape?.computer_move, POLL).toBeUndefined();
+  await home.supervisor.sessions.interruptCrewmate("t-used", "cancel");
+  const free = await holdCopy(work);
+  const before = await copyWhole(work);
+  const left = () => home.tasks.get("t-used")?.shape?.away_copies?.[0]?.kept;
+
+  await home.listen();
+  await expect
+    .poll(() => feed(home).filter((line) => line.includes("in use")), POLL)
+    .toHaveLength(1);
+  expect(await copyWhole(work)).toEqual(before);
+  const first = left()?.sha;
+  expect(left()?.removed).toBeUndefined();
+
+  writeFileSync(join(work, "notes.txt"), "thought it through\n");
+  await drop();
+  await free();
+  await home.listen();
+  await expect.poll(() => left()?.removed, POLL).toBeDefined();
+  expect(existsSync(work)).toBe(false);
+  expect(left()?.sha).not.toBe(first);
+  expect(await git(project.home, ["rev-parse", left()?.ref ?? ""])).toBe(left()?.sha);
+  expect(await git(project.home, ["show", `${left()?.ref}:notes.txt`])).toBe("thought it through");
 });

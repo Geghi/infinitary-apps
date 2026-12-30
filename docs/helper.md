@@ -2269,14 +2269,16 @@ Nothing moves on its own, and a move between two computers in reach is unchanged
   Once that conversation has opened, the move ends without removing anything; the copy it left stays where it is.
   A computer that comes back before the work starts crossing turns the ask into an ordinary move that carries everything, with a timeline line.
 - **When that computer is back.**
-  Its roster names a task this computer records elsewhere, so the leftover rule reaches it (`PlacedCopies.retireLeftover`), which for a task with an `away_copies` entry from that computer keeps the copy instead of removing it (`keepAwayCopy`).
+  Its roster names a task this computer records elsewhere,
+  so the leftover rule reaches it (`PlacedCopies.retireLeftover`),
+  which for a task with an `away_copies` entry from that computer keeps the copy instead of removing it (`AwayCopies.keep`).
   Its conversation there is closed for good, so that computer stops running the task; what its working copy holds that never merged is saved there as one commit and brought here onto a ref of its own, `refs/infinitary/away-copy/<task>/<when it moved>` (`awayCopyRefFor`), so the task's own kept ref is never written over.
   The working copy and the task's folder there stay, and the record notes the commit, the ref and the folder with a timeline line.
   The task's crewmate is told once, as guidance for its next turn, where that copy is and where its unmerged work is kept (`away-copy-kept`, sent by `TaskMoves.tellAwayCopies` as soon as the copy is kept); on this computer it compares the ref with its working copy, and elsewhere it asks through the first mate.
 - **When the kept copy goes.**
   The kept copy stays there until the task moves back to that computer or closes (INF-4851's review, the captain: "Remove the kept copy there first, then move the task in" and "Remove kept copies when the task closes, after saving their work").
   Its work is saved here first,
-  if it was not yet (`keepAwayCopy`),
+  if it was not yet (`AwayCopies.keep`),
   and its conversation's record is brought home,
   since this computer copied it last at a turn's end there and sessions are never pruned (`PlacedSessions.copyRecordThere`),
   with due words from outside replaced before it joins the live record (`RecordCopy.copyAgain`, [Returning history](helper/returning-history.md));

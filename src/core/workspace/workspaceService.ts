@@ -1321,6 +1321,9 @@ export class WorkspaceService {
     } else if (!(await this.parkInPool(workspace))) {
       if (dirname(resolve(workspace.cwd)) === resolve(this.paths.worktreesDir)) {
         await this.takeFromPath(workspace.cwd);
+        // Prune skips a locked worktree even once its folder is gone, and
+        // its entry would then hold the branch.
+        await git(workspace.repoDir, ["worktree", "unlock", workspace.cwd]).catch(() => {});
       } else {
         // Git checks that it is this repository's worktree. One it refuses is
         // left alone, such as the folder a repair started in before its
