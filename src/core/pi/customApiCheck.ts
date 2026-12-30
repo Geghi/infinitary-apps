@@ -34,6 +34,7 @@ import {
   type CustomApiTransportOptions,
   createCustomApiTransport,
 } from "./customApiTransport";
+import { withoutThinking } from "./customCompactedThinking";
 import { piReasoningCapabilities } from "./reasoning";
 
 const CHECK_TOKEN = "FIRSTMATE_CUSTOM_API_OK";
@@ -457,34 +458,44 @@ export async function checkCustomApiModel(
       let readsPictures = false;
       if (!captured.textOnly && replayed)
         try {
-          const messages: Message[] = [
-            { role: "user", content: "Read the tool's picture.", timestamp: 0 },
-            replayed.reply,
-            {
-              role: "toolResult",
-              toolCallId: replayed.call.id,
-              toolName: replayed.call.name,
-              isError: false,
-              timestamp: 0,
-              content: [
-                { type: "text", text: "Picture to read:" },
-                { type: "image", mimeType: "image/png", data: CHECK_PICTURE },
-              ],
-            },
-          ];
-          const picture = await ask(
-            {
-              ...base,
-              readsPictures: true,
-              context: normalizeContext({
-                systemPrompt:
-                  "This is a synthetic API connection check. Read the two digits in the picture returned by firstmate_echo. Reply with only those digits, or unknown if you cannot read it.",
-                tools,
-                messages,
-              }),
-            },
-            deadline(CUSTOM_CHECK_STEP_MS, within),
-          );
+          const { reply, call } = replayed;
+          const step = deadline(CUSTOM_CHECK_STEP_MS, within);
+          const show = (turn: AssistantMessage) => {
+            const messages: Message[] = [
+              { role: "user", content: "Read the tool's picture.", timestamp: 0 },
+              turn,
+              {
+                role: "toolResult",
+                toolCallId: call.id,
+                toolName: call.name,
+                isError: false,
+                timestamp: 0,
+                content: [
+                  { type: "text", text: "Picture to read:" },
+                  { type: "image", mimeType: "image/png", data: CHECK_PICTURE },
+                ],
+              },
+            ];
+            return ask(
+              {
+                ...base,
+                readsPictures: true,
+                context: normalizeContext({
+                  systemPrompt:
+                    "This is a synthetic API connection check. Read the two digits in the picture returned by firstmate_echo. Reply with only those digits, or unknown if you cannot read it.",
+                  tools,
+                  messages,
+                }),
+              },
+              step,
+            );
+          };
+          // This request's words differ from the ones the reply answered, so Claude
+          // refuses the reply's thinking; that says nothing about the picture.
+          const picture = await show(reply).catch((error: unknown) => {
+            if (!(error instanceof CustomApiError && error.boundThinking)) throw error;
+            return show(withoutThinking(reply));
+          });
           readsPictures =
             !picture.content.some((part) => part.type === "toolCall") &&
             textOf(picture).trim() === "47";

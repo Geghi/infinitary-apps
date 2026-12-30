@@ -586,7 +586,20 @@ function classifyServerError(
       const cut = said === undefined ? undefined : excerpt(said);
       const reason =
         said !== undefined && cut !== undefined && safe(said) && safe(cut) ? cut : undefined;
-      fail(new CustomApiError("server", status, undefined, undefined, reason));
+      fail(
+        new CustomApiError(
+          "server",
+          status,
+          undefined,
+          undefined,
+          reason,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          status === 400 && said !== undefined && refusesBoundThinking(said) ? true : undefined,
+        ),
+      );
     }
     reply.destroy();
   };
@@ -603,6 +616,18 @@ function classifyServerError(
   reply.on("end", finish);
   reply.on("error", finish);
   reply.on("aborted", finish);
+}
+
+/**
+ * Claude's refusal of a thinking block whose instructions, tools or earlier
+ * messages changed since Claude wrote it. The refusal has no error code, and
+ * Claude's docs name this sentence as the only part to match ("Handle the
+ * error in code", platform.claude.com, Preserved thinking). Read on the whole
+ * message: a gateway may put enough before it that the kept excerpt loses it.
+ */
+function refusesBoundThinking(said: string): boolean {
+  // i18n-exempt: the server's own sentence, matched and never shown
+  return said.includes("The block is bound to a different conversation");
 }
 
 /**
