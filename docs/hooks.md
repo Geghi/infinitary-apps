@@ -49,14 +49,24 @@ The kept copies cross with the record in a home move and stream to each computer
 On Windows `cmd.exe` runs a hook's line, so Infinitary reads a path in it as `cmd.exe` does (`fromProjectOnWindows`, `src/core/hooks/hookCommand.ts`):
 
 - A relative path follows the rule above with either slash.
-  `scripts\guard.cmd`, `.\guard.cmd` and `node scripts\guard.js` name the project folder's file as `scripts/guard.cmd` does, and so does a path from a drive's current folder, such as `C:scripts\guard.cmd`.
+  `scripts\guard.cmd`,
+  `.\guard.cmd` and `node scripts\guard.js` name the project folder's file as `scripts/guard.cmd` does,
+  and so does a path from a drive's current folder,
+  such as `C:scripts\guard.cmd`.
   Its kept copy runs, or the hook is Not run.
 - `%CLAUDE_PROJECT_DIR%` and `%CD%` before a slash name the project's folder, and `~\` the home folder, for a kept copy.
 - `cmd.exe` expands neither `~` nor `$HOME`, nor a `%NAME%` the computer does not have, so a path under one of those that has no kept copy is Not run.
 - A path under a variable the computer has, such as `%USERPROFILE%\hooks\guard.cmd`, runs the file it leads to, with no kept copy and no fingerprint; one written with `/` is Not run.
 
-The computer that runs a line reads it once more (`windowsWorkingCopyWord`), since a line may have been kept on a Mac or Linux computer, where `\` parts no folders, or by a version that did not read its path.
-A hook whose line names a project file there with no kept copy stops every call it covers, and fails every result after one, with words that name the file, until the person turns it on again with a path that has a kept copy or a full path, or turns it off.
+The computer that runs a line reads it once more (`windowsWorkingCopyWord`),
+since a line may have been kept on a Mac or Linux computer,
+where `\` parts no folders,
+or by a version that did not read its path.
+A hook whose line names a project file there with no kept copy stops every call it covers,
+and fails every result after one,
+with words that name the file,
+until the person turns it on again with a path that has a kept copy or a full path,
+or turns it off.
 An organization's hook is read by the same rule, so one that names such a file is refused as "An organization's hooks" says.
 
 ## An organization's hooks
