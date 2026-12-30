@@ -12,7 +12,15 @@ import {
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { captainSentWords } from "../tasks/crewTranscript";
-import { actionKey, gateOrder, keyOf, liftableStop, recordsStep, verdictOf } from "./actionOrder";
+import {
+  actionKey,
+  failureWhy,
+  gateOrder,
+  keyOf,
+  liftableStop,
+  recordsStep,
+  verdictOf,
+} from "./actionOrder";
 import { stricterApproval } from "./sessionPolicy";
 
 /**
@@ -72,6 +80,15 @@ export function transcriptTail(lines: readonly CrewLine[]): string {
   return cutTextEnd(text, ACTION_REVIEW_LIMITS.transcript);
 }
 
+/** What the reviewer's part of a timeline line says. */
+function reviewLine(record: GateRecord): string {
+  // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
+  if (record.cut) return "too long for the reviewer to read";
+  const review = record.review ?? "failed";
+  // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
+  return review === "failed" ? failureWhy(record.cause) : `the reviewer answered ${review}`;
+}
+
 /** A timeline line's words for a verdict; its facts ride as data. */
 export function verdictLine(record: GateRecord): string {
   // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
@@ -88,9 +105,7 @@ export function verdictLine(record: GateRecord): string {
           : `the hook ${record.hook?.name ?? "of the captain's"} refuses it`,
     full: "Full access",
     "runtime-review": "the model's own reviewer decides",
-    reviewer: record.cut
-      ? "too long for the reviewer to read"
-      : `the reviewer answered ${record.review ?? "failed"}`,
+    reviewer: reviewLine(record),
     consent: "the captain's yes for this exact call",
     ask: "Ask first, with no yes for this call",
     held: "its program held it, with no yes for this call",
@@ -106,15 +121,11 @@ export function verdictLine(record: GateRecord): string {
  */
 export function writeReviewLine(record: GateRecord): string {
   // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
-  const cut = "too long for the reviewer to read";
-  // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
-  const read = record.cut ? cut : `the reviewer answered ${record.review ?? "failed"}`;
-  // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
   const goes = "it goes on to the captain's yeses";
   // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
   const next = record.run ? goes : "it does not go without a click";
   // i18n-exempt: a timeline row's words, like the app's other record rows, kept in English with typed data
-  return `Action gate: reviewed the outside write ${record.tool} (${record.key}): ${read}; ${next}.`;
+  return `Action gate: reviewed the outside write ${record.tool} (${record.key}): ${reviewLine(record)}; ${next}.`;
 }
 
 /**
@@ -198,6 +209,7 @@ export class ActionGate {
         ...(outcome.cut ? { cut: true } : {}),
         usesGrant: false,
       };
+    if (answer?.verdict === "failed") outcome = { ...outcome, cause: answer.cause };
     const verdict = verdictOf(outcome, key, undefined, stop);
     if (recordsStep(outcome.step)) {
       const record: GateRecord = {
@@ -208,6 +220,7 @@ export class ActionGate {
         step: outcome.step,
         mode: approval.mode,
         ...(outcome.review ? { review: outcome.review } : {}),
+        ...(outcome.cause ? { cause: outcome.cause } : {}),
         ...(outcome.cut ? { cut: true } : {}),
         ...(stop && hook && (outcome.step === "hook" || outcome.step === "consent")
           ? { hook: { name: hook.name, answer: stop.answer } }
@@ -243,24 +256,26 @@ export class ActionGate {
     if (!task) return "failed";
     const approval = this.options.approval(machineId);
     const cut = call.input.length > GATE_INPUT_MAX;
-    const answer: ReviewAnswer = cut
-      ? { verdict: "failed" }
+    const answer: Partial<ReviewAnswer> = cut
+      ? {}
       : await this.review(task, call, approval, signal);
+    const verdict = answer.verdict ?? "failed";
     // Never the input: no consent card may name this key, since the
     // captain's yes on the write is its own approval card.
     const record: GateRecord = {
       tool: call.tool,
       key: keyOf(call.tool, call.input),
-      run: answer.verdict === "allow",
+      run: verdict === "allow",
       step: "reviewer",
       mode: approval.mode,
-      review: answer.verdict,
+      review: verdict,
+      ...(answer.verdict === "failed" ? { cause: answer.cause } : {}),
       ...(cut ? { cut: true } : {}),
       ...(answer.source ? { source: answer.source } : {}),
       ...(answer.version ? { version: answer.version } : {}),
     };
     this.options.record(taskId, record, writeReviewLine(record));
-    return answer.verdict;
+    return verdict;
   }
 
   private async review(

@@ -115,8 +115,8 @@ export type GateStep = z.infer<typeof gateStepSchema>;
 
 /**
  * What the reviewer answered, as the question's closed options name it
- * (`ACTION_REVIEW_QUESTION`), or `failed` when no answer came: a failure,
- * a timeout, the use switched off or an unsure answer.
+ * (`ACTION_REVIEW_QUESTION`), or `failed` for anything else, whose cause
+ * is a `ReviewFailure`.
  */
 export const REVIEW_VERDICTS = [
   "allow",
@@ -128,6 +128,23 @@ export const REVIEW_VERDICTS = [
 ] as const;
 export const reviewVerdictSchema = z.enum(REVIEW_VERDICTS);
 export type ReviewVerdict = z.infer<typeof reviewVerdictSchema>;
+
+/**
+ * Why a review is `failed`. `no-decision` is a runtime's own: it got no
+ * verdict it could use from the home's gate, so it is never on a record.
+ */
+export const REVIEW_FAILURES = [
+  "unsure",
+  "unreadable",
+  "provider",
+  "error",
+  "no-model",
+  "use-off",
+  "timeout",
+  "cancelled",
+  "no-decision",
+] as const;
+export type ReviewFailure = (typeof REVIEW_FAILURES)[number];
 
 export const gateVerdictSchema = z.object({
   run: z.boolean(),
@@ -154,6 +171,8 @@ export type GateRecord = {
   step: GateStep;
   mode: "full" | "auto" | "ask";
   review?: ReviewVerdict;
+  /** Why the review is `failed`; absent on a cut call, and on a record kept before causes were. */
+  cause?: ReviewFailure;
   /** The call was too long to review, so the reviewer was not asked. */
   cut?: true;
   /**

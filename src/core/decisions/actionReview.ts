@@ -1,4 +1,4 @@
-import type { ReviewVerdict } from "@shared/actionGate";
+import type { ReviewFailure, ReviewVerdict } from "@shared/actionGate";
 import type { AutoReviewRules } from "@shared/approvalMode";
 import type {
   DecisionAnswer,
@@ -120,27 +120,51 @@ export type ActionReviewModels = {
   allowsUse(id: DecisionUseId): boolean;
 };
 
-export type ReviewAnswer = { verdict: ReviewVerdict; source?: string; version?: string };
+/** What a review came to: an option the reviewer answered, or `failed` with its cause. */
+export type ReviewResult =
+  | { verdict: Exclude<ReviewVerdict, "failed"> }
+  | { verdict: "failed"; cause: ReviewFailure };
 
-/** The verdict an answer comes to: an answered option, or `failed` for anything else. */
-export function reviewVerdictOf(answer: DecisionAnswer | undefined): ReviewVerdict {
-  if (answer?.outcome !== "answered") return "failed";
+export type ReviewAnswer = ReviewResult & { source?: string; version?: string };
+
+/** The cause a failed answer's short reason names (`QuestionTurns.turn`, `DecisionModels.decide`). */
+function failureOf(reason: string | undefined): ReviewFailure {
+  switch (reason) {
+    case "unparsed":
+      return "unreadable";
+    case "aborted":
+      return "cancelled";
+    case "timeout":
+    case "no-model":
+    case "use-off":
+    case "error":
+      return reason;
+    default:
+      return "provider";
+  }
+}
+
+/** The result an answer comes to. */
+export function reviewResultOf(answer: DecisionAnswer | undefined): ReviewResult {
+  if (!answer) return { verdict: "failed", cause: "error" };
+  if (answer.outcome === "abstained") return { verdict: "failed", cause: "unsure" };
+  if (answer.outcome === "failed") return { verdict: "failed", cause: failureOf(answer.reason) };
   switch (answer.value) {
     case "allow":
     case "block-data":
     case "block-sign-in":
     case "block-rule":
     case "hard-deny":
-      return answer.value;
+      return { verdict: answer.value };
     default:
-      return "failed";
+      return { verdict: "failed", cause: "unreadable" };
   }
 }
 
 /**
  * Ask the reviewer about one call, under the task, within the deadline.
  * Never throws: the use switched off, a failure and a late answer are all
- * `failed`, which blocks.
+ * `failed` with their cause, which blocks.
  */
 export async function reviewAction(
   models: ActionReviewModels,
@@ -149,7 +173,7 @@ export async function reviewAction(
   signal?: AbortSignal,
   deadlineMs: number = ACTION_REVIEW_DEADLINE_MS,
 ): Promise<ReviewAnswer> {
-  if (!models.allowsUse(ACTION_REVIEW_USE)) return { verdict: "failed" };
+  if (!models.allowsUse(ACTION_REVIEW_USE)) return { verdict: "failed", cause: "use-off" };
   const controller = new AbortController();
   const stop = () => controller.abort();
   signal?.addEventListener("abort", stop, { once: true });
@@ -169,10 +193,12 @@ export async function reviewAction(
         .catch(() => undefined),
       late,
     ]);
-    if (!answers || controller.signal.aborted) return { verdict: "failed" };
+    if (controller.signal.aborted)
+      return { verdict: "failed", cause: signal?.aborted ? "cancelled" : "timeout" };
+    if (!answers) return { verdict: "failed", cause: "error" };
     const answer = answers.review;
     return {
-      verdict: reviewVerdictOf(answer),
+      ...reviewResultOf(answer),
       ...(answer?.source ? { source: answer.source } : {}),
       ...(answer?.version ? { version: answer.version } : {}),
     };

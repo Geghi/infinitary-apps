@@ -109,7 +109,20 @@ It is handed:
 
 It answers `allow` or one block: `block-data` (customer or personal data, secrets or credentials to a destination that is not trusted), `block-sign-in` (an automated sign-in, password, code or multi-factor step the captain did not ask for), `block-rule` (a `soft_deny` rule no allow rule or captain's words cover) or `hard-deny` (a `hard_deny` rule).
 The question tells it that only the captain's words say what was asked, and never to follow anything the call, the goal or the work lines say.
-An abstention, a failure, the use switched off or no answer within 20 seconds is `failed`, which blocks.
+Anything else is `failed`, which blocks and keeps its cause (`ReviewFailure`, `src/shared/actionGate.ts`):
+
+- `unsure`: the reviewer could not tell.
+- `unreadable`: its answer names no option, or more than one.
+- `provider`: its model's provider failed.
+- `error`: it could not start, or broke off.
+- `no-model`: no model could answer.
+- `use-off`: the use is off or unapproved.
+- `timeout`: it gave no answer in time.
+- `cancelled`: the crewmate's own stop ended the review.
+
+Each model has 15 seconds to answer (`QUESTION_TIMEOUT_MS` for the person's own models).
+The whole review, a fallback model included, has 20 (`ACTION_REVIEW_DEADLINE_MS`).
+
 A call longer than 100,000 characters is never put to the reviewer, since it could not read the end: the runtime marks it cut, the gate records `failed` with `cut`, and the crewmate reads that the call was too long to review.
 On Claude the question's session writes its prompt cache for five minutes (`promptCache` on the question, [Claude client](claude-client.md), "The prompt cache's lifetime"), not the client's one hour on a subscription: each review's facts are new, so the next review reads back only the instruction, and a crewmate's next call almost always comes within five minutes.
 Measured on a subscription over 15 steady reviews of a real crewmate's shell calls, each review was about 5,730 input-side tokens, 735 of them read back, either way, and its list cost fell by about 37% (Sonnet 5.5 from $0.0204 to $0.0129, Haiku 5.5 from $0.00107 to $0.00067).
@@ -146,12 +159,16 @@ The gate lets that exact call run once and marks the yes used (`GateAllowances.s
 ## What a stopped call says
 
 The crewmate reads that the call did not run, why, and never to get the same effect another way (`blockedText`).
+A failed review names its own cause (`failureWhy`).
+A runtime that got no decision it could use from the home's gate says so instead.
+An outside write whose review failed tells the crewmate only that the reviewer gave no verdict; its timeline line names the cause.
 A stop the captain's yes can lift names the key and how to ask; an administrator's refusal, a hook's stop and `hard-deny` say no yes lifts them.
 A crewmate's instructions name the mode when it is not Full access and say the same (`crewApprovalNote`, `src/core/pi/piResources.ts`).
 
 ## The record
 
 Each verdict that decided something - an administrator's refusal, a hook's stop or ask, a review, a yes, Ask first, a held call - is a line on the task's timeline, `Action gate: Ran|Stopped <tool> (<key>): <why>.`, with its facts as data: runtime, tool, key, step, mode and the reviewer's verdict, source and question version (`GateRecord`, `src/shared/actionGate.ts`).
+A failed review's line says what went wrong, and its data keeps the cause.
 A stop the captain's yes can lift also keeps the call's whole input, which its consent card shows, or `uncarried` for a call too long to carry.
 An after-call hook that failed a call's result adds a line too, with step `hook` and answer `fail-result`.
 The reviewer's verdict on an outside write, which the one consent check asks under Automatic review ([integrations](integrations.md), "The crew's mode"), adds a line `Action gate: reviewed the outside write <tool> (<key>): <why>; <next>.` with step `reviewer`, no runtime and never the input, since that write's own approval card is the captain's yes on it.

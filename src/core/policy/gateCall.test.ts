@@ -43,10 +43,12 @@ describe("gateCall", () => {
   });
 
   it("blocks with no home, a failed ask, or a verdict for another call", async () => {
-    expect(await gateCall({ mode: "auto" }, undefined, CURL)).toMatchObject({
-      run: false,
-      review: "failed",
-    });
+    const alone = await gateCall({ mode: "auto" }, undefined, CURL);
+    expect(alone).toMatchObject({ run: false, review: "failed" });
+    // Issue #1510: no reviewer was late here, so the words must not say one was.
+    expect(alone.text).toContain(
+      "the app's action gate returned no decision that could be used, and a call the reviewer did not allow does not run",
+    );
     const failing = async (): Promise<GateVerdict> => {
       throw new Error("timeout");
     };

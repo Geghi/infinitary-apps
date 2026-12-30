@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "failed-review-names-its-cause",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate says why the review of an action failed",
+      "body": "Under Automatic review, an action whose review failed was always put down to a reviewer that gave no answer in time. Your crewmate now reads the real reason and can tell you: the reviewer was unsure, its answer could not be read, its model's provider failed, it could not run, no model was available, Review crew actions is off in Settings, or it really was too slow. The action still waits for your yes.",
+      "noPicture": "Only the words a crewmate reads and its task's record change; no view in the app looks different.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

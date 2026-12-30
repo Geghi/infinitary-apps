@@ -5,6 +5,7 @@ import type {
   GateRecord,
   GateStep,
   GateVerdict,
+  ReviewFailure,
   ReviewVerdict,
 } from "@shared/actionGate";
 import { GATE_INPUT_MAX } from "@shared/actionGate";
@@ -54,6 +55,8 @@ export type OrderOutcome = {
   run: boolean;
   step: GateStep;
   review?: ReviewVerdict;
+  /** Why the review is `failed`, added by whoever asked for it: `gateOrder` decides without it. */
+  cause?: ReviewFailure;
   /** The reviewer was not asked, since it could not read the whole call. */
   cut?: true;
   /** The captain's yes this call used up; it lets no later call run. */
@@ -129,8 +132,37 @@ export function keyOf(tool: string, input: string): string {
   return `act-${digest.slice(0, 12)}`;
 }
 
+/** What went wrong with a failed review, in the words the crewmate and the task's timeline read. */
+const FAILURE_WHY: Record<ReviewFailure, string> = {
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  unsure: "the reviewer was unsure whether it is allowed",
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  unreadable: "the reviewer's answer could not be read",
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  provider: "the reviewer's model provider failed",
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  error: "the reviewer could not run",
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  "no-model": "no model was available to review it",
+  "use-off":
+    // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+    "Review crew actions is switched off, or waits for an approval, in Settings",
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  timeout: "the reviewer gave no answer in time",
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  cancelled: "the review was called off before it ended",
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  "no-decision": "the app's action gate returned no decision that could be used",
+};
+
+/** What went wrong with a failed review; with no cause at hand it names none. */
+export function failureWhy(cause: ReviewFailure | undefined): string {
+  // i18n-exempt: served to the crewmate's model and kept on the timeline in English
+  return cause ? FAILURE_WHY[cause] : "the reviewer gave no verdict";
+}
+
 /** Why a review blocked, in the words the crewmate reads. */
-const REVIEW_WHY: Record<Exclude<ReviewVerdict, "allow">, string> = {
+const REVIEW_WHY: Record<Exclude<ReviewVerdict, "allow" | "failed">, string> = {
   // i18n-exempt: served to the crewmate's model, never shown
   "block-data":
     "the reviewer read it as sending customer or personal data, secrets or credentials to a destination that is not trusted",
@@ -141,13 +173,14 @@ const REVIEW_WHY: Record<Exclude<ReviewVerdict, "allow">, string> = {
   "block-rule": "the reviewer read it as against the administrator's review rules",
   // i18n-exempt: served to the crewmate's model, never shown
   "hard-deny": "the reviewer read it as against a rule the administrator allows no exception to",
-  // i18n-exempt: served to the crewmate's model, never shown
-  failed: "the reviewer gave no answer in time, and a call it cannot review does not run",
 };
 
 /** Why the reviewer did not allow a call, in the words the crewmate reads. */
-export function reviewWhy(verdict: Exclude<ReviewVerdict, "allow">): string {
-  return REVIEW_WHY[verdict];
+export function reviewWhy(verdict: Exclude<ReviewVerdict, "allow">, cause?: ReviewFailure): string {
+  return verdict === "failed"
+    ? // i18n-exempt: served to the crewmate's model, never shown
+      `${failureWhy(cause)}, and a call the reviewer did not allow does not run`
+    : REVIEW_WHY[verdict];
 }
 
 /** Why a call too long to review was stopped, in the words the crewmate reads. */
@@ -165,7 +198,7 @@ function consentWay(key: string): string {
 
 /** The tool result a crewmate's model reads for a call the gate stopped. */
 export function blockedText(
-  outcome: Pick<OrderOutcome, "step" | "review" | "cut">,
+  outcome: Pick<OrderOutcome, "step" | "review" | "cause" | "cut">,
   key: string,
   adminRefusal?: string,
   hook?: { answer: "deny" | "ask"; words: string },
@@ -195,9 +228,7 @@ export function blockedText(
         return `${head} Crew actions is Automatic review, and ${REVIEW_WHY[review]}. ${NO_WORKAROUND} No yes lets it run: report that it is blocked if the task needs it.`;
       const why = outcome.cut
         ? CUT_WHY
-        : review === "allow"
-          ? REVIEW_WHY.failed
-          : REVIEW_WHY[review];
+        : reviewWhy(review === "allow" ? "failed" : review, outcome.cause);
       // i18n-exempt: served to the crewmate's model, never shown
       return `${head} Crew actions is Automatic review, and ${why}. ${NO_WORKAROUND} ${consentWay(key)}`;
     }

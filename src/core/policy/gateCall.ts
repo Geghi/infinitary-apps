@@ -46,7 +46,13 @@ export async function gateCall(
             ? { run: false, step: "held", usesGrant: false }
             : mode === "ask"
               ? { run: false, step: "ask", usesGrant: false }
-              : { run: false, step: "reviewer", review: "failed", usesGrant: false },
+              : {
+                  run: false,
+                  step: "reviewer",
+                  review: "failed",
+                  cause: "no-decision",
+                  usesGrant: false,
+                },
           key,
         );
   if (!ask) return unanswered();
