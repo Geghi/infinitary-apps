@@ -145,8 +145,9 @@ describe("a conversation with a Gemini model at Google's own address", () => {
     expect(chat.looked).toEqual(["AA100", "AA200"]);
     const [unsigned, signed] = chat.sent().at(-1) ?? [];
     expect(unsigned?.map(([, signature]) => signature)).toEqual([undefined]);
-    expect(signed?.map(([, signature]) => signature)).toEqual([
-      chat.google.issued.get(signed[0]?.[0] ?? ""),
-    ]);
+    expect(signed).toHaveLength(1);
+    const [id = "", signature] = signed?.[0] ?? [];
+    expect(signature).toMatch(/^dGhvdWdodCBm/);
+    expect(signature).toBe(chat.google.issued.get(id));
   });
 });
