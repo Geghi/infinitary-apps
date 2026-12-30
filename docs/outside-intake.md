@@ -1708,7 +1708,11 @@ The pass is the last line of a comment, `<!-- infinitary-review-pass v1 sha=<ver
 Just before each start it reads GitHub again and starts the version only while all of these hold:
 
 - the pull request is open, targets `main`, comes from another copy of the project, is labeled `accepted` and is no draft;
-- the pass names its exact newest version, and no later comment from an account that can write carries a triage mark other than `accepted`;
+- the pass names its exact newest version or,
+  when the crew brought the pull request up to date,
+  the version it did so from ("A crew update",
+  below),
+  and no later comment from an account that can write carries a triage mark other than `accepted`;
 - both required checks passed on that version;
 - GitHub lists all its files, and none is or was in `.github/`;
 - no other open pull request has the same branch;
@@ -1725,19 +1729,28 @@ one GitHub still lists as `queued` whose `updated_at` is more than 24 hours old.
 GitHub can lose a run before giving it a job, and then neither starts it nor lets anyone cancel it, so waiting for its end would never stop.
 
 A version it may not start yet waits for a later look, which needs nothing from anyone.
-A new push needs a new review and a new pass.
+An author's new push needs a new review and a new pass.
 When room opens, the version whose review passed it first goes first, whatever its pull request number and whether its checks start or run again.
 One that may not go even then, such as one whose author has another version running, holds back no other.
-Passing the same version again keeps its place; a pass after a later triage mark other than `accepted`, or on a new version, joins the end of the line.
+Passing the same version again keeps its place; a pass after a later triage mark other than `accepted`, or on an author's new version, joins the end of the line.
 
 **A version that changes `.github/`** starts on the maintainer's click on the review's run card ("The review").
 
-**A crew update** that only brings the pull request up to date with `main` starts on the pass or click its reviewed version had, or after the maintainer's merge click ("Carrying it to the merge").
+**A crew update** that only brings the pull request up to date with `main` ("Carrying it to the merge") starts the same way,
+on the pass of the version it was brought up to date from (the maintainer's direction `d:d-m261wr`).
+The script follows the crew-update marks back from the newest version, up to 20 in a row,
+and each counts under the rule for a pass: alone on a comment's last line, from a person's account that can write to the project.
+Every condition above holds for an update too, so the crew approves none by hand while `GITHUB_STARTS` is true, but for the cases step 5 of that section names.
+
+An update takes the place in line of the pass it starts on, for its first start and for its reruns, even when the update is passed again itself:
+its pull request has waited since that pass, and an update sent to the end of the line would be out of date again by its turn.
+An update with no such pass, such as one whose reviewed version a click started or conflicted with `main`,
+waits until the review passes the update itself, and takes that pass's place.
 
 **A failed or cancelled run** that a pass or a click once started runs its failed jobs again with no click, up to 3 times for each run of a version (the maintainer's direction `d:d-m261wr`).
 The same workflow asks for it, once every run of the version ended, under the same limits on batches, releases, versions and authors.
 Such a version waits in one line with the new ones and takes its turn by when its review passed it;
-one with no pass of its own, such as one a click started, comes after every passed version.
+one no pass reaches, such as one a click started, comes after every passed version.
 It asks for none after a later triage mark other than `accepted`, on an older version, or while every check that failed also fails on `main` ("Once main passes").
 It also reruns a run someone cancelled by hand, so close the pull request or ask for changes to stop one for good.
 
@@ -2108,8 +2121,8 @@ it uses the review reply rule for a `changes-requested` reply, which also asks t
 Otherwise it takes step 1 of "Carrying it to the merge" in its working copy, pushing nothing,
 and shows the run card, which also names each file that conflicted and how the merge resolved it.
 Its first action is then Update and run its checks.
-That click is the yes for steps 2 to 5 of that section for this update,
-and for approving each run GitHub then holds on it.
+That click is the yes for steps 2 to 5 of that section for this update and for its checks.
+When no review passed the version it updates, step 5 says how those checks start.
 
 ### Carrying it to the merge
 
@@ -2124,17 +2137,32 @@ When both hold, the review's crewmate:
 
 1. Merges the current `main` into the reviewed version in its working copy, a merge and never a rebase, so the author's commits stay as they are, and resolves only what the merge needs.
    It runs nothing from the change, before or after the merge; the checks run on GitHub's machines.
-2. Posts one comment on the pull request before it pushes, through `github_write`: the crewmate line ("What a round answers"), what the update changed and why, and the hidden last line `<!-- infinitary-crew-update v1 from=<reviewed version> to=<update's version> -->` with both full commit ids.
-   The Careful review check reads that line, from an account that can write, as the crew's update and passes the author's record for the version it starts from (`docs/public-ci.md`, "The Careful review check"); the comment goes first so the run the push starts finds it.
+   It reads what the merge adds beyond the reviewed version and `main` now, since the comment in step 2 lets GitHub start the checks:
+   when that changes a check file (`docs/public-ci.md`, "Outside contributors"), a run card ("The review") comes before step 2, unless the maintainer's click already covers it.
+2. Posts one comment on the pull request before it pushes,
+   through `github_write`:
+   the crewmate line ("What a round answers"),
+   what the update changed and why,
+   and,
+   alone on the last line,
+   `<!-- infinitary-crew-update v1 from=<reviewed version> to=<update's version> -->` with both full commit ids.
+   Two scripts read that line from an account that can write:
+   the Careful review check passes the author's record for the version it starts from (`docs/public-ci.md`,
+   "The Careful review check"),
+   and the start of the checks counts that version's pass ("Check starts").
+   The comment goes first so the run the push starts finds it.
    The comment carries no triage mark, so it changes no label.
 3. Pushes the merge to the author's branch at the pull request's head repository, never with force.
 4. Reviews only the update: `check_change pull` again stores a review of the new version, and the crewmate reads what the update adds beyond the reviewed version and `main`, the files the merge resolved by hand.
 5. Reads the new version's runs.
-   A run GitHub holds for approval on the update starts with no new run card when a review's pass or the maintainer's click already allowed the checks of the reviewed version and the update changes no check file beyond what `main` holds,
-   and after their merge click when it is declared with `conflictRepair` impact `none` (below),
-   so the crewmate approves each run waiting on the update's version (`POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`);
-   any other change in what runs gets a new run card,
-   whose click approves its runs ("The review").
+   GitHub starts them by itself in the reviewed version's place in line ("Check starts"), so the crewmate approves none and shows no run card.
+   When no pass reaches the update, since the maintainer's click started the reviewed version or `main` conflicted with it,
+   the crewmate posts a pass for the update's own version once step 4 found nothing to change ("The review").
+   It approves runs by hand (`POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`) only where GitHub starts none:
+   the pull request changes `.github/` and the maintainer's click allowed the reviewed version's checks,
+   `GITHUB_STARTS` is false on `main`, or GitHub refused the start.
+   Then it approves each run waiting on the update's version, with no new run card, once every other condition of "Check starts" holds,
+   and only when a pass, a run card's click or a merge click that covers the update (below) already allowed it.
    A check that fails because of the update is the crew's to fix,
    and the fix goes out as one push that starts by the same rule;
    one that fails because of the author's change sends the pull request back to its author ("Check starts").
