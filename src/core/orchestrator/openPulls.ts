@@ -6,8 +6,8 @@ import { checkedOutBranch } from "./changePublication";
 import { publicationRepo } from "./publicationRepo";
 import type { SettleServiceHost } from "./settleHost";
 
-/** `unread` names a branch the host could not answer for, so one may still be open from it. */
-export type OpenPulls = { open: { number: number; branch: string }[]; unread?: string };
+/** `unread` names each branch the host could not answer for, so one may still be open from it. */
+export type OpenPulls = { open: { number: number; branch: string }[]; unread: string[] };
 
 /**
  * The pull requests the host holds open from the task's own branches, asked
@@ -21,7 +21,7 @@ export async function readOpenPulls(context: ChangeContext, taskId: string): Pro
   const record = options.tasks.get(taskId);
   const repo = record?.repoId ? options.repos.get(record.repoId) : undefined;
   if (!record?.branch || !repo || !opensPullRequest(deliveryForRecord(record, repo.delivery, repo)))
-    return { open: [] };
+    return { open: [], unread: [] };
   const forge = options.forgeFor(publicationRepo(record, repo));
   const branches = new Set([
     record.branch,
@@ -40,7 +40,7 @@ export async function readOpenPulls(context: ChangeContext, taskId: string): Pro
     checkedOut !== (await forge.defaultBranch().catch(() => undefined))
   )
     branches.add(checkedOut);
-  const found: OpenPulls = { open: [] };
+  const found: OpenPulls = { open: [], unread: [] };
   const read = await Promise.all(
     [...branches].map(async (branch) => ({
       branch,
@@ -48,7 +48,7 @@ export async function readOpenPulls(context: ChangeContext, taskId: string): Pro
     })),
   );
   for (const { branch, change } of read) {
-    if (change === undefined) found.unread ??= branch;
+    if (change === undefined) found.unread.push(branch);
     else if (change?.number !== undefined && change.number !== repo.batch?.open?.number)
       found.open.push({ number: change.number, branch });
   }
@@ -60,6 +60,6 @@ export async function openPullsOf(
   host: Pick<SettleServiceHost, "openPulls">,
   record: TaskRecord,
 ): Promise<OpenPulls> {
-  if (!host.openPulls || !record.branch) return { open: [] };
-  return host.openPulls(record.id).catch(() => ({ open: [], unread: record.branch }));
+  if (!host.openPulls || !record.branch) return { open: [], unread: [] };
+  return host.openPulls(record.id).catch(() => ({ open: [], unread: [record.branch] }));
 }

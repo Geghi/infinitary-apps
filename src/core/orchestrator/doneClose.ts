@@ -13,7 +13,7 @@ import { assignedToFirstmate } from "@shared/routingPolicy";
 import { appTool, inSeatCommands, seatTool } from "../axi/appToolWords";
 import { repairUnanswered } from "../batches/line";
 import type { ForgePull } from "../forge/forge";
-import { openedByTask, otherChangeNumbers, slotNumber } from "../storage/changeProjection";
+import { openedByTask, otherChangeNumbers } from "../storage/changeProjection";
 import { mergeResult } from "../storage/mergeReceipt";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
@@ -244,7 +244,7 @@ export class DoneClose {
       return refuse("finished needs evidence: the completed result and what verifies it.");
     const named = namedDelivery(input.deliveredIn);
     if (named && "invalid" in named) return refuse(named.invalid);
-    const ownNumber = slotNumber(record.delivery);
+    const ownNumber = record.delivery?.prNumber;
     if (why === "merged" && !named && ownNumber === undefined)
       return refuse(
         "merged needs delivered_in, the pull request or the commit on the main branch that holds its work.",
@@ -515,7 +515,7 @@ export class DoneClose {
       named && "pull" in named
         ? named.pull
         : why === "merged" && !named
-          ? slotNumber(record.delivery)
+          ? record.delivery?.prNumber
           : undefined;
     let namedOpen = false;
     if (namedPull !== undefined) {
@@ -569,8 +569,11 @@ export class DoneClose {
       batch: this.batchOf(record)?.open?.number,
     });
     const reviewed = new Set(otherChangeNumbers(record));
-    for (const { number } of (await openPullsOf(this.host, record)).open)
+    const onBranches = await openPullsOf(this.host, record);
+    for (const { number } of onBranches.open)
       if (!reviewed.has(number) || openedByTask(record, number)) own.add(number);
+    for (const branch of onBranches.unread)
+      add("pull-request", "unread", said("recordDeliveredBranchPullsUnread", { branch }));
     for (const number of own) {
       if (number === namedPull) {
         if (namedOpen) read.ownOpen.push(number);

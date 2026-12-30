@@ -925,6 +925,7 @@ Before it closes, the close reads every delivery fact it can: the pull request o
 It records each fact on the close event (`deliveryFacts`, `src/shared/deliveryFacts.ts`) as checked by the app, stated by the first mate, or unread when the app could not read it, and its answer lists them.
 Each fact keeps its sentence as a saved fact (`said`) beside its English `text` (`docs/i18n/delivery-facts.md`); the close's answer lists the English.
 A fact the app cannot read never stops the close.
+A branch of the task's the host could not answer for is one of them: the fact names the branch a pull request may still be open from.
 The task's own pull request stays open where the project lives when the close is not `carried_on`, and the record says it is still open; a `carried_on` close closes it unless the carrier shares it.
 When the first mate closes on its own, four soft holds stop the close: `decisions` (a card or a wait the captain owns, or an answer the captain asked for and has not read), `parts` (open children), `waits` (a task it waits on, or a gate the captain does not own) and `proof`, the delivery proof.
 An unsafe data reader's approval card that asks only to open web pages is no decision: the close retires those pages, never opened, just before it goes through, and a card that also holds a write or an offer row still holds it (`docs/agents-reach.md`, "Web pages").

@@ -73,27 +73,30 @@ export function mergingClose(reason: string | null | undefined): boolean {
  * (#3599): the one the page names, else the name, else the number itself.
  * Records saved before the three were written together can hold an earlier
  * pull request's number beside the page and name of the one the task is on,
- * so a reader of the saved number asks here.
+ * so a delivery (`oneRequest`) and a change row are read through here.
  */
 export function savedNumber(saved: {
   number: number | undefined;
   url?: string | null;
   label?: string | null;
 }): number | undefined {
-  if (saved.number === undefined) return undefined;
+  if (saved.number === undefined || saved.url?.endsWith(`/${saved.number}`)) return saved.number;
   const labeled = /^[#!](\d+)$/.exec(saved.label ?? "")?.[1];
   return requestNumberOf(saved.url) ?? (labeled ? Number(labeled) : saved.number);
 }
 
-/** The number of the pull request the slot's page and name are of (`savedNumber`). */
-export function slotNumber(
-  delivery: Pick<TaskDelivery, "prNumber" | "prUrl" | "changeLabel"> | null | undefined,
-): number | undefined {
-  return savedNumber({
+/**
+ * A delivery as every record is read (`composed`, `taskRecordRows.ts`): its
+ * number, page and name are one pull request's (`savedNumber`), so no reader
+ * checks them, and the next write saves them so.
+ */
+export function oneRequest(delivery: TaskDelivery | null): TaskDelivery | null {
+  const number = savedNumber({
     number: delivery?.prNumber,
     url: delivery?.prUrl,
     label: delivery?.changeLabel,
   });
+  return delivery && number !== delivery.prNumber ? { ...delivery, prNumber: number } : delivery;
 }
 
 /**
@@ -103,16 +106,13 @@ export function slotNumber(
  * merges it.
  */
 export function currentChange(
-  delivery:
-    | Pick<TaskDelivery, "checkTarget" | "prNumber" | "prUrl" | "changeLabel">
-    | null
-    | undefined,
+  delivery: Pick<TaskDelivery, "checkTarget" | "prNumber"> | null | undefined,
   ownBranch: string,
 ): { number: number | undefined; branch: string } {
   const target = delivery?.checkTarget;
   return target
     ? { number: target.number, branch: target.branch }
-    : { number: slotNumber(delivery), branch: ownBranch };
+    : { number: delivery?.prNumber, branch: ownBranch };
 }
 
 /** Every story ledger the slot keeps: the current change's, then each other change's. */
@@ -266,9 +266,11 @@ type SlotOverride = ChangeOverride & { prNumber?: number; prUrl?: string };
  * approval of another pull request of this branch than the one it names
  * now. While the slot follows a referenced pull request, this change's
  * number, page and name are the ones its record already keeps together
- * (`saved`); a record read for the first time takes the number alone from
- * the facts that never follow a selection - its owned reviews and newest
- * completion offer - because a reading never transfers branch ownership. A
+ * (`saved`). A branch with none saved takes the number alone from the facts
+ * that never follow a selection and name this branch - its owned reviews and
+ * newest completion offer - because a reading never transfers branch
+ * ownership; with neither it has no number, as after a rebuild that has
+ * opened nothing yet. A
  * reading or a version override saved before its writer stamped it is this
  * change's only in a slot that records no referenced pull request; in one
  * that does, the host cannot tell whose it was, so it is nobody's and the
@@ -281,9 +283,7 @@ function ownFacts(
 ): TaskDelivery {
   const referenced = referencedNumbers(delivery, branch);
   const own: TaskDelivery = { ...delivery };
-  const slot = slotNumber(delivery);
-  if (slot !== undefined) own.prNumber = slot;
-  const numberReferenced = slot !== undefined && referenced.has(slot);
+  const numberReferenced = delivery.prNumber !== undefined && referenced.has(delivery.prNumber);
   // A completion offer names the change that was current when it went up,
   // which may be another branch's pull request (INF-2490).
   own.completionOffers = delivery.completionOffers?.filter(
@@ -305,7 +305,7 @@ function ownFacts(
           (review) => review.branch === branch && !isForkReview(review),
         )?.number ??
         own.completionOffers
-          ?.filter((offer) => offer.prNumber !== undefined)
+          ?.filter((offer) => offer.prNumber !== undefined && offer.destination?.branch === branch)
           .reduce<CompletionOffer | undefined>(
             (newest, offer) => (newest && newest.at >= offer.at ? newest : offer),
             undefined,

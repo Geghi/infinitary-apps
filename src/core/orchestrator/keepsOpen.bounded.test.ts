@@ -461,9 +461,12 @@ describe("a task stays open while another card on it still asks the captain", ()
         h.supervisor.cardActions.act(card?.id as string, "merge");
         await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
         await settle();
-        await vi.waitFor(() =>
-          expect(h.tasks.get(h.taskId)?.status).toBe(waiting.asks ? "active" : "done"),
-        );
+        await vi.waitFor(() => {
+          const task = h.tasks.get(h.taskId);
+          // The merge is on the record before the status can say what it left open.
+          expect(task?.delivery?.ci).toBe("merged");
+          expect(task?.status).toBe(waiting.asks ? "active" : "done");
+        });
       });
     });
 

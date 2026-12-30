@@ -294,7 +294,7 @@ export type SettleServiceHost = {
    * The pull requests the host holds open from the task's own branches
    * (#3599), whether or not its record names them: its branch, each it had
    * before a rebuild, each its open_change opened one from, and the one its
-   * working copy has checked out. `unread` when the host could not say of one.
+   * working copy has checked out. `unread` holds each the host could not say of.
    */
   openPulls?: (taskId: string) => Promise<import("./openPulls").OpenPulls>;
   /**

@@ -15,6 +15,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { deliveryFactsOf } from "@shared/deliveryFacts";
 import { describe, expect, it, vi } from "vitest";
 import { FakeForge } from "../../../tests/helpers/prCiHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -28,6 +29,7 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { ForgeChange, ForgePull } from "../forge";
 import { ChangeStore } from "../storage/changeStore";
 import { createChangeDelivery } from "./changeDelivery";
+import { receiptMergedLine } from "./settleWords";
 
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -42,6 +44,8 @@ type Pull = { number: number; branch: string; state: "open" | "merged" };
 /** GitHub as `githubForge.ts` answers it: an open one by its branch, any one by its number. */
 class ManyPulls extends FakeForge {
   pulls: Pull[] = [];
+  /** Branches GitHub answers a server error for. */
+  unanswered = new Set<string>();
   add(branch: string): Pull {
     const pull: Pull = { number: FIRST + this.pulls.length, branch, state: "open" };
     this.pulls.push(pull);
@@ -58,6 +62,7 @@ class ManyPulls extends FakeForge {
     return changeOf(this.add(input.branch));
   }
   override async changeFor(branch: string) {
+    if (this.unanswered.has(branch)) throw new Error("GitHub answered 502.");
     const pull = this.pulls.findLast((each) => each.branch === branch && each.state === "open");
     return pull ? changeOf(pull) : null;
   }
@@ -109,14 +114,14 @@ function checkOut(branch: string) {
 }
 
 /** The task with its first pull request, #7, open from its own branch and read. */
-async function taskWithPulls() {
+async function taskWithPulls({ opened = true } = {}) {
   const forge = new ManyPulls();
   let delivery: ReturnType<typeof createChangeDelivery> | undefined;
   const world = settleWorld({
     projectPath: copy,
     worktreeDir: copy,
     branch: FIRST_BRANCH,
-    openPulls: async (taskId) => delivery?.openPulls(taskId) ?? { open: [] },
+    openPulls: async (taskId) => delivery?.openPulls(taskId) ?? { open: [], unread: [] },
   });
   // The shared world starts on a pull request of its own; this one starts on the host's.
   seedDelivery(world.tasks, TASK, {
@@ -153,7 +158,7 @@ async function taskWithPulls() {
     return settle();
   };
   checkOut(FIRST_BRANCH);
-  await open();
+  if (opened) await open();
   return {
     world,
     forge,
@@ -181,6 +186,11 @@ async function taskWithPulls() {
             prNumber: number,
             shownFor: number,
             continues: true,
+            destination: {
+              repoId: "project",
+              origin: "https://github.com/o/meter.git",
+              branch: branchNow(),
+            },
             at: 900 + number,
           },
         ],
@@ -203,12 +213,12 @@ async function taskWithPulls() {
       });
     },
     /** The merged branch's work carries on from a new branch, with a pull request of its own. */
-    nextBranch: async () => {
+    nextBranch: async ({ opens = true } = {}) => {
       const branch = `fix/meter-${forge.pulls.length + 1}`;
       checkOut(branch);
       const moved = await check({ rebuild: { branch, evidence: "The rest is on a new branch." } });
       expect(branchNow(), moved).toBe(branch);
-      await open();
+      if (opens) await open();
     },
     /** A pull request from another branch, which the task then has selected. */
     openAnother: async () => {
@@ -217,6 +227,17 @@ async function taskWithPulls() {
       return forge.pulls.at(-1)?.number;
     },
     backToOwn: () => check({ change: world.tasks.changeFor(TASK)?.id }),
+    /** The captain's click that merges the task's branch with the project's batch, under no number of its own. */
+    batchMerge: () =>
+      settling(async () => {
+        seedDelivery(world.tasks, TASK, { headSha: headOf(0) });
+        world.merge = async () => ({
+          ok: true,
+          text: "Merged with the batch.",
+          receipt: { head: headOf(0), sha: mergeOf(0) },
+        });
+        await world.settle.reportCardSettle(TASK, "merge-pr");
+      }),
     mergeCall: () => settling(() => world.settle.settleTaskDetailed(TASK, "merge-pr", true)),
     doneClose: (deliveredIn?: string) =>
       settling(() =>
@@ -297,13 +318,72 @@ it("corrects a record already saved with #7's number and #8's name and link when
   seedDelivery(task.world.tasks, TASK, { prNumber: 7, changeLabel: "#8", prUrl: pullUrl(8) });
   expect((await task.mergeCall()).text).not.toContain("already merged");
   expect(task.status()).not.toBe("done");
+  const mixed = task.world.tasks.get(TASK);
+  const line = mixed && receiptMergedLine(mixed, { at: 950 }, undefined, "card-8");
+  expect(line).toContain(pullUrl(8));
+  expect(line).toContain("#8");
+  expect(line).not.toContain("#7");
   await task.check();
-  expect(task.world.tasks.get(TASK)?.delivery).toMatchObject({
+  expect(savedSlot(task.world)).toMatchObject({
     prNumber: 8,
     changeLabel: "#8",
     prUrl: pullUrl(8),
   });
   expectOneRequest(task.world, "the next reading");
+});
+
+/** The number, name and link as the database holds them, before any reader corrects them. */
+function savedSlot(world: SettleWorld) {
+  const row = world.db
+    .prepare("SELECT evidence_json FROM task_delivery_evidence WHERE task_id = ?")
+    .get(TASK) as { evidence_json: string };
+  return JSON.parse(row.evidence_json);
+}
+
+it("gives a rebuilt branch that has opened nothing no number of an earlier one's", async () => {
+  const task = await taskWithPulls();
+  await task.clickMerge();
+  await task.nextBranch({ opens: false });
+  await task.openAnother();
+  expect(task.world.tasks.changeFor(TASK)?.handle ?? null).toBeNull();
+  await task.backToOwn();
+  expect(task.world.tasks.get(TASK)?.delivery?.prNumber).toBeUndefined();
+});
+
+describe("a task whose pushed branch merges with the project's batch", () => {
+  it("stays open while another pull request it opened is open", async () => {
+    const task = await taskWithPulls({ opened: false });
+    task.forge.add("fix/unnamed");
+    checkOut("fix/unnamed");
+    await task.batchMerge();
+    expect(task.world.tasks.get(TASK)?.delivery?.ci).toBe("merged");
+    expect(task.status()).not.toBe("done");
+  });
+
+  it("closes with none open", async () => {
+    const task = await taskWithPulls({ opened: false });
+    await task.batchMerge();
+    expect(task.world.tasks.get(TASK)).toMatchObject({ status: "done", closedReason: "merged" });
+  });
+});
+
+it("says a branch the host could not answer for: the merge call stays open on it, and the close as done records it", async () => {
+  const task = await taskWithPulls();
+  task.forge.merge(7);
+  task.forge.unanswered.add(FIRST_BRANCH);
+  const called = await task.mergeCall();
+  expect(called.ok).toBe(false);
+  expect(called.text).toContain(`open from this task's branch ${FIRST_BRANCH}`);
+  expect(task.status()).not.toBe("done");
+  const closed = await task.doneClose("#7");
+  const words = `Whether a pull request is open from its branch ${FIRST_BRANCH} could not be read`;
+  expect(closed).toMatchObject({ ok: true });
+  expect(closed.text).toContain(words);
+  expect(task.status()).toBe("done");
+  const facts = task.world.tasks
+    .timeline(TASK)
+    .flatMap((event) => deliveryFactsOf(event.data ?? undefined));
+  expect(facts).toContainEqual(expect.objectContaining({ basis: "unread", text: words }));
 });
 
 describe("a pull request the record never named", () => {

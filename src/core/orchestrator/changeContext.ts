@@ -32,12 +32,7 @@ import {
   isForkReview,
 } from "../forge";
 import type { StepRunner } from "../freeze/passSteps";
-import {
-  currentChange,
-  openedByTask,
-  slotNumber,
-  storyNumberOf,
-} from "../storage/changeProjection";
+import { currentChange, openedByTask, storyNumberOf } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git, REMOTE_TIMEOUT_MS } from "../workspace/git";
@@ -410,9 +405,7 @@ export class ChangeContext {
     }
     const destination = repo ? publicationRepo(record, repo) : repo;
     const ownHandle = this.options.tasks.changeHandleFor(record.id);
-    const ownNumber = record.delivery?.checkTarget
-      ? ownHandle?.number
-      : slotNumber(record.delivery);
+    const ownNumber = record.delivery?.checkTarget ? ownHandle?.number : record.delivery?.prNumber;
     const ownURL = record.delivery?.checkTarget ? ownHandle?.url : record.delivery?.prUrl;
     if (
       destination &&
@@ -540,7 +533,7 @@ export class ChangeContext {
   savedOwnNumber(located: Located): number | undefined {
     const { record, repo } = located;
     const handle = this.options.tasks.changeHandleFor(record.id);
-    const number = record.delivery?.checkTarget ? handle?.number : slotNumber(record.delivery);
+    const number = record.delivery?.checkTarget ? handle?.number : record.delivery?.prNumber;
     const url = record.delivery?.checkTarget ? handle?.url : record.delivery?.prUrl;
     return number !== undefined &&
       repo &&

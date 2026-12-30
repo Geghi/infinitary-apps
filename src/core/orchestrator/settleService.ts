@@ -11,7 +11,7 @@ import { hostedPresentation } from "@shared/presentationDestination";
 import { opensPullRequest } from "@shared/repos";
 import { inSeatCommands, seatTool } from "../axi/appToolWords";
 import type { ForgePull } from "../forge";
-import { appMergedAt, currentChange, slotNumber } from "../storage/changeProjection";
+import { appMergedAt, currentChange } from "../storage/changeProjection";
 import type { DirectionApproval, TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import { failedStartOf } from "../tasks/roomRetry";
 import { SETTLE_FOLD } from "../tasks/taskFeed";
@@ -386,7 +386,7 @@ export class SettleService {
           : undefined;
       const pullText = pull?.text ? ` ${pull.text}` : "";
       // A question still open on the task keeps it open past the merge (INF-2525).
-      const stillOpen = await this.stillOpen(record, undefined, after);
+      const stillOpen = this.keptOpen(record, undefined, after);
       if (stillOpen) {
         // The receipt says merged, when, and at which version, while the
         // task stays open.
@@ -520,7 +520,7 @@ export class SettleService {
     if (guard) this.approvals.consumeStanding(taskId, result.receipt);
     // Something else on the task is still open (INF-2525): the merge went
     // through and the task stays, for its crewmate to judge what is next.
-    const merged = slotNumber(record.delivery);
+    const merged = record.delivery?.prNumber;
     if (after !== "continue") await this.closing.readAhead(taskId);
     const stillOpen = await this.stillOpen(record, merged, after);
     if (stillOpen) {
@@ -552,6 +552,18 @@ export class SettleService {
     merged: number | undefined,
     after?: "close" | "continue",
   ): Promise<string | undefined> {
+    const kept = this.keptOpen(record, merged, after);
+    if (kept) return kept;
+    const open = await this.otherOpenChange(record, merged);
+    return open && openChangeWords(record, open);
+  }
+
+  /** `stillOpen` for work that merged locally, which asks no host: a card, or an approved merge that waits. */
+  private keptOpen(
+    record: TaskRecord,
+    merged: number | undefined,
+    after?: "close" | "continue",
+  ): string | undefined {
     if (after === "continue") return "its merge card said the task continues after this merge";
     const question = cardKeepingOpen(this.host.cards.values(), record.id, this.host.tasks);
     if (question) return `the card "${question.title}" on this task is still open`;
@@ -563,9 +575,7 @@ export class SettleService {
     ].find((item) => item.target.prNumber !== merged);
     if (waiting)
       return `the approved merge of ${changeName(record, waiting.target.prNumber)} on this task has not run yet`;
-    if (merged === undefined) return undefined;
-    const open = await this.otherOpenChange(record, merged);
-    return open && openChangeWords(record, open);
+    return undefined;
   }
 
   /**
@@ -819,7 +829,7 @@ export class SettleService {
    */
   private async otherOpenChange(
     record: TaskRecord,
-    merged: number,
+    merged: number | undefined,
   ): Promise<OtherOpenChange | undefined> {
     if (!this.host.readPull) return undefined;
     return this.openChangeAmong(record, merged);
@@ -830,7 +840,7 @@ export class SettleService {
     for (const change of this.host.tasks.changesFor(record.id))
       if (change.handle?.number !== undefined && change.receipt?.outcome !== "merged")
         numbers.add(change.handle.number);
-    const current = slotNumber(record.delivery);
+    const current = record.delivery?.prNumber;
     if (current !== undefined) numbers.add(current);
     for (const review of record.delivery?.mergeReviews ?? [])
       if (!review.receipt) numbers.add(review.number);
@@ -858,7 +868,8 @@ export class SettleService {
     const onBranches = await openPullsOf(this.host, record);
     const open = onBranches.open.find((pull) => pull.number !== except);
     if (open) return { number: open.number, unread: false };
-    return unread ?? (onBranches.unread ? { branch: onBranches.unread, unread: true } : undefined);
+    const [branch] = onBranches.unread;
+    return unread ?? (branch === undefined ? undefined : { branch, unread: true });
   }
 
   /**
