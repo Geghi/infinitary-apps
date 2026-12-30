@@ -72,6 +72,7 @@ function windowWith(
     reviewModelPicks: {},
     unsentPicks: {},
     broughtOver: {},
+    allowPicks: {},
     thisMac,
     ...start,
   } as unknown as ShellState;
