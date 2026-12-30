@@ -630,7 +630,7 @@ jobs:
           if-no-files-found: ignore
 
   # The oldest Android versions the app supports, up to the one before its target, which every other emulator job runs
-  # (docs/android.md, "The older Android versions"). Two faults that closed the app on Android 10 through 12L reached a
+  # (docs/android/older-versions.md). Two faults that closed the app on Android 10 through 12L reached a
   # build because nothing here ran those versions (INF-21216). A Play upload runs it, and a request that asks.
   older-android:
     if: ${{ inputs.older_android && inputs.parts != 'play-listing' }}
