@@ -1053,7 +1053,7 @@ describe("Critique on a ready plan card", () => {
       state: "not-run",
       notRun: "no-model",
     });
-    expect(h.shown()?.body).toContain(m.cardPlanCritiqueNoModel());
+    expect(h.shown()?.body).toContain(m.cardCritiqueNoModel());
   });
 
   it("names the model the critique ran on when routing chose none", async () => {
