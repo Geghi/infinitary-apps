@@ -998,7 +998,7 @@ export function SubscriptionsTab() {
                 onSetDecisionUse={(request) => {
                   void decisionSave.save(
                     () => window.infinitary.models.setDecisionUse(request),
-                    DECISION_DRAWS.use(request.id, request.on),
+                    DECISION_DRAWS.switched(request.id, request.on),
                     rowAt("", `use:${request.id}`),
                   );
                 }}

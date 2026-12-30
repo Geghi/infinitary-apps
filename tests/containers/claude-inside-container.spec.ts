@@ -89,7 +89,7 @@ test("a Claude crewmate's own file and command tools work in a container that sh
     await test.step("nothing on the computer changed until the app fetched the commit", () => {
       // Before the read, the edit, the commit and the report.
       expect(here.slice(0, 4)).toEqual(
-        Array(4).fill(`${[".git", ...files.filter((name) => name !== ".git")].sort()} ${base}`),
+        new Array(4).fill(`${[".git", ...files.filter((name) => name !== ".git")].sort()} ${base}`),
       );
     });
 
