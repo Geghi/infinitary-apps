@@ -14,7 +14,14 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     A 401 - and only a 401, never a 403, which is also how a WAF refuses - makes `fetchOneAccount` (`src/core/quota/fetchQuota.ts`) ask `AccountBackend.renew` (`vendor_rejected`), then retry once after an observed credential change.
     A Claude rejection the renewal did not fix is then held until a release fact ("A rejected sign-in is held" below).
     Claude sessions renew their own sign-in; health reads the modification-date-cached store without a client status poll or an advance renewal.
-    Only after a rejection, with no live session and the store slot free, `ClaudeAuthBackend.renew` starts the installed client idle in the account's folder, asks its own usage read once (the client refreshes its saved sign-in before sending it; no model turn), closes it and rereads the store; only a changed saved sign-in counts as renewal (`docs/claude-renew-probe.md`).
+    Only after a rejection,
+    with no live session and the store slot free,
+    `ClaudeAuthBackend.renew` starts the installed client idle in the account's folder,
+    asks its own usage read once (the client refreshes its saved sign-in with it,
+    except one refused before its expiry where the person turned off nonessential traffic;
+    no model turn),
+    closes it and rereads the store;
+    only a changed saved sign-in counts as renewal (`docs/claude-renew-probe.md`).
     While the rejection is held, that renewal runs again on the hold's timer ("A rejected sign-in is held" below).
     It runs no fallback command and never speaks Anthropic OAuth.
     Pi accounts keep their existing proactive health policy and resolve-is-renewal: `getAuth` already refreshed.

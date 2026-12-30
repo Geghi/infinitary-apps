@@ -1036,10 +1036,11 @@ each client named there gets them.
   - its model list holds the models it knows by itself, without one Anthropic serves to that account alone;
   - its plan-usage read (`askClaudeUsage`) answers with no allowance,
     so there is no fresh reading where only the client may read it ([quota](quota.md));
-  - a saved sign-in refused before its expiry is not renewed by that read,
-    and waits for a session's turn or a new sign-in, while an expired one is still renewed.
+  - a saved sign-in refused before its expiry is not renewed by that read, only by the next turn a session runs on the account;
+    an expired one is still renewed by the read.
 
-  Turns, the version check, sign-in and its status read are the same either way.
+  Turns, the version check and the read of the sign-in's status work the same either way.
+  Signing in was not measured with it.
 - **The check of each site Claude reads.**
   Before its page reader opens a page, the client sends the site's name to `api.anthropic.com`, to check it against Anthropic's list of unsafe sites;
   `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` leaves that check on.
