@@ -38,9 +38,6 @@ Each feature the captain approved for the iPhone beyond the desktop has an Andro
 | 2 · Away from the computer | Card alerts through Firebase Cloud Messaging, sealed end to end; several computers; joining by address over SSH; Tailscale inside the app; panels, files on cards, take over and secrets approvals; Google in Settings; updating the computer | The closed test | Alerts arrive on an emulator held idle in Doze, and the relay sees only sealed bytes |
 | 3 · Parity | The widget and app shortcuts; every Settings page; tablets, foldables and stylus; the Play listing in every catalog language | Google Play production, on the captain's ask | Every Android part passes on its assigned shapes at one version, the parity ledger is empty, and the phrase check passes |
 
-The app is public on Google Play: [Infinitary](https://play.google.com/store/apps/details?id=com.getinfinitary.app), for Android 10 and later.
-The closed test stays open beside it, for builds ahead of the public.
-
 Phase 2 and Phase 3 each start with a plan of their own, which the captain approves before its building starts.
 The crew builds Phase 0 and Phase 1; outside contributors take later parts the crew lists as open for them (the captain's community answer on INF-10335).
 Android 10 is the lowest version the app supports.
@@ -988,10 +985,12 @@ No paid cloud phone lab runs; adding one waits for a new answer from the captain
 3. **Emulator journeys** drive whole flows with Compose UI tests against a disposable desktop home launched through `tests/e2e/launch.ts`, on request, dealt into jobs by the parts a change reaches.
 4. **The release launch check** installs the release bundle, shrunk and renamed by R8 as Play's is, on an emulator, walks the sample's first steps and holds that the app keeps running, wherever the journeys run and before every upload (`docs/android-build.md`, "The release launch check").
 5. **Emulator tiers** stand in for a low, mid, high, foldable and tablet phone by memory, screen size and refresh rate, run the tablet's journeys and fold the foldable, and hold the crew scene to a frame budget; an emulator draws with neither a real phone's graphics driver nor its heat, so a pass catches regressions, not every phone's behavior ("The emulator tiers").
-6. **Play's pre-launch report** installs an uploaded build on Google's own phones and reports crashes, ANRs, accessibility warnings and screenshots.
-   Google runs it only when its lab has capacity and may never make one, so a missing report is not a pass.
+6. **Play's pre-launch report** installs an uploaded build on Google's own phones when its lab has capacity,
+   and reports crashes,
+   ANRs,
+   accessibility warnings and screenshots;
+   a missing report is not a pass.
 7. **The closed test** brings volunteers onto the app, and Android vitals report their crashes and ANRs.
-   Vitals updates about once a day, and shows rates only once enough people run the app.
 
 ## The emulator tiers
 
@@ -1038,7 +1037,10 @@ So a pass proves that:
 - the work of a frame stays within the shape's `workP95BudgetUs`, 1.5 seconds, about three times the slowest window measured after the scene's start back on the stage with no accessibility service listening (0.5 seconds at the worst), so a change that makes a frame much dearer fails while a few slow seconds of the shared runner pass.
 
 A pass does not prove that a phone holds Full, Light or Lean, that a real GPU or its driver draws the scene correctly, how hot a phone gets, or a 90 or 120 Hz display.
-Those rest on the pen agreement tests, the scene levels' own JVM tests and Play's pre-launch report when Google makes one, and the Full, Light and Lean targets above wait for a real phone's reading from the closed test.
+Those rest on the pen agreement tests,
+the scene levels' own JVM tests and Play's pre-launch report when Google makes one,
+and the Full,
+Light and Lean targets above wait for a real phone's reading from the closed test.
 
 ### Phase 1's emulator tier gate
 
@@ -1076,8 +1078,7 @@ An upload runs six jobs in order, each only after the one before passed:
    Gradle Play Publisher uploads the kept bundle to Play's internal track through the service account, and builds none.
 5. **The internal track.**
    The job reads Play's internal track back and passes only when it holds the build's version code in a completed release.
-   Play offers no API for the pre-launch report, so the run's summary says where to read it: Play Console, Test and release, Pre-launch report.
-   Google may never make one ("Quality without a phone of our own").
+   Play offers no API for the pre-launch report, so the run's summary says where to read it: Play Console, Test and release, Pre-launch report, when Google makes one.
 6. **The tag.**
    The build's source commit is tagged `android-v<version>`, apart from the desktop's `v<version>` and the iPhone's `phone-v<version>`, as "The phone's tag" in `docs/ios.md` says; it is the only job whose token may write.
 
@@ -1088,17 +1089,11 @@ A move sends a build the internal track already holds to the closed test (Play's
 Each move asks the captain first, as TestFlight's external groups and the App Store do.
 The move job captures and validates the localized listing before it publishes the supported assets and moves the build.
 Play reviews the build before testers or people get it.
-Managed publishing is on in Play Console, so an approved change to the closed test or production, from the workflow or the Console, reaches nobody until someone presses Publish changes there, which takes the captain's yes; the internal track is outside it.
 Foldable pictures are staged separately in Play Console ("The listing").
 The closed test's testers are the members of a Google Group that anyone can join from its page, added to the closed track in Play Console.
 
 A view-breaking desktop release waits for the Android build as well as the iPhone's (`docs/alpha.md`, "The phone goes first").
 A stable reads the builds Play has published on the production track itself, so a production move made in Play Console counts as the move job's does.
-
-### Declarations in Play Console
-
-The app's declarations, such as Data safety, are kept in Play Console, not in this repository.
-In the Data safety form, **Save** queues the change to be sent for review; **Save as draft** stores the answers and queues nothing.
 
 ### The one-time Play setup
 
@@ -1127,7 +1122,6 @@ The crew checks each PNG before requesting the move.
 A move refuses missing or over-limit text, incomplete picture sets and foldable sets without a 1:1 inner, 4:3 inner landscape and 10:16 outer portrait image in every language.
 The Android Publisher API does not have a foldable screenshot type.
 The crew stages the reviewed foldable pictures in Play Console and checks the slots before a production move; the job publishes the supported assets only.
-The icon and feature graphic carry Play's AI-generated label, set in Play Console, so after a move that publishes the listing, check that both still carry it.
 Once a production move is live in Play, `GOOGLE_PLAY_PAGE` in `src/shared/sitePages.ts` gets the listing's address, so the desktop's Get the app step and `infinitary link --phone` name Google Play beside the App Store.
 
 ## The parity ledger
