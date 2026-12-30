@@ -117,9 +117,9 @@ Those are a Pi crewmate's and the first mate's shell commands from their start, 
   by Windows' own count of the innermost job the app listed the program in:
   its heavy run's,
   else its command's.
-  Windows keeps that count only for a job with a memory limit,
-  so each program's own job has one of 4 TiB,
-  which no PC reaches;
+  Windows keeps that count for every job,
+  and only the crew job has a memory limit:
+  .NET takes a limit on a program's own job, however high, for a container's and caps its heap at 75% of the PC's memory;
   the count outlives the job for a wrapper or a look that asks just after (`WindowsJobs.peakBytes`).
   The task's crewmate hears that the system refused its program more memory,
   naming a Pi shell's command,

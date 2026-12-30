@@ -109,8 +109,9 @@ export type LoadCancel = {
 };
 /**
  * What a run's wrapper prints when its program ends: the declaration beside the
- * most memory its programs held together in any of the line's readings, absent
- * when no reading measured it (`peakFootprint` says which count it is). `ended` is false while processes of its group still run.
+ * most memory its programs held together in any of the line's readings, or by
+ * Windows' own count of the run's job, which needs no reading (`readings` may be
+ * 0); absent when neither measured it (`peakFootprint` and `peakCommitted` say which count it is). `ended` is false while processes of its group still run.
  * `cancelled` says its task's cancel ended the run while its program still ran: on
  * Windows the cancel ends that program with status 143, which Git Bash reads as 0
  * for one of its own programs, so the wrapper learns the cancel from here.

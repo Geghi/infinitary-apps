@@ -89,12 +89,6 @@ const JOB_FLAGS_AT = 16;
 const JOB_MEMORY_AT = 120;
 const JOB_PEAK_MEMORY_AT = 136;
 const JOB_MEMORY_FLAG = 0x200;
-/**
- * The memory limit of a program's own job, 4 TiB: more than any PC this app
- * runs on commits, so it refuses nothing. Windows keeps a job's peak
- * (`PeakJobMemoryUsed`) only while the job has a memory limit.
- */
-const COUNTED_LIMIT_BYTES = 2 ** 42;
 /** The most ended jobs whose peak is kept, oldest dropped first: a run's wrapper and the crew's watch read one within seconds. */
 const ENDED_PEAKS_MAX = 256;
 /** The job messages the crew reads: a program joined, ended, or was refused memory past the crew's limit. */
@@ -901,10 +895,11 @@ function jobMembers(job: Handle): number[] | null {
  * restarts (`adopt`, `adoptCrewTask`). Windows drops a job's name once no
  * program holds a handle to it, even while programs are still in it, so
  * each program in a heavy run's job, a task program's job or the crew job is
- * handed one (`handOut`). A program's own job has only a limit no PC
- * reaches, which makes Windows count its memory (`COUNTED_LIMIT_BYTES`): nothing
+ * handed one (`handOut`). A program's own job has no limit: nothing
  * in it is slowed, capped or ended for being in it, until the app ends its
- * programs (`end`, `stop`).
+ * programs (`end`, `stop`). Give it no memory limit, however high: .NET reads
+ * any on its innermost job as a container's and caps its heap at 75% of the
+ * PC's memory. Windows counts the job's peak without one (`jobPeakMemory`).
  *
  * A program led for a task also joins the crew job first (`openCrew`), so its
  * own job nests inside it: the crew job holds every task program together
@@ -1146,9 +1141,7 @@ export class WindowsJobs {
           else this.tasks.delete(pid);
           // The job lets no program leave on request: Git Bash's programs
           // leave every job that allows it, which would let a program a shell
-          // left running escape its group. A job Windows gives no count still
-          // groups its programs; the line's readings then measure it.
-          limitJobMemory(job, COUNTED_LIMIT_BYTES);
+          // left running escape its group.
           if (!assign(job, process)) {
             this.tasks.delete(pid);
             closeHandle(job);

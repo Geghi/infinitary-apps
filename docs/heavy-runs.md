@@ -55,7 +55,7 @@ and its release entry and ended record say so (`countedSinceRestart`,
 "The journal");
 Windows' own count outlives the restart with the run's job,
 so there only the readings start again.
-A run that ended before any reading measured it says `peak memory not measured`, naming its declaration, and never prints a made-up figure.
+A run that ended before any reading measured it, and on Windows without Windows' own count either, says `peak memory not measured`, naming its declaration, and never prints a made-up figure.
 When the system refuses the process for the peak's request,
 the line goes unsaid and the run still exits with its program's own status:
 an exit trap set before the request keeps it,
@@ -1096,7 +1096,22 @@ A failed or slow read, or a `MemTotal` not below installed memory (a WSL 1 distr
 
 Beside its saved holds the line appends one JSON line per event to `load/journal.jsonl`, with the wall-clock time, task id, hold and declaration.
 Each line about a run whose task priority is not normal names it (`priority`), and one ranked by an owed rebuild says so (`rebuild`).
-It records a run joining the line and how many runs wait ahead of it, each admission with the capacity it compared against and its basis (measured capacity, installed memory for a lone run, or a recorded override) and, for a run that passed the first in line, that run's hold, a blocked front with that capacity and which passing rule applied (`window` while smaller runs may pass, `closed` after `PASSING_WINDOW_MS`) or a null capacity and the pressure level, an admission that lapsed uncollected, a program that exited with its leftovers' resident memory and its peak so far, each release and why, a running run's release with its peak (`peakBytes` and `readings`, or `readings: 0` when no reading measured it), each refused claim and its words, and the line stopping and resuming ("When the holds cannot be kept").
+It records a run joining the line and how many runs wait ahead of it,
+each admission with the capacity it compared against and its basis (measured capacity,
+installed memory for a lone run,
+or a recorded override) and,
+for a run that passed the first in line,
+that run's hold,
+a blocked front with that capacity and which passing rule applied (`window` while smaller runs may pass,
+`closed` after `PASSING_WINDOW_MS`) or a null capacity and the pressure level,
+an admission that lapsed uncollected,
+a program that exited with its leftovers' resident memory and its peak so far,
+each release and why,
+a running run's release with its peak (`peakBytes` and `readings`,
+or `readings: 0` when no reading measured it,
+with `peakBytes` still there where Windows counted it),
+each refused claim and its words,
+and the line stopping and resuming ("When the holds cannot be kept").
 A running run's exit and release entries add `countedSinceRestart: true` when the app restarted while it ran:
 its readings then count only since,
 and so does its peak unless Windows counted it for the run's job,
