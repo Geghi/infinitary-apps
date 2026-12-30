@@ -751,8 +751,6 @@ describe("a selected Linux credential", () => {
     expect(await (await saved()).load()).toEqual([]);
   });
 
-  // Restore's confirmation boundary: the TPM may stop opening between a
-  // standby's empty-home check and its attempt to activate a copy.
   // Intent: INF-23208, a newer version trusts no lock again after an older one
   // ran. An older version's move to the TPM knows no `standby-locks-head` and
   // leaves it in the keyring, where a read that answered absent would trust
@@ -786,6 +784,8 @@ describe("a selected Linux credential", () => {
     expect(await alone.start().read("standby-locks-head")).toEqual({ kind: "absent" });
   });
 
+  // Restore's confirmation boundary: the TPM may stop opening between a
+  // standby's empty-home check and its attempt to activate a copy.
   it("does not adopt without confirmation over a newly broken seal", async () => {
     const { dir, ring, start, blobs } = fixture();
     ring.lacks = "no-store";
