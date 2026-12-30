@@ -1542,7 +1542,7 @@ export class CardActions {
     const record = card.taskId ? this.core.options.tasks.get(card.taskId) : undefined;
     if (!record || TaskService.isClosed(record)) return;
     if (record.delivery?.finishedAt !== undefined) {
-      this.core.ladder.finishedRead(record.id, this.core.now());
+      this.core.ladder.rungs.finishedRead(record.id, this.core.now());
       return;
     }
     if (!this.core.tasks.has(record.id) && !record.sessionFile) return;
@@ -1584,11 +1584,11 @@ export class CardActions {
     // (INF-2718): its read is not restarted as a turn - after an update a
     // fresh conversation raised the closed note again (INF-2662) - and the
     // idle ladder hands its close to the first mate once no card of its is
-    // up (`IdleLadder.finishedRead`). Words that rode the read wait for its
+    // up (`IdleRungs.finishedRead`). Words that rode the read wait for its
     // answer: the read and the words reach it in one turn, and the close is
     // asked once that turn ends.
     if (!duplicateOf && !withWords && record.delivery?.finishedAt !== undefined) {
-      this.core.ladder.finishedRead(taskId, this.core.now());
+      this.core.ladder.rungs.finishedRead(taskId, this.core.now());
       return;
     }
     // A record no crewmate can hear - no live session and none to resume -
