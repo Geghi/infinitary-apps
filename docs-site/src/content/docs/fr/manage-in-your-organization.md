@@ -146,7 +146,7 @@ Un hook répond comme dans Claude Code : avant une action, le code de sortie 2 o
 Un hook qui ne peut pas démarrer, ou qui dépasse son `timeout` en secondes (60 s’il est absent), arrête l’action, ou fait échouer son résultat après elle.
 
 Installez chaque programme qu’exécute un hook à un chemin absolu, dans un dossier où seuls les administrateurs peuvent écrire, car quiconque peut modifier le programme décide de ce que fait le hook.
-Un hook qu’Infinitary ne peut pas exécuter tel qu’il est écrit arrête chaque action qu’il couvre, pour qu’une erreur ne laisse jamais passer une action : un programme ou un script nommé sans son chemin absolu, un fichier du dossier du projet, un `matcher` qui n’est pas une expression régulière, ou un `timeout` qui n’est pas entre 1 et 600 secondes.
+Un hook qu’Infinitary ne peut pas exécuter tel qu’il est écrit arrête chaque action qu’il couvre, pour qu’une erreur ne laisse jamais passer une action : un programme ou un script nommé sans son chemin absolu, un fichier du dossier du projet, un `matcher` qui n’est pas une expression régulière, un `shell` autre que `bash`, ou un `timeout` qui n’est pas entre 1 et 600 secondes.
 Infinitary ne lit pas le filtre `if` de Claude Code, donc un hook qui en a un s’exécute à chaque action que couvre son `matcher`.
 
 Les hooks de chaque endroit sont réunis, et chaque hook s’exécute une seule fois, quel que soit le nombre d’endroits qui le nomment.

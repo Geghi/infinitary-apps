@@ -1457,6 +1457,7 @@
   "settingsHooksProblemMatcher": "Su matcher no es un patrón que Infinitary pueda leer, así que detiene cada llamada.",
   "settingsHooksProblemNoCommand": "No indica ningún comando, así que detiene cada llamada que cubre.",
   "settingsHooksProblemNotAbsolute": "Un programa o script que ejecuta no es una ruta absoluta, así que detiene cada llamada que cubre.",
+  "settingsHooksProblemShell": "Su campo shell pide un shell distinto de bash, que Infinitary no usa, así que detiene cada llamada que cubre.",
   "settingsHooksProblemTimeout": "Su límite de tiempo no está entre 1 segundo y 10 minutos, así que detiene cada llamada que cubre.",
   "settingsHooksProblemWorkingCopy": "Ejecuta un archivo de la carpeta del proyecto, así que detiene cada llamada que cubre.",
   "settingsHooksReadFile": "Leer",
