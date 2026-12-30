@@ -949,6 +949,7 @@ async function buildServices(
   const supervisor: CrewSupervisor = startHomeCrew({
     theirStories,
     boardTasks: async () => (await taskProtocol.boardRead()).tasks,
+    onSpentAt: credits.onSpentAt,
     watchGate,
     actionGate,
     webSearch,
