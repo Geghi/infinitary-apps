@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
  * What one crewmate call read of a working copy, kept for the rest of that
- * call (docs/helper.md, "One reading for a call"): prepare_change, open_change
+ * call (docs/helper/one-reading-for-a-call.md): prepare_change, open_change
  * and show_merge_card each ask several times which commit is checked out, and
  * each answer costs the computer holding the copy dozens of program starts.
  *
