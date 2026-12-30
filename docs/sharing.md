@@ -43,7 +43,7 @@ Three rules:
 1. **A closed, code-defined event set.**
    An event is a name in `DIAGNOSTIC_EVENTS` and nothing else.
 2. **Allowlisted fields of three types.**
-   An event's data is exactly the fields its entry declares, plus the app `version`.
+   An event's data is exactly the fields its entry declares, less any declared for other kinds of phone (`devices`), plus the app `version`.
    A field is an `enum` of code words, a `boolean` or a finite `number`; the version is checked as a version string.
    There is no free-form string type, so no text a person wrote or a machine names - a conversation, a prompt, code, a card, a task or repository title, a path, an account, an email, a host name - can ride any event.
    An error's message never leaves; only its kind.
@@ -142,7 +142,10 @@ Nothing about this shows on the phone.
   the two facts below,
   never the message,
   card or task.
-- An Android phone's events are named `ios_*` as well, with the kind `android_phone` or `android_tablet` (`PHONE_DEVICES`), and go only to a computer that lists `android-system` (`src/shared/contract-changes/android-system.md`); the kind is all that tells the two phone apps apart.
+- An Android phone's events are named `ios_*` as well,
+  with the kind `android_phone` or `android_tablet` (`PHONE_DEVICES`),
+  and go only to a computer that lists `android-system` (`src/shared/contract-changes/android-system.md`);
+  the kind says which of the two phone apps sent one.
 - An Android phone's use events,
   the six above,
   carry two facts more,
@@ -166,12 +169,20 @@ Nothing about this shows on the phone.
   `unknown` is Android 10,
   no record or a run of another build,
   since each event names only the build running now.
-- Android also starts the app with no window, for a push or the widget, so the newest failure since a computer last took the word wins over a later run that ended well.
+- Android also starts the app with no window, for a push or the widget, so the newest failure not yet told wins over a later run that ended well.
   The word goes with every use event of a run,
-  so crashes are counted from `ios_launch`,
-  once a run;
-  the runs it speaks for are kept as taken once a computer answered,
-  so a crash no computer heard of waits for the next start and is never said by a later run too.
+  so crashes are counted from `ios_launch` alone,
+  which a run sends at most once.
+  A crash is told once a computer answered an `ios_launch` that said it (`PhoneLastRun.facts`);
+  until then every later start says it,
+  so one that came before joining,
+  or before a message sent without opening the app,
+  still reaches the count.
+  Two limits:
+  a start whose answer was lost is said again by the next,
+  so that crash can count twice,
+  and several crashes before one answered start count once,
+  as the newest.
 - A phone that never joins a computer, and one whose computer has Diagnostics off, is not counted.
 - `ios_scene_level`,
   which Android alone sends,

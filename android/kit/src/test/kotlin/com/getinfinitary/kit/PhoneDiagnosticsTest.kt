@@ -74,8 +74,8 @@ class PhoneDiagnosticsTest {
         assertEquals(0, reading.handed().size)
     }
 
-    private fun facts(onTaken: () -> Unit = {}) =
-        PhoneRunFacts(36, PhoneDiagnosticLastRun.`crash`, onTaken) { PhoneDiagnosticDevice.`android_phone` }
+    private fun facts(onTold: () -> Unit = {}) =
+        PhoneRunFacts(36, PhoneDiagnosticLastRun.`crash`, onTold) { PhoneDiagnosticDevice.`android_phone` }
 
     private fun StandInComputer.said() = handed().map { it["args"]!!.list.single() }.map { it["name"].text to it["data"] }
 
@@ -107,29 +107,32 @@ class PhoneDiagnosticsTest {
     }
 
     /**
-     * INF-23334: the next start after a crash hands it over. The word counts as taken only once a computer that takes
-     * the facts answered, so a refusal or an older computer leaves it for a later start.
+     * INF-23334: the next start after a crash hands it over. The word counts as told only once a computer that takes
+     * the facts answered the start, which crashes are counted from (docs/sharing.md): a refusal, an older computer, or an
+     * answer to joining or to a message alone leaves it for a later start.
      */
-    @Test fun theLastRunCountsAsTakenOnlyOnceAComputerAnsweredAnEventThatSaidIt() = runTest {
-        suspend fun taken(listed: List<String>, ok: Boolean): Int {
-            var taken = 0
+    @Test fun theLastRunCountsAsToldOnlyOnceAComputerAnsweredTheStartThatSaidIt() = runTest {
+        val start = listOf(PhoneDiagnosticEvent.`launch`, PhoneDiagnosticEvent.`opened`)
+        suspend fun told(listed: List<String>, ok: Boolean, events: List<PhoneDiagnosticEvent> = start): Int {
+            var told = 0
             val computer = StandInComputer()
-            val session = session(computer, facts { taken += 1 })
-            session.noteUsage(PhoneDiagnosticEvent.`launch`)
-            session.noteUsage(PhoneDiagnosticEvent.`opened`)
+            val session = session(computer, facts { told += 1 })
+            events.forEach(session::noteUsage)
             reach(computer, session, "full", listed)
-            assertEquals("Nothing is taken before an answer", 0, taken)
+            assertEquals("Nothing is told before an answer", 0, told)
             for (event in computer.handed()) {
                 if (ok) computer.frame("t" to "result", "id" to event["id"].whole, "ok" to true, "value" to null)
                 else computer.frame("t" to "result", "id" to event["id"].whole, "ok" to false, "error" to "refused")
             }
             runCurrent()
-            return taken
+            return told
         }
         val current = listOf(PhoneContract.androidSystem, PhoneContract.androidRunFacts)
-        assertEquals(1, taken(current, ok = true))
-        assertEquals(0, taken(current, ok = false))
-        assertEquals(0, taken(listOf(PhoneContract.androidSystem), ok = true))
+        assertEquals(1, told(current, ok = true))
+        assertEquals(0, told(current, ok = false))
+        assertEquals(0, told(listOf(PhoneContract.androidSystem), ok = true))
+        for (event in PhoneDiagnosticEvent.entries - PhoneDiagnosticEvent.`launch` - PhoneDiagnosticEvent.`sceneLevel`)
+            assertEquals(event.raw, 0, told(current, ok = true, listOf(event)))
     }
 
     /** INF-23334: "message sent, card answered", which count, as on the iPhone, once the computer accepted the change. */

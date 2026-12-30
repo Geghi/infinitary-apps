@@ -9,8 +9,9 @@
  * 1. An event is a name in `DIAGNOSTIC_EVENTS` and nothing else. The set is
  *    closed and code-defined; there is no way to send an event this file
  *    does not declare.
- * 2. An event's data is exactly the fields its entry declares, plus the app
- *    `version` every event carries. A field's type is one of three - an
+ * 2. An event's data is exactly the fields its entry declares, less any
+ *    declared for other kinds of phone (`devices`), plus the app `version`
+ *    every event carries. A field's type is one of three - an
  *    `enum` of code-defined words, a `boolean`, a finite `number` - and the
  *    version is checked as a version string. There is deliberately no
  *    free-form string type, so no text a person wrote or a machine names
@@ -98,7 +99,7 @@ export const DISPOSAL_OUTCOMES = [
  * The kind of phone a phone event came from. An Android phone says one of the
  * Android kinds only to a computer that lists `android-system`
  * (`src/shared/contract-changes/android-system.md`), whose phone events keep
- * their `ios_*` names; the kind alone tells the two apart.
+ * their `ios_*` names, so the kind says which of the two apps sent one.
  */
 export const PHONE_DEVICES = ["iphone", "ipad", "android_phone", "android_tablet"] as const;
 export type PhoneDevice = (typeof PHONE_DEVICES)[number];

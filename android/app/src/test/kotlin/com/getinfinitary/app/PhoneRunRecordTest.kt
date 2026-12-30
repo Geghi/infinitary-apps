@@ -50,12 +50,12 @@ class PhoneRunRecordTest {
                 .setProcessName(process).setProcessStateSummary(build?.toByteArray()).build(),
         )
 
-    @Test fun aCrashIsSaidOnEachStartUntilTakenAndThenNoMore() {
+    @Test fun aCrashIsSaidOnEachStartUntilToldAndThenNoMore() {
         ended(1, ApplicationExitInfo.REASON_CRASH)
         assertEquals("crash", facts().lastRun.raw)
         val next = facts()
         assertEquals(35 to "crash", next.androidApi to next.lastRun.raw)
-        next.taken()
+        next.told()
         assertEquals("unknown", facts().lastRun.raw)
         ended(2, ApplicationExitInfo.REASON_USER_REQUESTED)
         assertEquals("fine", facts().lastRun.raw)

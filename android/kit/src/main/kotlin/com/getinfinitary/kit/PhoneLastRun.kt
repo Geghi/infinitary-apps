@@ -12,13 +12,31 @@ object PhoneLastRun {
     class Ended(val id: String, val reason: Int, val sameBuild: Boolean)
 
     /**
-     * The word for the runs that ended since a computer last took one, newest first. Android also starts the app with no
+     * What a run says with its use events, from the ended runs Android lists as it starts. They are kept as told only
+     * once a computer answered this run's `ios_launch`, the one event crashes are counted from: a crash waits through
+     * starts that noted none and starts no computer answered. A start whose answer was lost says it again at the next.
+     */
+    fun facts(ended: List<Ended>, saved: PhoneSaved, androidApi: Int, device: () -> PhoneDiagnosticDevice): PhoneRunFacts {
+        val told = saved.read(TOLD)?.split(' ')?.toSet() ?: emptySet()
+        return PhoneRunFacts(
+            androidApi = androidApi,
+            lastRun = word(ended, told),
+            // Android keeps only its newest few records, so what is kept here never grows past them.
+            onTold = { if (ended.isNotEmpty()) saved.write(TOLD, ended.joinToString(" ") { it.id }) },
+            device = device,
+        )
+    }
+
+    private const val TOLD = "told-runs"
+
+    /**
+     * The word for the ended runs not yet told, newest first. Android also starts the app with no
      * window, for a push or the widget, so a crash can lie behind a later run that ended well: the newest failure wins,
      * and only with none does the newest run speak. A run of another build says nothing about this one, so it reads as
      * unknown.
      */
-    fun word(ended: List<Ended>, taken: Set<String>): PhoneDiagnosticLastRun {
-        val words = ended.filter { it.id !in taken }
+    fun word(ended: List<Ended>, told: Set<String>): PhoneDiagnosticLastRun {
+        val words = ended.filter { it.id !in told }
             .map { if (it.sameBuild) word(it.reason) else PhoneDiagnosticLastRun.`unknown` }
         return words.firstOrNull { it in FAILURES } ?: words.firstOrNull() ?: PhoneDiagnosticLastRun.`unknown`
     }
@@ -45,20 +63,21 @@ object PhoneLastRun {
 
 /**
  * What this run of the app says of itself with each use event: the kind of phone, Android's version as its API level, and
- * how the last run ended. The word stays the same for the whole run, and `onTaken` hears once that a computer took it.
+ * how the last run ended. The word stays the same for the whole run, and `onTold` hears once that a computer
+ * answered the start that said it.
  */
 class PhoneRunFacts(
     val androidApi: Int,
     val lastRun: PhoneDiagnosticLastRun,
-    private val onTaken: () -> Unit = {},
+    private val onTold: () -> Unit = {},
     val device: () -> PhoneDiagnosticDevice,
 ) {
-    private var told = false
+    private var heard = false
 
-    /** A computer answered an event that said the word. */
-    fun taken() {
-        if (told) return
-        told = true
-        onTaken()
+    /** A computer answered the `ios_launch` that said the word. */
+    fun told() {
+        if (heard) return
+        heard = true
+        onTold()
     }
 }

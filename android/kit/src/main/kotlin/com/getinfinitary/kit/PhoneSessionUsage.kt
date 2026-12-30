@@ -49,11 +49,11 @@ internal class PhoneSessionUsage(
             scope.launch {
                 try {
                     invoke(handed.argument)
-                    if (handed.saysRun) run?.taken()
+                    if (handed.tellsRun) run?.told()
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
-                    // The computer refused it or its answer was lost: the last run's word is not taken, so a later start says it.
+                    // The computer refused it or its answer was lost: the last run's word is not told, so the next start says it.
                 }
             }
         }

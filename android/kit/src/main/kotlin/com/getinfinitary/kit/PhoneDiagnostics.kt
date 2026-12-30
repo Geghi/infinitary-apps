@@ -13,8 +13,8 @@ import kotlinx.serialization.json.JsonPrimitive
 class PhoneDiagnosticsQueue {
     private class Waiting(val event: PhoneDiagnosticEvent, val device: PhoneDiagnosticDevice, val level: String?, val at: Long)
 
-    /** One event as the computer's request reads it, and whether it says how the last run ended. */
-    class Handed(val argument: JsonElement, val saysRun: Boolean)
+    /** One event as the computer's request reads it, and whether its answer means the last run's word was told. */
+    class Handed(val argument: JsonElement, val tellsRun: Boolean)
 
     /**
      * What a computer takes, by the changes its welcome lists. Each reads a request strictly and refuses what it does not
@@ -61,7 +61,8 @@ class PhoneDiagnosticsQueue {
                     "version" to JsonPrimitive(version),
                     "at" to JsonPrimitive(w.at),
                 ),
-                saysRun = facts != null,
+                // Crashes are counted from the start alone (docs/sharing.md), so no other event may use the word up.
+                tellsRun = facts != null && w.event == PhoneDiagnosticEvent.`launch`,
             )
         }
         waiting.clear()
