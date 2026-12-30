@@ -244,7 +244,8 @@ export function customHomeProof(
  * reasoned, or, for a profile whose first request the server refused, with no
  * reasoning or cache field, to tell whether it refused the profile's settings,
  * or, for a Chat line with no profile whose request with cache marks was
- * refused, without them, to tell whether it refused the marks.
+ * refused, without them, to tell whether it refused the marks, or, for the
+ * picture when Claude refuses the replayed reply's thinking, without that thinking.
  * The caller discloses possible charges before invoking this.
  * No real prompts, project data, work tools or executable action enter the
  * check. Cancellation cannot return a late activation proof.
