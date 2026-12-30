@@ -513,11 +513,11 @@ export function startPlacedHome(options: {
                     },
                     gateway: {
                       read: (taskId, input, through) =>
-                        integrationGateway!.read(taskId, input, through),
+                        integrationGateway?.read(taskId, input, through),
                       write: (taskId, input, through) =>
-                        integrationGateway!.write(taskId, input, through, true),
-                      readAsSeat: (input) => integrationGateway!.readAsSeat(input),
-                      writeAsSeat: (input) => integrationGateway!.writeAsSeat(input),
+                        integrationGateway?.write(taskId, input, through, true),
+                      readAsSeat: (input) => integrationGateway?.readAsSeat(input),
+                      writeAsSeat: (input) => integrationGateway?.writeAsSeat(input),
                     },
                   }),
                 ]
@@ -659,6 +659,11 @@ export function startPlacedHome(options: {
           ) => delivery.publication.preparePresentation(taskId, input),
           completionPresentation: (taskId: string, revision: number) =>
             delivery.publication.completionPresentation(taskId, revision),
+          mergeCardSteps: (
+            taskId: string,
+            story?: import("@shared/changePresentation").StagedChangePresentation,
+          ) => delivery.mergeCard.walk(taskId, story),
+          checkCi: (taskId: string) => delivery.checks.readForOffer(taskId),
           openChange: (
             taskId: string,
             input: import("@shared/changePresentation").OpenChangeInput,

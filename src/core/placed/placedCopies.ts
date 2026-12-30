@@ -45,6 +45,7 @@ import { KeyedTurns } from "../keyedTurns";
 import { type AppPaths, crewmatePlacedDir } from "../paths";
 import { TaskService } from "../tasks/taskService";
 import { bundleRef, commitOf, takeBundle } from "../workspace/bundles";
+import { changingCopy, copyReading, knownCopyReading } from "../workspace/copyReadings";
 import { ForgeAuthRequiredError, OrganizationBlocksError } from "../workspace/forgeAuth";
 import { git } from "../workspace/git";
 import { arrivingBranchTaken, type LandingCheck } from "../workspace/landingRehearsal";
@@ -675,6 +676,7 @@ export class PlacedCopies {
         const other = branch !== undefined && branch !== record.branch;
         if (other && !this.sendsCheckedOut(deviceId))
           throw new Error("That computer needs an update to send another branch.");
+        if (!other && (await this.cameHome(deviceId, taskId, repoDir))) return repoDir;
         const ref = other ? checkedOutRefFor(taskId) : `refs/heads/${record.branch}`;
         const notArrived = () =>
           new Error("The source branch did not arrive at its current commit.");
@@ -744,7 +746,28 @@ export class PlacedCopies {
     const deviceId = this.options.tasks.get(taskId)?.deviceId;
     if (!deviceId || !this.options.devices.inReach(deviceId) || !this.sendsCheckedOut(deviceId))
       return null;
-    return this.checkoutAt(deviceId, taskId);
+    return copyReading(taskId, checkoutOn(deviceId), () => this.checkoutAt(deviceId, taskId));
+  }
+
+  /**
+   * Whether the commit this call read as checked out there, on the task's own
+   * branch, already came home: its bundle would carry nothing. False unless
+   * this call has that reading, so a bring of any other caller always asks.
+   */
+  private async cameHome(deviceId: string, taskId: string, repoDir: string): Promise<boolean> {
+    const reading = knownCopyReading<CheckedOut | null>(taskId, checkoutOn(deviceId));
+    const there = await reading?.catch(() => null);
+    if (!there) return false;
+    return this.landing(taskId, async () => {
+      const record = this.options.tasks.get(taskId);
+      return (
+        record?.deviceId === deviceId &&
+        there.branch === record.branch &&
+        record.shape?.home_copy?.sha === there.head &&
+        (await commitOf(repoDir, `refs/heads/${there.branch}`)) === there.head &&
+        (await taskOfBranch(repoDir, there.branch)) === taskId
+      );
+    });
   }
 
   /**
@@ -1603,8 +1626,11 @@ export class PlacedCopies {
     channel: C,
     args: unknown,
   ): Promise<WorkOrderResponse<C>> {
-    const raw = await this.options.devices.ask(deviceId, channel, args);
-    return workOrders[channel].response.parse(raw) as WorkOrderResponse<C>;
+    const send = async () => {
+      const raw = await this.options.devices.ask(deviceId, channel, args);
+      return workOrders[channel].response.parse(raw) as WorkOrderResponse<C>;
+    };
+    return leavesCopyAsItIs(channel) ? send() : changingCopy(taskNamedBy(args), send);
   }
 
   /** Seal the queues and wait for every admitted operation before SQLite closes. */
@@ -1625,6 +1651,19 @@ export class PlacedCopies {
   private landing<T>(taskId: string, run: () => Promise<T>): Promise<T> {
     return this.landings.run(taskId, run);
   }
+}
+
+/** A call's name for its reading of the checkout on that computer: a moved task's is read anew. */
+const checkoutOn = (deviceId: string) => `checkout:${deviceId}`;
+
+/** A bundle is an order that writes, but only its own file and the project's ref of the branch. */
+const leavesCopyAsItIs = (channel: WorkOrderChannel) =>
+  workOrders[channel].effect === "read" || channel === "inf:working-copy:bundle";
+
+function taskNamedBy(args: unknown): string | undefined {
+  const order: unknown = Array.isArray(args) ? args[0] : undefined;
+  const task = order && typeof order === "object" && "task" in order ? order.task : undefined;
+  return typeof task === "string" ? task : undefined;
 }
 
 /**
