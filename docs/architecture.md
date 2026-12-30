@@ -948,7 +948,7 @@ The app's own release workflows and Homebrew cask distribution carry the release
   It escapes once the bundle is complete, after Vite's own last pass, which prints every chunk again in UTF-8 for any target but `esnext`, as every Electron target is, and it escapes the worker scripts and the scripts imported by `?url` that the bundle holds as files.
   The build then reads every script in its folder and fails, naming each file and letter, when one still holds a letter past ASCII, such as a file copied as it is from a public folder (`tests/ascii-source.test.ts`).
   The escape reaches only what the build writes, so a package it leaves outside keeps its letters.
-  The panel frame library under `out/frame-lib/` escapes and refuses the same way, its word catalog's chunk aside (`docs/ui-plugins.md`, "The frame realm").
+  The panel frame library under `out/frame-lib/` escapes and refuses the same way (`docs/ui-plugins.md`, "The frame realm").
   The Claude agent SDK, one file already, is bundled for this alone: its `sdk.mjs` holds letters past ASCII.
   The main build minifies each chunk once the bundle is complete, keeping function and class names (`scripts/minify-main.ts`): every process that loads the main code holds its whole source, so a smaller source is less memory in each, while stack traces and the freeze watchdog's call paths still name functions as the source does.
   Code another thread or window runs is written as string text, which minifying leaves as written; a function's own source taken with `toString()` would carry a call to the name-keeping helper without the helper, so the main code sends none.
@@ -956,6 +956,10 @@ The app's own release workflows and Homebrew cask distribution carry the release
   Each process loads only the message catalog's language it speaks (`docs/i18n.md`, "One language loaded at a time").
   The window's page holds no copy of the message contract (`src/shared/ipc.ts` and `src/shared/channels/`): only the preload checks answers and pushes against it, so the page reads the contract's version numbers from `src/shared/protocolVersion.ts` and a panel's setting places from the table in `src/shared/panelChangePlace.ts`.
   The page build fails, naming the imports that brought it in, when a page module imports the contract again; a type-only import passes (`scripts/page-bundle-fence.ts`, `tests/page-bundle-fence.test.ts`).
+  The preload and the panel library hold only the messages they call,
+  and either build fails,
+  naming what brought it in,
+  when its bundle keeps the catalog's table of every message (`docs/i18n/bundles-without-the-table.md`).
 - **Signing (decision from review pass 2)**:
   Developer ID Application identity of the team `packaging/release-identity.json` names (**Infinitary Labs,
   Inc.,
