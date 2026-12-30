@@ -330,7 +330,8 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   A list with no model reads metadata;
   a reader,
   a drafter,
-  a checker and a judge run Claude Code with no shell,
+  a checker,
+  a judge and a closer run Claude Code with no shell,
   web or write tool,
   signed in by a dedicated Claude plan's token,
   which is a secret of the `intake-agents` environment that admits only `main`;
@@ -367,6 +368,23 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   A script with no model decides from both answers.
   The posting job alone holds a write, to issues and pull requests, on `main` and with no key, and reads the setting on `main` before each write.
   A run starts at most 3 reviews and a day 60.
+- **Fixed and repeated issues found on GitHub.**
+  `intake-closing.yml` looks for welcomed issues that a release already fixed or an older open issue covers,
+  every hour and by hand,
+  on `main` alone and one run at a time (`docs/outside-intake.md`,
+  "Closed on GitHub").
+  It writes nothing to GitHub:
+  every token in it only reads,
+  and each decision is a run artifact.
+  While `GITHUB_CLOSES` in `scripts/intake/sending.mjs` is false,
+  an hourly run only makes the digests that open issues lack,
+  at most 100 of them and 600 in a day,
+  and a start by hand reads the issues it names.
+  Its reader and its closers alone hold the plan's token of the `intake-agents` environment,
+  and it starts no work while `intake-shadow.yml` waits or runs.
+  Its state and its digests live in one artifact for 14 days,
+  which each run renews,
+  and `intake-shadow.yml` keeps the digests it makes in another.
 - **Bugs reproduced on GitHub.**
   A public repository of its own,
   `infinitary-labs/reproduce-lab`,
