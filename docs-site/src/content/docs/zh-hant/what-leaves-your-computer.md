@@ -17,6 +17,20 @@ Infinitary 在你的電腦上執行，透過你已經有的訂閱方案運作。
 
 你的登入資訊會留在你的電腦上。
 
+## Claude Code 自己傳送的內容 {#what-claude-code-sends-on-its-own}
+
+用 Claude 工作時，Claude Code 自己也會傳送關於其運作情況的報告，除非你把它們關閉：使用情況指標傳送給 Anthropic 和其他公司的記錄服務，錯誤報告傳送給另一家公司的錯誤追蹤服務。
+Claude 在讀取網頁之前，還會把網站名稱傳送給 Anthropic，與不安全網站清單進行核對。
+你為 Claude Code 關閉的內容，在 Infinitary 中同樣保持關閉，無論是在你的設定檔 `~/.claude/settings.json` 中還是在你的 shell 中關閉的：`DISABLE_TELEMETRY`、`DISABLE_ERROR_REPORTING`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`，以及 [Claude Code 的資料使用頁面](https://code.claude.com/docs/en/data-usage)列出的其他開關。
+當該檔案把 `skipWebFetchPreflight` 設為 `true` 時，這項網站檢查會關閉。
+檔案中的變更會在 Claude 下次啟動時生效，shell 中的變更會在 Infinitary 下次啟動時生效。
+把開關放在該檔案中最可靠：Infinitary 只在啟動時詢問一次你的 shell，如果 shell 超過三秒才回應，其中的開關可能會被漏掉。
+每台執行工作的電腦遵循在該電腦上做出的選擇。
+Infinitary 仍會顯示 Claude 工作的費用：Claude Code 只把它回報給同一台電腦上的 Infinitary，不會傳送到其他地方。
+設定 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 後，Claude Code 告訴 Infinitary 的內容也會減少：Anthropic 只提供給你帳號的模型可能不會出現在你的模型中，而在 Mac 前沒有人時，你的 Claude 額度可能一直讀不到。
+
+使用 Antigravity 時，你的船員遵循儲存在你 Google 帳號中的 **Enable Telemetry** 選擇。
+
 ## 你的船員發出的網頁搜尋 {#web-searches-your-crew-makes}
 
 船員搜尋網頁時，它搜尋的詞會離開，傳送到你在設定 → 「**智慧等級**」的「**網頁搜尋**」中允許的來源；如果該來源是你新增的服務，你的 API 金鑰也會一起傳送。

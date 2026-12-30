@@ -14,7 +14,7 @@ import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/session";
 import { computerSizeStandIn } from "../browser/browserLimit";
 import { resolvePlacedClaudePolicyFixture } from "../claude/claudeAccess";
 import { claudeReportingDeps } from "../claude/claudeCostPolicy";
-import { claudePersonSetupDeps } from "../claude/claudeNetwork";
+import { claudePersonSetupDeps } from "../claude/claudePersonEnv";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { createClaudeSessionFactory } from "../claude/session";
 import { computerEnvironments } from "../environments/computerEnvironments";

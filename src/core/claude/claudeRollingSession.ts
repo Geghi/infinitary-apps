@@ -43,8 +43,8 @@ import { ClaudeFoldProgress } from "./claudeFoldProgress";
 import { type ClaudeInsideTools, claudeOwnPlaces, insideToolsOf } from "./claudeInsideTools";
 import { canonicalClaudeModelId } from "./claudeModelCatalog";
 import { claudeModelName } from "./claudeModels";
-import { withClaudeNetwork } from "./claudeNetwork";
 import { ClaudeOpeningResources } from "./claudeOpeningResources";
+import { withClaudePersonEnv } from "./claudePersonEnv";
 import { stagedSkillPlugins } from "./claudeProjectResources";
 import {
   CLAUDE_CONTROL_PROFILE,
@@ -885,8 +885,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
         await this.deps.accessSettings?.().catch(() => undefined),
         claudeEnvFor(env, configDir),
       );
-      const network = await this.deps.network?.().catch(() => undefined);
-      if (network) env = withClaudeNetwork(env, network);
+      const person = await this.deps.personEnv?.().catch(() => undefined);
+      if (person) env = withClaudePersonEnv(env, person);
       costReports = await subscribeCostReports({
         deps: this.deps,
         env,

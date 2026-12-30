@@ -17,6 +17,20 @@ Với Amazon Bedrock được gửi qua địa chỉ của tổ chức bạn, d�
 
 Thông tin đăng nhập của bạn ở lại trên máy tính của bạn.
 
+## Những gì Claude Code tự gửi {#what-claude-code-sends-on-its-own}
+
+Với công việc chạy bằng Claude, chính Claude Code cũng gửi báo cáo về cách nó hoạt động, trừ khi bạn tắt chúng: số liệu sử dụng tới Anthropic và các dịch vụ ghi nhật ký của công ty khác, còn báo cáo lỗi tới dịch vụ theo dõi lỗi của một công ty khác.
+Trước khi đọc một trang web, Claude cũng gửi cho Anthropic tên của trang đó để đối chiếu với danh sách các trang không an toàn.
+Những gì bạn đã tắt cho Claude Code vẫn tắt trong Infinitary, dù bạn đặt trong tệp cài đặt `~/.claude/settings.json` hay trong shell của bạn: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` và các công tắc khác mà [trang về việc sử dụng dữ liệu của Claude Code](https://code.claude.com/docs/en/data-usage) liệt kê.
+Bước kiểm tra trang này tắt khi tệp đặt `skipWebFetchPreflight` thành `true`.
+Thay đổi trong tệp có hiệu lực vào lần tiếp theo Claude khởi động, còn thay đổi trong shell có hiệu lực vào lần tiếp theo Infinitary khởi động.
+Tệp là nơi chắc chắn nhất để đặt công tắc: Infinitary chỉ hỏi shell của bạn một lần khi khởi động, và nếu shell mất hơn ba giây để trả lời, các công tắc trong đó có thể bị bỏ sót.
+Mỗi máy tính chạy công việc làm theo lựa chọn trên chính máy tính đó.
+Infinitary vẫn hiển thị chi phí công việc của Claude: Claude Code chỉ báo chi phí đó cho Infinitary trên cùng máy tính, không gửi đi nơi nào khác.
+Khi đặt `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, Claude Code cũng báo cho Infinitary ít hơn: một mô hình mà Anthropic chỉ cung cấp cho tài khoản của bạn có thể không có trong danh sách mô hình, và hạn mức Claude của bạn có thể chưa được đọc khi không có ai ngồi trước máy Mac.
+
+Với Antigravity, các thủy thủ của bạn làm theo lựa chọn **Enable Telemetry** được lưu cùng tài khoản Google của bạn.
+
 ## Những lần thủy thủ đoàn tìm kiếm trên web {#web-searches-your-crew-makes}
 
 Khi thủy thủ tìm kiếm trên web, những từ họ tìm kiếm rời khỏi máy, tới một nguồn bạn cho phép dưới **Tìm kiếm trên web** trong Cài đặt → **Trí tuệ**, kèm khóa API của bạn khi nguồn đó là một dịch vụ bạn đã thêm.

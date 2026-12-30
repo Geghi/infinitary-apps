@@ -127,6 +127,12 @@ With no company setup ("A company's Claude Code setup" below) it disables conten
 It projects only required request-cost fields, and never persists the raw export, prompts, identity metadata or endpoint secret.
 The receiver sets no idle limit on the client's connection: after a main-thread stall such a limit would reset a batch still waiting to be read, and the client never sends a batch again after a reset.
 The last attachment removes its route and stops the receiver; a failed startup or malformed export never fails the model prompt.
+Turning off what Claude Code sends home,
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` included,
+is not such a choice:
+the client still reports to this receiver,
+and sends nothing more off the computer for it (`docs/claude-client.md`,
+"What a person turned off").
 A reporting choice in the host environment other than a company setup's keys, an exporter the receiver cannot carry (one other than OTLP), a managed reporting setting, a policy helper or an unavailable policy read keeps result-only accounting rather than overwriting that configuration (`claudeCostPolicy.ts`).
 The policy read loads no personal settings or credential.
 
@@ -152,7 +158,11 @@ Every other provider's work reaches the same collector, and a managed setup's, i
 
 - **Where it is read.**
   The keys are `CLAUDE_CODE_ENABLE_TELEMETRY` and every `OTEL_*` key, from the app's launch environment, then the login shell, then the person's own settings file, a later place winning, as Claude Code lays its settings file over the environment it started in (`readClaudeCompanyReporting`).
-  The login shell's keys come from the same one-time ask that reads its search path: awk prints only those keys inside the shell, so no other variable reaches the app (`readLoginShellPath`, `src/core/userBin.ts`).
+  The login shell's keys come from the same one-time ask that reads its search path:
+  awk prints only those keys,
+  a gateway's custom headers and the person's privacy switches ([Claude client](claude-client.md#what-a-person-turned-off)) inside the shell,
+  so no other variable reaches the app (`readLoginShellPath`,
+  `src/core/userBin.ts`).
   The settings file's `otelHeadersHelper`, a command that prints a JSON object of headers, is read too; each attachment reads the setup again.
 - **Who sends.**
   Claude's client reports only to the app's local receiver: the setup's keys leave the client's environment, and the receiver's take their place.

@@ -17,6 +17,20 @@ Con Amazon Bedrock enviado a través de la dirección de tu organización, va a 
 
 Tus inicios de sesión se quedan en tu computadora.
 
+## Lo que Claude Code envía por su cuenta {#what-claude-code-sends-on-its-own}
+
+En el trabajo con Claude, el propio Claude Code también envía informes sobre su funcionamiento, a menos que los desactives: las métricas de uso a Anthropic y a servicios de registro de otras empresas, y los informes de errores al servicio de seguimiento de errores de otra empresa.
+Antes de leer una página web, Claude también envía a Anthropic el nombre del sitio, para comprobarlo en una lista de sitios no seguros.
+Lo que desactivaste para Claude Code sigue desactivado en Infinitary, tanto si lo dice tu archivo de ajustes, `~/.claude/settings.json`, como tu shell: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` y los demás interruptores que enumera [la página de uso de datos de Claude Code](https://code.claude.com/docs/en/data-usage).
+Esa comprobación de sitios está desactivada cuando el archivo establece `skipWebFetchPreflight` en `true`.
+Un cambio en el archivo se aplica la próxima vez que se inicia Claude, y uno en tu shell, la próxima vez que se inicia Infinitary.
+El archivo es el lugar más seguro para un interruptor: Infinitary consulta tu shell una sola vez al iniciarse, y si tarda más de tres segundos en responder, sus interruptores pueden quedar fuera.
+Cada computadora que ejecuta trabajo sigue la elección hecha en esa computadora.
+Infinitary sigue mostrando lo que cuesta el trabajo de Claude: Claude Code se lo informa a Infinitary en la misma computadora, y a nadie más.
+Con `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` activado, Claude Code también le cuenta menos a Infinitary: un modelo que Anthropic ofrece solo a tu cuenta puede faltar entre tus modelos, y tu asignación de Claude puede quedar sin leer mientras no haya nadie frente a la Mac.
+
+Con Antigravity, tus tripulantes siguen la elección de **Enable Telemetry** guardada con tu cuenta de Google.
+
 ## Búsquedas web de tu tripulación {#web-searches-your-crew-makes}
 
 Cuando un tripulante busca en la web, salen las palabras que busca, hacia una fuente que permites en **Búsqueda web** en Configuración → **Inteligencia**, y con ellas tu clave de API cuando esa fuente es un servicio que agregaste.

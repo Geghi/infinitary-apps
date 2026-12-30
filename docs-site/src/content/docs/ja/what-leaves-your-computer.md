@@ -17,6 +17,20 @@ Claude の場合、Infinitary はインストール済みの Claude Code を、�
 
 サインインはコンピューターに残ります。
 
+## Claude Code 自身が送るもの {#what-claude-code-sends-on-its-own}
+
+Claude での作業では、オフにしないかぎり、Claude Code 自身も自らの動作についてのレポートを送ります。使用状況の指標は Anthropic と他社のログ記録サービスに、エラーレポートは他社のエラー追跡サービスに送られます。
+Claude はウェブページを読む前に、安全でないサイトの一覧と照合するため、サイトの名前も Anthropic に送ります。
+Claude Code でオフにしたものは、設定ファイル `~/.claude/settings.json` とシェルのどちらで指定していても、Infinitary でもオフのままです。対象は `DISABLE_TELEMETRY`、`DISABLE_ERROR_REPORTING`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` と、[Claude Code のデータ使用のページ](https://code.claude.com/docs/en/data-usage)に載っているほかのスイッチです。
+このサイトの確認は、ファイルで `skipWebFetchPreflight` を `true` にするとオフになります。
+ファイルの変更は次に Claude が起動したとき、シェルの変更は次に Infinitary が起動したときに反映されます。
+スイッチを置く場所として最も確実なのはこのファイルです。Infinitary がシェルに問い合わせるのは起動時の一度だけで、シェルの応答に 3 秒より長くかかると、シェルのスイッチが反映されないことがあります。
+作業を実行する各コンピューターは、そのコンピューターでの選択に従います。
+Claude の作業にかかった費用は、これまでどおり Infinitary に表示されます。Claude Code はそれを同じコンピューターの Infinitary にだけ伝えます。
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定すると、Claude Code が Infinitary に伝える内容も減ります。Anthropic があなたのアカウントだけに提供しているモデルが一覧に出ないことや、Mac の前に誰もいない間は Claude の利用枠が読み取られないままになることがあります。
+
+Antigravity では、乗組員は Google アカウントに保存された **Enable Telemetry** の選択に従います。
+
 ## 乗組員のウェブ検索 {#web-searches-your-crew-makes}
 
 乗組員がウェブを検索するとき、検索する語句が、設定 → **インテリジェンス** の **ウェブ検索** で許可したソースに送られます。そのソースが追加したサービスなら、あなたの API キーも一緒に送られます。
