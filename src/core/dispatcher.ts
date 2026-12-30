@@ -49,6 +49,7 @@ import { accountHandlers } from "./dispatcher/accountHandlers";
 import { createActionTrail } from "./dispatcher/actionTrail";
 import { appearanceHandlers } from "./dispatcher/appearanceHandlers";
 import { automationHandlers } from "./dispatcher/automationHandlers";
+import { batchNameFiles, saveWithBatchName } from "./dispatcher/batchNameSave";
 import { browserHandlers, NO_TASK_BROWSERS } from "./dispatcher/browserHandlers";
 import { cardMediaHandlers } from "./dispatcher/cardMedia";
 import {
@@ -611,17 +612,11 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         const batched = changes.delivery === "queue-pr" && current?.delivery !== "queue-pr";
         if (batched && changes.origin === undefined)
           await services.batches.refuseSquashOnly(repoId);
-        const { batchBranch, batchBranchRules, ...rest } = changes;
-        // Read before anything is saved, so a refused name leaves the rest unsaved too.
-        const saveName =
-          batchBranch === undefined
-            ? undefined
-            : await services.batchNames.prepare(repoId, { batchBranch, batchBranchRules });
-        if (saveName && Object.keys(rest).length === 0) return await saveName();
-        const saved = await saveFollowingFolder(services, repoId, rest, () =>
-          configureWithAccount(services, before, repoId, rest),
+        return await saveWithBatchName(services, repoId, changes, (rest) =>
+          saveFollowingFolder(services, repoId, rest, () =>
+            configureWithAccount(services, before, repoId, rest),
+          ),
         );
-        return saveName ? await saveName() : saved;
       } catch (caught) {
         const text = caught instanceof Error ? caught.message : String(caught);
         services.broadcastEvent({
@@ -632,10 +627,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       }
     },
 
-    "inf:repos:batch-name-files": async (repoId, name) => {
-      await services.repos.checkDetails(repoId, { batchBranch: name });
-      return services.batchNames.files(repoId, name);
-    },
+    "inf:repos:batch-name-files": (repoId, name) => batchNameFiles(services, repoId, name),
 
     "inf:repos:apply-file-settings": async (repoId, commit) => {
       await services.projectFiles.applySettings(repoId, commit);
