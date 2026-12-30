@@ -715,6 +715,12 @@ A title it copies from an unsafe data reader's follow-up is still the reader's w
 The supervisor carries the basis, captain-named model and task-level delivery, autonomy and care declarations, but no session, chosen model/account, delivery outcome or escalation stamp.
 It dispatches through the ordinary Start path with fresh routing, not a tier increase, after pending retirement has finished.
 The replacement's brief reads its predecessors beside discovered-from origins, carrying their keys, full reports and saved work even when they never reported.
+It says how each predecessor ended, and what that makes of its work (`standingOf`, `src/core/orchestrator/intentBrief.ts`):
+work that was dropped or discarded, or whose card the captain declined, is no spec, so the brief names its report and saved work without telling the crewmate to build on them;
+work whose card the captain only answered in words leaves the reading of those words to the crewmate;
+any other work, failed work included, is built on.
+A task made by Start again continues the saved work however it ended, and changes what the captain's words turned down.
+A task that names earlier work as its basis reads the same.
 The crewmate starts a fresh conversation, but a replacement for a change with saved work starts at the saved commit in the same repository, including edits the previous crewmate never committed.
 The old task’s Start again note distinguishes it from a task linked only because another carries its work.
 The home starts the new branch at that commit (`WorkspaceService.baseAt`); a computer that runs work takes the same guarded first step as `branch_from` above, with the saved commit carried to its private ref.

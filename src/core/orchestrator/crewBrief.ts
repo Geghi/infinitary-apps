@@ -528,6 +528,7 @@ export class CrewBrief {
           renderAnswerBasisSection(await this.withCardFile(taskId, basis, "context")),
         ]);
     }
+    const startedAgain = this.options.tasks.graph.startAgainLine(taskId)[1];
     // Dropped work can have saved edits without ever reporting. Its replacement
     // carries that work independently of basisHolds and of the deliverable.
     for (const predecessor of this.options.tasks.graph.replacedPredecessors(taskId)) {
@@ -547,7 +548,9 @@ export class CrewBrief {
         delete facts.keptRef;
         delete facts.startingRef;
       }
-      sections.push(basisSectionParts(facts, "replacement"));
+      sections.push(
+        basisSectionParts(facts, "replacement", true, false, startedAgain?.id === predecessor.id),
+      );
     }
     const left = await this.leftQuestions(taskId, record);
     if (left) sections.push([left]);

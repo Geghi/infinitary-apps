@@ -143,6 +143,11 @@ export const cardActionSchema = z.object({
 });
 export type CardAction = z.infer<typeof cardActionSchema>;
 
+/** Whether a press of this action goes on with the card's work: no decline, put-off or discard does. */
+export function goesOnWithWork(action: Pick<CardAction, "declines" | "until" | "effect">): boolean {
+  return !action.declines && !action.until && action.effect?.kind !== "settle";
+}
+
 /**
  * One verified picture on a card (card pictures, phase 2; minted and
  * served through `./cardPictures`), as the host records it on the row

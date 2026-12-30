@@ -1,6 +1,12 @@
-import { cardAnswerLines, replyWithSettings } from "@shared/cardAnswerLines";
+import { cardAnswerLines, changedAnswers, replyWithSettings } from "@shared/cardAnswerLines";
 import { cardPictureFiles } from "@shared/cardPictures";
-import { type Card, type CardAnswer, cardAnswersSchema, cardMessageText } from "@shared/cards";
+import {
+  type Card,
+  type CardAnswer,
+  cardAnswersSchema,
+  cardMessageText,
+  goesOnWithWork,
+} from "@shared/cards";
 import { type ContributionRoute, contributesUpstream } from "@shared/contributions";
 import { softHoldWords } from "@shared/holds";
 import { deliveryForRecord, opensPullRequest, ownsBatches, type RepoView } from "@shared/repos";
@@ -514,6 +520,7 @@ export function sourceFacts(
     key: basis.key || basis.id,
     taskId: basis.id,
     title: servedTaskTitle(basis, options.tasks.graph, "line"),
+    ...(basis.closedReason ? { ended: { status: basis.status, reason: basis.closedReason } } : {}),
     ...(basis.intent?.userWords ? { userWords: basis.intent.userWords } : {}),
     ...(basis.outcome ? { outcome: basis.outcome } : {}),
     ...(result ? { result: result.value } : {}),
@@ -553,10 +560,15 @@ function answeredCardFacts(
   // Each reply reaches the builder with the notes and settings it was sent
   // with, as its author read it then; the thread shows them apart (FI3-617).
   // The reader's own lines are marked whole, a reply under its card has the
-  // card's words in it marked (`servedReplyLine`).
+  // card's words in it marked (`servedReplyLine`). A reply's untouched
+  // settings stay out: here they would read as the captain's own.
   const thread = cards
     .messages(card.id)
     .filter((message) => message.text.trim() || message.notes?.length)
+    .map((message) => ({
+      ...message,
+      ...(message.answers ? { answers: changedAnswers(message.answers) } : {}),
+    }))
     .map((message) => ({
       who: message.who,
       text:
@@ -576,7 +588,9 @@ function answeredCardFacts(
   // later card on the task never lends the builder its choice instead.
   const resolution = cards.newestResolutionForTask(basis.id, card.id, true);
   const offer = resolution?.offer ?? resolution?.card;
-  const choice = offer?.actions.find((entry) => entry.id === resolution?.action)?.label;
+  const chosen = offer?.actions.find((entry) => entry.id === resolution?.action);
+  const choice = chosen?.label;
+  const goesOn = chosen !== undefined && goesOnWithWork(chosen);
   // Current submissions on that card (actions or replies) supersede
   // legacy resolution-only answers, including Firstmate-authored replies.
   const submitted = options.cardStore
@@ -585,11 +599,24 @@ function answeredCardFacts(
       (event) =>
         (event.kind === "action" || event.kind === "message_ref") && event.actor === "captain",
     )
-    .map((event) => cardAnswersSchema.safeParse((event.payload as { answers?: unknown }).answers))
-    .filter((parsed) => parsed.success)
-    .at(-1);
-  const latest = submitted?.success ? submitted.data : resolution?.answers;
-  const answers = latest ? cardAnswerLines(authorWords(latest)) : undefined;
+    .flatMap((event) => {
+      const parsed = cardAnswersSchema.safeParse((event.payload as { answers?: unknown }).answers);
+      return parsed.success
+        ? [{ kind: event.kind, at: event.recordedAt, answers: parsed.data }]
+        : [];
+    });
+  const last = submitted.at(-1);
+  // Only a press that goes on with the work submits the form whole, its kept
+  // proposals included. A reply or a declining press sends the same form, where
+  // an untouched question holds a default nobody picked.
+  const pressed = goesOn
+    ? (resolution?.answers ?? submitted.findLast(({ kind }) => kind === "action")?.answers)
+    : undefined;
+  const repliedSince =
+    last?.kind === "message_ref" && (!pressed || last.at > (resolution?.resolvedAt ?? 0));
+  const beside = goesOn && !repliedSince ? undefined : (last?.answers ?? resolution?.answers);
+  const answers = pressed && cardAnswerLines(authorWords(pressed));
+  const settings = beside && cardAnswerLines(authorWords(changedAnswers(beside)));
   // What the captain's field sent with the closing choice (`choice-attachments.md`):
   // its notes and files as words here, its pictures among the brief's own.
   const sent = resolution?.carried;
@@ -607,7 +634,9 @@ function answeredCardFacts(
     ...(thread.length > 0 ? { thread } : {}),
     ...(choice ? { choice: mark(choice) } : {}),
     ...(choice && resolution?.by === "host" ? { automatic: true as const } : {}),
+    ...(chosen && !goesOn ? { declined: true as const } : {}),
     ...(answers ? { answers } : {}),
+    ...(settings?.length ? { settings } : {}),
     ...(carried.length > 0 ? { carried } : {}),
   };
 }

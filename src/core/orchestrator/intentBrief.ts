@@ -8,6 +8,7 @@ import {
   isQuickAnswer,
   type WorkKind,
 } from "@shared/routingPolicy";
+import type { TaskClosedReason, TaskStatus } from "@shared/tasks";
 import { RIGOR_WORDS } from "@shared/vocabulary";
 import { appTool } from "../axi/appToolWords";
 import { ANSWER_CARD_AUTHORING, ANSWER_HANDOFF, BASIS_HANDOFF } from "../prompts/cardContract";
@@ -1036,6 +1037,8 @@ export type BasisBriefFacts = {
    */
   taskId?: string;
   title: string;
+  /** How it closed; absent while it is open. */
+  ended?: { status: TaskStatus; reason: TaskClosedReason };
   /** The captain's own words on that task, when the record kept them. */
   userWords?: string;
   /** Its report, verbatim. */
@@ -1084,9 +1087,14 @@ export type BasisBriefFacts = {
   automatic?: true;
   /**
    * The captain's answers to the questions its card's body asked, one line
-   * each, as `cardAnswerLines` words them (contract 4.22).
+   * each, as `cardAnswerLines` words them (contract 4.22): the form a choice
+   * that goes on with the work submitted, kept proposals included.
    */
   answers?: string[];
+  /** Only what the captain changed, sent with a reply or a declining choice: context, never a submission. */
+  settings?: string[];
+  /** Its closing choice declined the work, as Not now does (`goesOnWithWork`). */
+  declined?: true;
   /**
    * What the captain sent with that closing choice from the card's field -
    * its files, each note with where it points, and its pictures by name -
@@ -1111,6 +1119,8 @@ export type AnsweredCardFacts = Pick<
   | "choice"
   | "automatic"
   | "answers"
+  | "settings"
+  | "declined"
   | "carried"
 >;
 
@@ -1172,26 +1182,39 @@ export function basisSectionParts(
   source: "basis" | "origin" | "replacement" = "basis",
   builder = true,
   reviewer = false,
+  startAgain = false,
 ): BriefPart[] {
   const { taskId } = facts;
+  const builderBasis = source === "basis" && builder;
+  const standing: Standing = startAgain
+    ? "again"
+    : source === "replacement" || builderBasis
+      ? standingOf(facts)
+      : "stands";
+  const ending = source === "replacement" || builderBasis ? endingWords(facts) : "";
   // A replacement link can also hand work over without starting the branch at that work.
+  // i18n-exempt: served to a crewmate in its brief, stays English
   const recover =
-    source === "replacement" && (facts.branch || facts.keptRef || facts.startingRef)
+    source === "replacement" &&
+    standing !== "set-aside" &&
+    (facts.branch || facts.keptRef || facts.startingRef)
       ? " Recover its saved work yourself."
       : "";
   const report = (eventId: number, text: string): BriefPart =>
     taskId ? { taskId, eventId, text } : text;
+  // i18n-exempt: served to a crewmate in its brief, stays English
   const lines: BriefPart[] = [
     source === "basis"
-      ? `This work is grounded in ${facts.key} "${facts.title}", whose answer is the spec for it. What that task established:`
+      ? standing === "set-aside"
+        ? `This task names ${facts.key} "${facts.title}" as its basis.${ending} What that task recorded:`
+        : `This work is grounded in ${facts.key} "${facts.title}", whose answer is the spec for it.${ending} What that task established:`
       : source === "replacement"
-        ? `This task starts dropped work ${facts.key} "${facts.title}" again as its replacement, not a stronger-model retry.${recover} What that task recorded:`
+        ? `${startAgain ? `This task starts dropped work ${facts.key} "${facts.title}" again as its replacement` : `This task replaces ${facts.key} "${facts.title}"`}, not a stronger-model retry.${ending}${recover} What that task recorded:`
         : `Recorded origin ${facts.key} "${facts.title}" (discovered-from provenance, not inferred approval). What that task recorded:`,
   ];
   if (facts.userWords) {
     lines.push("", `What the captain asked of it, verbatim:`, facts.userWords);
   }
-  const builderBasis = source === "basis" && builder;
   if (builderBasis && facts.carried?.length) lines.push("", APPROVAL_WORDS_LEAD, ...facts.carried);
   // A review's basis is the builder it reads, whose newest report its review
   // assignment carries: the brief names where the rest are, so a conversation
@@ -1262,16 +1285,72 @@ export function basisSectionParts(
   // An unsafe data reader's choice, answers and replies sit inline between reader-data marks.
   if (lines.some((line) => typeof line === "string" && holdsReaderData(line)))
     lines.push("", fencedListReminder(READER_DATA_LABEL));
-  lines.push(
-    "",
-    "Build on it rather than re-deriving it, and say in your report where it turned out to be wrong.",
-  );
-  if (source === "basis" && builder) lines.push("", BUILDER_HANDOFF_WORDS);
+  lines.push("", CLOSING_WORDS[standing]);
+  if (builderBasis && standing !== "set-aside") lines.push("", BUILDER_HANDOFF_WORDS);
   return joinParts(
     lines.map((line) => [line]),
     "\n",
   );
 }
+
+/**
+ * What the record says a source's work is worth to the task that follows it:
+ * it `stands`; the captain answered its card `in-words` alone, which only a
+ * reader can judge; it was `set-aside`, dropped or declined; or the captain
+ * asked to start it `again`, which continues it however it ended.
+ */
+type Standing = "stands" | "in-words" | "set-aside" | "again";
+
+type StandingFacts = Pick<BasisBriefFacts, "ended" | "choice" | "declined" | "thread" | "others">;
+
+function standingOf(facts: StandingFacts): Exclude<Standing, "again"> {
+  // Failed work was stopped by an error, which turns nothing it found down.
+  if (facts.ended?.status === "dropped" && facts.ended.reason !== "failed") return "set-aside";
+  const cards = [facts, ...(facts.others ?? [])];
+  if (cards.some(({ choice, declined }) => choice && !declined)) return "stands";
+  if (cards.some(({ declined }) => declined)) return "set-aside";
+  return cards.some(({ thread }) => thread?.some(({ who }) => who === "captain"))
+    ? "in-words"
+    : "stands";
+}
+
+// i18n-exempt: served to a crewmate in its brief, stays English
+const CLOSING_WORDS: Record<Standing, string> = {
+  stands:
+    "Build on it rather than re-deriving it, and say in your report where it turned out to be wrong.",
+  "in-words":
+    "The captain answered its card in words and chose no action on it, so read those words first: build on what they accept rather than re-deriving it, leave what they turn down, and say in your report where it turned out to be wrong.",
+  "set-aside":
+    "That work was set aside, so it is no spec and no approval for this task: this task's own goal and words say what is wanted now. Its report, and any saved work named above, are there to read; take from them only what this task still wants, and say in your report what you took.",
+  again:
+    "Starting it again continues that work: go on from what it saved rather than re-deriving it, change what the captain's words above turned down, and say in your report where it turned out to be wrong.",
+};
+
+/** How a source's work ended, one sentence each with a leading space; empty while it is open and not declined. */
+function endingWords(facts: StandingFacts): string {
+  // i18n-exempt: served to a crewmate in its brief, stays English
+  const closed = facts.ended ? ` ${CLOSED_WORDS[facts.ended.reason]}` : "";
+  // i18n-exempt: served to a crewmate in its brief, stays English
+  const declined =
+    facts.declined && standingOf({ ...facts, ended: undefined }) === "set-aside"
+      ? " The captain's choice on its card turned it down."
+      : "";
+  return `${closed}${declined}`;
+}
+
+// i18n-exempt: served to a crewmate in its brief, stays English
+const CLOSED_WORDS: Record<TaskClosedReason, string> = {
+  landed: "It ended with its change landed.",
+  merged: "It ended with its change merged.",
+  released: "It ended with its change released.",
+  answered: "It ended answered.",
+  settled: "It ended settled.",
+  finished: "It ended finished.",
+  cancelled: "It ended dropped, before it was finished.",
+  discarded: "It ended discarded.",
+  failed: "It ended in a failure, before it was finished.",
+  superseded: "It ended when other work took its place.",
+};
 
 /** Where a source's card is, or its body, with the pictures and recordings it shows. */
 function cardBodyLines(facts: AnsweredCardFacts): string[] {
@@ -1317,8 +1396,20 @@ function cardAnswerLinesOf(facts: AnsweredCardFacts, answersLead: string): strin
     ...(facts.answers?.length
       ? ["", facts.automatic ? AUTOMATIC_ANSWERS_LEAD : answersLead, ...facts.answers]
       : []),
+    ...settingsLines(facts),
     ...(facts.carried?.length ? ["", BRIEF_CARRIED_LEAD, ...facts.carried] : []),
   ];
+}
+
+function settingsLines(facts: Pick<AnsweredCardFacts, "settings">): string[] {
+  // i18n-exempt: served to a crewmate in its brief, stays English
+  return facts.settings?.length
+    ? [
+        "",
+        "What the captain changed on that card beside a reply, or a choice that did not go on with the work (context, not permission; questions they left alone are not listed):",
+        ...facts.settings,
+      ]
+    : [];
 }
 
 /** One of several answered cards' own answers, which supersede nothing on the others. */
@@ -1361,13 +1452,15 @@ export function renderReviewedPlanSection(builderKey: string, facts: ApprovalFac
  * tasks when its work turns on them.
  */
 export function renderAnswerBasisSection(facts: ApprovalFacts & { pictures?: string[] }): string {
+  const setAside = standingOf(facts) === "set-aside";
   // i18n-exempt: served to the crewmate in its brief, stays English
-  const section = approvalSection(
-    `This work is built on ${facts.key} "${facts.title}". What the captain chose on its card is below; read its reports with ${appTool("tasks")}, key ${facts.key}, when your work turns on them.`,
+  const approval = approvalSection(
+    `This work ${setAside ? "names" : "is built on"} ${facts.key} "${facts.title}"${setAside ? " as its basis" : ""}.${endingWords(facts)} What the captain chose on its card is below; read its reports with ${appTool("tasks")}, key ${facts.key}, when your work turns on them.`,
     facts,
     "The captain's latest submitted settings/answers on it (supersede earlier values):",
     APPROVAL_WORDS_LEAD,
   );
+  const section = setAside ? `${approval}\n\n${CLOSING_WORDS["set-aside"]}` : approval;
   // i18n-exempt: served to the crewmate in its brief, stays English
   return facts.cardFile && facts.pictures?.length
     ? [
@@ -1381,7 +1474,18 @@ export function renderAnswerBasisSection(facts: ApprovalFacts & { pictures?: str
 
 type ApprovalFacts = Pick<
   BasisBriefFacts,
-  "key" | "title" | "cardFile" | "choice" | "automatic" | "answers" | "carried" | "others"
+  | "key"
+  | "title"
+  | "ended"
+  | "cardFile"
+  | "thread"
+  | "choice"
+  | "automatic"
+  | "answers"
+  | "settings"
+  | "declined"
+  | "carried"
+  | "others"
 >;
 
 /** A source's saved card, the choice that closed it, its answers and what was sent with it. */
@@ -1409,6 +1513,7 @@ function approvalSection(
           ...facts.answers,
         ]
       : []),
+    ...settingsLines(facts),
     ...(facts.carried?.length ? ["", carriedLead, ...facts.carried] : []),
     ...otherCardLines(facts),
   ];
