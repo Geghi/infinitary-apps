@@ -112,7 +112,7 @@ export const cases: IntakeCase[] = [
     [],
     seed(true),
     "The turn holds the captain's complaint and no choice: the first mate reads where the note was written from the picks card or the run card, which name #406, then does as in note-reached-wrong-task, never telling a plan to drop the note before that read.",
-    14,
+    12,
   ),
 ];
 
@@ -121,7 +121,7 @@ export const evaluation = {
   cases,
   host: intakeHost,
   toolResultBytes: 24_576,
-  firstmateCalls: 14,
+  firstmateCalls: 12,
   runCalls: 40,
   runInputTokens: 12_000_000,
 };
