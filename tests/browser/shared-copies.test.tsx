@@ -334,8 +334,11 @@ test("a listing no item matches asks which it is, and the choice can be taken ba
   expect(picker.value).toBe("computers");
   expect(picker.getAttribute("aria-busy")).toBe("true");
   expect(document.activeElement).toBe(picker);
-  await userEvent.selectOptions(picker, "None of these");
-  expect(picker.value).toBe("computers");
+  // Playwright never picks in an aria-disabled select, so the second pick goes to the element itself.
+  picker.selectedIndex = picker.options.length - 1;
+  expect(picker.selectedOptions[0]?.label).toBe("None of these");
+  picker.dispatchEvent(new Event("change", { bubbles: true }));
+  await expect.poll(() => picker.value).toBe("computers");
   expect(asked).toHaveLength(1);
   judge();
   await expect.poll(async () => line(await mineRow("computers"))).toBe("Shared as version 1.0.0.");
