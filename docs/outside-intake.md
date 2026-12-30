@@ -1671,6 +1671,12 @@ Its post job, the only one that may write, reads GitHub again and leaves one com
 When a conflict is all that is left, the comment asks its author to bring `main` in.
 After the maintainer's merge click the crew still does that ("Carrying it to the merge").
 An author who answered a request about their commits' account is not asked for it again.
+
+**A pull request that adds a catalog language** is the maintainers' to keep up to date with `main` ("Carrying it to the merge").
+So the script asks its author only for what is already wrong with that language in the author's own version, never for a message or a help page `main` added, reworded or removed since.
+The new language's own help pages are translations, which the 2,100 lines do not count.
+The script runs `main`'s own checks, so it says nothing of a table in one of them that the new language adds its row to: the pull request's own checks read that row.
+
 A run writes at most 30 comments and leaves the rest to the next, half an hour later.
 
 **A review that is reading the version** does not stop the comment, since nothing on GitHub shows the script that one is under way.
