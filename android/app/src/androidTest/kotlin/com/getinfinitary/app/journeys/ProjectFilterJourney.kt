@@ -20,17 +20,24 @@ import java.util.regex.Pattern
  * project; a relaunch keeps the focus; after the ×, a message carries none and a relaunch keeps every project shown;
  * Ctrl-Shift-P opens the sheet on the checked row, the arrows and Enter pick, and Escape closes it with no pick.
  *
+ * INF-12223's phone piece, the captain's "when i use the project filter control at the top, only related panels would
+ * show": under the focus a panel set to other projects leaves the Panels tab and one on All projects stays and hears the
+ * project; All projects brings the first back in its place with its fold; a tab left with no panel gives way to Home, or
+ * to Tasks beside a wide screen's Home.
+ *
  * Data: three projects (tests/helpers/phoneProjectFilter.ts), each with its tasks, a tag and an Activity line, and one
- * task in south-pier waiting on the captain.
+ * task in south-pier waiting on the captain; the Panels fixture that reads the board on All projects, and a runbook's
+ * reading panel set to show only in south-pier.
  * Completion: the focus narrows every tab, travels with a message and a relaunch, and the keys pick as the taps do.
- * The iPhone's Panels tab (a later phase here) and its crewmate light on Home, which the Android scene publishes no node
- * for, are not checked.
+ * The iPhone's crewmate light on Home, which the Android scene publishes no node for, is not checked.
  */
 @RunWith(AndroidJUnit4::class)
-class ProjectFilterJourney : Journey() {
+class ProjectFilterJourney : TalkJourney() {
     // Facts no later step stands on are gathered and failed together at the end, as XCTest goes on past a failed
     // XCTAssert, so one run shows every fact the app misses.
     private val problems = mutableListOf<String>()
+    private val tally = "phone-tally"
+    private val desk = "phone-desk-reading"
 
     @Test fun narrowsEveryTabToOneProject() {
         try {
@@ -53,10 +60,24 @@ class ProjectFilterJourney : Journey() {
         val north = field(0, "id")
         val northName = field(0, "name")
         val messages = fixture.getJSONObject("messages")
+        home("panel-seed")
+        home("panel-runbook-on")
+        home("project-filter-panels-south")
 
         requireVisible(By.res("project-filter"), "Two projects or more: Filter shows", 20_000)
         requireAbsent(By.res("focus-row"), "All projects: no focus row")
         picture("1-all-projects")
+
+        // At All projects both panels show. An open panel fills a small screen, so the column is compared folded, where
+        // every title is in view and one that is missing has left, not scrolled away. The south-pier panel stays folded.
+        requireVisible(By.res(tabRes("panels")), "the Panels tab", 30_000)
+        tab("panels")
+        setFold(tally, "folded")
+        setFold(desk, "folded")
+        val before = titles()
+        expect(before.toSet() == setOf(tally, desk), "At All projects both panels show: $before")
+        setFold(tally, "open")
+        tab("home")
 
         // A pick applies at once and closes the sheet. A small screen shows the sheet's first rows alone, so the rows
         // are read down the sheet, and the sheet opens again at its top for the pick.
@@ -85,6 +106,13 @@ class ProjectFilterJourney : Journey() {
         expect(sheetRow(row, "the Filter sheet's $northName row").let { it.isChecked || it.isSelected }, "The focused project is the checked row")
         closeByBack()
 
+        tab("panels")
+        requireWordsOnPage("Focused on $north", "A panel on All projects hears the phone's project", 60_000)
+        setFold(tally, "folded")
+        // Taken before the check, so a run without the rule keeps the picture of Panels it fails on.
+        picture("7-panels-focused")
+        expect(titles() == listOf(tally), "Under north-pier the panel set to south-pier leaves and the one on All projects stays: ${titles()}")
+
         // A message written while focused carries the project.
         tab("home")
         val message = send(messages.getString("focused"), "project-filter-sent")
@@ -98,6 +126,12 @@ class ProjectFilterJourney : Journey() {
         // The × shows every project.
         tap(By.res("focus-clear"))
         requireGone(By.res("focus-row"), "The × shows every project")
+        tab("panels")
+        requireVisible(title(desk), "All projects brings the south-pier panel back", 60_000)
+        picture("8-panels-all-projects")
+        expect(stateOf("panel-header-$desk") == "folded", "It comes back with its fold: ${stateOf("panel-header-$desk")}")
+        expect(titles() == before, "It comes back in its place: ${titles()}, not $before")
+        setFold(tally, "open")
         tab("tasks")
         requireVisible(By.res("task-project-filter-spr-0"), "All projects lists south-pier's task")
         // At All projects a message carries no project, and a relaunch keeps every project shown.
@@ -110,6 +144,8 @@ class ProjectFilterJourney : Journey() {
         requireAbsent(By.res("focus-row"), "No focus row after a relaunch at All projects")
         tab("tasks")
         requireVisible(By.res("task-project-filter-spr-0"), "Tasks lists every project after the relaunch")
+        tab("panels")
+        requireWordsOnPage("Every project", "At All projects the panel hears no project", 60_000)
         tab("home")
 
         // From the keyboard: Ctrl-Shift-P opens the sheet on the checked row, Escape closes it, and the arrows and Enter
@@ -138,6 +174,33 @@ class ProjectFilterJourney : Journey() {
         expect(focusedName()?.startsWith(order[1]) == true, "The sheet opens on the checked row, ${order[0]}, so Down picks ${order[1]}")
         tap(By.res("focus-clear"))
         requireGone(By.res("focus-row"), "The × shows every project")
+
+        // With both panels set to south-pier, a pick of north-pier on Panels leaves the tab with none.
+        home("project-filter-panels-all-south")
+        tab("panels")
+        requireVisible(title(tally), "At All projects the panels show", 20_000)
+        pickInFilter(north)
+        val panels = By.res(tabRes("panels"))
+        requireGone(panels, "No panel shows in north-pier, so the tab leaves")
+        val instead = if (isWide()) "sidebar-tab-tasks" else "tab-home"
+        requireSoon("The Panels tab gives way to $instead") { device.findObject(By.res(instead))?.let { it.isChecked || it.isSelected } == true }
+        picture("9-no-panel-focused")
+        tap(By.res("focus-clear"))
+        requireVisible(panels, "All projects brings the Panels tab back", 20_000)
+    }
+
+    private fun title(panel: String): BySelector = By.res("panel-header-$panel")
+
+    /** The panels whose titles show in the column, top to bottom. */
+    private fun titles(): List<String> = device.findObjects(By.res(Pattern.compile("panel-header-.+")))
+        .sortedBy { it.visibleBounds.top }.map { it.resourceName.removePrefix("panel-header-") }
+
+    /** Folds or opens a panel by its title, as `folded` or `open`. */
+    private fun setFold(panel: String, fold: String) {
+        val stands = eventually("$panel's title states its fold", 60_000) { stateOf("panel-header-$panel") }
+        if (stands != fold) tap(title(panel))
+        requireSoon("$panel is $fold") { stateOf("panel-header-$panel") == fold }
+        CardNodes.awaitSettled()
     }
 
     /** The focus row under the bar names `name` and how many tasks wait on the captain in other projects. */
