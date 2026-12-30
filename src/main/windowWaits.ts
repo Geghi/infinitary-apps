@@ -24,6 +24,8 @@ export type FollowedWaits = {
   close: () => void;
 };
 
+type Link = { shown: boolean; answers: SlowAnswers };
+
 /**
  * What a window that shows another computer's first mate notes of its own
  * slow waits (docs/freeze-recorder.md, "A window's own waits"): each answer
@@ -32,7 +34,7 @@ export type FollowedWaits = {
  * own writes the record, since a held main process can write nothing.
  */
 export class WindowWaits {
-  private readonly links = new Set<{ shown: boolean; answers: SlowAnswers }>();
+  private readonly links = new Set<Link>();
   private readonly pages = new Set<PageWatch>();
   /** The main process's newest beat, in nanoseconds, which the thread reads. */
   private readonly beatAt = new BigInt64Array(new SharedArrayBuffer(8));
@@ -48,7 +50,7 @@ export class WindowWaits {
   ) {}
 
   follow(shown: boolean): FollowedWaits {
-    const link = {
+    const link: Link = {
       shown,
       answers: new SlowAnswers({ now, shown: () => link.shown, open: this.open }),
     };

@@ -603,7 +603,11 @@ It proves the facts and wording served, not a model's subsequent judgment, and u
 
 ## A window's own waits
 
-A window that shows another computer's first mate notes its own slow waits, in every build (`src/main/windowWaits.ts`; INF-23947's plan, part window-slow-wait-record: such a window stuck for over a minute and nothing on that computer said why).
+A window that shows another computer's first mate notes its own slow waits,
+in every build (`src/main/windowWaits.ts`;
+INF-23947's plan,
+part window-slow-wait-record:
+such a window stuck for over a minute and nothing on that computer said why).
 It keeps them in `window-waits.jsonl` in the app's data folder on that computer, one JSON line a wait, and sends them nowhere.
 A wait is noted once it passes 2 seconds (`SLOW_WAIT_MS`), and is one of three:
 
@@ -617,7 +621,12 @@ Every line says when the wait began (`at`), how long it took (`ms`) and the app'
 `ended` says how it ended: `answered`; for a request also `refused`, or `lost` when the connection went first; for a page also `gone`, when it closed or loaded again.
 A line with no `ended` is a wait still going on, or one the app was quit during: a long wait's line is written as it passes 2 seconds and again every 10, so its `ms` is then the last length known.
 
-An `answer` line also names the request's `channel`, the `bytes` that arrived from the first mate's computer meanwhile, and the `frame` most of them were part of: its `kind`, its channel, and its whole size in bytes.
+An `answer` line also names the request's `channel`,
+the `bytes` that arrived from the first mate's computer meanwhile,
+and the `frame` most of them were part of:
+its `kind`,
+its channel,
+and its whole size in bytes.
 `own` marks a frame that was the answer itself, so a long answer reads apart from a short one behind a long card list:
 
 ```json
@@ -688,7 +697,11 @@ The journey sees only the work it drives, and only stalls of 50 ms or more, the 
 
 ## Not covered
 
-It watches only the app's main thread, not a window's own drawing thread; only a window that shows another computer's first mate notes a page that stops answering ("A window's own waits"), and only the main window's page, not a card's or a panel's.
+It watches only the app's main thread,
+not a window's own drawing thread;
+only a window that shows another computer's first mate notes a page that stops answering ("A window's own waits"),
+and only the main window's page,
+not a card's or a panel's.
 It says nothing of a crash; the crash file does (`docs/crash-file.md`).
 A wait outside JavaScript names its native frames only on a Mac ("The native sample").
 The memory reading reads only the main process, not a window's process, and only where the core runs with its task record; the app running work for another Mac with no window (`docs/helper.md`) takes none.
