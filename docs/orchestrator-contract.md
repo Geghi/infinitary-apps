@@ -714,6 +714,9 @@ On both, the summary point goes on as it was (`docs/firstmate-runaway-hardening.
 **When it does not open.**
 A copy that is missing, that the client cannot open or that the provider refuses leaves the same turn to the whole conversation, which is not cut again until the app restarts.
 On Pi the session branches back to before the first edit, writes again what failed turns had told the model since, and sends the prompt and its steers again.
+On a custom Claude connection,
+a refusal of the earlier thinking alone is answered first by the same request without that thinking,
+so the cut stays and the first mate goes on without it (`docs/custom-api.md`).
 An outage or a spent allowance says nothing about the cut, so the turn fails as any other would and its retry goes on in the copy.
 
 `src/core/pi/lateTurnCut.property.test.ts` holds what goes and what stays over generated Claude and Pi conversations,

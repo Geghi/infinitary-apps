@@ -318,6 +318,7 @@ Plain skill files travel in the work session specification, so a work computer s
 Every work computer on the Secrets major supports these skills, and the existing work-major boundary refuses an older computer before it receives the task.
 Pi lists them through its existing resource loader, and Claude stages them through its existing explicit local-skill plugin door with settings sources off.
 Each session writes them in a staging folder of its own beside its record, so no session removes the files another open session of the task still reads (`src/core/session/stagingFolders.ts`, INF-2054).
+On Pi the folder is named after the conversation, so a reopened session's instructions name the same paths and Claude keeps accepting its earlier thinking (`docs/custom-api.md`).
 HTML parts stay beside their skill and can be read through the same file access.
 Only the folders a manifest lists in `panels` show as panels; panel source or parts anywhere else in a runbook show nothing.
 
