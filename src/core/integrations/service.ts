@@ -483,14 +483,13 @@ export class IntegrationsService {
     const asks = (words?: string) =>
       keepAsk(
         {
-          ...this.asked(caller, row, view.name, spec, parsed, words),
+          ...this.consent.withWhy(this.asked(caller, row, view.name, spec, parsed, words), mode),
           reason:
             caller.kind === "panel"
               ? this.grants.entryOf(caller.panel, row, this.rowsForPanels())?.why
               : reason,
           ...(standing !== undefined ? { standing } : {}),
           ...(mode ? { mode } : {}),
-          ...this.consent.why(caller, row, spec, parsed, mode),
         },
         this.options.asks,
         replaces,
@@ -738,7 +737,7 @@ export class IntegrationsService {
         const named = await this.consent.scopeWords(caller, row, spec, parsed);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
         const asked = this.asked(caller, row, view.name, spec, parsed, named.words);
-        return { call: { ...asked, ...this.consent.why(caller, row, spec, parsed) } };
+        return { call: this.consent.withWhy(asked) };
       },
     });
   }

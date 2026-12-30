@@ -12,6 +12,7 @@ import {
 import type { IntegrationActionSpec, IntegrationAnswer, IntegrationCaller } from "./binding";
 import { INTEGRATIONS_COMMAND } from "./commandWords";
 import type { IntegrationRow as Row } from "./connectionNames";
+import type { AskedCall } from "./keptAsks";
 import { placeAsks } from "./placeAsks";
 import type { IntegrationsServiceOptions } from "./serviceTypes";
 import { whyActionAsks } from "./whyAsks";
@@ -37,24 +38,23 @@ export class CallConsent {
     return caller.kind === "task" && this.options.readers?.is(caller.taskId) === true;
   }
 
-  /** Why a crewmate's call asks; a reader's own card says why it always does. */
-  why(
-    caller: IntegrationCaller,
-    row: Row,
-    spec: IntegrationActionSpec,
-    input: unknown,
+  /** A crewmate's asked call with why it asks; a reader's own card says why it always does. */
+  withWhy<Call extends Pick<AskedCall, "caller" | "connection" | "spec" | "input">>(
+    asked: Call,
     mode?: ModeKeep,
-  ): { why?: AllowWhy } {
-    if (caller.kind !== "task" || this.isReader(caller)) return {};
+  ): Call & { why?: AllowWhy } {
+    const { caller, connection, spec, input } = asked;
+    if (caller.kind !== "task" || this.isReader(caller)) return asked;
     const now = (this.options.now ?? Date.now)();
     const { place } = scopeOf(spec, input);
     return {
+      ...asked,
       why: whyActionAsks({
-        connection: row.ref,
+        connection,
         action: spec.name,
         ...(place ? { place } : {}),
         ...(mode ? { mode } : {}),
-        allowances: this.yeses.taskYesesNow(caller.taskId, row.ref, spec),
+        allowances: this.yeses.taskYesesNow(caller.taskId, connection, spec),
         past: this.options.asks?.past?.(caller.taskId, dayStart(now)),
         now,
       }),
