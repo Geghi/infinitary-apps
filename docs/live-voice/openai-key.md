@@ -51,8 +51,11 @@ OpenAI's model list also takes a key whose account has no credit, so its row rea
 The pick's test call is then the first to meet the limit.
 It comes as a 429, or as an error whose type or code is one OpenAI gives its 429s, such as `insufficient_quota`.
 
+A passing fault at OpenAI comes as a 500 or 503, or as a `server_error` or `service_unavailable_error`.
+It reads as a voice that could not be reached.
+
 `setupRefused` (`src/core/call/voiceSession.ts`) reads the errors for both voices.
-Neither a refused key nor a limit says anything about the model, so neither marks it unable to call.
+None of the three says anything about the model, so none marks it unable to call.
 
 ## An older window
 

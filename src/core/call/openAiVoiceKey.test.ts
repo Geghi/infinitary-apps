@@ -17,7 +17,7 @@ import { home, stopPlaces } from "../secrets/givePlacesTestKit";
 import { openHomeCalls } from "./homeCalls";
 import { openAiVoiceKey } from "./openAiVoiceKey";
 import type { VoiceEvents } from "./voiceSession";
-import { OPENAI_NO_CREDIT, OPENAI_UNKNOWN_KEY, VoiceStandIn } from "./voiceStandIn";
+import { OPENAI_FAULT, OPENAI_NO_CREDIT, OPENAI_UNKNOWN_KEY, VoiceStandIn } from "./voiceStandIn";
 
 /**
  * A person could not set up GPT-Live: its button opened the custom API form,
@@ -190,19 +190,22 @@ it.each([GPT_LIVE_MODEL, REALTIME])(
 );
 
 // The review of this change: a new key with no credit reads ready, and its first pick marked GPT-Realtime as unable to
-// call. docs/live-voice.md: a limit is the account's and marks nothing. The later codes are from OpenAI's error guide,
-// the last one with the type a developer read beside it in a GPT-Realtime reply.
+// call, as a passing fault at OpenAI did. docs/live-voice.md: only an answer about the model marks it. The bare types
+// and codes are from OpenAI's error guide; a developer read `rate_limit_exceeded` beside that type from GPT-Realtime.
 it.each([
-  [GPT_LIVE_MODEL, OPENAI_NO_CREDIT],
-  [REALTIME, OPENAI_NO_CREDIT],
-  [REALTIME, { type: "insufficient_quota", code: "credit_balance_exhausted" }],
-  [REALTIME, { type: "invalid_request_error", code: "rate_limit_exceeded" }],
-])("reads a limit as the account's, never as %s being unable to call: %o", async (model, limit) => {
+  [GPT_LIVE_MODEL, "limited", OPENAI_NO_CREDIT],
+  [REALTIME, "limited", OPENAI_NO_CREDIT],
+  [REALTIME, "limited", { type: "insufficient_quota", code: "credit_balance_exhausted" }],
+  [REALTIME, "limited", { type: "invalid_request_error", code: "rate_limit_exceeded" }],
+  [GPT_LIVE_MODEL, "network", OPENAI_FAULT],
+  [REALTIME, "network", OPENAI_FAULT],
+  [REALTIME, "network", { type: "service_unavailable_error", code: "server_is_overloaded" }],
+])("marks nothing about %s and reads %s when its setup meets %o", async (model, reason, error) => {
   openAi.takesKey = KEY;
   await voices.setOpenAiKey(KEY);
-  openAi.limitReached = limit;
+  openAi.setupError = error;
   const view = await choose(model);
-  expect(view.check).toEqual({ outcome: "unreachable", reason: "limited" });
+  expect(view.check).toEqual({ outcome: "unreachable", reason });
   expect(view.openAiKey).toBe("kept");
   expect(names(view)).toEqual(BOTH);
   expect(h.settings.getLiveVoiceRefusals()).toEqual([]);

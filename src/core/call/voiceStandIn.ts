@@ -50,6 +50,18 @@ export const OPENAI_NO_CREDIT = {
   code: "insufficient_quota",
 } as const;
 
+/**
+ * OpenAI's own error for a passing fault of its own, as a developer read it
+ * from its realtime address right after a setup in January 2025
+ * (community.openai.com/t/1082530).
+ */
+export const OPENAI_FAULT = {
+  // i18n-exempt: OpenAI's own words, which the app reads and never shows
+  message: "The server had an error while processing your request. Sorry about that!",
+  type: "server_error",
+  code: null,
+} as const;
+
 /** The stand-in's fixed speech: a short tone, as 24 kHz 16-bit PCM. */
 const SPEECH = Buffer.alloc(4_800, 1).toString("base64");
 /** The same tone for `seconds`, for a reply long enough to watch or to talk over. */
@@ -106,10 +118,10 @@ export class VoiceStandIn {
   refuseWith: number | undefined;
   /**
    * Answers each session whose key it takes with this error and closes it, as
-   * OpenAI does for an account at a limit. GPT-Live's own answer to one is
-   * unread, so its address answers as GPT-Realtime's does.
+   * OpenAI does for an account at a limit or a fault of its own. GPT-Live's
+   * own answer is unread, so its address answers as GPT-Realtime's does.
    */
-  limitReached: { type: string; code: string } | undefined;
+  setupError: { type: string; code: string | null } | undefined;
   /** Closes each session at its setup with this code instead of accepting it, as xAI does at a quota limit. */
   closeAtSetup: number | undefined;
   /**
@@ -165,8 +177,8 @@ export class VoiceStandIn {
       }
       this.headers.push(request.headers);
       this.urls.push(request.url ?? "");
-      if (this.limitReached) {
-        turnAway(this.limitReached, 1013, this.limitReached.code);
+      if (this.setupError) {
+        turnAway(this.setupError, 1013, this.setupError.code ?? "");
         return;
       }
       this.socket = socket;

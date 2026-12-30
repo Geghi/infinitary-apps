@@ -446,15 +446,19 @@ export const REFUSED_SETUP = "refused-setup";
 const OPENAI_QUOTA_CODES =
   /^(?:insufficient_quota|credit_balance_exhausted|slow_down|\w+_limit_exceeded)$/;
 
+/** The types the guide gives OpenAI's own passing faults, its HTTP 500 and 503. */
+const OPENAI_FAULTS = new Set(["server_error", "service_unavailable_error"]);
+
 /**
  * An `error` event that answers a realtime or Live setup, by whose fault it names: the key's, the
- * account's, or else the model's, which alone marks a voice as unable to call.
+ * account's, OpenAI's own, or else the model's, which alone marks a voice as unable to call.
  */
 export function setupRefused(error: unknown): Error {
   const { type = "", code = "" } = providerError(error);
   if (code === "invalid_api_key") return new VoiceKeyRefused(code);
   if ([type, code].some((name) => OPENAI_QUOTA_CODES.test(name)))
     return new VoiceLimited(code || type);
+  if (OPENAI_FAULTS.has(type)) return new VoiceUnreachable(type);
   return new VoiceUnreachable(REFUSED_SETUP);
 }
 
