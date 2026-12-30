@@ -1545,7 +1545,7 @@ in `main`'s order,
 whatever the combined file says,
 and fails when it cannot read that commit.
 The job then checks the order against `main` on every batch version, the regenerated one included, and a version that moves a step fails there before any lane starts.
-`pnpm check` runs the same check against the change's own base.
+`pnpm check` runs the same check against the change's own base; a run on a practice version completes the order itself ([how](testing/stale-generated-files.md#the-migration-order)).
 
 ## A held batch's repair
 
