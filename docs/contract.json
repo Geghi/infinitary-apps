@@ -35980,9 +35980,6 @@
                           "keepGoingOnCredits": {
                             "type": "boolean"
                           },
-                          "goesByAnswers": {
-                            "type": "boolean"
-                          },
                           "allowanceReader": {
                             "type": "string"
                           },
@@ -71922,9 +71919,6 @@
             "keepGoingOnCredits": {
               "type": "boolean"
             },
-            "goesByAnswers": {
-              "type": "boolean"
-            },
             "allowanceReader": {
               "type": "string"
             },
@@ -72155,9 +72149,6 @@
                 "type": "boolean"
               },
               "keepGoingOnCredits": {
-                "type": "boolean"
-              },
-              "goesByAnswers": {
                 "type": "boolean"
               },
               "allowanceReader": {
@@ -72395,9 +72386,6 @@
                 "type": "boolean"
               },
               "keepGoingOnCredits": {
-                "type": "boolean"
-              },
-              "goesByAnswers": {
                 "type": "boolean"
               },
               "allowanceReader": {
@@ -210467,9 +210455,6 @@
                     "keepGoingOnCredits": {
                       "type": "boolean"
                     },
-                    "goesByAnswers": {
-                      "type": "boolean"
-                    },
                     "allowanceReader": {
                       "type": "string"
                     },
@@ -235384,9 +235369,6 @@
                           "keepGoingOnCredits": {
                             "type": "boolean"
                           },
-                          "goesByAnswers": {
-                            "type": "boolean"
-                          },
                           "allowanceReader": {
                             "type": "string"
                           },
@@ -238587,9 +238569,6 @@
                             "type": "boolean"
                           },
                           "keepGoingOnCredits": {
-                            "type": "boolean"
-                          },
-                          "goesByAnswers": {
                             "type": "boolean"
                           },
                           "allowanceReader": {
@@ -245255,9 +245234,6 @@
                     "type": "boolean"
                   },
                   "keepGoingOnCredits": {
-                    "type": "boolean"
-                  },
-                  "goesByAnswers": {
                     "type": "boolean"
                   },
                   "allowanceReader": {

@@ -21,7 +21,11 @@ export type AccountStop =
 
 export type AccountStopFacts = {
   enabled: boolean;
-  /** The person tried the account past its reading, so only a refusal stops it (`AccountVault.tryPastSpent`). */
+  /**
+   * The person tried their first mate on the account past its reading, so only a refusal stops
+   * the seat (`AccountVault.tryPastSpent`). Crew work never goes by it: that press is about the
+   * first mate, and a provider serving on paid credits refuses nothing.
+   */
   goesByAnswers?: boolean;
   row: QuotaProviderView | undefined;
 };
@@ -53,7 +57,6 @@ export type CrewAccount = {
   id: string;
   enabled: boolean;
   keepGoingOnCredits?: boolean;
-  goesByAnswers?: boolean;
 };
 
 /**
@@ -72,7 +75,6 @@ export function crewAccountStop(
   return accountStop(
     {
       enabled: account.enabled,
-      ...(account.goesByAnswers ? { goesByAnswers: true } : {}),
       row: row && untilReset(row, now),
     },
     now,

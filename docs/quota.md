@@ -346,13 +346,21 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   The vault's `health()` lays a standing `refused` or `signed_out` over the backend's reading as `degraded` with that reason, so the account stays connected - only proof shows "sign in again" - but serves nothing.
   A proven sign-out still reads as one, and a missing client keeps its own sentence.
   The routing pool (`availableModelsByAccount`), the flagship's eligibility (`Flagship.isEligible` through `servesSync`) and account selection (`selectAccount`, whose `account` row says `skipped <label>: withheld (<reason>)`, and names a withheld account of another provider too, since routing never reached it) read the same predicate.
-  Crew delivery holds a lane while a typed cut-off stands on its account - the fact itself, a spent allowance included - and leaves every other not-serving reason to fail its turn as before (`docs/inbox.md`, "A lane on a withheld account").
+  Crew delivery holds a lane while a typed cut-off stands on its account - the fact itself,
+  a spent allowance included - or while the account takes no turn by its own switches or reading ("An account that takes no turn" below),
+  and leaves every other not-serving reason to fail its turn as before (`docs/inbox.md`,
+  "A lane on a withheld account").
 - **A spent allowance withholds nothing.**
   Its predicate is headroom: a pushed `rejected` reading is a zero window until its reset, even for the sensed Claude row (`withRejectedReadings`, laid over each sensed row by `createQuotaFetcher`'s `overlay`; a reading that flips to or from `rejected` refreshes the snapshot at once).
   The row the sensor measured keeps its other windows; a row it could not measure carries only the refusal; `auth_required` is left standing.
   Only a `rejected` reading's reset is trusted (rows from before migration 51 held seconds).
   The vault still records `no_headroom` with its reset for the lane and seat phases, and holds none with no reset named, since nothing could clear it.
-  When the captain's Try again ends the hold, the home's quota wiring ends the account's `rejected` readings with it (`AccountVault.onCutOffChange` in `src/core/quota/homeQuota.ts`, only while the account goes by its answers), so the seat, the crew lanes and the meter never read two answers.
+  When the captain's Try again ends the hold,
+  the home's quota wiring ends the account's `rejected` readings with it (`AccountVault.onCutOffChange` in `src/core/quota/homeQuota.ts`,
+  only while the account goes by its answers),
+  so none of the seat,
+  the crew lanes and the meter still reads that refusal;
+  crew work then waits by the account's own reading alone ("An account that takes no turn" below).
   Every other way a hold ends keeps its own way with the readings: a reset ends each at its own reset, a reading with more left ends them, credits serve past them, and another login forgets them.
 - **A hold on one model.**
   A cut-off that names a model while the sensor's latest reading shows room in the plan's account-wide windows (`roomOf`, `spentAllowanceHold`; a model's own weekly does not count) holds only that model on the account (`AccountVault.modelHolds`, kept on the registry row as `modelHolds`, additive), never the account: the account's other models, and the crewmates on them, serve on, and the plan's window is not laid at 0% for it.
@@ -549,7 +557,7 @@ Without it the provider keeps answering on the person's paid credits, since no r
 - **It is read, never saved.**
   The hold follows the account's switches and its newest reading, so it ends at the reset, when the switch goes on, when the pause ends, or when a reading shows room.
   A used-up window counts until its own reset even when the reading has gone stale, so a failed read ends nothing, and a window whose reset has passed counts no more.
-  An account tried past its reading (`tryPastSpent`) goes by its provider's answers alone.
+  The captain's Try again on the first mate's card (`tryPastSpent`) lifts the reading for the first mate alone: crew work still waits, and the switch is how it goes on.
 - **The lane and the running turn.**
   The lane is held as for a typed cut-off (`AccountHolds.heldBy`; `docs/inbox.md`, "A lane on a withheld account").
   A running turn is asked for its safe stop,
@@ -559,6 +567,9 @@ Without it the provider keeps answering on the person's paid credits, since no r
   and a `turn-resumed` row carries it on once the hold ends.
   On a computer that runs work the turn is stopped as Interrupt stops it, since this computer cannot ask a session there for a safe stop.
   A turn the client starts by itself on such an account is stopped the same way, after the request it began with.
+  One still being prepared, such as while its dependencies install or its review refreshes, never reaches its model:
+  the rule is read again right before its prompt goes out (`AccountTurnStops.stopsBeforeStart`),
+  and its words go again once the hold ends.
 - **When it is read.**
   Each new reading,
   each change of the account's switches and each tick run it (`CrewSupervisor.reconcileCutOffs`),

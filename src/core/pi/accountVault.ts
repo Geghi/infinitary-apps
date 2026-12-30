@@ -286,7 +286,6 @@ export class AccountVault {
       connected: status?.connected ?? true,
       pinned: this.registry.pins[account.providerId] === account.id,
       ...(account.keepGoingOnCredits === true ? { keepGoingOnCredits: true } : {}),
-      ...(account.goesByAnswers === true ? { goesByAnswers: true } : {}),
       ...(account.useSavedResets === true ? { useSavedResets: true } : {}),
       ...(account.allowanceReader ? { allowanceReader: account.allowanceReader } : {}),
       ...(this.budget(account.id) ? { budget: this.budget(account.id) } : {}),
