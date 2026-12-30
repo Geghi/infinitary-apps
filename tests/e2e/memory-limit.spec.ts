@@ -53,7 +53,10 @@ const COMPUTER = "Studio Mac";
 const STOPPED = "Infinitary stopped your command on";
 
 const providers: MockProviderServer[] = [];
+/** Ends each command the limit left running, as where the test failed. */
+const leftovers: (() => void)[] = [];
 test.afterEach(async () => {
+  for (const end of leftovers.splice(0)) end();
   endCommands();
   await endRunWork();
   await Promise.all(providers.splice(0).map((provider) => provider.close()));
@@ -95,6 +98,9 @@ async function fixture() {
         })
         .toBeGreaterThan(MEMORY_COMMAND_MIB * MIB);
       command = { pid, birth: memory.program(pid)?.birth ?? "" };
+      leftovers.push(() => {
+        if (running()) process.kill(pid, "SIGKILL");
+      });
     },
     /** Makes the reading critical; how long the command went on, once it ended. */
     ends: async () => {
