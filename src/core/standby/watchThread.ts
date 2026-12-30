@@ -82,9 +82,9 @@ const TELL_MS = 100;
  *
  * A turn ends only once the system has nothing more to name, and Node goes
  * over every entry it tracks for each one removed, so a removal of 20,000
- * entries is one turn of several seconds, over 10 on a busy computer. What
- * waited \`TELL_MS\` is told inside the turn, since a message leaves the
- * thread at once and the thread's timers and immediates do not run in it.
+ * entries is one turn of 4 s on a quiet computer and 30 on a busy one. The
+ * thread's timers and immediates wait for its end, but a message leaves at
+ * once, so names that gathered for \`TELL_MS\` are sent inside the turn.
  */
 const THREAD = `
 const { parentPort, workerData } = require("node:worker_threads");
