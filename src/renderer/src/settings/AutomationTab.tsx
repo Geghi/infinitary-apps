@@ -104,7 +104,7 @@ export function AutomationTab() {
       (rule) =>
         !needle ||
         `${rule.name ?? ""} ${rule.prompt}`.toLowerCase().includes(needle) ||
-        automationWhenWords(rule.spec, rule.when).toLowerCase().includes(needle),
+        automationWhenWords(rule.spec, rule).toLowerCase().includes(needle),
     );
   }, [rules, search]);
   const current = rules?.find((rule) => rule.id === selected);
@@ -398,10 +398,7 @@ function Header({
               {automationStateWords(rule)}
             </span>
             <span>
-              ·{" "}
-              {rule.stopped
-                ? automationStoppedWhen(rule)
-                : automationWhenWords(rule.spec, rule.when)}
+              · {rule.stopped ? automationStoppedWhen(rule) : automationWhenWords(rule.spec, rule)}
             </span>
             {nextFire !== null && (
               <span>
