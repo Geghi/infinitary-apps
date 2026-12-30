@@ -30,6 +30,7 @@ import { SaidError } from "../../shared/i18n/saidError";
 import { checkKeptFile, refuseUnkeptWork } from "../computers/copies";
 import { runtimeRefusal } from "../environments/runtimeFacts";
 import { writePiece } from "../files/pieces";
+import { mountRefusal } from "../folderMounts";
 import type { GitEndpoint } from "../forge/gitEndpoint/gitEndpoint";
 import type { KeyOwner } from "../forge/gitEndpoint/keys";
 import { isRepository } from "../forge/gitEndpoint/openGitRoute";
@@ -1037,10 +1038,12 @@ export class WorkingCopies {
     return this.serial(task, async () => {
       const workspace = await this.copyOf(task);
       if (!workspace) return { kept: null };
-      const kept = await this.workspace.keepUnlandedWork(
-        workspace,
-        always ? { keepAlways: true } : {},
-      );
+      const kept = await this.workspace
+        .keepUnlandedWork(workspace, always ? { keepAlways: true } : {})
+        .catch(async (caught: unknown) => {
+          // As the home's own save: what is mounted there can be why it could not read.
+          throw (await mountRefusal(workspace.cwd)) ?? caught;
+        });
       if (kept) return { kept };
       // Nothing is unmerged now, say once the default branch took the
       // task's commits, but work an earlier keep saved here comes home first.
@@ -1428,7 +1431,8 @@ export class WorkingCopies {
     if (!this.has(task)) return null;
     const workspace = await this.workspace.workspaceAt(checked(task));
     // The empty folder a failed `worktree add` can leave holds nothing: it
-    // goes, as the home's own does.
+    // goes, as the home's own does. A mount that hides the checkout is
+    // refused there, so every consumer hears of it instead of the history.
     if (!workspace && (await this.workspace.removeEmptyWorktreeDir(checked(task)))) return null;
     if (!workspace)
       throw new Error(

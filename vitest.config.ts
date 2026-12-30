@@ -98,6 +98,12 @@ const isolatedUnit = [
   // Runs as Windows with its saved Path stood in for by mocking ./platform and
   // ./windowsSavedPath, which a shared worker may already hold through hostEnv.
   "src/core/hostEnv.windowsSavedPath.test.ts",
+  // Stands in for a computer something is mounted on by mocking ./platform,
+  // ./plainFs and node:child_process, which a shared worker may already hold.
+  "src/core/folderMounts.bounded.test.ts",
+  // Stands in for a computer something is mounted on by mocking ../platform and
+  // ../plainFs, which later files of a shared worker would keep.
+  "src/core/reset/finish.test.ts",
   // Counts the resolver's walks by mocking ../claude/claudeTranscript, which a
   // shared worker may already hold through the resolver's other importers.
   "src/core/observe/transcriptSource.test.ts",
