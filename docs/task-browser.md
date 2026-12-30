@@ -66,7 +66,11 @@ the files it writes to the evidence folder (`evidenceFiles.ts`),
 a site's asks (`siteAsks.ts`),
 whether anything answers at a page's loopback address (`pageOutages.ts`),
 what its crewmate asked and its stop ends (`crewmateTurns.ts`),
-who holds a browser and its crewmate's request for help (`browserControl.ts`) and what each of its pages does,
+who holds a browser and its crewmate's request for help (`browserControl.ts`),
+a browser as the captain reads it (`browserFacts.ts`),
+who watches it and the room a view gives its page (`pageWatchers.ts`),
+a page from the project and Open again (`captainOpens.ts`),
+what stays of a stopped browser (`endedBrowsers.ts`) and what each of its pages does,
 a second page included (`pageEvents.ts`).
 Callers drive every browser through `TaskBrowsers`, and import the shapes and words they share from the part that owns them.
 
@@ -1133,7 +1137,12 @@ a tab or an item named there is lost to Open again (`keptAddress`,
 the one rule the quit and every other stop call).
 The captain's own page from the project keeps its whole address while it is still at the address it is served at, so Open again gives the captain that page at its place ("A page from the project").
 Each stop with a reason writes it; the app's quit writes each open browser's page as stopped by the quit (`quit: true`, with `stopped` read as `gone` by a reader without the field); a browser that opens removes it; the task's close removes it, so a closed task's build is never brought back.
-After a restart the first read of the task's browser reads the file as its stopped browser (`TaskBrowsers.endedOf`), with the session and generation it had, so a card from before the restart still names it and Open again, or a card's press, starts it there.
+After a restart the first read of the task's browser reads the file as its stopped browser (`EndedBrowsers.of`,
+`src/core/browser/endedBrowsers.ts`),
+with the session and generation it had,
+so a card from before the restart still names it and Open again,
+or a card's press,
+starts it there.
 The task channel's watch of the board reads a task's browser only at its close (`openTaskChannel`), so the first pass over every live task after a start opens no file.
 A computer that runs work answers the home's facts for each task it holds, not only the browsers that spoke since its start (`heldTasks`, `src/core/helper/browsers.ts`), so its restart keeps the page too.
 The view then reads `This browser stopped when Infinitary quit.` or its earlier reason, with Open again, instead of `This task has no browser on this computer.`
@@ -1535,7 +1544,13 @@ A browser that was allowed nothing never opens the kept profile.
 
 **What a task keeps.**
 What a task was allowed - by a grant, by a use under the rule, or by the captain's own sign-in on its browser - belongs to the task, not to one browser.
-Its browser's stop by the crewmate, the stop after half an hour unused, a page that stopped working and the app's quit keep it, in memory and in the task's owner-only `browser.json` beside its kept page (`KeptPages`, `saved`: site to entry id), and the task's next browser starts with it (`TaskBrowsers.allowanceOf`).
+Its browser's stop by the crewmate,
+the stop after half an hour unused,
+a page that stopped working and the app's quit keep it,
+in memory and in the task's owner-only `browser.json` beside its kept page (`KeptPages`,
+`saved`:
+site to entry id),
+and the task's next browser starts with it (`EndedBrowsers.allowanceOf`).
 Each entry must still be on the list by its id when that browser starts, so Remove or Remove all ends it.
 The captain's Stop browser and the task's close drop it.
 A browser the captain's own click on a page from the project started is the captain's and starts with none of it, so closing that page, Return control included, leaves the task's as it was.
@@ -2304,8 +2319,7 @@ and only an address the crewmate opened on this computer checked.
 two pages by their own sites and titles,
 a page on a refused address named by its host,
 Open over http's allowance,
-no Hide this page on the captain's own page
-and at most eight sites.
+no Hide this page on the captain's own page and at most eight sites.
 `taskBrowsers.watching.test.ts` holds several views on one browser:
 one stream for all of them, each view's own pictures,
 the first view's check of whether anything answers,

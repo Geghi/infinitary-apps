@@ -1511,6 +1511,61 @@ describe("complete journey selection", () => {
     },
   );
 
+  // docs/testing/task-browser-owners.md: these files split out of taskBrowsers.ts with no test lost,
+  // so each journey an edit to the task browsers requests stays requested for them.
+  it.each(["browserFacts.ts", "captainOpens.ts", "endedBrowsers.ts", "pageWatchers.ts"])(
+    "requests every journey the task browsers request when their owner %s changes",
+    (owner) => {
+      const pick = (file: string) => [
+        ...requested(
+          select({
+            changed: [`src/core/browser/${file}`],
+            sourceDiff: "",
+            specs: actualSpecs,
+            read: readRepository,
+          }),
+        ).keys(),
+      ];
+      const browsers = pick("taskBrowsers.ts");
+      expect(browsers).toContain("tests/e2e/task-browser-opened-window.spec.ts");
+      expect(pick(owner)).toEqual(expect.arrayContaining(browsers));
+    },
+  );
+
+  // Those owners took these imports out of taskBrowsers.ts, which these journeys import.
+  it.each(["engineRefusal.ts", "googleRefusal.ts", "projectServer.ts", "webSignIns.ts"])(
+    "requests the journeys that drive a task browser when %s changes",
+    (read) => {
+      const chosen = requested(
+        select({
+          changed: [`src/core/browser/${read}`],
+          sourceDiff: "",
+          specs: actualSpecs,
+          read: readRepository,
+        }),
+      );
+      expect([...chosen.keys()]).toEqual(
+        expect.arrayContaining([
+          "tests/e2e/task-browser-actions.spec.ts",
+          "tests/e2e/task-browser-audit.spec.ts",
+          "tests/e2e/task-browser-booking.spec.ts",
+          "tests/e2e/task-browser-client-certificate.spec.ts",
+          "tests/e2e/task-browser-diagnostics.spec.ts",
+          "tests/e2e/task-browser-download.spec.ts",
+          "tests/e2e/task-browser-drawn-typed.spec.ts",
+          "tests/e2e/task-browser-file-request.spec.ts",
+          "tests/e2e/task-browser-form-reload.spec.ts",
+          "tests/e2e/task-browser-frames.spec.ts",
+          "tests/e2e/task-browser-offscreen.spec.ts",
+          "tests/e2e/task-browser-pictures.spec.ts",
+          "tests/e2e/task-browser-rules.spec.ts",
+          "tests/e2e/task-browser-typed-names.spec.ts",
+          "tests/e2e/task-browser-user-agent.spec.ts",
+        ]),
+      );
+    },
+  );
+
   // INF-21008 split these owners out of cardService.ts with no test lost: each journey an edit
   // to the card stack requests stays requested for them.
   it.each(["cardBroadcast.ts", "cardStageView.ts", "cardThreadLines.ts"])(

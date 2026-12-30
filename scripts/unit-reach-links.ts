@@ -123,6 +123,43 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/main/host/chrome/chromeEngine.profiles.integration.test.ts",
     ],
   },
+  // These start a task browser through taskBrowsers.ts and reach what only its owners import
+  // through both files, one import past the two hops (docs/testing/task-browser-owners.md).
+  {
+    owns: (path) =>
+      path === "src/core/browser/engineRefusal.ts" ||
+      path === "src/core/browser/googleRefusal.ts" ||
+      path === "src/core/browser/projectServer.ts" ||
+      path === "src/core/browser/webSignIns.ts",
+    readers: [
+      "src/core/axi/crewCommandTool.integration.test.ts",
+      "src/core/browser/homeTaskBrowsers.test.ts",
+      "src/core/browser/taskBrowsers.handoff.test.ts",
+      "src/core/browser/taskBrowsers.limitWake.test.ts",
+      "src/core/browser/taskBrowsers.reading.test.ts",
+      "src/core/browser/taskBrowsers.signInSites.test.ts",
+      "src/core/browser/taskBrowsers.starts.test.ts",
+      "src/core/browser/taskBrowsers.view.test.ts",
+      "src/core/helper/browsers.starts.integration.test.ts",
+      "src/core/helper/browsers.test.ts",
+      "src/main/host/chrome/chromeEngine.clientCertificate.integration.test.ts",
+      "src/main/host/chrome/chromeEngine.integration.test.ts",
+      "src/main/host/taskBrowserPictures.windows.integration.test.ts",
+      "src/main/host/taskBrowserPolicy.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/shared/deviceNames.ts",
+    readers: [
+      "src/core/browser/taskBrowsers.limitWake.test.ts",
+      "src/core/browser/taskBrowsers.reading.test.ts",
+      "src/core/browser/taskBrowsers.signInSites.test.ts",
+      "src/core/browser/taskBrowsers.starts.test.ts",
+      "src/core/browser/taskBrowsers.view.test.ts",
+      "src/main/host/chrome/chromeEngine.clientCertificate.integration.test.ts",
+      "src/main/host/taskBrowserPolicy.test.ts",
+    ],
+  },
   {
     owns: (path) => path === "src/core/workspace/managedCheckout.ts",
     readers: [

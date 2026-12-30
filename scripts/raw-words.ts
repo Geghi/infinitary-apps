@@ -352,6 +352,8 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/browser/browserControl.ts": 22,
   "src/core/browser/browserRecord.ts": 9,
   "src/core/browser/captainInput.ts": 4,
+  // Split out of taskBrowsers.ts with the words it held.
+  "src/core/browser/captainOpens.ts": 8,
   "src/core/browser/changes.ts": 7,
   "src/core/browser/connectionGuard.ts": 11,
   "src/core/browser/crewmateCommands.ts": 104,
@@ -366,7 +368,7 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/browser/projectServer.ts": 11,
   "src/core/browser/savedSignInGrants.ts": 22,
   "src/core/browser/siteAsks.ts": 5,
-  "src/core/browser/taskBrowsers.ts": 17,
+  "src/core/browser/taskBrowsers.ts": 3,
   "src/core/browser/window.ts": 24,
   "src/core/claude/claudeAuth.ts": 18,
   "src/core/claude/claudeCli.ts": 1,
