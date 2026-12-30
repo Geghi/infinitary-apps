@@ -450,8 +450,8 @@ Every step is noted first in the work folder's `taking-kept-files.json`:
 a failure takes all of it back,
 and a run that ended part way takes it back at its next start before it tries again.
 The used indexes and the folders left empty are then deleted, so nothing lists them twice.
-No pass over words from outside reads these files for a task whose record names no computer that runs work,
-since that pass looks for them on the home itself.
+A task run while that computer was the home names no computer in its record,
+so the pass over words from outside asks each computer that lists a task's kept files, not only the one its record names ("Kept files a task's record does not place" below).
 
 ## The session footprint (measured, not pruned)
 
@@ -752,7 +752,8 @@ A place no conversation keeps must be given a pass of its own, or the app does n
 | `crew-conversation` | A crewmate's saved conversation, `crewmates/<taskId>/sessions/`. | With its task's visit. |
 | `claude-transcript` | The Claude client's transcript and the outputs it saved beside it, under `projects/` in each login's own folder, every copy a move between accounts left included. | With the visit of the conversation it belongs to. |
 | `firstmate-conversation` | `firstmate/sessions/`, `firstmate/claude/` and a retired `supervision/sessions/`. | With the first mate's visit. |
-| `command-output`, `long-answer`, `client-output`, `kept-client-output` | The outputs saved apart from a conversation, below. | With its task's visit. |
+| `command-output`, `long-answer`, `client-output` | The outputs saved apart from a conversation, below. | With its task's visit. |
+| `kept-client-output` | The Claude client's outputs in kept working files, on every computer that lists some. | With its task's visit, or by an order of its own where the task's record names another computer or none, below. |
 | `placed-answers`, `unanswered-events` | What the two computers of a placed task keep to answer each other. | With its task's visit, through the store that holds the file. |
 | `saved-file` | A file from outside in a task's hand-over folder. | Removed whole, by its name in the ledger. |
 | `overflow` | The long texts in the first mate's `overflow/`. | At most once an hour, or at once on a delete. |
@@ -767,6 +768,37 @@ A place no conversation keeps must be given a pass of its own, or the app does n
 It plants made-up words through the Google and X stand-ins, uses them in every live flow, and searches the app's whole data folder, each table of its database and the Claude client's files.
 It fails on words in a place the list does not name, on words left after both deletes, and on words left once their days have passed.
 A new place that keeps such words is one entry in `LIVE_PLACES` and one flow in that test.
+
+### Kept files a task's record does not place
+
+A task's visit reaches this computer and the one its record names.
+Its kept working files can also be on another computer that runs work,
+such as one a first mate left ("Kept files on a computer a first mate leaves" above),
+so `KeptOutsideThere` (`src/core/integrations/keptOutsideThere.ts`) asks each such computer for them,
+by the list its last answer gave (`KeptFilesElsewhere`).
+It sends the same `inf:session:delete-outside` order,
+which reads a task's kept files there whether or not the task ever ran as that computer's work,
+and what that computer still has of the task itself.
+The ledger names each listed entry with the moment up to which it was read (`keptRead`),
+so files that computer lists only after their task was cleaned are read on the next pass,
+and every listed one is read once after an update.
+Its files there are read again when words the task read come due after that moment,
+and on each delete.
+A home that took over began from a copy of the ledger,
+which may lack words the one before it noted,
+so every entry is also read once more when 30 days have passed since its task closed:
+words no ledger names go then at the latest.
+Files the record's own computer lists are read with their task's own visit.
+A computer out of reach, or one that must be updated first, is asked once it can answer,
+and a delete says so in its answer.
+`src/core/integrations/keptOutsideThere.bounded.test.ts` runs every order of listing,
+waiting,
+deleting,
+sweeping,
+losing reach and restarting:
+of four steps where the record names no computer,
+and of three where it names one,
+each for a home that recorded the words and for one that took over without a record of them.
 
 A question a place asks on a card is kept once,
 in its ask;

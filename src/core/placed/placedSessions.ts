@@ -63,7 +63,12 @@ import { PlacedCloses } from "./placedCloses";
 import { PlacedCopies, type PlacedCopiesOptions, type PlacedCopy } from "./placedCopies";
 import type { PlacedLedger } from "./placedLedger";
 import { PlacedOpens } from "./placedOpens";
-import { computersCleaningOutputs, deleteOutside, type OutsideReach } from "./placedOutside";
+import {
+  computersCleaningOutputs,
+  deleteOutside,
+  deleteOutsideKept,
+  type OutsideReach,
+} from "./placedOutside";
 import type { MoveCheckInput } from "./placedRehearsal";
 import { PlacedRequests } from "./placedRequests";
 import { type PlacedSession, working } from "./placedSession";
@@ -1503,6 +1508,15 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     filesOnly = false,
   ): Promise<PlacedOutsideVisit> {
     return deleteOutside(this.outsideReach, record, due, files, filesOnly);
+  }
+
+  /** The words from outside due in working files a computer keeps for a task its record does not place there. */
+  deleteOutsideKept(
+    deviceId: string,
+    taskId: string,
+    due: OutsideDue,
+  ): Promise<PlacedOutsideVisit> {
+    return deleteOutsideKept(this.outsideReach, deviceId, taskId, due);
   }
 
   /** The computers in reach that clean saved outputs with it (`outside-words-in-outputs.md`). */
