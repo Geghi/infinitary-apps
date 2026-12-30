@@ -294,6 +294,7 @@ const MOST_LOOKS = 7;
 it.each([
   { stepMs: 2_500, lingers: 0 },
   { stepMs: 2_500, lingers: 1 },
+  { stepMs: 2_500, lingers: 9 },
   { stepMs: 5_000, lingers: 9 },
   { stepMs: 31_000, lingers: 0 },
 ])(
@@ -382,7 +383,7 @@ it.each([
     visit(MEMORY_BEGINS, [], [], 0);
     expect(wrong).toEqual([]);
     expect(orders).toBe(97_655);
-    if (stepMs < 31_000 && lingers < 9) expect(seconds).toBeGreaterThan(0);
+    if (stepMs === 2_500) expect(seconds).toBeGreaterThan(0);
   },
 );
 
