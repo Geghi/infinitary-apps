@@ -345,11 +345,13 @@ describe.skipIf(!chrome)("Chrome's sign-in to its connection guard", () => {
     "declines a Chrome that another proxy serves, and never gives that proxy the guard's sign-in",
     async () => {
       const asked: (string | undefined)[] = [];
-      const lost: (string | undefined)[] = [];
+      const lost: string[] = [];
       const company = createServer().on("connect", (request, socket) => {
         // Node leaves a CONNECT's socket with no error listener, and an error
         // nothing hears fails the whole run after every case passed.
-        socket.on("error", (error: NodeJS.ErrnoException) => lost.push(error.code));
+        socket.on("error", (error: NodeJS.ErrnoException) =>
+          lost.push(`${request.url} ${error.code}`),
+        );
         asked.push(request.headers["proxy-authorization"]);
         socket.end(
           'HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="company"\r\nContent-Length: 0\r\n\r\n',
@@ -385,11 +387,13 @@ describe.skipIf(!chrome)("Chrome's sign-in to its connection guard", () => {
         // INF-23306: Chrome now and then resets a connection it makes for
         // itself as it starts, which failed a run of the checks. Only some
         // starts do, so one is reset here, answered first so that Node has let
-        // go of it.
+        // go of it. The wait names an address Chrome never asks for: one of
+        // Chrome's own resets would end it, and close the proxy, too soon.
+        const address = `${PUBLIC_NAME}:443`;
         const reset = netConnect(port, "127.0.0.1");
         reset.once("data", () => reset.resetAndDestroy());
-        reset.write(`CONNECT ${PUBLIC_NAME}:443 HTTP/1.1\r\nHost: ${PUBLIC_NAME}:443\r\n\r\n`);
-        await vi.waitFor(() => expect(lost).toContain("ECONNRESET"), { timeout: 5_000 });
+        reset.write(`CONNECT ${address} HTTP/1.1\r\nHost: ${address}\r\n\r\n`);
+        await vi.waitFor(() => expect(lost).toContain(`${address} ECONNRESET`), { timeout: 5_000 });
       } finally {
         company.close();
       }
