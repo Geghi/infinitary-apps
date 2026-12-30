@@ -50,6 +50,7 @@ import { pressQueuedNote } from "../../cards/annotationBridge";
 import { answersLine } from "../../cards/answersLine";
 import { BroughtOver } from "../../cards/BroughtOver";
 import { BuildSplit, buildPickWords } from "../../cards/BuildSplit";
+import { useBodyWouldScroll } from "../../cards/bodyWouldScroll";
 import { bridgeActionIds } from "../../cards/bridgeActions";
 import { CardAttachment } from "../../cards/CardAttachment";
 import { CardCapture, useCardCaptureShown } from "../../cards/CardCapture";
@@ -397,6 +398,13 @@ export function StackedCard({
   const asideRef = useRef<HTMLDivElement>(null);
   const risk = card.risk;
   const phone = usePhoneLayout();
+  // A card the window cuts off keeps its facts on one line, giving its body the rest.
+  const factsRef = useRef<HTMLDivElement>(null);
+  const factsCut = useBodyWouldScroll(
+    factsRef,
+    "[data-card-facts]",
+    strip !== undefined && !bare && !phone,
+  );
   const marks = split
     ? card.changes?.marks?.map((mark) => (mark > split.at ? mark - split.facts.length : mark))
     : card.changes?.marks;
@@ -1183,15 +1191,18 @@ export function StackedCard({
         factsLine={factsLine}
         facts={
           strip && !bare ? (
-            <CardFactsFrame
-              facts={strip}
-              onLine={setFactsLine}
-              theme={theme}
-              title={card.title}
-              width={size}
-              onRefusedLink={noteRefusedLink}
-              onOpenedLink={clearRefusedLink}
-            />
+            <div ref={factsRef}>
+              <CardFactsFrame
+                facts={strip}
+                onLine={setFactsLine}
+                cut={factsCut}
+                theme={theme}
+                title={card.title}
+                width={size}
+                onRefusedLink={noteRefusedLink}
+                onOpenedLink={clearRefusedLink}
+              />
+            </div>
           ) : undefined
         }
         style={style}
