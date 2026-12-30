@@ -548,8 +548,8 @@ describe("several first mates on one computer", () => {
       joinedDir,
       { dataDir: workDir },
       {
-        // Off a Windows PC, Take over confirms with the approver's Touch ID or password, never
-        // this computer's own confirmation (docs/devices.md, "Taking over").
+        // The approver's Touch ID or password confirms Take over: always on a Mac, and on
+        // another system that has no confirmation of its own (docs/devices.md, "Taking over").
         approver: () => ({
           custody: disposableCustody(),
           authentication: { available: async () => true, confirm: async () => true },
