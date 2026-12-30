@@ -112,7 +112,8 @@ test("a window controlling another computer's first mate records its long waits,
             Date.parse(line.at) >= from &&
             (channel === undefined || line.channel === channel),
         );
-      await expect.poll(() => mine().at(-1)?.ended, { timeout: 60_000 }).toBeTruthy();
+      const ended = () => (mine().at(-1)?.ended ? "ended" : lines());
+      await expect.poll(ended, { timeout: 60_000 }).toBe("ended");
       return mine();
     };
 
@@ -121,7 +122,17 @@ test("a window controlling another computer's first mate records its long waits,
       const from = Date.now();
       between.slowTo(SLOW);
       // The first mate's own window moves the long card, so its words are sent to this one again.
-      await home.page.evaluate(() => window.infinitary.cards.minimize("charts", true));
+      // Its window hears the list as the link is sent it, a moment after the move is answered.
+      await home.page.evaluate(async () => {
+        const listed = new Promise<void>((resolve) => {
+          const stop = window.infinitary.cards.onCards(() => {
+            stop();
+            resolve();
+          });
+        });
+        await window.infinitary.cards.minimize("charts", true);
+        await listed;
+      });
       await cardLeave(page).click();
       await expect(shownCard(page, TIDES)).toHaveCount(0);
       const [line, ...more] = await endedSince(from, "answer", "inf:cards:minimize");
