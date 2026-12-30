@@ -410,6 +410,7 @@ export const DESKTOP_SUITES = [
   "web-search-services.spec.ts",
   "window-start-failure.spec.ts",
   "window-starts-run.spec.ts",
+  "window-waits.spec.ts",
   "work-joins-first-mate.spec.ts",
   "working-branch.spec.ts",
   "x-mentions.spec.ts",
