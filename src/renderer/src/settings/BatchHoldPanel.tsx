@@ -347,7 +347,7 @@ export function BatchHoldPanel({
           </Button>
         )}
       </div>
-      {leads && (
+      {leads && !hold.mergedUnknown && (
         <span data-batch-hold-try-again-effect style={{ color: "var(--fg-3)" }}>
           {BATCH_HOLD_WORDS.tryAgainEffect}
         </span>

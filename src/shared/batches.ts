@@ -448,10 +448,10 @@ export const openBatchSchema = z.object({
     )
     .optional(),
   /**
-   * For each of `earlier` that was the batch's own version, its changes' commits there, and the
-   * generated commit on top of them, in commit order: the host may merge a version the app has
-   * already combined over, and only this names the commits that landed then (`atMergedVersion`,
-   * `src/core/batches/mergedVersion.ts`). Apart from `earlier`, whose readers compare its members
+   * For each of `earlier`, and for the batch's own version once a change it carried left the held
+   * batch, its changes' commits there and the generated commit on top of them, in commit order: the
+   * host may merge a version the app has already combined over, and only this names the commits that
+   * landed then (`atMergedVersion`, `src/core/batches/mergedVersion.ts`). Apart from `earlier`, whose readers compare its members
    * whole, and without the changes' bodies, which no receipt reads. Absent on a batch saved before
    * it was kept, whose commits are read by their titles.
    */
@@ -1325,11 +1325,14 @@ export const BATCH_STATUS_WORDS = {
   /** A change in line while the project's batch gap runs: the time its next batch starts. */
   waitingUntil: (time: string) => `${BATCH_WAITING_WORDS}; the next batch starts at ${time}`,
   batch: "In a batch; its checks are running",
-  held: (reason: BatchHold["reason"], notCarried?: boolean) =>
+  held: (reason: BatchHold["reason"], notCarried?: boolean, mergedUnknown?: boolean) =>
     reason === "rules"
       ? "Its batch is held by a rule where the project lives, such as a required review"
       : reason === "merge-way"
-        ? "Its batch is held because it could not be merged where the project lives"
+        ? mergedUnknown
+          ? // i18n-exempt: a batch check's status words are served to models, which read English.
+            "Its batch is held because it merged where the project lives at a version the app does not know"
+          : "Its batch is held because it could not be merged where the project lives"
         : notCarried
           ? // i18n-exempt: a batch check's status words are served to models, which read English.
             "Its batch is held because a change could not be carried"

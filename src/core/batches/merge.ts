@@ -542,28 +542,24 @@ export class BatchMerges {
     if (!this.host.atBatchAddress(repo, open)) return record;
     const sent = open.unconfirmed?.head === open.head ? open.unconfirmed.result : undefined;
     // The host took the app's merge at the batch's version, so a reading that names another may
-    // trail it: kept first, and believed once a later pass reads the same again.
-    if (
-      sent &&
-      deliveredHead &&
-      deliveredHead !== open.head &&
-      mergedSha &&
-      !reportsOf(sent).some((report) => report.head === deliveredHead && report.sha === mergedSha)
-    )
-      return this.host.save(repo.id, {
-        ...record,
-        open: {
-          ...open,
-          unconfirmed: {
-            ...open.unconfirmed,
-            head: open.head,
-            result: {
-              ...sent,
-              reports: [...(sent.reports ?? []), { head: deliveredHead, sha: mergedSha }],
+    // trail it: kept first, and believed once a later pass reads the same again. One that names no
+    // version or no merge commit cannot be told from the next, so it waits for one that does.
+    if (sent && deliveredHead !== open.head) {
+      if (!deliveredHead || !mergedSha) return record;
+      const report = { head: deliveredHead, sha: mergedSha };
+      if (!reportsOf(sent).some((said) => said.head === report.head && said.sha === report.sha))
+        return this.host.save(repo.id, {
+          ...record,
+          open: {
+            ...open,
+            unconfirmed: {
+              ...open.unconfirmed,
+              head: open.head,
+              result: { ...sent, reports: [...(sent.reports ?? []), report] },
             },
           },
-        },
-      });
+        });
+    }
     const version = deliveredHead ? atMergedVersion(record, deliveredHead) : undefined;
     if (!version) return this.holdMergedUnknown(repo, record, deliveredHead);
     if (version.record !== record) {
@@ -578,8 +574,9 @@ export class BatchMerges {
     // Replacing a report cannot make an earlier foreign endpoint eligible again.
     mergedSha ??= result?.sha;
     const foreign = reports.filter((report) => report.head !== open.head);
+    // The batch's own version without a merge commit of its own: a later reading names it.
     if (foreign.length && (!mergedSha || foreign.some((report) => report.sha === mergedSha)))
-      return this.holdMergedUnknown(repo, record, deliveredHead);
+      return record;
     // What the sent merge carried, in its order and words, whatever changed on the record since.
     const members = result?.members ?? open.members;
     squashed ??= result?.squash ? mergedSha : undefined;

@@ -1,5 +1,5 @@
 import type { BatchChange, BatchMember, BatchRecord, OpenBatch } from "@shared/batches";
-import { type BatchBranchVersion, openBatchVersions } from "./branchVersions";
+import { type BatchBranchVersion, openBatchVersions, versionCommits } from "./branchVersions";
 import { asChange } from "./line";
 import { withoutTrial } from "./repairSet";
 
@@ -37,8 +37,7 @@ export function atMergedVersion(
   const back = open.members.filter(
     (member) => !carried(member) && !record.line.some((entry) => entry.taskId === member.taskId),
   );
-  const kept = open.earlierCommits?.find((entry) => entry.head === merged);
-  const generated = open.head === merged ? open.generated : kept?.generated;
+  const generated = versionCommits(record).find((entry) => entry.head === merged)?.generated;
   const { pushing: _pushing, ...rest } = withoutTrial(record);
   return {
     record: {
@@ -88,9 +87,10 @@ function memberAt(
     ...record.leftOut.flatMap((entry) => (entry.candidate ? [entry.candidate] : [])),
   ];
   const change = places.find((entry) => sameVersion(entry, carried));
-  const kept = open.earlierCommits
-    ?.find((entry) => entry.head === version.head)
-    ?.members.find((entry) => sameVersion(entry, carried));
+  const kept = versionCommits(record)
+    .filter((entry) => entry.head === version.head)
+    .flatMap((entry) => entry.members)
+    .find((entry) => sameVersion(entry, carried));
   if (kept) return { ...kept, body: change?.body ?? "" };
   return {
     ...(change ?? { ...carried, branch: "", title: carried.taskId, body: "", at: open.since }),

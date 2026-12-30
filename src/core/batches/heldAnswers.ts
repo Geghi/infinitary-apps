@@ -369,7 +369,9 @@ export async function answerHeldBatch(
     const repo = owner.repo(repoId);
     let record = owner.record(repoId);
     const open = record.open;
-    if (open?.unconfirmed?.result) return BATCH_WORDS.ended;
+    // A merge the app sent is past answering while its delivery is verified, but one that ended at
+    // a version the app does not know waits for this answer alone.
+    if (open?.unconfirmed?.result && !open.hold?.mergedUnknown) return BATCH_WORDS.ended;
     // A merge the host still reads as running takes Try again alone (`mergeWait`).
     const waiting = answer.action === "try-again" && mergeWait(open)?.head === answer.head;
     if (!repo || !open || (!waiting && open.hold?.head !== answer.head)) return BATCH_WORDS.ended;

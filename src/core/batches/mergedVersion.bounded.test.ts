@@ -1,6 +1,6 @@
 import type { BatchChange, BatchRecord } from "@shared/batches";
 import { expect, it } from "vitest";
-import { id, REPO, type StandInPull, setup } from "../../../tests/helpers/batchesHarness";
+import { id, REPO, setup } from "../../../tests/helpers/batchesHarness";
 
 // Intent: outside issue #2971 and its task: "when the merged version is one in open.earlier, settle
 // the changes it carried, put the others back in line with their approvals and end the batch";

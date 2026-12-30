@@ -3703,13 +3703,16 @@ every change it carried gets its receipt, one that left the batch since included
 every other change of the batch goes back to the front of the line with its approval;
 and a change approved at a newer version since keeps that version in line.
 Each version's changes keep the commit they had in it (`OpenBatch.earlierCommits`), which the receipts are read by; a batch saved before those were kept reads them by title under the merge commit.
+After a merge the app sent, a first reading that names another version is kept and believed once a later pass reads the same again,
+and one that names no merge commit waits for a reading that does.
 The next pass forms the next batch on a new branch and pull request.
 
 The app reads the pull request before it puts anything on it:
 before a new combine is pushed,
 before a cut push is sent again,
-before the line takes over a batch whose every member left,
-and before Stop or Try again acts (`BatchMerges.mergedMeanwhile`).
+and before the line takes over a batch whose every member left (`BatchMerges.mergedMeanwhile`).
+Try again on the hold below reads it first too (`Batches.follow`).
+Stop closes the pull request and then reads it, so a merge the close came too late for is settled as one (`BatchMerges.closeAndReadBack`).
 After a push it reads it once more before it tells a crewmate to rebuild on the pushed version.
 So no waiting change goes on a pull request that merged, and no rebuild is asked for on a version that did not merge.
 

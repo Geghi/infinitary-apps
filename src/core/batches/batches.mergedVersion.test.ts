@@ -1,7 +1,16 @@
-import type { BatchChange, BatchRecord } from "@shared/batches";
+import { type BatchChange, type BatchRecord, repairTrialOf } from "@shared/batches";
 import { englishOf } from "@shared/i18n/said";
 import { describe, expect, it } from "vitest";
-import { id, passed, REPO, type StandInPull, setup } from "../../../tests/helpers/batchesHarness";
+import {
+  failed,
+  id,
+  passed,
+  REPO,
+  type StandInPull,
+  setup,
+} from "../../../tests/helpers/batchesHarness";
+import { batchPlaceAttempt } from "../orchestrator/batchPlaceAttempt";
+import { batchStatus } from "./line";
 import { BATCH_WORDS } from "./words";
 
 /**
@@ -297,17 +306,22 @@ describe("a batch the host merged at an earlier version of its branch (#2971)", 
 });
 
 describe("a batch the host merged at a version the app does not know (#2971)", () => {
-  /** Someone pushes a commit of their own to the batch's branch and merges that. */
+  /** Someone pushes a commit of their own to the batch's branch, and the host merges that. */
+  function mergesHandPush(home: Home): string {
+    const { branch, head } = home.open();
+    const pushed = id("a commit pushed by hand");
+    home.host.carried.set(pushed, [
+      ...(home.host.carried.get(head) ?? []),
+      { sha: pushed, title: "a commit pushed by hand" },
+    ]);
+    home.host.branches.set(branch, pushed);
+    return hostMerges(home);
+  }
+
   async function mergedByHand(): Promise<{ home: Home; merged: string; pushes: number }> {
     const home = await batchOfFour();
     const pushes = pushedTo(home, home.open().branch);
-    const merged = id("a commit pushed by hand");
-    home.host.carried.set(merged, [
-      ...(home.host.carried.get(home.open().head) ?? []),
-      { sha: merged, title: "a commit pushed by hand" },
-    ]);
-    home.host.branches.set(home.open().branch, merged);
-    hostMerges(home);
+    const merged = mergesHandPush(home);
     await home.pass();
     return { home, merged, pushes };
   }
@@ -347,8 +361,190 @@ describe("a batch the host merged at a version the app does not know (#2971)", (
       changes: [{ taskId: A.taskId, reason: "not yet" }],
     });
     expect(back).toEqual(BATCH_WORDS.mergedUnknownSendBack);
-    await home.batches.control(REPO, { control: "stop", head });
+    expect(await home.batches.control(REPO, { control: "stop", head })).toEqual(
+      BATCH_WORDS.stopHeld("#31"),
+    );
     expect(home.open().hold).toMatchObject({ mergedUnknown: true });
     expect(home.members()).toEqual(["alpha", "bravo", "charlie", "delta"]);
+  });
+
+  it("holds the batch when Stop is the first to find the merge, and says it is held", async () => {
+    const home = await batchOfFour();
+    const { head } = home.open();
+    mergesHandPush(home);
+    expect(await home.batches.control(REPO, { control: "stop", head })).toEqual(
+      BATCH_WORDS.stopHeld("#31"),
+    );
+    expect(home.open().hold).toMatchObject({ mergedUnknown: true });
+    expect(receipts(home)).toEqual([]);
+  });
+
+  // From the change's independent review: a crewmate asking about its change was told the batch
+  // could not be merged, though it did merge.
+  it("tells a change's crewmate the batch merged at a version the app does not know", async () => {
+    const { home } = await mergedByHand();
+    const place = home.place(A);
+    if (place?.state !== "waiting") throw new Error("the change waits in its held batch");
+    expect(batchStatus(place)?.words).toBe(
+      "Its batch is held because it merged where the project lives at a version the app does not know",
+    );
+    expect(batchPlaceAttempt(home.forge, place, { head: A.head })?.text).toBe(
+      "Cannot merge yet - Waiting for the batch check: the change is in batch #31, which merged where the project lives at a version the app does not know, so it is held until Try again puts its changes back in line.",
+    );
+  });
+});
+
+// From the change's independent review. The host took the app's own merge and then names a version
+// other than the batch's, as Bitbucket Cloud can, whose merge is not pinned to a version. The
+// task asks to "hold the batch ... and offer a way out" only "for a merged version the app does
+// not know", and `finish` believes a differing reading once a second one says the same.
+describe("a merge the app sent that the host then reads at another version", () => {
+  const OTHER = id("a version nobody pushed");
+  const ENDPOINT = id("the commit that merge wrote");
+
+  /** #31 merged by the app, each later reading of it as `reading` edits what the host holds. */
+  async function sentMerge(reading: { headSha?: string; mergedSha?: string | undefined }) {
+    const home = await batchOfFour();
+    const pull = home.forge.pull?.bind(home.forge);
+    if (!pull) throw new Error("the stand-in host reads pull requests");
+    home.forge.pull = async (number) => {
+      const read = await pull(number);
+      return read.merged ? { ...read, ...reading } : read;
+    };
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(home.host.merges).toHaveLength(1);
+    return home;
+  }
+
+  it("offers Try again that works once two readings name a version the app does not know", async () => {
+    const home = await sentMerge({ headSha: OTHER, mergedSha: ENDPOINT });
+    expect(home.open().hold).toBeUndefined();
+    await home.pass();
+    const { head, hold, unconfirmed } = home.open();
+    expect(hold).toMatchObject({ mergedUnknown: true });
+    expect(unconfirmed?.result?.members).toHaveLength(4);
+    expect(await home.batches.answer(REPO, { action: "try-again", head })).toBeUndefined();
+    await home.pass();
+    expect(home.record().open?.number).toBe(32);
+    expect(home.members()).toEqual(["alpha", "bravo", "charlie", "delta", "waiting"]);
+    expect(home.host.merges).toHaveLength(1);
+  });
+
+  it.each([
+    ["another version", { headSha: OTHER, mergedSha: undefined }],
+    ["no version", { headSha: "", mergedSha: ENDPOINT }],
+  ])(
+    "waits for a later reading while one names %s and no way to tell it apart",
+    async (_, reading) => {
+      const home = await sentMerge(reading);
+      for (let pass = 0; pass < 3; pass++) await home.pass();
+      expect(home.open().hold).toBeUndefined();
+      expect(home.heard.mergedUnknown).toEqual([]);
+      Object.assign(reading, { headSha: home.open().head, mergedSha: home.host.main.at(-1)?.sha });
+      await home.pass();
+      expect(receipts(home)).toEqual(["alpha", "bravo", "charlie", "delta"]);
+    },
+  );
+
+  it("waits while a reading names the batch's own version with another version's merge commit", async () => {
+    const reading: { headSha: string; mergedSha?: string } = {
+      headSha: OTHER,
+      mergedSha: ENDPOINT,
+    };
+    const home = await sentMerge(reading);
+    reading.headSha = home.open().head;
+    for (let pass = 0; pass < 3; pass++) await home.pass();
+    expect(home.open().hold).toBeUndefined();
+    expect(home.heard.mergedUnknown).toEqual([]);
+    reading.mergedSha = home.host.main.at(-1)?.sha as string;
+    await home.pass();
+    expect(receipts(home)).toEqual(["alpha", "bravo", "charlie", "delta"]);
+  });
+});
+
+// From the change's independent review: "each version's changes keep the commit they had in it,
+// which the receipts are read by" (docs/forge.md, "A batch merged at another version").
+describe("the commits of a held batch's versions, once the host merged one", () => {
+  const FIX: BatchChange = { ...change("fix", 6000) };
+
+  async function heldBatch(open: () => Promise<Home> = batchOfFour) {
+    const home = await open();
+    home.host.report([failed("unit-tests")]);
+    await home.pass();
+    const { head, branch, members } = home.open();
+    return { home, head, branch, members };
+  }
+  /** What the landed commits were read by, for each change the merge carried. */
+  const readBy = (home: Home) =>
+    home.heard.landedMembers
+      .at(-1)
+      ?.map(({ taskId, title, commit }) => ({ taskId, title, commit }));
+  const named = (members: readonly { taskId: string; title: string; commit: string }[]) =>
+    members.map(({ taskId, title, commit }) => ({ taskId, title, commit }));
+  function mergesAt(home: Home, branch: string, head: string): void {
+    const now = home.host.branches.get(branch) as string;
+    home.host.branches.set(branch, head);
+    hostMerges(home);
+    home.host.branches.set(branch, now);
+  }
+
+  it.each(["during the send-back's combine", "after it went up"])(
+    "names every commit of the held version a change was sent back from, merged %s",
+    async (when) => {
+      const { home, head, branch, members } = await heldBatch();
+      if (when.startsWith("during")) home.whileCombining(() => mergesAt(home, branch, head));
+      await home.batches.answer(REPO, {
+        action: "send-back",
+        head,
+        changes: [{ taskId: B.taskId, reason: "it breaks the build" }],
+      });
+      await home.pass();
+      if (when.startsWith("after")) {
+        expect(home.open().head).not.toBe(head);
+        mergesAt(home, branch, head);
+        await home.pass();
+      }
+      expect(readBy(home)).toEqual(named(members));
+      expect(receipts(home)).toEqual(["alpha", "bravo", "charlie", "delta"]);
+    },
+  );
+
+  /** The early run of the declared fix, up on the held batch's branch. */
+  async function earlyRun(home: Home, head: string) {
+    home.builtOn.set(FIX.head, head);
+    await home.batches.declareFix(REPO, FIX.taskId, FIX.head);
+    await home.confirm(FIX);
+    await home.pass();
+    const trial = repairTrialOf(home.record());
+    if (!trial) throw new Error("the fix's early run went up");
+    return trial;
+  }
+
+  it("names every commit of an early run the host merged while the app combined again", async () => {
+    const { home, head, branch } = await heldBatch();
+    const trial = await earlyRun(home, head);
+    home.whileCombining(() => mergesAt(home, branch, trial.head));
+    await closes(home, D);
+    await home.pass();
+    expect(readBy(home)).toEqual(named(trial.members));
+    expect(mergedWith(home).sort()).toEqual(["alpha", "bravo", "charlie", "delta", "fix"]);
+  });
+
+  it("names every commit of a merged early run the batch's last change left before the app read it", async () => {
+    const { home, head, branch } = await heldBatch(async () => {
+      const one = setup();
+      one.approve(A);
+      await one.pass();
+      await one.pass();
+      return one;
+    });
+    const trial = await earlyRun(home, head);
+    mergesAt(home, branch, trial.head);
+    await closes(home, A);
+    await home.pass();
+    expect(readBy(home)).toEqual(named(trial.members));
+    expect(mergedWith(home).sort()).toEqual(["alpha", "fix"]);
   });
 });

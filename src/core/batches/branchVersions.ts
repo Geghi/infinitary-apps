@@ -77,7 +77,7 @@ export function keptBatchVersions(previous: BatchRecord, saved: BatchRecord): Ba
     if (!first.has(version.head)) first.set(version.head, version);
   const named = new Set(namedBatchVersions(next).map((version) => JSON.stringify(version)));
   const earlier = [...first.values()].filter((version) => !named.has(JSON.stringify(version)));
-  const earlierCommits = keptCommits({ ...previous, open: previous.open }, open, earlier);
+  const earlierCommits = keptCommits({ ...previous, open: previous.open }, next, earlier);
   const same =
     JSON.stringify(earlier) === JSON.stringify(open.earlier ?? []) &&
     JSON.stringify(earlierCommits) === JSON.stringify(open.earlierCommits ?? []);
@@ -93,50 +93,58 @@ function withoutBody({ body: _body, ...member }: BatchMember): Omit<BatchMember,
   return member;
 }
 
+/** The commits a version of the open batch's branch was made of (`OpenBatch.earlierCommits`). */
+type VersionCommits = NonNullable<OpenBatch["earlierCommits"]>[number];
+
 /**
- * The commits each of `earlier` was made of (`OpenBatch.earlierCommits`): those kept already, and
- * `previous`'s own and its early runs' as each version joins the list, when they still name every
- * change it carried.
+ * The commits of every version of the open batch's branch `record` still names them for: each one
+ * kept since, the batch's own and each early run's. The batch's own list loses a change that left
+ * while its version stands, so a kept entry for that version comes first.
+ */
+export function versionCommits(record: Pick<BatchRecord, "open" | "repairSet">): VersionCommits[] {
+  const open = record.open;
+  if (!open) return [];
+  const runs = (record.repairSet?.fixes ?? []).flatMap(({ trial }) => (trial ? [trial] : []));
+  return [
+    ...(open.earlierCommits ?? []),
+    ...[open, ...runs].map(({ head, generated, members }) => ({
+      head,
+      ...(generated !== undefined ? { generated } : {}),
+      members: members.map(withoutBody),
+    })),
+  ];
+}
+
+function namesEvery(commits: VersionCommits, version: BatchBranchVersion): boolean {
+  return (
+    commits.head === version.head &&
+    version.members.every((carried) =>
+      commits.members.some(
+        (member) => member.taskId === carried.taskId && member.head === carried.head,
+      ),
+    )
+  );
+}
+
+/**
+ * The commits to keep on `next`'s open batch (`OpenBatch.earlierCommits`): those of each of
+ * `earlier`, and of a version `next` still names whose own list no longer has every change it
+ * carried, as when one is sent back from a held batch.
  */
 function keptCommits(
-  previous: Pick<BatchRecord, "repairSet"> & { open: OpenBatch },
-  next: OpenBatch,
+  previous: Pick<BatchRecord, "open" | "repairSet">,
+  next: BatchRecord,
   earlier: readonly BatchBranchVersion[],
-): NonNullable<OpenBatch["earlierCommits"]> {
-  const own = {
-    head: previous.open.head,
-    ...(previous.open.generated !== undefined ? { generated: previous.open.generated } : {}),
-    members: previous.open.members.map(withoutBody),
-  };
-  const runs = (previous.repairSet?.fixes ?? []).flatMap(({ trial }) =>
-    trial
-      ? [
-          {
-            head: trial.head,
-            ...(trial.generated !== undefined ? { generated: trial.generated } : {}),
-            members: trial.members.map(withoutBody),
-          },
-        ]
-      : [],
+): VersionCommits[] {
+  const { earlierCommits: _kept, ...bare } = next.open as OpenBatch;
+  const own = versionCommits({ ...next, open: bare });
+  const short = namedBatchVersions(next).filter(
+    (version) => !own.some((commits) => namesEvery(commits, version)),
   );
-  const known = [
-    ...(previous.open.earlierCommits ?? []),
-    ...(next.earlierCommits ?? []),
-    own,
-    ...runs,
-  ];
-  return earlier.flatMap(({ head, members }) => {
-    const kept = known.find(
-      (version) =>
-        version.head === head &&
-        members.every((carried) =>
-          version.members.some(
-            (member) => member.taskId === carried.taskId && member.head === carried.head,
-          ),
-        ),
-    );
-    return kept ? [kept] : [];
-  });
+  const known = [...versionCommits(previous), ...versionCommits(next)];
+  return [...earlier, ...short].flatMap(
+    (version) => known.find((commits) => namesEvery(commits, version)) ?? [],
+  );
 }
 
 /**
