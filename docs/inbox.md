@@ -38,6 +38,7 @@ A task lane has nowhere else to go, exactly as the first mate's lane has none.
   forever (`INBOX_BACKOFF_MS`).
   Nothing is ever parked for a provider failure; the row is delivered on the first attempt after the provider answers.
   A crewmate's client the system had no room to start (`ClientStartShortage`, `docs/claude-client.md`, "The client's process") takes the same retry: no model read its rows, and the task stays open.
+  So does a turn that failed while the task's folder is missing (`docs/task-record.md`, "A folder that is away").
   The captain's guidance marks are read in the order of their marks, whatever wraps them - pictures, a tracked answer's request or its cancellation (`guidanceMarkOf`) - and whatever their row order: a marked row waits behind a lower mark the conversation has not taken - one waiting out its backoff, spent, stuck at its provider, or carried by a native steer the session has not read yet, one still being sent (`CrewSteer.steering`) or one a computer that runs work answered undelivered, whose rows go back only at the turn's end (`CrewTurn.carriesUnread`) - both in the sweep (`CrewFacts.deliverableRows`) and as a new steer is recorded (`CrewFacts.markedBehind`), so a crewmate never declares a newer mark first; unmarked rows go on as before.
   One delivery takes what one prompt or steer carries,
   and the rest stays due for the next (`oneDelivery`,

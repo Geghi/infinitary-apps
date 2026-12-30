@@ -213381,6 +213381,9 @@
                                   "type": "boolean",
                                   "const": true
                                 },
+                                "folderMissing": {
+                                  "type": "string"
+                                },
                                 "refused": {
                                   "type": "object",
                                   "properties": {
@@ -216142,6 +216145,9 @@
                                     "windowTooSmall": {
                                       "type": "boolean",
                                       "const": true
+                                    },
+                                    "folderMissing": {
+                                      "type": "string"
                                     },
                                     "refused": {
                                       "type": "object",
@@ -221326,6 +221332,9 @@
               "windowTooSmall": {
                 "type": "boolean",
                 "const": true
+              },
+              "folderMissing": {
+                "type": "string"
               },
               "refused": {
                 "type": "object",
@@ -250166,6 +250175,9 @@
             "leftOut": {
               "type": "boolean",
               "const": true
+            },
+            "folderMissing": {
+              "type": "string"
             }
           }
         }
