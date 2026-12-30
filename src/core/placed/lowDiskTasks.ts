@@ -10,10 +10,14 @@ export type LargestTasks = Omit<DiskTaskSpace, "volumeId" | "tasks"> & {
 
 /** A first mate's own ask: each low disk with its largest tasks, or why none was measured. */
 export type LowDiskAnswer =
-  | { measured: false; why: "no-open-warning" | "no-low-disk" | "no-fresh-reading" }
+  | {
+      measured: false;
+      why: "no-open-warning" | "no-low-disk" | "no-fresh-reading" | "no-task-measured";
+    }
   | {
       measured: true;
       disks: (Pick<DiskWarningVolume, "state" | "freeBytes" | "totalBytes" | "location"> & {
+        /** Absent on a disk where no task could be measured, beside one where some were. */
         largestTasks?: LargestTasks;
       })[];
     };
@@ -82,6 +86,7 @@ export class LowDiskTasks {
       epoch: disk.epoch,
       volumes: low.map(({ id }) => id),
     });
+    if (!largest.size) return { measured: false, why: "no-task-measured" };
     return {
       measured: true,
       disks: low.map(({ id, state, freeBytes, totalBytes, location }) => {

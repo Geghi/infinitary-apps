@@ -87,7 +87,10 @@ export class DiskWarning {
     }
   }
 
-  /** Whether a warning told for this computer has not ended. */
+  /**
+   * Whether a warning for this computer has not ended. It is open from the moment its pressure is
+   * confirmed, before its wake is told, since its tasks are measured only while it is open.
+   */
   isOpen(computerId: string | null): boolean {
     return this.open.has(computerId);
   }

@@ -1,3 +1,4 @@
+import { dirname } from "node:path";
 import type { DiskOwnBasis, DiskTaskSpace } from "@shared/diskResources";
 import type { DiskTaskFolders } from "./diskFolders";
 import { DISCOVERY_DONE } from "./diskVolumes";
@@ -18,11 +19,11 @@ const NAMED_LEAST_BYTES = 1024 ** 3;
 
 /**
  * The folders a crewmate may clear, the quick ones first so the time limit cuts working copies.
- * A working copy outside the app's own work area is a project's folder, never the task's to clear.
+ * A working copy not directly in the app's own work area is a project's folder, never the task's to clear.
  */
 export function clearableFolders(
   tasks: readonly DiskTaskFolders[],
-  ownsWork: (path: string) => boolean,
+  workArea: string | undefined,
 ): OwnSpaceFolder[] {
   return [
     ...tasks.flatMap(({ taskId, temp, evidence }) => [
@@ -30,7 +31,9 @@ export function clearableFolders(
       { taskId, root: "evidence" as const, path: evidence },
     ]),
     ...tasks.flatMap(({ taskId, work }) =>
-      work && ownsWork(work) ? [{ taskId, root: "working-copy" as const, path: work }] : [],
+      work && dirname(work) === workArea
+        ? [{ taskId, root: "working-copy" as const, path: work }]
+        : [],
     ),
   ];
 }

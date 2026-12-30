@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { type CpuInfo, cpus } from "node:os";
-import { dirname } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import type {
   DiskObservation,
@@ -218,7 +217,7 @@ export class ResourceSampler {
     const workArea = this.options.disk?.roots.find(({ location }) => location.kind === "work-area");
     const result = readTaskSpace(
       start,
-      clearableFolders(this.diskTasks(), (path) => dirname(path) === workArea?.path),
+      clearableFolders(this.diskTasks(), workArea?.path),
       this.disk.devicesOf(volumes),
     ).finally(() => {
       if (this.taskSpace?.result === result) this.taskSpace = undefined;

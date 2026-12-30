@@ -265,21 +265,32 @@ export class LineWait {
     if (last?.key === key && this.now() - last.at < LINE_WAIT_BOUND_MS) return;
     this.checked.set(computer, { key, at: this.now() });
     this.pending.add(computer);
-    void Promise.all(
+    const moves = Promise.all(
       candidates.map((wait) =>
         this.options.moveDestinations(wait.run.taskId, wait.destinations).then(
           (eligible) => [wait.run.id, eligible] as const,
           () => [wait.run.id, [] as Computer[]] as const,
         ),
       ),
-    ).then((checked) => {
+    );
+    const measured = disk
+      ? this.options.largestTasks?.(computerId).catch(() => undefined)
+      : undefined;
+    void Promise.all([moves, measured]).then(([checked, largestTasks]) => {
       this.pending.delete(computer);
-      this.publish(computerId, new Map(checked));
+      this.publish(computerId, new Map(checked), largestTasks);
     });
   }
 
-  /** The offer from the line as it reads once the move checks answered: a run must still wait, and room must still be there. */
-  private publish(computerId: string | null, eligible: Map<string, Computer[]>): void {
+  /**
+   * The offer from the line as it reads once the move checks answered and the tasks were measured,
+   * which can take over a minute: a run must still wait, and room must still be there.
+   */
+  private publish(
+    computerId: string | null,
+    eligible: Map<string, Computer[]>,
+    largestTasks: LargestTasks | undefined,
+  ): void {
     const current = [...this.waits(this.options.snapshot())].filter(
       (wait) => wait.computerId === computerId,
     );
@@ -314,34 +325,24 @@ export class LineWait {
     const room = this.lineRoom(computerId, this.options.snapshot());
     const told: Told = { card, at: this.now(), members };
     this.told.set(lineName(computerId), told);
-    const tell = (largestTasks?: LargestTasks) => {
-      const facts: LineWaitFacts = {
-        kind: "line-wait",
-        computerId,
-        label: first.label,
-        ...(movable.length ? { card, movable } : {}),
-        ...(room ? { lineRoom: room } : {}),
-        ...(held?.run.diskFreeBytes !== undefined
-          ? {
-              disk: {
-                key: held.run.key,
-                ageMs: held.run.ageMs,
-                freeBytes: held.run.diskFreeBytes,
-                ...(largestTasks ? { largestTasks } : {}),
-              },
-            }
-          : {}),
-      };
-      this.options.notify({ facts, once: toldOnce(lineName(computerId), told) });
+    const facts: LineWaitFacts = {
+      kind: "line-wait",
+      computerId,
+      label: first.label,
+      ...(movable.length ? { card, movable } : {}),
+      ...(room ? { lineRoom: room } : {}),
+      ...(held?.run.diskFreeBytes !== undefined
+        ? {
+            disk: {
+              key: held.run.key,
+              ageMs: held.run.ageMs,
+              freeBytes: held.run.diskFreeBytes,
+              ...(largestTasks ? { largestTasks } : {}),
+            },
+          }
+        : {}),
     };
-    if (!held || !this.options.largestTasks) {
-      tell();
-      return;
-    }
-    void this.options
-      .largestTasks(computerId)
-      .catch(() => undefined)
-      .then(tell);
+    this.options.notify({ facts, once: toldOnce(lineName(computerId), told) });
   }
 
   private keyed(run: LoadRun): TaskRun {

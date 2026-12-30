@@ -377,7 +377,17 @@ that the captain did not keep there ("A keep") and that the app does not move by
 or a run its low disk holds ("The line holds new runs on a low disk").
 A line whose waiting tasks no computer with room can take, or whose every such task is kept, wakes nobody; a run holding the line too long is told by the job bound's note on its task (`job-bound`, `docs/report-sort.md`), and a running run that stays quiet by its own steer ("A quiet run").
 The other computers that count take work, have a fresh empty line, have no reported pressure that blocks admission, and have fresh processor and memory room that fits the run's declaration.
-After checking where each such task can move, the notice rereads the line and room, and offers each task that a computer with room still takes and whose move checks pass (`movable`), each with its oldest wait, its priority when not normal, its destinations and what its move would wait for beyond its turn and commands, which end once its waiting runs leave the line: its merge, its browser, its open independent review (`ComputerMoveEligibility.moveWouldWaitFor`).
+After checking where each such task can move,
+and measuring the tasks that hold the most of a low disk,
+the notice rereads the line and room,
+and offers each task that a computer with room still takes and whose move checks pass (`movable`),
+each with its oldest wait,
+its priority when not normal,
+its destinations and what its move would wait for beyond its turn and commands,
+which end once its waiting runs leave the line:
+its merge,
+its browser,
+its open independent review (`ComputerMoveEligibility.moveWouldWaitFor`).
 Each destination carries `moveTo`, the value `move_task` takes for it: `this-mac` for this computer, otherwise its device id.
 When the line last compared its first waiting run for room, the wake names that run's ask beside the room the line compared it against (`lineRoom`): the sampled room less what running runs reserve, or installed memory less the margin when nothing runs, never the sampled room alone, which can show many gigabytes the line does not have.
 The wake names neither the runs going in the line nor the tasks the captain kept there; the first mate reads them with `crew_status` when it needs them.
@@ -487,7 +497,7 @@ The names come three ways:
 - on the `line-wait` wake when a heavy run has waited 30 minutes for disk space (`disk.largestTasks`), for the one volume under the floor;
 - on the first mate's own `computers.largest-tasks` read, which the Computer cleanup guide has it run before it offers a disk look because a report or reading said the disk is low.
 
-Nothing is measured without an open warning (`LowDiskTasks`, `src/core/placed/lowDiskTasks.ts`), and either wake goes out without names when nothing could be measured.
+Nothing is measured without an open warning (`LowDiskTasks`, `src/core/placed/lowDiskTasks.ts`), and either wake goes out without names when nothing could be measured, where the read says why instead.
 The warning is open as soon as the pressure is confirmed, and its wake waits for the measurement; a home that quits meanwhile warns again when it starts.
 
 The computer that holds the tasks measures them (`src/core/placed/taskSpace.ts`), at the home's `inf:computer:disk-tasks` order when it is another computer.
@@ -518,7 +528,15 @@ The captain's recorded `load-line` override passes the disk hold as it passes th
 A held waiting run carries its disk's free bytes (`diskFreeBytes` on the run); the task record's Run row says it waits for disk space with that free space ("What the task shows"), and the waiting wrapper prints the free space in GiB (`diskFreeGiB`) and `disk`, words saying the line starts one heavy run at a time on that disk until it reads more, that runs going keep going, and that the first mate can offer a look for space to free (`loadDiskWords`).
 The free space moves with every reading, so neither the wrapper's reprint nor `loadRunsKey` counts it; the start and end of the hold count.
 The journal writes one `blocked` line with `diskFreeBytes` when a run's hold begins.
-A run still held after 30 minutes reaches the first mate through its line's `line-wait` wake (`disk`: the task, its wait and the disk's free bytes), once until a wake for that line names no disk hold; the wake tells it to say the run waits for disk space and, while Computer cleanup is enabled, lets that wait alone carry one card offering the disk look on that computer unless an offer or look for disk space there is already open.
+A run still held after 30 minutes reaches the first mate through its line's `line-wait` wake (`disk`:
+the task,
+its wait and the disk's free bytes),
+once until a wake for that line names no disk hold;
+the wake tells it to say the run waits for disk space and,
+while Computer cleanup is enabled,
+lets that wait alone carry one card offering the disk look on that computer,
+after the crewmates of the tasks it names were asked ("The tasks that hold the most"),
+unless an offer or look for disk space there is already open.
 The `disk-filling` wake says the same hold: work starts and places as usual, and only new heavy runs of a task on a disk under the floor wait.
 
 On a Mac, the computer checks open writers every 15 seconds while free space falls below the 10 GiB floor, even when a helper loses its link to the home.

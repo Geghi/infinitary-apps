@@ -85,9 +85,7 @@ it("never measures a project's own folder, and puts the quick folders first", ()
       work: "/projects/shop",
     },
   ];
-  expect(
-    clearableFolders(tasks, (path) => path.startsWith("/worktrees/")).map(({ path }) => path),
-  ).toEqual([
+  expect(clearableFolders(tasks, "/worktrees").map(({ path }) => path)).toEqual([
     "/crew/a/temp",
     "/crew/a/evidence",
     "/crew/b/temp",

@@ -232,11 +232,39 @@ it("names the tasks on a heavy run's disk wait and on the first mate's own ask w
   }
 });
 
+it("sends no disk wait for a heavy run that started while the tasks were measured", async () => {
+  const f = home();
+  try {
+    const { observe } = f.attach();
+    observe(f.read(14));
+    await f.measured([]);
+    const run: LoadRun = {
+      id: "6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10",
+      taskId: "479823ee",
+      state: "waiting",
+      ahead: 0,
+      demand: { cpu: 6, memoryBytes: 12 * GIB },
+      ageMs: 31 * 60_000,
+      diskFreeBytes: 7 * GIB,
+    };
+    observe(f.read(7, [run]));
+    await vi.waitFor(() => expect(f.ask).toHaveBeenCalledTimes(2));
+    const { diskFreeBytes: _held, ...started } = run;
+    f.read(14, [{ ...started, state: "running" }]);
+    await f.measured([space]);
+    expect(f.wakes.map(({ facts }) => facts.kind)).toEqual(["disk-filling"]);
+  } finally {
+    f.db.close();
+  }
+});
+
 it("warns without names, and sends no order, where the computer's build lists no such order", async () => {
   const f = home([]);
   try {
-    f.attach().observe(f.read(14));
+    const { observe, lowDiskTasks } = f.attach();
+    observe(f.read(14));
     await vi.waitFor(() => expect(f.wakes).toHaveLength(1));
+    expect(await lowDiskTasks?.now(MINI)).toEqual({ measured: false, why: "no-task-measured" });
     expect(f.ask).not.toHaveBeenCalled();
     expect(f.wakes[0]?.facts).not.toHaveProperty("volumes.0.largestTasks");
   } finally {
