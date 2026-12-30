@@ -482,6 +482,25 @@ describe("the waiting batch's tip", () => {
       expect(formed).toEqual([undefined, undefined, undefined, undefined, ["task-title"]]);
     });
 
+    it("goes on with its tries on the new version where the default branch moved during one", async () => {
+      const at = host();
+      const line = [page(at, "title", 1_000), page(at, "legend", 2_000), page(at, "rows", 3_000)];
+      const reads: CombineInput[] = [];
+      let moved: string | undefined;
+      const passing = async () => {
+        if (moved || reads.length < 2) return;
+        moved = lands(at, "src/other.ts", "export const other = 1;\n");
+        expect(await home.form(true)).toBeUndefined();
+      };
+      const home = practiceAt(at, { line }, reads, undefined, undefined, undefined, passing);
+      await home.run();
+      expect(tried(reads.slice(0, 2))).toEqual(["task-title", "task-legend"]);
+      expect(reads.slice(2).map(({ onto, changes }) => [ids(changes), onto])).toEqual([
+        [["task-legend"], moved],
+        [["task-rows"], moved],
+      ]);
+    });
+
     it("waits for no change again whose try ended while a stacked change's branch was moved elsewhere", async () => {
       const at = host();
       const title = page(at, "title", 1_000);
