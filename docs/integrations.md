@@ -697,6 +697,11 @@ Under `restrictLoopbackMcp` a sign-in address on this computer is held to the sa
 Settings starts it: Connect on the MCP form, or one press on the Notion, Linear or Atlassian pick beside the MCP server chip, which fills the form and connects (`MCP_SIGN_IN_PICKS`); a pick hides while a row runs its address.
 Each sign-in is one attempt, named by an id the form makes (`attempt` on `inf:integrations:add`, or one the service makes) and given back in the view's `signingIn`.
 While the page is open the form says to finish in the browser, names the page's address, and offers Open the page again (`inf:integrations:sign-in-page`) and Cancel, each naming the attempt shown, so neither reaches a sign-in started since; the row opens on the server's tools once the browser is back, and a cancelled or declined sign-in keeps no row and no key.
+On another computer that controls the first mate,
+or in a web browser,
+the form also takes the address the browser ended on for the whole wait,
+and says when a return was refused (`docs/view.md`,
+"A sign-in that returns to the first mate's computer").
 A sign-in whose page never comes back, such as a place that shows an error and stops, ends on its own after 15 minutes (`SIGN_IN_WAIT_MS`, for every kind that signs in in the browser, Google's too), saying it timed out, and keeps nothing: a sign-in whose browser came back just before the limit is still not saved once its wait ended, and the earlier sign-in stays.
 The wait belongs to the form that connected: a card or a pick that opens the form again for another server while it waits ends that form's attempt only (`inf:integrations:sign-in-cancel` with its attempt), so the new form offers Connect and never the earlier server's page, a sign-in another window started since goes on, even for the same server, and the replaced form's late answer never closes the new form.
 A window controlling a home too old to know attempts (`thisMac.signInAttempts` absent, the `integration-sign-in-attempts` change) names none and sends no cancel on a refill: the new form still offers Connect and the earlier sign-in goes on until Cancel or its limit.

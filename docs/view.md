@@ -628,16 +628,49 @@ A sign-in whose page sends the browser back to the first mate's own loopback add
 
 ## A sign-in that returns to the first mate's computer
 
-Google's sign-in for an installed app sends the browser back to `127.0.0.1` at a port the first mate's computer listens on, which reaches nothing on another computer (INF-3454's plan, the captain's answer direction=catch-here).
+Google's sign-in for an installed app,
+and a remote MCP server's sign-in,
+send the browser back to `127.0.0.1` at a port the first mate's computer listens on,
+which reaches nothing on another computer (INF-3454's plan,
+the captain's answer direction=catch-here).
 So a sign-in asked from a view hands the view its page and the port, as the push `inf:app:sign-in-page` with a return id, in place of `inf:app:open-page` (`openSignInPage`, `src/core/index.ts`).
-The view listens on the same port of its own loopback address, opens the page once, and passes the path and query the browser brings back to the first mate's computer (`inf:integrations:sign-in-return`, `HomePages.openSignInPage`, `src/main/view/homePages.ts`).
+The view listens on the same port of its own loopback addresses,
+`127.0.0.1` and `::1` where the computer has it,
+opens the page once,
+and passes the path and query the browser brings back to the first mate's computer (`inf:integrations:sign-in-return`,
+`HomePages.openSignInPage`,
+`src/main/view/homePages.ts`).
 The first mate's computer hands it only to its own waiting sign-in's port, only with GET, and only once: a return the sign-in took with 200 spends the id, and one that ended or was cancelled refuses it (`SignInReturns`, `src/core/signInReturns.ts`).
 Only the one-time code and the sign-in's state cross, and the code is useless without the check the waiting sign-in keeps; Google's keys stay on the first mate's computer.
 The browser then shows the sign-in's own page, passed back as it answered, and the view stops listening.
 
 When the view cannot listen on that port, such as when the first mate runs on the same computer, or the first mate's computer refused what it passed on, Settings → Integrations asks for the address the browser ended on (`RETURN_PASTE_WORDS`, `src/renderer/src/devices/viewWords.ts`).
-A pasted address gives only its path and query; its host and port are never used, and anything but an `http` loopback address is refused.
-The wait ends with the push `inf:app:sign-in-ended`, whatever ended the sign-in, and the field goes with it; a reconnect that reads everything again clears it too, while one that replays what it missed keeps it and keeps listening.
+An MCP server's wait shows that field from its start, caught or not, since a server may send the browser back in a way no listener sees; Google's shows it only when the return is not caught.
+When a caught return was refused,
+the field leads with why (`signInReturn.refused` in `src/shared/thisMac.ts`),
+and a pasted one's refusal shows under the field.
+The view logs either refusal with the address's length,
+never the address,
+which holds the one-time code.
+A pasted address gives only its path and query; its host and port are never used, and anything but an `http` or `https` loopback address is refused.
+The view sends an `https` one as `http`,
+the only form a first mate that does not list `long-sign-in-returns` takes.
+An address may be 16,384 characters long (`SIGN_IN_ADDRESS_MAX`,
+`src/shared/signInAddress.ts`),
+checked on both computers,
+and both listeners give a request's headers more room than that,
+so none is lost to Node's own limit.
+A first mate that does not list `long-sign-in-returns` takes 4,096:
+the view refuses a longer one itself,
+caught or pasted,
+and names that computer to update (`refusedForOlderHome`,
+`src/main/view/olderHomeRefusal.ts`).
+The wait ends with the push `inf:app:sign-in-ended`,
+whatever ended the sign-in,
+and the field goes with it,
+while a browser whose return is still being answered gets its page;
+a reconnect that reads everything again clears it too,
+while one that replays what it missed keeps it and keeps listening.
 A Google sign-in sends that push only once the sign-in it brought is kept and the connections pushed, so a computer or phone that reads the connections as it hears the push reads the new sign-in, even when its own sign-in request lost its answer (`IntegrationBinding.signIn`).
 A browser that comes back while the connection is down is not passed on, since a request that changes something is refused while the first mate's computer is out of reach: the browser shows a page saying it could not reach that computer, and Settings asks for the address.
 A first mate older than major 16 that does not list `sign-in-return` sends the view nothing for this sign-in, so the view's Google notice says to update that computer and its accept stays off (`googleUpdateThereWords`).

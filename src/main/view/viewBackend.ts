@@ -433,7 +433,10 @@ export class ViewBackend {
     );
     this.pictures = new HomePictures((channel, args) => this.link.invoke(channel, args));
     this.pages = new HomePages({
-      invoke: (channel, args) => this.link.invoke(channel, args),
+      invoke: async (channel, args) => {
+        refusedForOlderHome(channel, args, this.link.state(), () => this.homeName());
+        return this.link.invoke(channel, args);
+      },
       ...(options.openPage ? { openPage: options.openPage } : {}),
       ...(options.returnHost ? { returnHost: options.returnHost } : {}),
       background: () => this.background,
@@ -933,6 +936,12 @@ export class ViewBackend {
       const signed = await this.approver.bring(rawArgs[0] as SecretBringInput);
       if ("answer" in signed) return signed.answer as InvokeResponse<C>;
       forwarded = [signed.input];
+    }
+    if (channel === "inf:integrations:sign-in-return") {
+      const [{ id, address }] = rawArgs as [{ id: string; address: string }];
+      return this.pages.paste(id, address).catch((caught: unknown) => {
+        throw namedHereError(caught, () => this.homeName());
+      }) as Promise<InvokeResponse<C>>;
     }
     const refused = refusedForOlderHome(channel, rawArgs, this.link.state(), () => this.homeName());
     if (refused) return refused as InvokeResponse<C>;

@@ -223,6 +223,8 @@ Khi đó **Cài đặt**, **Chung** liệt kê **Máy chủ MCP được phép**
 Một số máy chủ tại một địa chỉ yêu cầu đăng nhập, không phải khóa.
 Với những máy chủ này, **Kết nối** mở trang đăng nhập của máy chủ trong trình duyệt của bạn.
 Biểu mẫu nhắc bạn hoàn tất đăng nhập ở đó và ghi địa chỉ của trang, kèm **Mở lại trang** và **Hủy**.
+Khi bạn điều khiển Infinitary từ một máy tính khác hoặc trình duyệt web, biểu mẫu còn có một ô để nhập địa chỉ.
+Nếu trình duyệt của bạn dừng ở một trang chưa hoàn tất đăng nhập, hãy sao chép địa chỉ của trang đó và dán vào ô ấy.
 Khi bạn hoàn tất trong trình duyệt, hàng mới sẽ mở tại các thao tác của máy chủ.
 Nếu bạn hủy, Infinitary không giữ hàng nào và không giữ khóa nào.
 Một lần đăng nhập không quay về trong vòng 15 phút sẽ tự kết thúc, và biểu mẫu cho biết đã hết thời gian.

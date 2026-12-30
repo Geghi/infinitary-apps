@@ -223,6 +223,8 @@ Una herramienta bloqueada sigue en la lista de acciones de su servidor, marcada 
 Algunos servidores en una dirección piden un inicio de sesión, no una clave.
 Para estos, **Conectar** abre la página de inicio de sesión del servidor en tu navegador.
 El formulario dice que termines de iniciar sesión ahí y nombra la dirección de la página, con **Abrir la página otra vez** y **Cancelar**.
+Cuando controlas Infinitary desde otra computadora o un navegador web, el formulario también tiene un campo para una dirección.
+Si tu navegador termina en una página que no completó el inicio de sesión, copia la dirección de esa página y pégala ahí.
 Cuando terminas en tu navegador, la nueva fila se abre en las acciones del servidor.
 Si cancelas, Infinitary no guarda ninguna fila ni ninguna clave.
 Un inicio de sesión que no vuelve en 15 minutos termina por sí solo, y el formulario dice que se agotó el tiempo.
