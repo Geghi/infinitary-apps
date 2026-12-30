@@ -87,7 +87,11 @@ export function heardFromActor<A extends readonly unknown[]>(
   const { heard: _claimed, ...change } = args[0] as KnowledgeDirectionChange;
   const heard: KnowledgeDirectionHeard | undefined =
     actor.kind === "captain" ? { from: "window" } : actor.heard;
-  return [heard ? { ...change, heard } : change, ...args.slice(1)] as unknown as A;
+  // The words' time follows the request, off the published contract.
+  return [
+    heard ? { ...change, heard } : change,
+    actor.kind === "captain" ? undefined : actor.heardAt,
+  ] as unknown as A;
 }
 
 /**

@@ -1821,9 +1821,28 @@ Instead the panel and `emit_card`'s answer name each planned check left out: one
 Naming them informs and refuses nothing.
 A computer still on a version without `checks` asks about one check per card, and one that has them refuses the list, in words saying so, while the first mate's computer is on such a version.
 A card that already asks the captain which account, model or option to use carries the check request on its default action, so the captain's pick or written-in answer with that click approves it, with no separate approval card.
+A card with an unanswered request - a check,
+a gap or an effect - names it again on every revision that has buttons:
+the host refuses one that leaves `validation_request` out,
+naming the request,
+and the card stays as it was (`refuseDroppedRequest`).
+A revision with no actions withdraws the question.
 A check approval rests on the captain's consent, either through its own card or through a named current source.
 A yes the captain already gave on the work approves a check with no card at all: when the crewmate judges a yes on its Already allowed list covers everything the check declares it uses and the cost of one run, the check request names that yes's card as its `allowance`, or `standing` for the captain's standing override ("The holds" above), whose words are on the same list, or a current captain-origin direction of the task's project or everywhere heard from the captain by its `d:` id (`docs/knowledge.md`, "Heard from the captain").
 The host counts an approval only while the very yes it rests on stays on the task's Already allowed list, or remains current as a direction of the task's project or everywhere whose current revision was heard, so taking that yes back, replacing the standing override, or revising or retiring the direction ends it, and refuses an `allowance` that names no kept yes, `standing` when no override stands, or a yes the captain declined the same check after.
+While a question about that same check waits on a card,
+the host refuses a direction heard before the question went up as its `allowance`,
+naming the request and the card (`waitingCheckQuestion`,
+from outside request #3225):
+the captain was asked,
+so their click answers.
+A direction heard after the question went up counts, and revising the card keeps the time it first went up.
+Heard means when the captain gave the words,
+however much later the direction was saved (`docs/knowledge.md`,
+"Heard from the captain"),
+and `standing` follows the same rule where the override rests on a direction.
+A check its card's list no longer names waits there no more.
+The host compares those times and still reads none of the direction's words.
 A yes that lists checks covers those alone, the captain's pick on INF-18543: any other check asks on a new card.
 The host counts it for a check it lists under the same id, or under the same words for what the check does, since a retry or takeover may plan it under another id (`yesListsCheck`).
 Either way the resources and cost must be the same.

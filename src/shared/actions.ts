@@ -1620,6 +1620,8 @@ export type ActionActor =
        * own judgment.
        */
       heard?: KnowledgeDirectionHeard;
+      /** When the captain gave those words, where the record says. */
+      heardAt?: number;
     };
 /** Settings and Firstmate share this project-change path. */
 export function isProjectChange(action: ActionName): boolean {

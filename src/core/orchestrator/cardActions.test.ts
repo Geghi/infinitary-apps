@@ -853,6 +853,7 @@ describe('Yes, and make it standing on a crewmate\'s kept write (docs/forge.md, 
     const h = await askedStanding(sendWriteAsk);
     const before = h.ops.length;
 
+    const clickedAt = Date.now();
     expect(h.supervisor.cardActions.act(h.card.id, STANDING_YES_ACTION_ID)).toEqual({});
     await tick();
 
@@ -865,7 +866,8 @@ describe('Yes, and make it standing on a crewmate\'s kept write (docs/forge.md, 
     expect(told[0]).toContain("infinitary-app-axi change direction, op add, scope meter");
     expect(told[0]).toContain(`from ${h.card.id}`);
     // The click is the captain's words on that card, so the first mate's
-    // citation of it is heard there, for the card's own words and project.
+    // citation of it is heard there, for the card's own words and project,
+    // as of the click (outside request #3225).
     expect(
       h.supervisor.overrides.directionWords(h.card.id, undefined, undefined, {
         text: COVERS,
@@ -874,6 +876,7 @@ describe('Yes, and make it standing on a crewmate\'s kept write (docs/forge.md, 
     ).toEqual({
       ok: true,
       heard: { from: "card", card: h.card.id, title: "Post the reply on issue 141?" },
+      heardAt: clickedAt,
     });
     for (const saved of [
       { text: "Post anything on this project", scope: "meter" },
