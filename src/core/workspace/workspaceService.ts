@@ -1323,8 +1323,8 @@ export class WorkspaceService {
     // directory: there is no worktree, and the fallback below would delete
     // that folder with everything in it (INF-585).
     if (!workspace.cwd || holds(workspace.cwd, workspace.repoDir)) return;
-    await refuseMounts(workspace.cwd);
     await letGoOf(workspace.cwd);
+    await refuseMounts(workspace.cwd);
     if (taskCloneAt(workspace.cwd)) {
       await this.takeFromPath(workspace.cwd);
       await forgetTaskClone(workspace.cwd);
