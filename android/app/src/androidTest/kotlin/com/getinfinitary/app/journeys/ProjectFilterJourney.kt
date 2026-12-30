@@ -51,8 +51,10 @@ class ProjectFilterJourney : TalkJourney() {
     }
 
     private fun checkFilter() {
-        launchFresh()
-        join()
+        launchJoined()
+        // Read before south-pier's card arrives, the join card keeps the front of Home, so the new card waits with its
+        // notice up. With both unread, whichever the row drew first took the front, and only some runs had the notice.
+        home("seen-wait", body = JOIN_CARD)
         val fixture = home("project-filter-fixture")
         val projects = fixture.getJSONArray("projects")
         assertEquals("$fixture", 3, projects.length())
@@ -72,6 +74,7 @@ class ProjectFilterJourney : TalkJourney() {
         // every title is in view and one that is missing has left, not scrolled away. The south-pier panel stays folded.
         requireVisible(By.res(tabRes("panels")), "the Panels tab", 30_000)
         tab("panels")
+        dismissNotice()
         setFold(tally, "folded")
         setFold(desk, "folded")
         val before = titles()
@@ -218,7 +221,6 @@ class ProjectFilterJourney : TalkJourney() {
     private fun narrowed() {
         tab("tasks")
         requireVisible(By.res("tasks-list"), "the task list")
-        dismissNotice()
         requireAbsent(By.res("task-project-filter-spr-0"), "The task waiting in south-pier leaves")
         tap(By.res("tasks-search-open"))
         requireVisible(By.res("tasks-search"), "the search field")
@@ -236,11 +238,13 @@ class ProjectFilterJourney : TalkJourney() {
     }
 
     /**
-     * A card that arrived while Tasks was shown floats its notice over the top of the list, where the search button
-     * sits: a tap there opens the card on Home. A person swipes it away first, as it is dismissed by a swipe aside or up.
+     * South-pier's unread card floats its notice over the top of every tab but Home, where the first panel's title sits:
+     * a tap there opens the card on Home. A person swipes it away first, as it is dismissed by a swipe aside or up. A wide
+     * window counts the card beside its pager and raises none.
      */
     private fun dismissNotice() {
-        val notice = waitFor(By.res("phone-notice"), 2_000) ?: return
+        if (isWide()) return
+        val notice = requireVisible(By.res("phone-notice"), "the notice of south-pier's unread card")
         // A fling's few quick events can end before the drag passes the touch slop, which the app reads as a press. A
         // slow drag sideways, many small steps across the notice, always passes it and the 60 dp the app asks to dismiss.
         val bounds = notice.visibleBounds
