@@ -36,7 +36,7 @@
   "devicesAdminFailed": "Lệnh không thành công. Kiểm tra lệnh trước khi thử lại.",
   "devicesAdminHostKey": "Có thể một máy tính khác đang phản hồi tại địa chỉ đó: khóa máy chủ SSH của máy đó không phải là khóa mà thuyền phó của bạn có. Không có gì được gửi tới máy đó.",
   "devicesAdminKeyOnly": "Máy tính kia không cho PC này đăng nhập bằng khóa SSH. Hãy cho phép khóa SSH của PC này cho tài khoản đó.",
-  "devicesAdminNoPasswords": "Máy tính kia không cho máy này đăng nhập bằng khóa SSH và không nhận mật khẩu qua SSH. Hãy cho phép khóa SSH của máy tính này cho tài khoản đó.",
+  "devicesAdminNoPasswords": "Máy tính kia không cho máy này đăng nhập bằng khóa SSH, và chỉ mật khẩu thôi thì không đủ để đăng nhập vào đó. Hãy cho phép khóa SSH của máy tính này cho tài khoản đó.",
   "devicesAdminPassword": "Mật khẩu quản trị viên",
   "devicesAdminPrivacy": "Mật khẩu này chỉ được gửi qua SSH để đăng nhập vào máy tính kia và cho sudo. Để trống nếu cả hai đều không cần.",
   "devicesAdminRefused": "Máy tính kia không cho máy này đăng nhập bằng khóa SSH. Hãy nhập mật khẩu của tài khoản hoặc cho phép khóa SSH của máy tính này cho tài khoản đó.",

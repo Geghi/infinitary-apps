@@ -36,7 +36,7 @@
   "devicesAdminFailed": "명령 실행에 실패했습니다. 다시 시도하기 전에 명령을 확인하세요.",
   "devicesAdminHostKey": "그 주소에서 다른 컴퓨터가 응답하고 있을 수 있습니다. SSH 호스트 키가 일등항해사가 가진 키와 다릅니다. 아무것도 보내지 않았습니다.",
   "devicesAdminKeyOnly": "상대 컴퓨터가 이 PC의 SSH 키 로그인을 허용하지 않았습니다. 그 계정에서 이 PC의 SSH 키를 허용하세요.",
-  "devicesAdminNoPasswords": "상대 컴퓨터가 이 컴퓨터의 SSH 키 로그인을 허용하지 않았고, SSH로 암호도 받지 않습니다. 그 계정에서 이 컴퓨터의 SSH 키를 허용하세요.",
+  "devicesAdminNoPasswords": "상대 컴퓨터가 이 컴퓨터의 SSH 키 로그인을 허용하지 않았고, 암호만으로는 그 컴퓨터에 로그인할 수 없습니다. 그 계정에서 이 컴퓨터의 SSH 키를 허용하세요.",
   "devicesAdminPassword": "관리자 암호",
   "devicesAdminPrivacy": "이 암호는 SSH를 통해 상대 컴퓨터의 로그인과 sudo에만 전달됩니다. 둘 다 암호가 필요 없다면 비워 두세요.",
   "devicesAdminRefused": "상대 컴퓨터가 이 컴퓨터의 SSH 키 로그인을 허용하지 않았습니다. 계정 암호를 입력하거나 그 계정에서 이 컴퓨터의 SSH 키를 허용하세요.",

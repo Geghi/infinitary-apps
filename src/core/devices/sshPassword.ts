@@ -44,7 +44,7 @@ export function passwordMethods(stderr: string): PasswordMethod[] | null {
 }
 
 /**
- * The options of the one run that types the password: `SSH_OPTIONS` asking
+ * The options of a connection that types the password: `SSH_OPTIONS` asking
  * nothing but the password, once, with one method, its own connection (no
  * shared one, no proxy) and no key or agent offered.
  */

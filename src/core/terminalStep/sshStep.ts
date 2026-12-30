@@ -213,9 +213,10 @@ export async function sshStep(
         // Still offering a password after one means it was the wrong one; a question
         // after it, or only other ways in left, asks for more than a password.
         const more = askedMore || passwordMethods(ran.stderr)?.length === 0;
-        return ended(more ? "refused" : "password");
+        return ended(more ? "no-passwords" : "password");
       }
-      if (!running) return ended(ready ? "changed" : signedIn ? "password" : "refused");
+      // A shell that ends before sudo's check or the go-ahead is another account's.
+      if (!running) return ended(signedIn && !ready ? "password" : "changed");
       return { result: ran.code === 0 ? "done" : "failed", exit: ran.code };
     };
 
@@ -243,7 +244,7 @@ export async function sshStep(
       const outcome = await connect(signIn);
       if ("result" in outcome) {
         // One that refused a key a moment ago is not off, whatever stands in the way now.
-        return said && outcome.result === "offline" ? ended("refused") : outcome;
+        return said && outcome.result === "offline" ? ended("timeout") : outcome;
       }
       said = outcome.refused;
     }
@@ -256,7 +257,8 @@ export async function sshStep(
       askpass: writeAskpass(dir),
     });
     if ("result" in outcome && outcome.result !== "offline") return outcome;
-    return ended("refused");
+    // Never asked for it, or reachable only through the proxy a typed password never takes.
+    return ended("no-passwords");
   } catch {
     return ended("timeout");
   } finally {

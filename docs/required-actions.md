@@ -245,11 +245,12 @@ A step that did not run names its own reason (`adminResultSchema`, `src/shared/a
 
 | Result | What happened |
 | --- | --- |
-| `refused` | No key was let in, and no password could stand in for one: the field was blank, the window is on Windows, or the sign-in asks for more than a password. |
+| `refused` | No key was let in, and no password was tried: the field was blank, or the window is on Windows. |
 | `password` | The sign-in or sudo did not take the password, or sudo stalled or asked for something else. |
-| `no-passwords` | No key was let in, and that computer takes no password over SSH. |
+| `no-passwords` | No key was let in, and a password alone does not sign in there: that computer takes none over SSH, asks for more, such as a one-time code, or answers only through the person's SSH proxy. |
 | `offline` | Nothing answered at the address. Only this one, and a first mate that could not read its own host key, names Remote Login. |
 | `host-key` | Another host key answered, so nothing was sent. |
+| `changed` | The offer changed since the review, or the shell that signed in belongs to another account. |
 | `timeout` | That computer answered, but the sign-in did not finish, as when OpenSSH turns a computer away for a while after several refused sign-ins. |
 
 The same shell runs the command without standard input, so a command that needs an interactive terminal or whose sudo policy requires a terminal still needs the manual route.

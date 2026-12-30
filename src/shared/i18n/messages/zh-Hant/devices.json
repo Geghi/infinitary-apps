@@ -36,7 +36,7 @@
   "devicesAdminFailed": "指令未成功完成。請檢查指令後再試。",
   "devicesAdminHostKey": "在該位址回應的可能是另一部電腦：它的 SSH 主機金鑰與你的大副持有的不一致。沒有傳送任何內容給它。",
   "devicesAdminKeyOnly": "那部電腦不允許這部電腦使用 SSH 金鑰登入。請在那個帳號中允許這部電腦的 SSH 金鑰。",
-  "devicesAdminNoPasswords": "那部電腦不允許這部電腦使用 SSH 金鑰登入，也不接受透過 SSH 輸入密碼。請在那個帳號中允許這部電腦的 SSH 金鑰。",
+  "devicesAdminNoPasswords": "那部電腦不允許這部電腦使用 SSH 金鑰登入，而且只用密碼無法登入那部電腦。請在那個帳號中允許這部電腦的 SSH 金鑰。",
   "devicesAdminPassword": "管理員密碼",
   "devicesAdminPrivacy": "此密碼只會透過 SSH 用於登入那部電腦和 sudo。如果兩者都不需要密碼，請留空。",
   "devicesAdminRefused": "那部電腦不允許這部電腦使用 SSH 金鑰登入。請輸入帳號密碼，或在那個帳號中允許這部電腦的 SSH 金鑰。",

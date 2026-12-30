@@ -36,7 +36,7 @@
   "devicesAdminFailed": "命令未成功完成。请检查命令后再试。",
   "devicesAdminHostKey": "在该地址应答的可能是另一台电脑：它的 SSH 主机密钥与你的大副持有的不一致。没有向它发送任何内容。",
   "devicesAdminKeyOnly": "那台电脑不允许这台电脑使用 SSH 密钥登录。请在那个账户中允许这台电脑的 SSH 密钥。",
-  "devicesAdminNoPasswords": "那台电脑不允许这台电脑使用 SSH 密钥登录，也不接受通过 SSH 输入密码。请在那个账户中允许这台电脑的 SSH 密钥。",
+  "devicesAdminNoPasswords": "那台电脑不允许这台电脑使用 SSH 密钥登录，而且仅凭密码无法登录那台电脑。请在那个账户中允许这台电脑的 SSH 密钥。",
   "devicesAdminPassword": "管理员密码",
   "devicesAdminPrivacy": "此密码只会通过 SSH 用于登录那台电脑和 sudo。如果两者都不需要密码，请留空。",
   "devicesAdminRefused": "那台电脑不允许这台电脑使用 SSH 密钥登录。请输入账户密码，或在那个账户中允许这台电脑的 SSH 密钥。",

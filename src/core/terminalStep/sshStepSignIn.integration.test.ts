@@ -129,6 +129,9 @@ describe.runIf(SSH_SERVER_AVAILABLE)("signing in for an administrator step", () 
     expect((await keysOnly.press()).result).toBe("no-passwords");
     expect((await keysOnly.press({}, "")).result).toBe("no-passwords");
     expect(keysOnly.signIns()).toEqual(["keys", "keys"]);
-    expect([there.ran(), keysOnly.ran()]).toEqual([false, false]);
+    const another = await firstMate();
+    another.offer.step.user = "someone-else";
+    expect((await another.press()).result).toBe("changed");
+    expect([there.ran(), keysOnly.ran(), another.ran()]).toEqual([false, false, false]);
   });
 });

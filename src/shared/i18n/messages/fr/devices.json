@@ -36,7 +36,7 @@
   "devicesAdminFailed": "La commande a échoué. Vérifiez-la avant de réessayer.",
   "devicesAdminHostKey": "Un autre ordinateur répond peut-être à cette adresse : sa clé d’hôte SSH n’est pas celle que possède votre second. Rien ne lui a été envoyé.",
   "devicesAdminKeyOnly": "L’autre ordinateur n’a pas laissé ce PC se connecter avec une clé SSH. Autorisez la clé SSH de ce PC pour ce compte.",
-  "devicesAdminNoPasswords": "L’autre ordinateur n’a pas laissé celui-ci se connecter avec une clé SSH et n’accepte pas de mot de passe via SSH. Autorisez la clé SSH de cet ordinateur pour ce compte.",
+  "devicesAdminNoPasswords": "L’autre ordinateur n’a pas laissé celui-ci se connecter avec une clé SSH, et un mot de passe seul ne suffit pas pour s’y connecter. Autorisez la clé SSH de cet ordinateur pour ce compte.",
   "devicesAdminPassword": "Mot de passe administrateur",
   "devicesAdminPrivacy": "Ce mot de passe est transmis via SSH uniquement à la connexion de l’autre ordinateur et à sudo. Laissez ce champ vide si aucun des deux n’en a besoin.",
   "devicesAdminRefused": "L’autre ordinateur n’a pas laissé celui-ci se connecter avec une clé SSH. Saisissez le mot de passe du compte ou autorisez la clé SSH de cet ordinateur pour ce compte.",

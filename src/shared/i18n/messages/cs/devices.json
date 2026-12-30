@@ -36,7 +36,7 @@
   "devicesAdminFailed": "Příkaz neskončil úspěšně. Před dalším pokusem ho zkontrolujte.",
   "devicesAdminHostKey": "Na této adrese možná odpovídá jiný počítač: jeho klíč hostitele SSH není ten, který má váš první důstojník. Nic se mu neodeslalo.",
   "devicesAdminKeyOnly": "Cílový počítač tomuto počítači nepovolil přihlášení klíčem SSH. Povolte pro daný účet klíč SSH tohoto počítače.",
-  "devicesAdminNoPasswords": "Cílový počítač tomuto počítači nepovolil přihlášení klíčem SSH a heslo přes SSH nepřijímá. Povolte pro daný účet klíč SSH tohoto počítače.",
+  "devicesAdminNoPasswords": "Cílový počítač tomuto počítači nepovolil přihlášení klíčem SSH a samotné heslo tam k přihlášení nestačí. Povolte pro daný účet klíč SSH tohoto počítače.",
   "devicesAdminPassword": "Heslo správce",
   "devicesAdminPrivacy": "Toto heslo se přes SSH pošle jen k přihlášení na cílový počítač a příkazu sudo. Pokud ho nepotřebuje ani jedno, nechte pole prázdné.",
   "devicesAdminRefused": "Cílový počítač tomuto počítači nepovolil přihlášení klíčem SSH. Zadejte heslo účtu, nebo pro daný účet povolte klíč SSH tohoto počítače.",

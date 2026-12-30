@@ -36,7 +36,7 @@
   "devicesAdminFailed": "O comando falhou. Confira-o antes de tentar novamente.",
   "devicesAdminHostKey": "Outro computador pode estar respondendo nesse endereço: a chave de host SSH dele não é a que seu imediato tem. Nada foi enviado a ele.",
   "devicesAdminKeyOnly": "O outro computador não deixou este PC entrar com uma chave SSH. Autorize a chave SSH deste PC para aquela conta.",
-  "devicesAdminNoPasswords": "O outro computador não deixou este entrar com uma chave SSH e não aceita senha via SSH. Autorize a chave SSH deste computador para aquela conta.",
+  "devicesAdminNoPasswords": "O outro computador não deixou este entrar com uma chave SSH, e só a senha não basta para entrar nele. Autorize a chave SSH deste computador para aquela conta.",
   "devicesAdminPassword": "Senha de administrador",
   "devicesAdminPrivacy": "Esta senha vai via SSH só para o login no outro computador e para o sudo. Deixe em branco se nenhum dos dois precisar dela.",
   "devicesAdminRefused": "O outro computador não deixou este entrar com uma chave SSH. Digite a senha da conta ou autorize a chave SSH deste computador para aquela conta.",

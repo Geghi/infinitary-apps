@@ -144,7 +144,7 @@ export function sshArguments(
   ];
 }
 
-/** The app's environment for ssh: batch mode asks nothing, and nothing may ask on its behalf. */
+/** The app's environment for ssh. Batch mode asks nothing; a run that may ask names its askpass in `runSsh`'s `env`. */
 export function sshEnv(): NodeJS.ProcessEnv {
   return hostEnv();
 }

@@ -36,7 +36,7 @@
   "devicesAdminFailed": "Polecenie nie powiodło się. Sprawdź je przed kolejną próbą.",
   "devicesAdminHostKey": "Pod tym adresem może odpowiadać inny komputer: jego klucz hosta SSH nie jest tym, który ma twój pierwszy oficer. Nic do niego nie wysłano.",
   "devicesAdminKeyOnly": "Tamten komputer nie pozwolił temu komputerowi zalogować się kluczem SSH. Zezwól na klucz SSH tego komputera dla tamtego konta.",
-  "devicesAdminNoPasswords": "Tamten komputer nie pozwolił temu komputerowi zalogować się kluczem SSH i nie przyjmuje hasła przez SSH. Zezwól na klucz SSH tego komputera dla tamtego konta.",
+  "devicesAdminNoPasswords": "Tamten komputer nie pozwolił temu komputerowi zalogować się kluczem SSH, a samo hasło nie wystarcza tam do zalogowania. Zezwól na klucz SSH tego komputera dla tamtego konta.",
   "devicesAdminPassword": "Hasło administratora",
   "devicesAdminPrivacy": "To hasło trafi przez SSH tylko do logowania na tamtym komputerze i do sudo. Jeśli żadne z nich go nie wymaga, pozostaw pole puste.",
   "devicesAdminRefused": "Tamten komputer nie pozwolił temu komputerowi zalogować się kluczem SSH. Wpisz hasło konta albo zezwól na klucz SSH tego komputera dla tamtego konta.",

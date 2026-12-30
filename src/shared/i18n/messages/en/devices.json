@@ -36,7 +36,7 @@
   "devicesAdminFailed": "The command did not finish successfully. Check it before trying again.",
   "devicesAdminHostKey": "Another computer may be answering at that address: its SSH host key is not the one your first mate has. Nothing was sent to it.",
   "devicesAdminKeyOnly": "That computer did not let this PC sign in with an SSH key. Allow this PC’s SSH key for that account.",
-  "devicesAdminNoPasswords": "That computer did not let this one sign in with an SSH key, and it takes no password over SSH. Allow this computer’s SSH key for that account.",
+  "devicesAdminNoPasswords": "That computer did not let this one sign in with an SSH key, and a password alone does not sign in there. Allow this computer’s SSH key for that account.",
   "devicesAdminPassword": "Administrator password",
   "devicesAdminPrivacy": "This password goes over SSH only to that computer’s sign-in and to sudo. Leave it blank if neither needs it.",
   "devicesAdminRefused": "That computer did not let this one sign in with an SSH key. Enter the account’s password, or allow this computer’s SSH key for that account.",

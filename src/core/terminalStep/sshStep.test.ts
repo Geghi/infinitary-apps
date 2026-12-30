@@ -96,7 +96,7 @@ function expected(each: Case): { signIns: string[]; result: AdminResult } {
     if (answer === "in") return { signIns, result: "done" };
     if (!LETS_NEXT_TRY.includes(answer)) {
       const reason = REASON[answer as keyof typeof REASON];
-      return { signIns, result: last && reason === "offline" ? "refused" : reason };
+      return { signIns, result: last && reason === "offline" ? "timeout" : reason };
     }
     last = answer;
   }
@@ -107,11 +107,11 @@ function expected(each: Case): { signIns: string[]; result: AdminResult } {
     in: "done",
     refused: "password",
     "too-many": "password",
-    "keys-only": "refused",
-    "second-question": "refused",
-    unasked: "refused",
+    "keys-only": "no-passwords",
+    "second-question": "no-passwords",
+    unasked: "no-passwords",
     "other-host": "host-key",
-    offline: "refused",
+    offline: "no-passwords",
     closed: "timeout",
     stalled: "timeout",
   };
