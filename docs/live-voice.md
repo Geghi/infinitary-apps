@@ -161,6 +161,7 @@ A result for a request the old stream made is told to the new one in words.
 ### OpenRouter
 
 Grok Voice through OpenRouter speaks xAI's protocol at OpenRouter's realtime address, with the OpenRouter account's key in the connection's header.
+The same headers name Infinitary for OpenRouter's app rankings (`docs/architecture.md`, `openRouterApp.ts`).
 Its approval screen says the call goes to OpenRouter, which passes it on to xAI.
 
 ## A call

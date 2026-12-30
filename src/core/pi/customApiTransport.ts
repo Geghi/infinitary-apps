@@ -25,6 +25,7 @@ import {
 import { CustomReplyRefusedError } from "./customApiReplyRefused";
 
 import { CustomApiTokenError, type CustomTokenCommand, customApiToken } from "./customApiToken";
+import { isOpenRouterAddress, openRouterAppHeaders } from "./openRouterApp";
 
 const MAX_BYTES = 1024 * 1024;
 /**
@@ -212,6 +213,9 @@ export function createCustomApiTransport(
   const opencodeSession =
     isOpenCodeAddress(destination.hostname) &&
     !headers.some((header) => header.name.toLowerCase() === OPENCODE_SESSION_HEADER);
+  const app = isOpenRouterAddress(destination.baseUrl)
+    ? openRouterAppHeaders(headers.map((header) => header.name))
+    : {};
   const generation =
     options.generation === "turn" ? CUSTOM_API_TURN_LIMITS : CUSTOM_API_CHECK_LIMITS;
   let closed = false;
@@ -315,6 +319,7 @@ export function createCustomApiTransport(
               } else callback(null, address, isIP(address));
             },
             headers: {
+              ...app,
               ...extra,
               ...(opencodeSession && session && !listing
                 ? { [OPENCODE_SESSION_HEADER]: session }
