@@ -52,7 +52,9 @@ and how many readings measured it;
 the figure is in memory only,
 so after a restart a run counts from its first reading,
 and its release entry and ended record say so (`countedSinceRestart`,
-"The journal").
+"The journal");
+Windows' own count outlives the restart with the run's job,
+so there only the readings start again.
 A run that ended before any reading measured it says `peak memory not measured`, naming its declaration, and never prints a made-up figure.
 When the system refuses the process for the peak's request,
 the line goes unsaid and the run still exits with its program's own status:
@@ -294,7 +296,9 @@ committed memory on Windows,
 whose ceiling refuses by it (#3556),
 and resident memory on Linux.
 A Windows run whose program ended reserves there what the processes it left have committed.
-Free memory is counted by resident memory on every system, so a Windows run that commits much and touches little is held back by the ceiling and not by free memory.
+Against free memory every system reserves the larger of the declaration and resident memory,
+so a Windows run that declares all it commits is held back by free memory too,
+while what a run commits past its declaration without touching it counts only under the ceiling.
 This arithmetic keeps resident memory where the line reads what programs hold too, since resident memory is the figure the available-memory reading lacks.
 Memory a run uses outside its own processes' resident memory,
 such as a local model server running in another process group,
@@ -1093,7 +1097,11 @@ A failed or slow read, or a `MemTotal` not below installed memory (a WSL 1 distr
 Beside its saved holds the line appends one JSON line per event to `load/journal.jsonl`, with the wall-clock time, task id, hold and declaration.
 Each line about a run whose task priority is not normal names it (`priority`), and one ranked by an owed rebuild says so (`rebuild`).
 It records a run joining the line and how many runs wait ahead of it, each admission with the capacity it compared against and its basis (measured capacity, installed memory for a lone run, or a recorded override) and, for a run that passed the first in line, that run's hold, a blocked front with that capacity and which passing rule applied (`window` while smaller runs may pass, `closed` after `PASSING_WINDOW_MS`) or a null capacity and the pressure level, an admission that lapsed uncollected, a program that exited with its leftovers' resident memory and its peak so far, each release and why, a running run's release with its peak (`peakBytes` and `readings`, or `readings: 0` when no reading measured it), each refused claim and its words, and the line stopping and resuming ("When the holds cannot be kept").
-A running run's exit and release entries add `countedSinceRestart: true` when the app restarted while it ran: its peak and readings then count only the readings since, so `readings: 0` there means the restart came after its last reading, not that nothing ever measured it.
+A running run's exit and release entries add `countedSinceRestart: true` when the app restarted while it ran:
+its readings then count only since,
+and so does its peak unless Windows counted it for the run's job,
+so `readings: 0` there means the restart came after its last reading,
+not that nothing ever measured it.
 A blocked front is written when the front, its reason or its passing rule changes, not on every two-second pass.
 A run the disk holds is written once when its hold begins, with its disk's free bytes (`diskFreeBytes`).
 The file keeps its newest lines within `JOURNAL_MAX_BYTES`; the oldest half drops.

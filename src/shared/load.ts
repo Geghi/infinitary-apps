@@ -327,15 +327,16 @@ export const loadEndedRunSchema = z.object({
   taskId: z.string().min(1),
   how: z.enum(LOAD_ENDINGS),
   demand: loadDemandSchema,
-  /** The most memory its programs held together in any reading while it ran; absent when none measured it. */
+  /** The most memory its programs held together in any reading while it ran, or by Windows' own count for its job; absent when neither measured it. */
   peakBytes: wholeSchema.optional(),
   peakFootprint: peakFootprintSchema,
   peakCommitted: peakCommittedSchema,
   /** How many readings measured it running; 0 when none did. */
   readings: z.number().int().nonnegative(),
   /**
-   * The app on that computer restarted while it ran, so its peak and readings
-   * count only the readings since the restart (`load-ended-restart.md`).
+   * The app on that computer restarted while it ran, so its readings, and a
+   * peak taken from them, count only since the restart (`load-ended-restart.md`);
+   * a peak Windows counted for the run's job covers the whole run.
    * Absent for a run read from its start, and from an older computer.
    */
   countedSinceRestart: z.literal(true).optional(),

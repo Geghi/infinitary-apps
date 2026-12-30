@@ -128,6 +128,7 @@ Those are a Pi crewmate's and the first mate's shell commands from their start, 
   the most the refused run had committed, the refused request included, and,
   where the line is on,
   to declare more than that,
+  or, when that reaches the ceiling, where the line refuses every such declaration, that the work must use less memory,
   once per stretch of refusals and again only after two minutes without one,
   and the task gets one Activity line (`CrewMemoryNotices`,
   `src/core/placed/crewMemoryNotices.ts`).

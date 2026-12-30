@@ -144,7 +144,7 @@ export type LoadJournalEntry = {
   peakCommitted?: true;
   /** How many readings measured the running hold; 0 when the run ended before the first. */
   readings?: number;
-  /** The app restarted while the hold ran, so its peak and readings count only readings since. */
+  /** The app restarted while the hold ran, so its readings, and a peak taken from them, count only since. */
   countedSinceRestart?: true;
   why?: string;
 };
@@ -272,8 +272,8 @@ export class LoadLine {
    */
   private readonly startTold = new Map<string, number>();
   /**
-   * Holds saved running when this line started: their peak and readings count only
-   * this lifetime's readings, and a Windows one's program was born after its admission.
+   * Holds saved running when this line started: their readings, and a peak taken
+   * from them, count only this lifetime, and a Windows one's program was born after its admission.
    */
   private readonly restoredRunning = new Set<string>();
   /** When this host lifetime admitted each running hold that is not yet granted. */

@@ -9,7 +9,7 @@ What a crewmate is now told:
   A Mac or Linux crewmate's prompt is byte for byte the same, and so is an Antigravity crewmate's everywhere.
 - On a Windows computer only, the load command's bare answer, its `--help` under `run` and `run --help` say the same.
 - On Windows the line a run ends with names the most memory it had committed and says to declare more than that for the same work.
-- The `crew-memory` wake for a refused program adds the most the refused run had committed, that Windows counts committed memory, and, where that computer's line is on, to declare more than that when it starts the run again.
+- The `crew-memory` wake for a refused program adds the most the refused run had committed, that Windows counts committed memory, and, where that computer's line is on, to declare more than that when it starts the run again; when that reaches the whole ceiling, it says the work must use less memory instead.
 - The `heavy-run-over-ask` wake on Windows says its figure is committed memory.
 
 No served sentence is altered or removed for any other computer.

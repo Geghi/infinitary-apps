@@ -385,6 +385,25 @@ const CASES: WordsCases<CrewmateJobWakeKind> = {
       words:
         "Your program `powershell.exe -NoProfile -File hog.ps1` asked for more memory on Windows PC than the system allows your task's programs: together they use 9.57 GB, at the 9.60 GB memory ceiling that every task's programs share there. The system refused the request instead of letting it starve the app, so a program may now fail or end with an out-of-memory error. The refused run had committed at most 5206 MiB, the request Windows refused included, and may need more. Windows counts committed memory, touched or not. If you start it again, use `infinitary-load-axi run` and declare more than 5206 MiB, as much as the whole run needs, so it waits until that much is free. Your other programs and the app keep running. If a program is running away, end it; if the work needs this much memory, run less at once or wait for other programs to end, and say what you did in your next report. The app stopped nothing.",
     },
+    // One 12 GiB request on the reproduction's computer, whose ceiling is 13,102 MiB: Windows counts
+    // the refused request, and the line refuses every declaration above the ceiling.
+    {
+      name: "Windows refuses a run that asked for more than the whole ceiling",
+      wake: {
+        facts: {
+          kind: "crew-memory",
+          label: "Windows PC",
+          event: "held",
+          refused: true,
+          program: "powershell.exe -NoProfile -File hog.ps1",
+          memoryBytes: 10_281_000_000,
+          committedPeakBytes: 13_800_000_000,
+          ceilingBytes: 13_739_488_051,
+        },
+      },
+      words:
+        "Your program `powershell.exe -NoProfile -File hog.ps1` asked for more memory on Windows PC than the system allows your task's programs: together they use 9.57 GB, at the 12.80 GB memory ceiling that every task's programs share there. The system refused the request instead of letting it starve the app, so a program may now fail or end with an out-of-memory error. The refused run had committed at most 13161 MiB, the request Windows refused included, and may need more. Windows counts committed memory, touched or not. That is as much as the whole memory ceiling or more, so no declaration fits it here: this work must use less memory. Your other programs and the app keep running. If a program is running away, end it; otherwise make the work use less memory, such as fewer workers or smaller parts, and say what you did in your next report. The app stopped nothing.",
+    },
     {
       name: "Windows refuses a run where the heavy-run line is off",
       wake: {
