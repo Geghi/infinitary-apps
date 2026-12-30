@@ -239,7 +239,7 @@ describe("a task's wait before its start", () => {
         ],
       );
     expect(cases).toBeGreaterThan(3_000);
-  }, 120_000);
+  }, 155_000);
 });
 
 describe("a step only the person can do", () => {

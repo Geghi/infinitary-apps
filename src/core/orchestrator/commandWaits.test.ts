@@ -196,6 +196,9 @@ it(`runs once and is answered once, in every order of ${DEPTH} events after the 
   let played = 0;
   for (const order of orders(DEPTH)) {
     const faults = await play(["call", ...order]);
+    // An order can end with its call still waiting: the timer left on the fake clock keeps the
+    // order's whole database, and 512 such orders come one after another.
+    vi.clearAllTimers();
     await freeSpentMemory();
     played += 1;
     if (faults.length > 0) broken.push(`${order.join(" ")}: ${faults.join("; ")}`);

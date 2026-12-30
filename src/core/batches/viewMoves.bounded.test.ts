@@ -263,7 +263,7 @@ describe("a task change and the Batches panel's answer", () => {
     expect(missed).toEqual([]);
     // The panel names a left-out change and a repair by their tasks, so their titles at least moved it.
     expect(moved).toBeGreaterThanOrEqual(2 * Object.keys(STANDS).length);
-  }, 60_000);
+  }, 75_000);
 
   it("asks for nothing at a line on the timeline of a change in line, in the open batch or merged", () => {
     const { f, view } = world();

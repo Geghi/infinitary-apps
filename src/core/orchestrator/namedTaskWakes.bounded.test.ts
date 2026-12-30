@@ -136,6 +136,8 @@ function run(sequence: readonly Step[], writer: Author, looks: Looks) {
   try {
     return runOn(h, sequence, writer, looks);
   } finally {
+    // What a case leaves on the fake clock, such as a card's broadcast, would keep it to the end.
+    vi.clearAllTimers();
     h.db.close();
   }
 }

@@ -33,7 +33,6 @@ import {
 } from "../../../tests/helpers/framedLink";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
-import { collectBigStringsSooner } from "../../../tests/helpers/spentMemory";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { OrderTooLongError } from "../connection/orderFrame";
@@ -45,8 +44,17 @@ import { restartStanding, rowsWithStanding } from "./restartStanding";
 import { conversationRestartWake } from "./turnWakes";
 import { guidanceMarkOf, guidanceOf, laneTurnText, RESTART_REPLAY_NOTE, renderWake } from "./wakes";
 
+// The cases weigh each order against one frame in bytes counted from the frame's size, so a 1 MiB
+// frame keeps every boundary they cross. At the link's own 64 MiB, which `crewSteer.delivery.test.ts`
+// keeps, each lane read decodes, redacts and re-frames every frame-sized row: one case held over
+// 3 GB of such strings and ran for a minute. The modules that weigh orders read this frame only in
+// an isolated worker (`unit-isolated`, vitest.config.ts).
+vi.mock("@shared/connection", async (actual) => ({
+  ...(await actual<typeof import("@shared/connection")>()),
+  CONNECTION_MAX_FRAME_BYTES: 1024 * 1024,
+}));
+
 fakeCrewTimersEachTest();
-collectBigStringsSooner();
 // Each case spies on its own supervisor's approvals, and a spy left in place keeps the object it
 // replaced a method on: here the whole case, with every frame-sized order it relayed, through
 // every later case.

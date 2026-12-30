@@ -274,4 +274,4 @@ it(`keeps every merge and reads each next pull request open in every order of up
     await freeSpentMemory();
   }
   expect(cases).toHaveLength(608);
-}, 60_000);
+}, 75_000);

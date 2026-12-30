@@ -390,10 +390,8 @@ const isolatedUnit = [
   "src/core/personal/panelKeptFiles.test.ts",
   // Its hash mock must reach StandbyPeers even if another test loaded it unmocked.
   "src/core/standby/peers.test.ts",
-  // Its smaller frame must reach the modules that weigh orders, which other files load unmocked.
+  // Their smaller frame must reach the modules that weigh orders, which other files load unmocked.
   "src/core/orchestrator/crewSteer.frameEnvelope.test.ts",
-  // Relays 64 MiB of unbroken text through the redaction patterns, whose stack overflowed on it
-  // in a shared worker that had run other files first, and in no worker of its own.
   "src/core/orchestrator/crewSteer.frameRefusal.test.ts",
   // Its utilityQos mock must reach the seat, and the first mate's harness loads the Claude SDK.
   "src/core/orchestrator/firstmateRunout.test.ts",

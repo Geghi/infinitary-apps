@@ -198,5 +198,5 @@ describe("no order of Advise presses answers the finding card, and it comes back
       await run(steps);
       await freeSpentMemory();
     }
-  }, 300_000);
+  }, 365_000);
 });

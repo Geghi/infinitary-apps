@@ -39,7 +39,6 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { builtinOfferRow } from "../../../tests/helpers/readerOffers";
-import { collectBigStringsSooner } from "../../../tests/helpers/spentMemory";
 import type { IntegrationAskTaken } from "../integrations";
 import type { TaskRecord } from "../storage/taskRecordTypes";
 import { seedTask } from "../tasks/seedTask";
@@ -51,7 +50,6 @@ import { type DrawnRow, RUN_CARD_ROWS, runCard, runCardIdOf } from "./runCards";
 import { Ticker } from "./ticker";
 
 fakeCrewTimersEachTest();
-collectBigStringsSooner();
 
 const RUN: SavedOrigin = {
   kind: "automation",
@@ -778,9 +776,10 @@ describe("a run's card it cannot compose within its limits", () => {
 
   it("leaves a first row that fits only without its folds' counts on its own card", async () => {
     // The largest log the first row's card holds alone: one more line and its row fits no card.
+    const line = "<span></span>";
     const logged = (lines: number) => ({
       ...question(0),
-      body: `<p>Issue #130's log.</p><pre>${"<span></span>".repeat(lines)}</pre>`,
+      body: `<p>Issue #130's log.</p><pre>${line.repeat(lines)}</pre>`,
     });
     const probe = await crew(1);
     const asked = await probe.ask(0, RUN);
@@ -793,7 +792,8 @@ describe("a run's card it cannot compose within its limits", () => {
     const alone = (lines: number) =>
       !!runCard("r-intake", [{ ...row, card: { ...row.card, body: logged(lines).body } }], []);
     let fits = 1;
-    let fails = FRAME_TEMPLATE_MAX_BYTES;
+    // The lines alone fill the limit here; reading a body several times as long took over 1 GB.
+    let fails = Math.ceil(FRAME_TEMPLATE_MAX_BYTES / line.length);
     while (fails - fits > 1) {
       const mid = Math.floor((fits + fails) / 2);
       if (alone(mid)) fits = mid;

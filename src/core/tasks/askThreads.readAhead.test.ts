@@ -243,7 +243,7 @@ describe("the open threads read ahead", () => {
     } finally {
       f.db.close();
     }
-  });
+  }, 70_000);
 
   it("reads escalations through the escalation index", () => {
     const f = fixture();

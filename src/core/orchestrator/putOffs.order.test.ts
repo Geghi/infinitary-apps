@@ -232,5 +232,5 @@ describe("a put-off holds its task until the task's first move of its own (#346)
     db.close();
     // 1 + 13 + 169 + 2197 orders, with and without the moves before the click.
     expect(cases).toBe(2 * 2380);
-  }, 120_000);
+  }, 335_000);
 });

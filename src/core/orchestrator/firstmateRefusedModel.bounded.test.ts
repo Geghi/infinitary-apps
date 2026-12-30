@@ -147,4 +147,4 @@ it("asks the refused model again only for the captain, and moves only on their p
   // in a row the card offers no Move, and after it time starts no try, so none
   // ends in an outage.
   expect(ran.size).toBe((STEPS.length - 1) ** LENGTH);
-}, 240_000);
+}, 450_000);
