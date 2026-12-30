@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
-import type { RepoSetupSpec, RepoView } from "@shared/repos";
+import type { RepoPolicyPatch, RepoSetupSpec } from "@shared/repos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostedRepository } from "../../../tests/e2e/forgeStandIns";
 import { type GitHttpHost, startGitHttpHost } from "../../../tests/helpers/gitHttpHost";
@@ -95,7 +95,7 @@ function world() {
   setups.bindDispatch((async (channel: string, [first, second]: unknown[]) => {
     if (channel === "inf:repos:setup") return registry.setup(first as RepoSetupSpec);
     if (channel === "inf:repos:configure")
-      return registry.configure(first as string, second as Partial<RepoView>);
+      return registry.configure(first as string, second as RepoPolicyPatch);
     throw new Error(`unexpected ${channel}`);
   }) as CoreDispatch);
   /** Every row of every table the record holds, as text. */
@@ -193,7 +193,7 @@ describe.each(Object.entries(FORMS))("an address with %s", (_form, before) => {
       });
 
     const forge = createForgeResolver({ github: () => expect.fail("not a GitHub project") })(repo);
-    expect(await forge.storyDestination()).toEqual({ kind: "branch", origin: plain() });
+    expect(await forge.storyDestination?.()).toEqual({ kind: "branch", origin: plain() });
     // The reviewer of an action is told the folder's remotes.
     const places = await trustedPlaces(repo.path);
     expect(places).toContain(plain());

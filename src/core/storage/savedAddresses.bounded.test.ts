@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Card } from "@shared/cards";
 import type Database from "better-sqlite3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -185,7 +184,7 @@ describe("a record that names a project's address with a sign-in", () => {
       },
       devices: () => [],
       raiseCard: (card) =>
-        cards.upsert({ ...card, author: "app", priority: 1, status: "open", createdAt: 1 } as Card),
+        cards.upsert({ ...card, author: "host", priority: 1, status: "open", createdAt: 1 }),
       tell: () => undefined,
       broadcast: () => undefined,
       home: scratchDir("infinitary-saved-address-home-"),
