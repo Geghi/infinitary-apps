@@ -184,7 +184,11 @@ it("gives a trial's readers main and the change as they were, though main holds 
   expect(decided).toEqual([]);
   expect(waiting).toEqual([{ number: 50, why: "this run is full" }]);
   const text = readFileSync(join(temp, "material/1/text.txt"), "utf8");
-  for (const held of ["-export const WAIT = 60;", "+export const WAIT = 15;", "Ready for a look."])
+  for (const held of [
+    "-1| export const WAIT = 60;",
+    "+1| export const WAIT = 15;",
+    "Ready for a look.",
+  ])
     expect(text).toContain(held);
   expect(text).not.toContain("Merged, thank you.");
   expect(JSON.parse(readFileSync(join(temp, "material/1/facts.json"), "utf8")).accepted).toBe(
@@ -240,7 +244,9 @@ it("gives a trial's readers main and the change as they were, though main holds 
     const [pick] = workflowValue(String(jobs[id]?.strategy?.matrix.pick), {
       needs: { list: { outputs: { picks: printed } } },
     }) as [{ index: number; number: number }];
-    const then = reader(id, named, pick).opens ?? "";
+    const started = reader(id, named, pick);
+    expect(started.refused, id).toBeUndefined();
+    const then = started.opens ?? "";
     expect(readdirSync(then), id).toEqual(["reader.ts"]);
     expect(readFileSync(join(then, "reader.ts"), "utf8"), id).toBe("export const WAIT = 60;\n");
     // A pick that lost its commit must not fall back to today's main, which holds the answer.

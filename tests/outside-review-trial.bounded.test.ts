@@ -106,10 +106,11 @@ function world() {
 }
 type State = ReturnType<typeof world>["state"];
 
-const edit = (state: State, text: Text, body: string) => {
+/** GitHub's edit history dates a text's first words by when it was written. */
+const edit = (state: State, text: Text & { created_at: string }, body: string) => {
   state.edits[text.node_id] = [
     { at: MOMENT + 5 * 60_000, text: body },
-    { at: MOMENT - 50 * 60_000, text: text.body },
+    { at: Date.parse(text.created_at), text: text.body },
   ];
   Object.assign(text, { body, updated_at: at(5) });
 };
@@ -141,7 +142,7 @@ const LATER: Record<string, (state: State) => void> = {
     state.events[50]!.push({ event: "closed", created_at: at(20) });
   },
   "an earlier review's edit": (state) => {
-    const [review] = state.reviews as [Text];
+    const review = state.reviews[0]!;
     state.edits[review.node_id] = [
       { at: MOMENT + 5 * 60_000, text: "Withdrawn: the timer is cleared already." },
       { at: MOMENT - 70 * 60_000, text: review.body },
