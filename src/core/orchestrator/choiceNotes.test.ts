@@ -11,6 +11,7 @@ import { cardNavigationParts } from "@shared/cardParts";
 import type { Card } from "@shared/cards";
 import { describe, expect, it } from "vitest";
 import {
+  type FakeCrewmate,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -27,6 +28,7 @@ import {
   READER_BODY,
   READER_TITLE,
 } from "../../../tests/helpers/readerReplyCards";
+import type { SessionSpec } from "../session/session";
 import { openWorkHost, readOpenWork } from "./openWork";
 import { withoutReaderMarks } from "./readerData";
 import { runCardIdOf } from "./runCards";
@@ -36,19 +38,23 @@ fakeCrewTimersEachTest();
 const RULE = "outside-intake-evening";
 const RUN_CARD = runCardIdOf(RULE);
 
-/** The reader's question with the last row the app asks of every question a crewmate puts on a card. */
-const BODY = READER_BODY.replace(
-  "</fieldset>",
-  '<label><input type="radio" name="next_step" value="other" data-inf-write-in> Something else</label></fieldset>',
+/** The reader's question as a crewmate's card may ask it: its options are the only answers, and a skip sends one. */
+const BODY = READER_BODY.replace("<fieldset>", "<fieldset data-inf-options-only>").replace(
+  'value="ask-reporter"',
+  'value="ask-reporter" data-inf-recommended',
 );
 
-type Harness = ReturnType<typeof setup> & { crewmates: ReturnType<typeof fakeCrewmate>[] };
+type Harness = ReturnType<typeof setup> & { sessions: Map<string, FakeCrewmate> };
 
-function harness(rounds: number): Harness {
-  const crewmates = Array.from({ length: rounds }, () => fakeCrewmate());
-  const [first, ...rest] = crewmates;
-  if (!first) throw new Error("at least one round");
-  return { ...setup(first, { crewmates: rest }), crewmates };
+/** Sessions are kept by task: a crewmate answered in one round may open its own again during the next. */
+function harness(): Harness {
+  const sessions = new Map<string, FakeCrewmate>();
+  const open = async ({ owner }: SessionSpec) => {
+    const crewmate = fakeCrewmate();
+    sessions.set(owner, crewmate);
+    return crewmate;
+  };
+  return { ...setup(fakeCrewmate(), { open }), sessions };
 }
 
 /** A round of a rule: its crewmate asks one question, which the rule's run card draws as a row. */
@@ -57,8 +63,6 @@ async function round(
   run: number,
   rule = RULE,
 ): Promise<{ key: string; cardId: string }> {
-  const crewmate = h.crewmates.shift();
-  if (!crewmate) throw new Error("the harness has no crewmate left for this round");
   const { taskId } = await h.supervisor.intake.commission({
     title: `Outside intake round ${run}`,
     intent: intentOf(`read round ${run}'s issues`),
@@ -66,18 +70,19 @@ async function round(
   });
   await tick();
   const cardId = `card-${taskId}-picks`;
-  await h.specs
-    .find((spec) => spec.taskId === taskId)
-    ?.onCard?.({
-      id: cardId,
-      title: READER_TITLE,
-      body: BODY,
-      asking: true,
-      actions: [
-        { id: "send", label: "Send my picks", default: true },
-        { id: "later", label: "Not now" },
-      ],
-    } as never);
+  const spec = h.specs.find((entry) => entry.taskId === taskId);
+  const crewmate = h.sessions.get(taskId);
+  if (!spec?.onCard || !crewmate) throw new Error(`round ${run}'s crewmate never started`);
+  await spec.onCard({
+    id: cardId,
+    title: READER_TITLE,
+    body: BODY,
+    asking: true,
+    actions: [
+      { id: "send", label: "Send my picks", default: true },
+      { id: "later", label: "Not now" },
+    ],
+  } as never);
   await reportTurn(crewmate, taskId, "I asked what to do with issue 12.");
   h.supervisor.cards.flushBroadcast();
   return { key: h.tasks.get(taskId)?.key ?? taskId, cardId };
@@ -128,7 +133,7 @@ async function reads(h: Harness, id: string) {
 
 describe("a choice's notes in the card reads", () => {
   it("reads a note written on a run card's row from the run card and from that row's card, rounds later", async () => {
-    const h = harness(2);
+    const h = harness();
     const first = await round(h, 41);
     const [note] = notesOn(h.supervisor.cards.shown(RUN_CARD)?.body ?? "") as [CardNote, CardNote];
     await pressRunCard(h, [note]);
@@ -158,7 +163,7 @@ describe("a choice's notes in the card reads", () => {
   });
 
   it("gives each row's card only the notes written on that row", async () => {
-    const h = harness(2);
+    const h = harness();
     const [one, two] = [await round(h, 41), await round(h, 42)];
     const body = h.supervisor.cards.shown(RUN_CARD)?.body ?? "";
     // The frame's notes on each row: the same words, picked in the row whose part holds that card.
@@ -203,7 +208,7 @@ describe("a choice's notes in the card reads", () => {
       orders = orders.flatMap((order) => endings.map((ending) => [...order, ending]));
     expect(orders).toHaveLength(64);
 
-    const h = harness(orders.length * 3);
+    const h = harness();
     const { cards } = h.supervisor;
     let run = 0;
     for (const [at, order] of orders.entries()) {
@@ -239,7 +244,7 @@ describe("a choice's notes in the card reads", () => {
   });
 
   it("places a note saved before notes named their place, from the card as the captain saw it", () => {
-    const h = harness(1);
+    const h = harness();
     const { cards } = h.supervisor;
     const id = cards.addFirstmateCard({
       id: "intake",
