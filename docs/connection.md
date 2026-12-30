@@ -158,7 +158,14 @@ A phone reads Activity again on that stamp alone, so a new kind of Activity line
 A replay sends only what the newest whole list leaves (`replayOf`, `src/core/connection/journal.ts`; INF-3750's option C).
 The journal keeps every card list (`inf:cards`) whole, whatever each device was sent of it ("Changed cards"), so a later card list in the same replay replaces every earlier one.
 A whole board (`inf:tasks`) replaces every earlier board and every change to one (`inf:tasks:delta`).
-Each replaced push goes as an empty push under its own number, on `inf:replaced` (`REPLACED_PUSH_CHANNEL`, `src/shared/connection.ts`) with a null payload, so a device's numbering stays whole, as the phone requires, and it reads no list from it; a device that lists `answers-between-parts` reads the number of the list that replaced it (`by`, "Pacing and liveness").
+Each replaced push goes as an empty push under its own number,
+on `inf:replaced` (`REPLACED_PUSH_CHANNEL`,
+`src/shared/connection.ts`) with a null payload,
+so a device's numbering stays whole,
+as the phone requires,
+and it reads no list from it;
+a device that lists `answers-between-parts` reads the number of the list that replaced it (`by`,
+"Pacing and liveness").
 A device from before the change ignores that push, as it does any push on a channel it does not read.
 
 A device counts the numbers: a push whose `seq` skips one after the place it holds was lost on the way.
@@ -556,7 +563,11 @@ and ahead of every push and other answer.
 Behind a 2.41 MB card list at 36 KB/s, an answer that waits comes 81 seconds later.
 `callFrames.ts` names those answers in one closed list: `inf:cards:act`, `inf:secrets:approvals` and `inf:secrets:decide`.
 An answer joins it only when nothing it says of a card or a task could be contradicted by a push it passes.
-So only a choice that was taken goes ahead: a refusal, an error, or a decision the window reads as refused keeps its place, since the push it would pass may be the one that changed the card it brings back.
+So only a choice that was taken goes ahead:
+a refusal,
+an error,
+or a decision the window reads as refused keeps its place,
+since the push it would pass may be the one that changed the card it brings back.
 The answer to a choice that opens a task's browser keeps its place too,
 since it names that card and task,
 and so does any answer over 16 KiB (`CLICK_ANSWER_MAX_BYTES`),
@@ -567,7 +578,9 @@ Until that push arrives the device is `behind` (`HomeLinkState.behind`,
 the window's `ThisMac`),
 and the window keeps a pressed card away meanwhile instead of bringing it back after its 15 seconds (`primitives/predicted-changes.md`).
 It does the same while it reads the cards again after a drop that ended in a `reload`.
-The read of waiting approvals always goes ahead, as the fingerprint prompt waits on it, so a refusal this computer then says itself (`MacApprover`) waits until the device is no longer `behind` (`ViewBackend.passedLanded`).
+The read of waiting approvals always goes ahead,
+as the fingerprint prompt waits on it,
+so a refusal this computer then says itself (`MacApprover`) waits until the device is no longer `behind` (`ViewBackend.passedLanded`).
 When a newer whole list replaces that push, its empty push names the newer one in `by`, and the device waits for that one.
 The phones do not list the change: their own 15-second wait would bring a pressed card back while its list still arrives.
 
