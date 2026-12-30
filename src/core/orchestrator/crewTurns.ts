@@ -211,6 +211,13 @@ export class CrewTurns {
     images?: TurnImage[],
     options: { announce?: boolean; rows?: readonly InboxRow[]; lead?: string } = {},
   ): Promise<void> {
+    // Deliveries that waited for one reopened conversation each come here once it opens, and a
+    // client can go on by itself as it opens. A session refuses a second prompt, which would close
+    // the task as failed: these rows go back unspent, for the running turn or the one after it.
+    if (task.turn.running) {
+      this.core.options.inbox.reparkUndelivered(inboxIds);
+      return;
+    }
     // Use on (docs/subscriptions-tab.md) now leaves the project out of this account, or the crew's
     // approval mode its backend (`approvalLeftOut`): no turn; its rows go back unspent and the
     // lane's reopen binds an allowed account or model, or waits (`openResumed`).

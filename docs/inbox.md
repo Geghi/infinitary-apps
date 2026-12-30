@@ -236,6 +236,11 @@ A plan can leave out a model its account lists, so the first mate's own model, t
 While a lane holds guidance a turn would serve, due or last tried within the last 15 minutes or waiting out its backoff, the idle ladder reads the task as moving (`docs/report-sort.md`, "The idle ladder").
 A notice alone, or a row the sweep left past that bound, does not count: it would hide idle work for as long as it stayed.
 The inbox sweep keeps an unfinished task's lane when its saved conversation is absent or its recorded activity is not yet resumable; neither fact makes the task gone.
+Several deliveries can wait for one conversation to reopen,
+such as a message and the sweep after a restart:
+the first one starts the turn,
+and the rows of any other go back unspent for that turn or the next (`CrewTurns.runTurn`),
+so a session is never handed a second prompt.
 A newly due wake, including an observed prerequisite merge, cannot send that task's older escalated guidance to orphan cleanup.
 
 ## The same refusal on one account
