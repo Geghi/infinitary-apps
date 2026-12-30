@@ -7,8 +7,9 @@ import { preparedPublicationRemote } from "@shared/contributions";
 import { HERE, PLACE_SAID } from "@shared/deviceNames";
 import { computerForgeName } from "@shared/deviceSetup";
 import type { FmEvent } from "@shared/events";
+import type { UnremovedMounts } from "@shared/folderMounts";
 import { forgeOf, withoutSignIn } from "@shared/forge";
-import { said, saidLine, saidPart } from "@shared/i18n/said";
+import { englishOf, said, saidLine, saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
 import type { AwayCopy } from "@shared/placement";
 import { moveOutOfReachSaid } from "@shared/recordBar";
@@ -41,6 +42,7 @@ import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError, contractChange, listsChange } from "../connection/contractChanges";
 import { runtimeRefusal } from "../environments/runtimeFacts";
 import { writePiece } from "../files/pieces";
+import { mountsSaid } from "../folderMounts";
 import { KeyedTurns } from "../keyedTurns";
 import { type AppPaths, crewmatePlacedDir } from "../paths";
 import { TaskService } from "../tasks/taskService";
@@ -874,30 +876,34 @@ export class PlacedCopies {
             return record?.deviceId === deviceId && TaskService.isClosed(record);
           },
         }),
-      keep: async (taskId, options) =>
-        (
-          await this.ask(deviceId, "inf:working-copy:keep", [
-            {
-              orderId: `keep:${taskId}`,
-              task: taskId,
-              ...(options?.keepAlways && shaped() ? { always: true as const } : {}),
-            },
-          ])
-        ).kept,
+      keep: async (taskId, options) => {
+        const { kept, mounts } = await this.ask(deviceId, "inf:working-copy:keep", [
+          {
+            orderId: `keep:${taskId}`,
+            task: taskId,
+            ...(options?.keepAlways && shaped() ? { always: true as const } : {}),
+            sayMounts: true,
+          },
+        ]);
+        if (mounts) throw new CopyKeptThere(englishOf(mountsSaid(mounts)), mounts);
+        return kept;
+      },
       take: async (taskId, kept, repoDir) => {
         const sha = await this.take(deviceId, taskId, repoDir, "kept", keptRefFor(taskId));
         if (sha !== kept.sha) throw new Error("The kept work that arrived is not what was kept.");
       },
       retire: async (taskId, kept) => {
+        let mounts: UnremovedMounts | undefined;
         try {
-          await this.ask(deviceId, "inf:working-copy:retire", [
-            { orderId: `retire:${taskId}`, task: taskId, kept },
-          ]);
+          ({ mounts } = await this.ask(deviceId, "inf:working-copy:retire", [
+            { orderId: `retire:${taskId}`, task: taskId, kept, sayMounts: true },
+          ]));
         } catch (caught) {
           // A link that went proves nothing about the copy: the next contact tries again.
           if (caught instanceof DeviceOutOfReachError) throw caught;
           throw new CopyKeptThere(messageOf(caught));
         }
+        if (mounts) throw new CopyKeptThere(englishOf(mountsSaid(mounts)), mounts);
       },
       checkFiles: (taskId, files) => this.checkFiles(deviceId, taskId, files),
       discard: async (taskId) => {
@@ -958,8 +964,8 @@ export class PlacedCopies {
    * exists (`supersedeAttempt`). A copy whose save fails, or that the
    * computer refuses to remove, stays there and is told once, as a copy here
    * is (`closedCopyStays`). Answers `waiting` while that computer is out of
-   * reach or a step failed: it is tried again the next time that computer is
-   * back.
+   * reach, a step failed or something is mounted in the copy: it is tried
+   * again the next time that computer is back.
    */
   retire(taskId: string): Promise<ClosedCopy["outcome"] | "waiting"> {
     return this.serial(taskId, async () => {
@@ -988,7 +994,7 @@ export class PlacedCopies {
         if (closed.outcome === "kept") {
           // i18n-exempt: the developer log
           this.options.log(`kept ${taskId}'s working copy there: ${closed.reason}`);
-          return "kept";
+          return closed.mounts ? "waiting" : "kept";
         }
         if (closed.outcome === "removed") await this.retiredHere(taskId, repoDir, record.branch);
         return closed.outcome;

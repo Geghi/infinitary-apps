@@ -1013,6 +1013,8 @@ saving its work and removing the copy can take minutes on a busy computer.
   A close as done says what the copy held as kept, which is so before the save, after it, and when the save fails and the copy stays.
 - **A copy that stays is told.**
   When the save or the removal fails,
+  or something is mounted in the copy (`docs/task-retention.md`,
+  "What is mounted in a task's folder"),
   the task's record says so on the feed and the first mate gets a `closed-copy-stays` wake naming why,
   in one write (`tellCopyStays`,
   `src/core/orchestrator/copyStays.ts`).

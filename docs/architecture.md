@@ -720,7 +720,21 @@ Persistence:
   and a call's,
   is never persisted (transcribe-and-discard);
   the one sound kept is a live voice model reading the app's own line (`docs/saved-data/voice-samples.md`).
-  A task is a record, not a handle: settling (land, merge, discard) removes the worktree and branch only, and so does every other close - always, with whatever never landed saved first as one commit on the hidden ref `refs/infinitary/kept/<task-id>` (a failed save is the one case a tree stays, said in the feed; boot sweeps closed rows' trees and record-less directories under `userData/worktrees` the same way; a saved tree is reset clean into the warm worktree pool rather than deleted, see D-8); the row, its timeline and its session JSONL stay, and Observe can open a closed task's kept session.
+  A task is a record,
+  not a handle:
+  settling (land,
+  merge,
+  discard) removes the worktree and branch only,
+  and so does every other close - always,
+  with whatever never landed saved first as one commit on the hidden ref `refs/infinitary/kept/<task-id>` (a tree stays,
+  said in the feed,
+  only when that save fails or a disk or folder is mounted in it;
+  boot sweeps closed rows' trees and record-less directories under `userData/worktrees` the same way;
+  a saved tree is reset clean into the warm worktree pool rather than deleted,
+  see D-8);
+  the row,
+  its timeline and its session JSONL stay,
+  and Observe can open a closed task's kept session.
   Ordinary timeline history is compacted past a 500-event target into one `compacted` event (counts, never content); prospective-provenance events remain verbatim, so evidence-heavy timelines may exceed the target.
   The board push is the live set, as deltas after the first push at any size.
   A closed task's leftover files - its evidence folder and whatever else its crewmate left in `crewmates/<taskId>/` beside the app's own parts - go a week after the close, unless live work builds on it, was filed from it or waits on it (FI3-1199, `docs/task-retention.md`).

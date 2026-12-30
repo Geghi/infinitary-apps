@@ -238144,6 +238144,13 @@
             "keptBytes": {
               "type": "number",
               "minimum": 0
+            },
+            "mounts": {
+              "type": "string",
+              "enum": [
+                "mounted",
+                "unknown"
+              ]
             }
           },
           "required": [
@@ -240100,6 +240107,10 @@
                 "always": {
                   "type": "boolean",
                   "const": true
+                },
+                "sayMounts": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -240148,6 +240159,13 @@
                 {
                   "type": "null"
                 }
+              ]
+            },
+            "mounts": {
+              "type": "string",
+              "enum": [
+                "mounted",
+                "unknown"
               ]
             }
           },
@@ -240253,6 +240271,10 @@
                 "discard": {
                   "type": "boolean",
                   "const": true
+                },
+                "sayMounts": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -240272,6 +240294,13 @@
             "ok": {
               "type": "boolean",
               "const": true
+            },
+            "mounts": {
+              "type": "string",
+              "enum": [
+                "mounted",
+                "unknown"
+              ]
             }
           },
           "required": [
