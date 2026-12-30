@@ -3145,8 +3145,15 @@ A link that expires with nothing paired stops the listener.
   SQLite and git:
   the record,
   a task's key and every branch crossing,
-  a commit asked again answered once,
-  the destination's own record set aside,
+  the destination's own record set aside and named on the Ready list,
+  the move's first step said before `start` answers and before anything crosses,
+  no sign-in file crossing,
+  the new home's sign-in cards raised only for what is missing there,
+  a conversation that grew after the stop's walk arriving as it crossed,
+  and a cancel before it,
+  while a task crosses and part-way through a project,
+  which sends none of that project's later pieces.
+- `src/core/homeMove/readyList.test.ts`:
   the Ready list's version,
   task,
   sign-in,
@@ -3155,17 +3162,20 @@ A link that expires with nothing paired stops the listener.
   integrations (a host's own sign-in,
   such as GitHub's,
   named once),
-  uncommitted-project,
-  own-record and out-of-reach gaps with the blocking ones refusing a start,
-  the move's first step said before `start` answers and before anything crosses,
-  a computer that cannot take the move asked nothing,
-  no sign-in file crossing,
-  the new home's sign-in cards raised only for what is missing there,
+  self-update,
+  local server program,
+  uncommitted-project and out-of-reach gaps with the blocking ones refusing a start,
+  the list in the old home's language,
+  and a computer that cannot take the move asked nothing.
+- `src/core/homeMove/arriveOutcome.test.ts`:
+  an arrive that is cut short,
+  refused or never answered,
+  on either side:
+  a commit asked again answered once,
   a failure after the stop restarting here,
-  a conversation that grew after the stop's walk arriving as it crossed,
-  and a cancel before it,
-  while a task crosses and part-way through a project,
-  which sends none of that project's later pieces.
+  a restart of either computer mid-arrive settled once,
+  an abandon asked until the destination drops the move and refused once the first mate arrived,
+  and starting here again offered only once the destination stayed out of reach.
 - `src/core/homeMove/copyingGit.test.ts`:
   a real destination app killed while git clones or fetches a project,
   in a move and in a takeover,
