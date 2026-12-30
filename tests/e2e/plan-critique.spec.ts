@@ -6,7 +6,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { seedRepo } from "./githubStub";
 import { launchApp } from "./launch";
-import { resizeWindow } from "./layout";
+import { resizeWindow, settled } from "./layout";
 import { heroShot, regionShot, windowShot } from "./pictures";
 import { seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
@@ -130,12 +130,15 @@ async function expectOpensCard(page: Page): Promise<void> {
  * ResponseCard footer rule).
  */
 async function choicesAsRead(page: Page, names: readonly string[]): Promise<string[]> {
-  const drawn = await Promise.all(
-    names.map(async (name) => {
-      const box = await shownEntry(page).getByRole("button", { name, exact: true }).boundingBox();
-      if (!box) throw new Error(`${name} is not drawn`);
-      return { name, box };
-    }),
+  // An arriving card still moves, and four boxes read across a frame would disagree.
+  const drawn = await settled(page, () =>
+    Promise.all(
+      names.map(async (name) => {
+        const box = await shownEntry(page).getByRole("button", { name, exact: true }).boundingBox();
+        if (!box) throw new Error(`${name} is not drawn`);
+        return { name, box };
+      }),
+    ),
   );
   return drawn
     .sort(({ box: a }, { box: b }) => {
