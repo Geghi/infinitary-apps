@@ -144,7 +144,7 @@
   "settleHoldOtherPull": "its pull request is not the one you approved",
   "settleHoldPersonalDiscard": "it builds in place on your personal workspace, so there is nothing to discard",
   "settleHoldPersonalMerge": "it builds in place on your personal workspace, so there is nothing to merge",
-  "settleHoldProjectReview": "this project’s merges need a review, and no one has approved it yet",
+  "settleHoldProjectReview": "this project’s merges need a review, and no approval clears this one yet",
   "settleHoldPullClosed": "its pull request was closed without merging",
   "settleHoldPullNotOpen": "its pull request is no longer open",
   "settleHoldReviewQuestions": "the review is still waiting for your answer",

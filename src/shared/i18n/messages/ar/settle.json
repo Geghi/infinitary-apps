@@ -176,7 +176,7 @@
   "settleHoldOtherPull": "طلب السحب الخاص بها ليس الطلب الذي وافقت عليه",
   "settleHoldPersonalDiscard": "تعمل مباشرة في مساحة عملك الشخصية، فلا يوجد ما يُتجاهل",
   "settleHoldPersonalMerge": "تعمل مباشرة في مساحة عملك الشخصية، فلا يوجد ما يُدمج",
-  "settleHoldProjectReview": "يحتاج الدمج في هذا المشروع إلى مراجعة، ولم يوافق أحد بعد",
+  "settleHoldProjectReview": "يحتاج الدمج في هذا المشروع إلى مراجعة، ولا توجد بعد موافقة تسمح بهذا الدمج",
   "settleHoldPullClosed": "أُغلق طلب السحب الخاص بها دون دمجه",
   "settleHoldPullNotOpen": "لم يعد طلب السحب الخاص بها مفتوحًا",
   "settleHoldReviewQuestions": "ما زالت المراجعة تنتظر إجابتك",

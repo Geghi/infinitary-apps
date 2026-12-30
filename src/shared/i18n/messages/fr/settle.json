@@ -152,7 +152,7 @@
   "settleHoldOtherPull": "sa demande de tirage n’est pas celle que vous avez approuvée",
   "settleHoldPersonalDiscard": "elle travaille directement dans votre espace personnel : il n’y a donc rien à abandonner",
   "settleHoldPersonalMerge": "elle travaille directement dans votre espace personnel : il n’y a donc rien à fusionner",
-  "settleHoldProjectReview": "les fusions de ce projet demandent une revue, et personne ne l’a encore approuvée",
+  "settleHoldProjectReview": "les fusions de ce projet demandent une revue, et aucune approbation ne permet encore celle-ci",
   "settleHoldPullClosed": "sa demande de tirage a été fermée sans être fusionnée",
   "settleHoldPullNotOpen": "sa demande de tirage n’est plus ouverte",
   "settleHoldReviewQuestions": "la revue attend encore votre réponse",

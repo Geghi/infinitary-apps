@@ -152,7 +152,7 @@
   "settleHoldOtherPull": "a solicitação de pull dela não é a que você aprovou",
   "settleHoldPersonalDiscard": "ela trabalha direto no seu espaço pessoal, então não há nada para descartar",
   "settleHoldPersonalMerge": "ela trabalha direto no seu espaço pessoal, então não há nada para mesclar",
-  "settleHoldProjectReview": "as mesclagens deste projeto precisam de revisão, e ninguém aprovou esta ainda",
+  "settleHoldProjectReview": "as mesclagens deste projeto precisam de revisão, e ainda não há aprovação que libere esta",
   "settleHoldPullClosed": "a solicitação de pull dela foi fechada sem ser mesclada",
   "settleHoldPullNotOpen": "a solicitação de pull dela não está mais aberta",
   "settleHoldReviewQuestions": "a revisão ainda aguarda sua resposta",

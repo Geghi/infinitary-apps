@@ -834,7 +834,8 @@ export class GitHubForge implements Forge {
     const open = pull.state === "open" && !merged;
     // Only a pull request GitHub holds by its rules may be held by a review;
     // one behind keeps it for when it is brought up to date. Other states
-    // (clean, a conflict, a draft, still computing) cost no second read.
+    // (clean, a conflict, still computing) cost a second read only when asked
+    // for the approvals or reviewers, which GitHub lists whatever its rules hold.
     // A draft's review is read too, with who marking it ready would ask
     // (docs/forge.md, "A project whose merges need a review").
     const answered =

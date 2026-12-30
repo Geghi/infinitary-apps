@@ -144,7 +144,7 @@
   "settleHoldOtherPull": "ihr Pull Request ist nicht der, den du bestätigt hast",
   "settleHoldPersonalDiscard": "sie arbeitet direkt in deinem persönlichen Arbeitsbereich, also gibt es nichts zu verwerfen",
   "settleHoldPersonalMerge": "sie arbeitet direkt in deinem persönlichen Arbeitsbereich, also gibt es nichts zusammenzuführen",
-  "settleHoldProjectReview": "Zusammenführen braucht in diesem Projekt ein Review, und noch hat niemand genehmigt",
+  "settleHoldProjectReview": "Zusammenführen braucht in diesem Projekt ein Review, und noch gibt keine Genehmigung dieses hier frei",
   "settleHoldPullClosed": "ihr Pull Request wurde geschlossen, ohne zusammengeführt zu werden",
   "settleHoldPullNotOpen": "ihr Pull Request ist nicht mehr offen",
   "settleHoldReviewQuestions": "das Review wartet noch auf deine Antwort",

@@ -136,7 +136,7 @@
   "settleHoldOtherPull": "pull request của nó không phải là pull request bạn đã phê duyệt",
   "settleHoldPersonalDiscard": "tác vụ này làm trực tiếp trong không gian làm việc cá nhân của bạn, nên không có gì để hủy bỏ",
   "settleHoldPersonalMerge": "tác vụ này làm trực tiếp trong không gian làm việc cá nhân của bạn, nên không có gì để gộp",
-  "settleHoldProjectReview": "lệnh gộp của dự án này cần được rà soát, và chưa có ai phê duyệt",
+  "settleHoldProjectReview": "lệnh gộp của dự án này cần được rà soát, và chưa có phê duyệt nào cho phép lệnh này",
   "settleHoldPullClosed": "pull request của nó đã bị đóng mà chưa gộp",
   "settleHoldPullNotOpen": "pull request của nó không còn mở",
   "settleHoldReviewQuestions": "lượt rà soát vẫn đang chờ câu trả lời của bạn",

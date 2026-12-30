@@ -136,7 +136,7 @@
   "settleHoldOtherPull": "승인한 끌어오기 요청과 다른 요청이에요",
   "settleHoldPersonalDiscard": "개인 작업 공간에서 바로 작업하므로 폐기할 것이 없어요",
   "settleHoldPersonalMerge": "개인 작업 공간에서 바로 작업하므로 병합할 것이 없어요",
-  "settleHoldProjectReview": "이 프로젝트는 병합에 검토가 필요한데 아직 아무도 승인하지 않았어요",
+  "settleHoldProjectReview": "이 프로젝트는 병합에 검토가 필요한데 이 병합을 진행할 수 있는 승인이 아직 없어요",
   "settleHoldPullClosed": "끌어오기 요청이 병합되지 않고 닫혔어요",
   "settleHoldPullNotOpen": "끌어오기 요청이 더 이상 열려 있지 않아요",
   "settleHoldReviewQuestions": "검토가 아직 답을 기다리고 있어요",

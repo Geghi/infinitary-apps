@@ -15,7 +15,7 @@ This is the one home of what the seam is in the code.
 | `checks(change)` | every page of the check runs (a cancelled run superseded by a later run of its workflow set aside) and commit statuses on the head; a suite past the ten pages read keeps a pending item, so it never reads green | the pipelines for the head and each one's jobs ("GitLab merge requests" below) | the build statuses on the head, up to five pages ("Bitbucket pull requests" below) | none: green with zero checks | none |
 | `holdsCommit(sha)` | whether the Git database holds that exact full commit id (`git/commits`), since the commit reads `checks` uses resolve a longer id by its first 40 characters; a 404 counts only once the repository reads | whether `repository/commits` answers that exact full id, once the project reads | whether the commit read answers that exact full id, once the repository reads | absent | absent |
 | `branchesAt(sha)` | the branches whose head is that version (`branches-where-head`), where a pushed or dispatched run can still start | the branches `repository/commits/:sha/refs` says hold it whose own head it is; a full page is unknown | absent | absent | absent |
-| `pull(number)` | the pull request by its number, open or not, merged or not, with its readiness (`mergeable_state`: clean, conflict, behind, blocked by the branch's rules, computing, draft) and, when not clean, its review (GraphQL `reviewDecision`, `reviewRequests` and the latest reviews) | the merge request by its number, with its readiness from `detailed_merge_status` and, when not clean, its review (that status with the reviewers and approvals) | the pull request by its number, with its readiness from Bitbucket's mergeability checks and, when blocked, its review (the participants); on Data Center, the reviewers behind a veto | absent | absent |
+| `pull(number)` | the pull request by its number, open or not, merged or not, with its readiness (`mergeable_state`: clean, conflict, behind, blocked by the branch's rules, computing, draft) and, when not clean or when its approvals are asked for, its review (GraphQL `reviewDecision`, `reviewRequests` and the latest reviews) | the merge request by its number, with its readiness from `detailed_merge_status` and, when not clean or when its approvals are asked for, its review (that status with the reviewers and approvals) | the pull request by its number, with its readiness from Bitbucket's mergeability checks and, when blocked or when its approvals are asked for, its review (the participants); on Data Center, the reviewers behind a veto | absent | absent |
 | `putIn(change, headSha, way)` | merge the way the project allows, read just before (`way`), only at the checked head, taken only when GitHub answers `merged` | merge with or without squash as the project allows, read just before (`way`), only at the checked head (`sha`), taken only when GitLab reads it merged | merge by a strategy the destination branch allows, read just before (`way`): a squash, a rebase merge or a merge commit, after reading the branch still at the checked head, since the merge takes no version; the answer names the version merged, and a branch with Bitbucket's merge queue answers queued | fast-forward the branch work goes into onto the checked head and send it up, never forced | not through the seam: the local land (`WorkspaceService.landTaskWork`) through the local-only posture |
 | `close(change)` | close without merging | close without merging | decline it | take the sent-up branch back | nothing to close |
 | `openChange` | open a pull request onto the branch work goes into, unless the call names another base | open a merge request onto that branch, unless the call names another base | open a pull request onto that branch, unless the call names another base | send the branch up | refused as `unsupported` |
@@ -2107,11 +2107,15 @@ Evidence: `repairLane.bounded.test.ts` (every sequence of up to 8 rests, let-gos
 A pull request the host holds for a person's review says so in a typed fact read with it (`ForgePull.review`, `src/shared/pullReview.ts`; INF-8759, from a person's report that merge cards offered "Merge the pull request" while a code owner's approval was still required).
 Its state is `required` (an approval the rules ask for has not come), `changes-requested`, `approved`, `none` (no review holds it) or `unknown` (the host did not say); unknown never reads as none.
 It names who the review waits on - people and teams, each marked when the host asked them as a code owner - and who asked for changes.
-Each host is read in its own terms, and only for an open pull request the host does not read clean:
+Each host is read in its own terms, and only for an open pull request the host does not read clean.
+The crew's review draft in a project whose merges need a review is the exception:
+who approved it is read whatever the host reads ("A project whose merges need a review",
+"The approval is read,
+whatever the host requires").
 
 | Host | Read from |
 | --- | --- |
-| GitHub | one GraphQL read of `reviewDecision`, the open `reviewRequests` (`asCodeOwner` marks a code owner), `latestOpinionatedReviews` and `viewerCanMergeAsAdmin` (the sign-in may merge without the review); a failed read is unknown |
+| GitHub | one GraphQL read of `reviewDecision`, the open `reviewRequests` (`asCodeOwner` marks a code owner), `latestOpinionatedReviews`, the same list of only people who can write to the repository (`writersOnly`, the approvals the project's own rule counts) and `viewerCanMergeAsAdmin` (the sign-in may merge without the review); a failed read is unknown |
 | GitLab | `detailed_merge_status` (`not_approved` is required, `requested_changes` a changes request, any other hold unknown, since GitLab shows one hold at a time and another can stand in front of an approval), with `.../approvals` for who has approved and `.../reviewers` for who asked for changes |
 | Bitbucket Cloud | the blocking mergeability checks (`minimum_approvals`, `minimum_default_reviewer_approvals`, `no_changes_requested`) and the pull request's participants |
 | Bitbucket Data Center | a vetoed merge's reviewers by their typed status (`NEEDS_WORK`, `UNAPPROVED`); no reviewer to name is unknown, since the veto's words are never parsed |
@@ -2196,6 +2200,8 @@ Every merge of it, the captain's click and the app's own, reads who approved it 
 | Bitbucket | the participants of the pull request who approved it or asked for changes (Cloud), or its reviewers' statuses (Data Center, which makes anyone who approves a reviewer) |
 
 One approval with no changes request standing clears it; a changes request holds it whoever else approved, and an answer the host did not give holds it too, never read as an approval.
+A press that promised to wait reads it before it asks the host to merge even where the host requires a review (`ChangeContext.needsProjectReview`),
+since GitHub lets an administrator's sign-in past its own.
 `projectReviewed` keeps the answer as the pull request's review fact marked `projectRule`,
 so the card,
 the kept merge's wait,
@@ -2231,7 +2237,8 @@ and `changeMerge.reviewDraft.test.ts` checks the ready step's rule over every or
 a lost answer,
 a restart);
 `projectReview.hosts.test.ts` runs the real merge card over each host's real provider,
-with every reading of who approved and every way a merge is asked for;
+with every reading of who approved and every way a merge is asked for,
+a GitHub administrator's card drawn before the review could be read among them;
 `tests/e2e/review-draft.spec.ts` carries a crewmate's change on GitHub and GitLab from its publication as a draft through the click's one ready step,
 a reviewer the captain names in a reply,
 and the reviewer's approval to one merge of the approved version;

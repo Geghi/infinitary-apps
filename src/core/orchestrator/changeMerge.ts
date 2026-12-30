@@ -434,14 +434,17 @@ export class ChangeMerge {
     if (sent === "sent") return this.mergeOnce(taskId, guard, boundary, settle, previousSend);
     if (sent) return sent;
     // An approval the project asks for is read before every merge, the
-    // captain's own click included, since the host may hold nothing for it;
+    // captain's own click included, since the host may hold nothing for it, or
+    // let an administrator's sign-in past the review it requires;
     // one that said to merge without it goes to the host as before.
     const readsFirst =
       guard?.unattended ||
       boundary?.unattended ||
       settle ||
       checked?.forge.mergeNamesNoVersion ||
-      (checked?.review?.projectRule && !guard?.withoutApproval);
+      (checked?.change.number !== undefined &&
+        !guard?.withoutApproval &&
+        this.context.needsProjectReview(taskId, guard?.prNumber ?? checked.change.number));
     // Actual check results are a soft hold: the captain's override on
     // the checks passes them at the version it covers. GitHub's own rules
     // still decide whether it merges.

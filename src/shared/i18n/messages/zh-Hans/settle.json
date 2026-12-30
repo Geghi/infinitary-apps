@@ -136,7 +136,7 @@
   "settleHoldOtherPull": "它的拉取请求不是你批准的那一个",
   "settleHoldPersonalDiscard": "它直接在你的个人工作区里进行，所以没有可丢弃的内容",
   "settleHoldPersonalMerge": "它直接在你的个人工作区里进行，所以没有可合并的内容",
-  "settleHoldProjectReview": "这个项目的合并需要审查，还没有人批准它",
+  "settleHoldProjectReview": "这个项目的合并需要审查，目前还没有可让它合并的批准",
   "settleHoldPullClosed": "它的拉取请求没有合并就关闭了",
   "settleHoldPullNotOpen": "它的拉取请求已不再开放",
   "settleHoldReviewQuestions": "审查还在等你回答",

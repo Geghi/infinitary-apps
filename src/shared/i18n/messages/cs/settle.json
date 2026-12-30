@@ -160,7 +160,7 @@
   "settleHoldOtherPull": "její pull request není ten, který jste schválili",
   "settleHoldPersonalDiscard": "pracuje přímo ve vašem osobním pracovním prostoru, takže není co zahodit",
   "settleHoldPersonalMerge": "pracuje přímo ve vašem osobním pracovním prostoru, takže není co sloučit",
-  "settleHoldProjectReview": "sloučení v tomto projektu vyžaduje posouzení a zatím ho nikdo neschválil",
+  "settleHoldProjectReview": "sloučení v tomto projektu vyžaduje posouzení a toto zatím žádné schválení neuvolnilo",
   "settleHoldPullClosed": "její pull request byl uzavřen bez sloučení",
   "settleHoldPullNotOpen": "její pull request už není otevřený",
   "settleHoldReviewQuestions": "posouzení stále čeká na vaši odpověď",

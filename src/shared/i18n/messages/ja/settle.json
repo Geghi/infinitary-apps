@@ -136,7 +136,7 @@
   "settleHoldOtherPull": "このプルリクエストは、承認したものとは違います",
   "settleHoldPersonalDiscard": "個人用ワークスペースで直接作業しているので、破棄するものがありません",
   "settleHoldPersonalMerge": "個人用ワークスペースで直接作業しているので、マージするものがありません",
-  "settleHoldProjectReview": "このプロジェクトのマージにはレビューが必要ですが、まだ誰も承認していません",
+  "settleHoldProjectReview": "このプロジェクトのマージにはレビューが必要ですが、このマージを進められる承認がまだありません",
   "settleHoldPullClosed": "プルリクエストはマージされずに閉じられました",
   "settleHoldPullNotOpen": "プルリクエストはもう開いていません",
   "settleHoldReviewQuestions": "レビューがあなたの回答を待っています",

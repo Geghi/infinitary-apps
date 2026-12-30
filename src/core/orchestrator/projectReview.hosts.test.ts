@@ -193,6 +193,7 @@ async function offered(world: World) {
       }
     },
     kept: () => harness.tasks.get(taskId)?.delivery?.mergeAuthorization,
+    activity: () => harness.tasks.timeline(taskId).map((event) => event.text),
   };
 }
 
@@ -220,6 +221,12 @@ const anyApprover = {
 const gitlab = (rules: GitLabRules) => () => gitlabReviewHost(rules);
 const bitbucket = (rules: BitbucketRules) => () => bitbucketReviewHost(rules);
 const github = (rules: GitHubRules) => () => githubReviewHost(rules);
+/** The host does not answer who reviewed it until a case says so, the card's own reading included. */
+const unreadAtFirst = (make: () => ScriptedHost) => () => {
+  const scripted = make();
+  scripted.host.reviewsUnread = true;
+  return scripted;
+};
 
 const RULES_ASK_NONE = {
   project: [anyApprover, rule(0)],
@@ -331,6 +338,19 @@ it("a draft someone already approved offers the plain merge, and its click merge
   expect(change.changed()).toEqual(["marked ready", "MERGED"]);
 });
 
+// A wait says what the app read: no approval given, or none it could read.
+it.each([
+  ["no one approved it", false, m.keptReviewProject()],
+  ["its host did not say who approved it", true, m.keptReviewProjectUnread({ place: "GitHub" })],
+])("Activity says why the merge waits: %s", async (_name, unread, line) => {
+  const world = github({ required: 0 });
+  const change = await offered({ make: unread ? unreadAtFirst(world) : world, gate: "person" });
+  await change.press(SEND);
+  await change.later();
+  const waits = [m.keptReviewProject(), m.keptReviewProjectUnread({ place: "GitHub" })];
+  expect(change.activity().filter((text) => waits.includes(text ?? ""))).toEqual([line]);
+});
+
 it("turning Merges need a review off lets a merge that waits for an approval go", async () => {
   const change = await offered({ make: gitlab(FREE_PLAN), gate: "person" });
   await change.press(SEND);
@@ -382,7 +402,7 @@ describe("what stays as it was", () => {
   });
 
   // The sign-in's own right to merge past a review keeps its plain button (INF-8780's answer).
-  it("a GitHub administrator's click merges at once", async () => {
+  it("a GitHub administrator's click on the plain merge merges at once", async () => {
     const change = await offered({ make: github({ required: 0, admin: true }), gate: "person" });
     expect(change.buttons()).toContain(MERGE);
     expect(change.buttons()).not.toContain(WITHOUT);
@@ -393,7 +413,8 @@ describe("what stays as it was", () => {
 });
 
 /**
- * The rule as a bounded check: every host, every reading of who approved,
+ * The rule as a bounded check: every host, one whose administrator may merge
+ * past a review among them, every reading of who approved,
  * whether the request is still a draft, and every way a merge can be asked
  * for. The expected answer is worked out from the case alone.
  */
@@ -402,6 +423,11 @@ describe("no merge without an approval the app read, unless its button said so (
     GitLab: gitlab(FREE_PLAN),
     Bitbucket: bitbucket({ reviewers: ["alice"] }),
     GitHub: github({ required: 0 }),
+    // An administrator's card promises the wait only while the app has not read that right.
+    "GitHub, an administrator": unreadAtFirst(github({ required: 0, admin: true })),
+    "GitHub, a review required and an administrator": unreadAtFirst(
+      github({ required: 1, admin: true }),
+    ),
   };
   const REVIEWS = {
     "no one": { approvedBy: [], changesBy: [] },

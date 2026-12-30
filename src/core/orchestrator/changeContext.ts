@@ -564,7 +564,8 @@ export class ChangeContext {
     return projectReviewed(await forge.pull(prNumber, { approvals: true }));
   }
 
-  private needsProjectReview(taskId: string, prNumber: number): boolean {
+  /** Whether the project's own rule asks for an approval on this pull request, whatever its host requires. */
+  needsProjectReview(taskId: string, prNumber: number): boolean {
     const record = this.options.tasks.get(taskId);
     const target = record?.delivery?.checkTarget;
     // Another project's pull request may carry the same number.

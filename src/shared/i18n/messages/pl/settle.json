@@ -160,7 +160,7 @@
   "settleHoldOtherPull": "jej pull request nie jest tym, który zatwierdzono",
   "settleHoldPersonalDiscard": "pracuje bezpośrednio w twoim osobistym obszarze pracy, więc nie ma czego odrzucać",
   "settleHoldPersonalMerge": "pracuje bezpośrednio w twoim osobistym obszarze pracy, więc nie ma czego scalać",
-  "settleHoldProjectReview": "scalenia w tym projekcie wymagają recenzji, a nikt jeszcze tej zmiany nie zatwierdził",
+  "settleHoldProjectReview": "scalenia w tym projekcie wymagają recenzji, a żadne zatwierdzenie nie zwalnia jeszcze tej zmiany",
   "settleHoldPullClosed": "jej pull request został zamknięty bez scalenia",
   "settleHoldPullNotOpen": "jej pull request nie jest już otwarty",
   "settleHoldReviewQuestions": "recenzja nadal czeka na twoją odpowiedź",

@@ -152,7 +152,7 @@
   "settleHoldOtherPull": "su solicitud de incorporación de cambios no es la que aprobaste",
   "settleHoldPersonalDiscard": "trabaja directamente en tu espacio personal, así que no hay nada que descartar",
   "settleHoldPersonalMerge": "trabaja directamente en tu espacio personal, así que no hay nada que fusionar",
-  "settleHoldProjectReview": "las fusiones de este proyecto necesitan revisión y aún no la aprobó nadie",
+  "settleHoldProjectReview": "las fusiones de este proyecto necesitan revisión y aún no hay una aprobación que permita esta",
   "settleHoldPullClosed": "su solicitud de incorporación de cambios se cerró sin fusionarse",
   "settleHoldPullNotOpen": "su solicitud de incorporación de cambios ya no está abierta",
   "settleHoldReviewQuestions": "la revisión aún espera tu respuesta",

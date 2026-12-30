@@ -1555,7 +1555,10 @@ export function keptFeedSaid(
       if (review?.state === "changes-requested")
         return who ? said("keptReviewChanges", { who }) : said("keptReviewChangesUnnamed");
       if (who) return said("keptReview", { who });
-      return review?.projectRule ? said("keptReviewProject") : said("keptReviewUnnamed", where);
+      if (!review?.projectRule) return said("keptReviewUnnamed", where);
+      return review.state === "unknown"
+        ? said("keptReviewProjectUnread", where)
+        : said("keptReviewProject");
     }
     case "computing":
     case "transient":

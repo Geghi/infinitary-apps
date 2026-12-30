@@ -136,7 +136,7 @@
   "settleHoldOtherPull": "它的 pull request 不是你核准的那一個",
   "settleHoldPersonalDiscard": "它直接在你的個人工作區裡進行，所以沒有可以捨棄的內容",
   "settleHoldPersonalMerge": "它直接在你的個人工作區裡進行，所以沒有可以合併的內容",
-  "settleHoldProjectReview": "這個專案的合併需要審查，還沒有人核准它",
+  "settleHoldProjectReview": "這個專案的合併需要審查，目前還沒有可讓它合併的核准",
   "settleHoldPullClosed": "它的 pull request 沒有合併就關閉了",
   "settleHoldPullNotOpen": "它的 pull request 已不再開啟",
   "settleHoldReviewQuestions": "審查還在等你回答",

@@ -673,7 +673,8 @@ export class GitLabForge implements Forge {
     const part = (name: "reviewers" | "approvals") =>
       this.read(`${this.mergeRequestPath(number)}/${name}`);
     const given = open && options?.approvals ? await gitlabApprovals(part) : undefined;
-    // Only a merge request GitLab does not read clean may be held by a review.
+    // A merge request GitLab reads clean is held by no review, unless the
+    // approvals read above say its rules still ask for one.
     const status =
       given && given.left > 0 && request.detailed_merge_status !== "requested_changes"
         ? "not_approved"
