@@ -1026,6 +1026,7 @@ async function buildServices(
       }),
     someoneHere,
     unsentWords,
+    recordDatabase: db,
     ...start.services,
     ...record.services,
     ...work.services,
