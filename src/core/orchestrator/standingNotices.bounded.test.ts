@@ -3,8 +3,9 @@
  * ones too, fold by what each kind means, keeping added guidance, take-backs
  * and each override").
  * Rule: "Reading the folded notices tells a crewmate all that reading every
- * notice would: the same policies and allowed list last, every added guidance
- * section, every yes taken back, and for each override the same last word on
+ * notice would: the same policies and allowed list last, the guidance the
+ * newest policies added as current and every other added section as an earlier
+ * change's, every yes taken back, and for each override the same last word on
  * it; and unread notices leave one for the policies, one for the list and one
  * for each override."
  *
@@ -16,7 +17,7 @@
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
-import { type InboxRow, InboxStore } from "../storage/inboxStore";
+import { INBOX_ATTEMPT_MAX, type InboxRow, InboxStore } from "../storage/inboxStore";
 import { foldStandingNotices } from "./standingNotices";
 import type { WakeFacts } from "./wakes";
 
@@ -78,6 +79,7 @@ function* orders(of: readonly Make[], length: number): Generator<Make[]> {
 /** What reading `read` in order leaves a crewmate knowing. */
 function known(read: readonly (WakeFacts | undefined)[]) {
   const guidance = new Set<string>();
+  let current: readonly string[] = [];
   const taken = new Set<string>();
   const overrides = new Map<string, boolean>();
   let revision: number | undefined;
@@ -85,7 +87,8 @@ function known(read: readonly (WakeFacts | undefined)[]) {
   for (const facts of read) {
     if (facts?.kind === "task-policies-changed") {
       revision = facts.policies.revision;
-      for (const section of facts.guidance ?? []) guidance.add(section);
+      current = facts.guidance ?? [];
+      for (const section of [...(facts.guidanceBefore ?? []), ...current]) guidance.add(section);
     } else if (facts?.kind === "task-allowed-changed") {
       list = JSON.stringify(facts.allowed);
       for (const yes of [...(facts.takenBackBefore ?? []), facts.takenBack])
@@ -96,7 +99,8 @@ function known(read: readonly (WakeFacts | undefined)[]) {
   return JSON.stringify([
     revision,
     list,
-    [...guidance].sort(),
+    [...current].sort(),
+    [...guidance].filter((section) => !current.includes(section)).sort(),
     [...taken].sort(),
     [...overrides].sort(([a], [b]) => (a < b ? -1 : 1)),
   ]);
@@ -151,19 +155,21 @@ describe("the standing notices, folded", () => {
       expect(wrong.slice(0, 3)).toEqual([]);
     });
 
-  it("leave a set-aside row, one that holds its lane, a message and one past a send's own row as they are", () => {
+  it("leave a set-aside row, one that holds its lane, one whose attempts are spent, a message and one past a send's own row as they are", () => {
     const facts = policies("# Careful")(1);
     const setAside = inbox.enqueue("t2", { facts });
     inbox.markEscalated(setAside);
     const holds = inbox.enqueue("t2", { facts });
     db.prepare("UPDATE inbox SET stuck_at = 1 WHERE id = ?").run(holds);
+    const spent = inbox.enqueue("t2", { facts });
+    db.prepare("UPDATE inbox SET attempts = ? WHERE id = ?").run(INBOX_ATTEMPT_MAX, spent);
     const older = inbox.enqueue("t2", { facts });
     const newer = inbox.enqueue("t2", { facts: policies()(2) });
     const message = inbox.enqueue("t2", "Rebase and report.");
     const later = inbox.enqueue("t2", { facts: policies()(3) });
     foldStandingNotices(inbox, "t2", message);
     const left = inbox.allFor("t2").map((row) => row.id);
-    expect(left).toEqual([setAside, holds, newer, message, later]);
+    expect(left).toEqual([setAside, holds, spent, newer, message, later]);
     expect(left).not.toContain(older);
   });
 });

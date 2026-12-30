@@ -58,8 +58,11 @@ export function foldStandingNotices(inbox: NoticeLane, taskId: string, through: 
   if (groups.every((group) => group.length < 2)) return;
   inbox.transaction(() => {
     foldInto(inbox, policies, {
-      adds: (facts) => facts.guidance ?? [],
-      with: (facts, guidance) => ({ ...facts, guidance }),
+      adds: (facts) => [...(facts.guidanceBefore ?? []), ...(facts.guidance ?? [])],
+      with: (facts, sections) => ({
+        ...facts,
+        guidanceBefore: sections.filter((section) => !facts.guidance?.includes(section)),
+      }),
     });
     foldInto(inbox, allowed, {
       adds: (facts) => [

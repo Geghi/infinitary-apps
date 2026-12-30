@@ -773,7 +773,9 @@ and what became of a Review carefully press.
   and the notices left over wait for a later turn.
 - **Unread ones fold by what they mean.**
   Before each delivery reads the lane, `foldStandingNotices` makes one row of the notices about the same thing, saved ones included, so a full lane needs no migration or restart.
-  A policy notice carries every policy as it stands, so the newest replaces the older ones and keeps each runbook section they added.
+  A policy notice carries every policy as it stands,
+  so the newest replaces the older ones and keeps each runbook section only they added under a heading of its own (`guidanceBefore`),
+  since the policies as they stand may no longer call for it.
   An allowed-list notice carries the whole list, so the newest replaces the older ones and keeps each yes they said was taken back (`takenBackBefore`).
   An override notice is about one override, so only notices of the same words, holds, length and direction fold, into the last word on it; a different override keeps its own.
   The other kinds go once per event and do not fold.
