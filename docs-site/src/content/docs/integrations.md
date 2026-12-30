@@ -235,6 +235,8 @@ Infinitary keeps the sign-in in [Secrets](/secrets/) and renews it by itself.
 When the service ends it, the row says **needs a sign-in again**, with **Sign in again** on the row and in its menu.
 Signing in again keeps each action's switch, and sets every action back to **Asks you**.
 Removing the server forgets the sign-in, and ends it at the service where the service allows that.
+The service may still list Infinitary among its connected apps after you remove the server or sign in again, since each sign-in adds Infinitary there once.
+Settings then says where to clear it, such as **Settings**, **Notion MCP**, **Manage workspace clients** in Notion.
 
 #### Slack
 
