@@ -359,11 +359,13 @@ const SENT: { said: string; take: Setting["take"]; excerpts: string[]; comment: 
 /**
  * Formal verification, bounded check. The rule: whichever way the captain
  * sends notes on a card a reader's words reach, no string of any read below
- * shows one of those words outside a closed mark, and each read that holds
- * the notes shows their picked words inside marks and the captain's comment
- * outside; on an ordinary crewmate's card the same reads hold the notes with
- * no mark at all. Every way is tried with the reader's words plain and
- * forging a closing mark, and with either note and both.
+ * shows one of those words outside a closed mark, but for the card's title
+ * where a reply's message opens by naming the card to the crewmate that wrote
+ * it, and each read that holds the notes shows their picked words inside marks
+ * and the captain's comment outside; on an ordinary crewmate's card the same
+ * reads hold the notes with no mark at all. Every way is tried with the
+ * reader's words plain and forging a closing mark, and with either note and
+ * both.
  */
 describe("the notes the captain sends on a card, in every agent read", () => {
   const readers = (Object.keys(WAYS) as Way[]).flatMap((way) =>

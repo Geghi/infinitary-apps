@@ -610,9 +610,10 @@ export type WakeChoice = {
   carried?: ChoiceCarriedRecord;
   /**
    * An unsafe data reader's words reach the card (`readerWroteCard`), so the
-   * message marks what it quotes of it. The label, value, answers and notes
-   * stay as written here, since the turn's origin the captain reads takes them
-   * from it.
+   * message marks what it quotes of it. Every sender of a choice sets it, since
+   * a message without it serves the card's words as written. The label, value,
+   * answers and notes stay as written here, since the turn's origin the captain
+   * reads takes them from it.
    */
   readerCard?: true;
 };

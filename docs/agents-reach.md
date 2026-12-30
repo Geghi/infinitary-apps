@@ -262,9 +262,12 @@ What it says reaches the first mate between `reader-data` marks (`src/core/orche
   their comments as written,
   in every message, brief, review history and record read.
   One owner writes their lines (`carriedLines` in `src/core/orchestrator/readerReplies.ts`),
-  and it takes the card the choice was made on,
-  so a new message cannot leave the marks out;
-  a read of the saved notes marks them through `carriedWithAuthorWordsMarked`.
+  and it takes the card the choice was made on and whether a reader's words reach it.
+  A message knows that only from `readerCard`,
+  which whoever sends the choice sets from `readerWroteCard`:
+  a new sender sets it too,
+  since a message without it serves the card's words as written.
+  A read of the saved notes marks them through `carriedWithAuthorWordsMarked`.
   The saved copy of a message to a crewmate keeps a reader's words between their marks (`recordedSteerText`),
   and the Crewmate tab shows them without.
   Its `timeline` field marks whole the saved message that brought its crewmate a choice or a reply,

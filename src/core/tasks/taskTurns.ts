@@ -958,7 +958,8 @@ export class TaskTurns {
    * from outside it carries - a hold's event, fenced - stay only in the
    * steer the crewmate's conversation holds, which the outside-data pass
    * visits; the timeline keeps a note in their place (docs/automation.md,
-   * "A rule that ends a hold"). Returns the
+   * "A rule that ends a hold"), but an unsafe data reader's words between
+   * their marks (`recordedSteerText`). Returns the
    * event id, which the issuing decision lists in its `controls`.
    */
   recordSteer(
