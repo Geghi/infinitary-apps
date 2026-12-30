@@ -59,19 +59,22 @@ export async function githubSince(
   };
 }
 
-export type GitHubSides = {
+/** One file as one side had it, GitHub or the person's own, and as it is drafted. */
+export type ChangedSides = {
   /** At the last share; `unknown` when GitHub no longer has that commit. */
   was: FileSide | "unknown";
   now: FileSide;
   draft: FileSide;
 };
 
-/** How a draft loses what GitHub gained in one file, or undefined when it holds all of it. */
+type Lost = Exclude<SettledHow, "behind">;
+
+/** How a draft loses what one side changed in one file, or undefined when it holds all of it. */
 export async function lossIn(
   scratchDir: string,
   path: string,
-  { was, now, draft }: GitHubSides,
-): Promise<SettledHow | undefined> {
+  { was, now, draft }: ChangedSides,
+): Promise<Lost | undefined> {
   if (sameBytes(now, draft)) return undefined;
   if (was === "unknown") return draft ? "clash" : "undone";
   if (sameBytes(was, now)) return undefined;
@@ -94,7 +97,7 @@ function lostFact(
   before: Record<string, unknown>,
   after: Record<string, unknown>,
   goes: Record<string, unknown>,
-): SettledHow | undefined {
+): Lost | undefined {
   const lost = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
     (key) => !sameFact(before[key], after[key]) && !sameFact(goes[key], after[key]),
   );

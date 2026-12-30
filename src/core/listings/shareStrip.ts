@@ -114,7 +114,7 @@ function changedStrip(
 
 /** What the version makes of the copy on GitHub and of the person's own, each only where it has something to say. */
 function besideStrip(
-  { github, settled = [], leftOut = [], notIn = [] }: VersionFacts,
+  { github, settled = [], leftOut = [] }: VersionFacts,
   { files }: ShareAskFacts,
   drawn: ReadonlyMap<string, string>,
 ): string {
@@ -143,6 +143,7 @@ function besideStrip(
     ),
     part(m.listingStripClash(), settle("clash")),
     part(m.listingStripUndone(), settle("undone")),
+    part(m.listingStripNotIn(), settle("behind")),
     part(
       m.listingStripLeftOut(),
       bullets(
@@ -151,7 +152,6 @@ function besideStrip(
         ),
       ),
     ),
-    part(m.listingStripNotIn(), bullets(notIn.map(named))),
   ].join("");
 }
 

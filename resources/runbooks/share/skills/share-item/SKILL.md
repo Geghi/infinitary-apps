@@ -124,7 +124,7 @@ So copy no folder of theirs over it, and undo nothing GitHub gained.
    When it says how the captain's own copy stood is unknown, compare their folder with yours and take over what is new yourself.
 2. Settle each place it lists under `clashes`.
    Read the three sides, write the file as it should be, and keep what both meant where you can.
-   Never pick a side silently: draft with `--settles "<path>=<words>"`, saying what each side did and what this version does.
+   Never pick a side silently: draft with `--settles "<path>=<words>"`, saying what each side did and what this version does, also when GitHub's side stands.
 3. Set `version` in its manifest: the listed number's `fix` when something wrong now works, `adds` when it does something new, `breaks` when the panel reads more or something is gone.
 4. Read what changed for people from the task records and commit messages the answer names, and check each claim against the files.
    Where a record and the files differ, go by the files.
@@ -140,8 +140,9 @@ So copy no folder of theirs over it, and undo nothing GitHub gained.
 
    `infinitary-share-axi draft --folder <folder> --note "<for people>" --changed "<sentence>" --changed "<sentence>"`
 
-   When it says the version drops or takes back a change GitHub gained, put that change back.
-   Only when the version should differ on purpose, name the file with `--settles`; the card shows it.
+   When it says the version drops or alters a change GitHub gained or the captain made, put that change back.
+   A change the captain made after you started counts too: start again from step 1 to take it in.
+   Only when the version should differ on purpose, name the file with `--settles`; the card shows it, and what is left of the captain's change waits for a later version.
 7. Title the card "Share <name> <version>", and say in one or two sentences what people get.
    Say that a reply changes the number or the note. Name a clash and what you propose in a sentence of its own.
    The app draws the number, the note, what changed, what is kept from GitHub, what is left out and the files; repeat none of it.

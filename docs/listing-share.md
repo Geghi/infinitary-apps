@@ -78,6 +78,8 @@ file by file by git's hash,
 never with the other copy,
 since a share may leave a change out on purpose.
 The app's own stamp on a panel's manifest (`origin.taskId`) is no change.
+After a share each copy's files are its new saved state, but a file whose change in the person's own the version dropped or altered keeps its earlier one (`ownBehind`, `src/core/listings/ownCopy.ts`),
+so Mine still says theirs changed and the next version meets that change again.
 
 | It says | When | Buttons |
 | --- | --- | --- |
@@ -101,12 +103,11 @@ The changed files are named under them, and a change nothing describes says so.
 
 **Keep to myself** moves only the person's own saved state forward, to the state its line described; one that changed again meanwhile is refused.
 The link keeps what was kept,
-and a later draft whose files carry a line that change brought is refused, naming the change and those lines,
-until the crewmate takes them out,
+and a later draft whose files carry a line that change brought, lack a line it took away or hold its picture is refused, naming the change and those lines,
+until the crewmate takes the change out,
 or the person says to share it after all (`--share-kept` with the change's name;
 `src/core/listings/keptChanges.ts`).
 Only a named change the draft holds goes out at the click; every other one stays kept.
-A line a kept change took away, and a file that is not text, are not held back.
 
 **Reading GitHub**: each shared repository is read at most once a day in the background, and when Mine opens or a listing is matched, through the person's github.com sign-in.
 It is found by its number, so a renamed one is followed.
@@ -127,7 +128,7 @@ So it undoes nobody's change there, and what the person keeps to themselves stay
 1. The repository's default branch is fetched, and the item's folder in it is every file the version starts with.
 2. Each file that changed in the person's own copy since its saved state is merged in, with that saved state as the merge's base (`mergeFile`, `src/core/listings/fileMerge.ts`).
    A change kept to themself is in the base, so it is no change to bring.
-   A panel's manifest and a `runbook.json` merge by their facts, leaving out the app's own stamp, the author's name and the version number.
+   A panel's manifest and a `runbook.json` merge by their facts, leaving out the app's own stamp and the version number.
 3. Where both sides changed one place, GitHub's file stays and its three sides are written beside the version, under `clashes`, for the crewmate to settle.
 4. The answer tells what changed on each side by its tasks and commits, what stays out, the next version numbers, and the made-up samples its last pictures were drawn from.
 
@@ -137,6 +138,8 @@ It writes to a new folder of the crewmate's, sends GitHub nothing and changes no
 
 - Every file GitHub changed since the last share is read again, and one the draft drops or takes back, in whole or in part, stops it (`lossIn`, `src/core/listings/githubChanges.ts`).
   The crewmate puts the change back, or names the file with `--settles` and says what each side did and what the version does, which the card then shows.
+- Every file that changed in the person's own by the time of the draft is held to the same rule, so nothing of theirs is dropped without words on the card either.
+  `--settles` is taken for each of those files, also where GitHub's side stands.
 - Its number comes after the listed one.
   The crewmate proposes it: a fix, something new, or a panel that reads more or drops something.
 - It carries `--note`, one or two sentences for the people who added it, and `--changed`, a sentence for each thing that changed.
@@ -257,8 +260,8 @@ A new version's card tells it in words instead, never as the lines of a file bef
 - its number after the one it follows, and the note to people;
 - what changed, a sentence each, then each file it touched, which opens whole as it will be;
 - what is kept from GitHub, by its files and the commits that touched them;
-- each place both sides changed and each change of GitHub's undone, in the crewmate's words;
-- what is left out because the person keeps it to themself, and any file of theirs that changed and is not in the version;
+- each place both sides changed, each change of GitHub's undone and each change of the person's own not in the version, in the crewmate's words;
+- what is left out because the person keeps it to themself;
 - the files nobody touched, folded under their count, and the listing, folded unless its words changed.
   The two pictures stand in the open only when they were drawn again.
 

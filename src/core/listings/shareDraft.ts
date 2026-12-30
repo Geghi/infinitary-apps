@@ -17,6 +17,7 @@ import type { HeldIdentifier } from "../feedback/guard";
 import { type ListingRefusal, treeFiles } from "../plugins/listingCheck";
 import { copyPlainTree } from "../plugins/pluginSource";
 import type { LastShared } from "./githubChanges";
+import type { ItemPlace } from "./ownCopy";
 import { checkShare } from "./shareCheck";
 import type { Account, Repository, ShareGitHub } from "./shareGitHub";
 import {
@@ -56,7 +57,7 @@ export type DraftInput = {
   note?: string;
   /** What changed in the captain's own since the last version, a sentence each, for the card. */
   changed?: string[];
-  /** Each file where the version holds GitHub's change otherwise, with what each side did and what it does. */
+  /** Each file where the version drops or alters what one side changed, with what each side did and what it does. */
   settles?: { path: string; words: string }[];
 };
 
@@ -64,6 +65,8 @@ export type DraftInput = {
 export type LastShare = LastShared & {
   /** The changes kept to themself that stay out, whose words no public note may hold. */
   private: readonly string[];
+  /** The captain's own item since then: its files that changed, in the trees that hold them before and after. */
+  own?: { place: ItemPlace; from: string; to: string; files: readonly string[] };
 };
 
 export type DraftHost = {
@@ -76,7 +79,13 @@ export type DraftHost = {
   now: () => number;
 };
 
-export type Drafted = { share: ShareAskFacts } | { refusals: ListingRefusal[] };
+export type Drafted =
+  | {
+      share: ShareAskFacts;
+      /** Files whose change in the captain's own the share drops or alters. */
+      behind?: readonly string[];
+    }
+  | { refusals: ListingRefusal[] };
 
 const refused = (why: string, fix?: string): Drafted => ({
   refusals: [{ why, ...(fix ? { fix } : {}) }],
@@ -242,6 +251,7 @@ async function draft(
   if (wrong.length > 0) return { refusals: wrong };
   const shown = sharedFiles(tree, was);
   return {
+    ...(built ? { behind: built.behind } : {}),
     share: {
       change: "list",
       login: account.login,

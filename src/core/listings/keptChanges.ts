@@ -110,7 +110,10 @@ export async function heldIn(
   { from, to, shared, draft }: KeptSides,
 ): Promise<Omit<HeldFile, "path"> | undefined> {
   if (sameBytes(from, to) || sameBytes(draft, shared)) return undefined;
-  if (!draft) return to ? undefined : { lines: [], back: linesOf(shared) };
+  if (!draft)
+    return to
+      ? undefined
+      : { lines: [], back: isText(shared) ? linesOf(shared).filter(Boolean) : [] };
   if (![from, to, shared, draft].every(isText))
     return sameBytes(draft, to) || (!from && !shared) ? { lines: [], back: [] } : undefined;
   const sides = [from, to, shared, draft];

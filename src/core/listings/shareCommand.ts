@@ -18,6 +18,7 @@ import { copyPlainTree } from "../plugins/pluginSource";
 import { changedFiles } from "./copyStands";
 import { type HeldChange, heldLines, keptInDraft } from "./keptChanges";
 import { startVersion } from "./newVersion";
+import { ownBehind } from "./ownCopy";
 import { type PanelPreviewer, savePanelPreviews } from "./panelPreview";
 import { checkShare, refusalLines } from "./shareCheck";
 import {
@@ -379,14 +380,27 @@ async function draftLinked(
   const out = kept.filter((change) => !input.sharesKept?.includes(keptId(change)));
   // The last share of another listing says nothing of this one's files.
   const last = linked?.listing === draft.id ? linked.shared : undefined;
+  const own =
+    linked?.own && from?.state
+      ? {
+          place: from.place,
+          from: linked.own.tree,
+          to: from.state.tree,
+          files: changedFiles(linked.own.files, from.state.files),
+        }
+      : undefined;
   const drafted = await draftShare(
     root,
     input,
     host,
-    last && { ...last, private: out.flatMap(({ changes }) => changes.map(({ words }) => words)) },
+    last && {
+      ...last,
+      private: out.flatMap(({ changes }) => changes.map(({ words }) => words)),
+      ...(own ? { own } : {}),
+    },
   );
   if ("refusals" in drafted || !from) return drafted;
-  const { share } = drafted;
+  const { share, behind = [] } = drafted;
   const { repository, listing } = share;
   const files = join(share.dir, "files", listing.id);
   const scratch = join(share.dir, "scratch");
@@ -419,27 +433,22 @@ async function draftLinked(
   const leftOut = kept
     .filter((change) => !sharesKept.includes(keptId(change)))
     .map(({ changes, files }) => ({ words: changes.map(({ words }) => words), files }));
-  const drafts = new Map(share.files?.map(({ path, blob }) => [path, blob]));
-  // Theirs still to come: changed in their own copy, while the version has the file as GitHub does.
-  const notIn =
+  // What the version leaves behind is still to come, so the click may not save it as shared.
+  const state =
     linked?.own && from.state
-      ? changedFiles(linked.own.files, from.state.files).filter((path) => {
-          const theirs = onGitHub.get(path);
-          return drafts.get(path) === theirs && from.state?.files[path] !== theirs;
-        })
-      : [];
+      ? await ownBehind(from.place, linked.own, from.state, behind, join(scratch, "behind-index"))
+      : from.state;
   const samples = await samplesFor(root, share.files ?? []);
   return {
     share: {
       ...share,
-      own: { item: from.item, state: from.state },
+      own: { item: from.item, state },
       ...(sharesKept.length > 0 ? { sharesKept } : {}),
       ...(share.version
         ? {
             version: {
               ...share.version,
               ...(leftOut.length > 0 ? { leftOut } : {}),
-              ...(notIn.length > 0 ? { notIn } : {}),
             },
           }
         : {}),

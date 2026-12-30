@@ -97,8 +97,11 @@ export type SharedFile = {
   picture?: string;
 };
 
-/** `undone`: a version drops or takes back part of what GitHub gained; `clash`: both sides changed the same place. */
-export type SettledHow = "undone" | "clash";
+/**
+ * `undone`: a version drops or takes back part of what GitHub gained; `clash`: both sides changed the same place;
+ * `behind`: only the person's own changed, and the version drops or alters part of it.
+ */
+export type SettledHow = "undone" | "clash" | "behind";
 
 /**
  * What a share of an item already on GitHub says of the copy it builds on
@@ -114,18 +117,22 @@ export type VersionFacts = {
   changed?: string[];
   /** What GitHub gained since the last share and this version keeps. */
   github?: { files: string[]; changes: CopyChange[] };
-  /** Each file where this version holds GitHub's change otherwise, with what each side did and what it does now. */
+  /** Each file where this version drops or alters what one side changed, with what each side did and what it does now. */
   settled?: { path: string; how: SettledHow; words: string }[];
   /** The changes kept to themself: what each did, and its files. */
   leftOut?: { words: string[]; files: string[] }[];
-  /** Files of their own that changed and that this version takes nothing of. */
-  notIn?: string[];
   /** The public name, line or license is another one now. */
   reworded?: true;
 };
 
 /** One item's files as the personal workspace held them: a tree in its git, and each file's hash. */
-export type CopyState = { commit: string; tree: string; files: Record<string, string> };
+export type CopyState = {
+  commit: string;
+  tree: string;
+  files: Record<string, string>;
+  /** Files a version left behind, each at an earlier state than `commit`: the commit it is still level with. */
+  behind?: Record<string, string> | undefined;
+};
 
 /**
  * A share kept on its task until the captain's click (`ForgeWriteAsk.share`).

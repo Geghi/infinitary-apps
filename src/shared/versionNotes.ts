@@ -1,3 +1,4 @@
+import { compareSemver } from "./semver";
 import { cutText } from "./textCut";
 
 /**
@@ -66,14 +67,19 @@ export function nextVersions(version: string): { fix: string; adds: string; brea
   };
 }
 
-const numbersOf = (version: string) => (version.split("-")[0] ?? "").split(".").map(Number);
+const coreOf = (version: string) => version.split("-")[0] ?? "";
+const numbersOf = (version: string) => coreOf(version).split(".").map(Number);
+
+/** A listing's number may be short, as 1.2 is for 1.2.0, or lead a part with zeros. */
+function wholeOf(version: string): string {
+  const core = coreOf(version);
+  const parts = [...core.split("."), "0", "0"].slice(0, 3);
+  return parts.map((part) => part.replace(/^0+(?=\d)/, "")).join(".") + version.slice(core.length);
+}
 
 /** Whether `version` comes after `was`; a preview of a number comes before that number. */
 export function isNewer(version: string, was: string): boolean {
-  const [a, b] = [numbersOf(version), numbersOf(was)];
-  for (const at of [0, 1, 2]) {
-    const apart = (a[at] ?? 0) - (b[at] ?? 0);
-    if (apart !== 0) return apart > 0;
-  }
-  return was.includes("-") && (!version.includes("-") || version > was);
+  const [a, b] = [wholeOf(version), wholeOf(was)];
+  // A listing takes preview words Semantic Versioning does not, and those say no order.
+  return (compareSemver(a, b) ?? compareSemver(coreOf(a), coreOf(b)) ?? 0) > 0;
 }

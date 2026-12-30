@@ -156,6 +156,40 @@ it("names each whole file GitHub gained, changed or took away that a draft holds
   expect(wrong).toEqual([]);
 });
 
+it("finds a kept change of a whole file wherever a draft holds the file as that change made it", async () => {
+  const names = Object.keys(WHOLE);
+  const cases = names.flatMap((from) =>
+    names.flatMap((to) =>
+      names.flatMap((shared) => names.map((draft) => ({ from, to, shared, draft }))),
+    ),
+  );
+  let holding = 0;
+  const wrong = await every(
+    cases,
+    ({ from, to, shared, draft }) => ({
+      from: WHOLE[from],
+      to: WHOLE[to],
+      shared: WHOLE[shared],
+      draft: WHOLE[draft],
+    }),
+    (sides) => heldIn(scratch, "notes", sides),
+    ({ from, to, shared, draft }, held) => {
+      if (from === to || draft === shared || draft === from)
+        return held ? `said ${JSON.stringify(held)}, and it holds none` : undefined;
+      // An emptied file tells of the kept change only where the shared copy still has what was there.
+      if (draft !== to || (to === "an empty file" && shared !== from)) return undefined;
+      holding++;
+      if (!held) return "holds a kept file, and nothing said so";
+      const quoted = [...held.lines, ...held.back];
+      return quoted.every((line) => line === "one" || line === "two")
+        ? undefined
+        : `quotes ${JSON.stringify(quoted)}`;
+    },
+  );
+  expect(wrong).toEqual([]);
+  expect(holding).toBeGreaterThan(100);
+});
+
 it.each([
   ["long", LONG],
   ["short", SHORT],

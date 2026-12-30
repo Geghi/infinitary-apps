@@ -12,12 +12,13 @@ import {
 } from "@shared/versionNotes";
 import { type ListingRefusal, treeFiles } from "../plugins/listingCheck";
 import { commitsOf, commitsTold, githubSince, lossIn } from "./githubChanges";
+import { bytesIn } from "./ownCopy";
 import type { DraftHost, DraftInput, LastShare } from "./shareDraft";
 
 /**
  * What a draft of an item already on GitHub is held to (docs/listing-share.md,
- * "A new version"): every change made there since the last share is in it or
- * named, its number is newer, and people who added it get a note.
+ * "A new version"): every change made there or in the person's own since the
+ * last share is in it or named, its number is newer, and people who added it get a note.
  */
 
 type Staged = {
@@ -66,10 +67,12 @@ const SAY = {
     `GitHub gained a change in ${path} since the last share, and this version drops or takes back some of it.`,
   clash: (path: string) =>
     `GitHub gained a change in ${path} since the last share, and this version has another in the same place.`,
+  behind: (path: string) =>
+    `The captain changed ${path} in their own since the last share, and this version drops or alters some of it.`,
   settle: (path: string) =>
-    `Put GitHub's change back in your copy, or start again with the version command. When the version should differ, draft with --settles ${JSON.stringify(`${path}=<what each side did, and what this version does>`)}: the card shows those words, so the captain sees it before they share.`,
+    `Put the change back in your copy, or start again with the version command. When the version should differ, draft with --settles ${JSON.stringify(`${path}=<what each side did, and what this version does>`)}: the card shows those words, so the captain sees it before they share.`,
   nothing: (path: string) => ({
-    why: `--settles names ${path}, but this version keeps everything GitHub has there.`,
+    why: `--settles names ${path}, but this version loses no change there.`,
     fix: "Leave that one out.",
   }),
 };
@@ -137,7 +140,7 @@ export async function onGitHubs(
   host: Pick<DraftHost, "isTaskKey" | "github">,
   repository: number,
   before: Listing | null,
-): Promise<{ version: VersionFacts } | { refusals: ListingRefusal[] }> {
+): Promise<{ version: VersionFacts; behind: string[] } | { refusals: ListingRefusal[] }> {
   const { bare, parent, folder, files } = staged;
   const refusals: ListingRefusal[] = [];
   const was = before ? newestListed(before).version : undefined;
@@ -158,16 +161,34 @@ export async function onGitHubs(
   const words = new Map((input.settles ?? []).map((one) => [one.path, one.words]));
   const settled: NonNullable<VersionFacts["settled"]> = [];
   const keeps: string[] = [];
-  for (const path of theirs.paths) {
-    const how = await lossIn(scratch, path, {
-      was: await theirs.was(path),
-      now: await theirs.now(path),
-      draft: drafted.get(path),
-    });
+  const behind: string[] = [];
+  const { own } = last;
+  for (const path of new Set([...theirs.paths, ...(own?.files ?? [])])) {
+    const draft = drafted.get(path);
+    const gained = theirs.paths.includes(path);
+    const lost = gained
+      ? await lossIn(scratch, path, {
+          was: await theirs.was(path),
+          now: await theirs.now(path),
+          draft,
+        })
+      : undefined;
+    const changed = own?.files.includes(path) ?? false;
+    const left =
+      own && changed
+        ? await lossIn(scratch, path, {
+            was: await bytesIn(own.place, own.from, path, scratch),
+            now: await bytesIn(own.place, own.to, path, scratch),
+            draft,
+          })
+        : undefined;
+    if (gained && !lost) keeps.push(path);
+    if (left) behind.push(path);
+    const how = lost ?? (left && !gained ? "behind" : left && "clash");
     const said = words.get(path);
-    if (how && said) settled.push({ path, how, words: said });
-    else if (how) refusals.push({ why: SAY[how](path), fix: SAY.settle(path) });
-    else keeps.push(path);
+    // A place both changed may be settled with nothing lost, and the card tells of it all the same.
+    if (said && (how || changed)) settled.push({ path, how: how ?? "clash", words: said });
+    else if (how) refusals.push({ why: SAY[lost ?? "behind"](path), fix: SAY.settle(path) });
   }
   for (const path of words.keys())
     if (!settled.some((one) => one.path === path)) refusals.push(SAY.nothing(path));
@@ -187,5 +208,6 @@ export async function onGitHubs(
       ...(keeps.length > 0 ? { github: { files: keeps, changes } } : {}),
       ...(settled.length > 0 ? { settled } : {}),
     },
+    behind,
   };
 }

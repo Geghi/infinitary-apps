@@ -16,6 +16,7 @@ const copyStateSchema = z.object({
   commit: z.string(),
   tree: z.string(),
   files: filesSchema,
+  behind: filesSchema.optional(),
 }) satisfies z.ZodType<CopyState>;
 
 const keptChangeSchema = z.object({

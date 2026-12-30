@@ -115,7 +115,7 @@ const share =
     if (said.length < answers.length) return { text: "" };
     // An answer past the shell's limit is kept for the task's next share command, which reads it.
     const late = (one: string) =>
-      /running: (?:draft|list|status|withdraw)|is still running, so this/.test(one);
+      /running: (?:draft|list|status|version|withdraw)|is still running, so this/.test(one);
     if (late(said.at(-1) ?? "")) return bash(`${SHARE_COMMAND} status`);
     // A panel's copy is drawn before it is drafted, which the steps below do not count.
     const results = said.filter((one) => !late(one));
