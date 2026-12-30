@@ -1,4 +1,6 @@
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
 import {
@@ -142,9 +144,14 @@ async function fixture(imported = true, host = "github.com") {
   const withdrawn: string[] = [];
   const events: FmEvent[] = [];
   const branchReader = vi.fn(async () => "main");
-  const make = (hasWorkingCopy?: (repoId: string) => boolean, tasks?: TaskService) =>
+  const make = (
+    hasWorkingCopy?: (repoId: string) => boolean,
+    tasks?: TaskService,
+    fetchTimeoutMs?: number,
+  ) =>
     new ProjectContributions({
       hasWorkingCopy,
+      fetchTimeoutMs,
       repos,
       tasks,
       broadcastEvent: (event) => events.push(event),
@@ -648,6 +655,40 @@ describe("approved once-per-project contribution consent", () => {
       ),
     ).toThrow("The newer choice was kept.");
     expect(world.repos.get(id)?.contribution?.destination).toBe("fork");
+  });
+
+  // Outside issue #2549: no single change blocks the others for good.
+  it("lets the next choice through when the project's host never answers a fetch", async () => {
+    const world = await fixture(true);
+    const { id } = world.repo;
+    const route = { upstream: world.upstream, fork: world.fork };
+    world.repos.setContribution(id, { ...route, destination: "fork" });
+    let asked = 0;
+    const silent = createServer(() => {
+      asked += 1;
+    });
+    await new Promise<void>((resolve) => silent.listen(0, "127.0.0.1", resolve));
+    try {
+      const { port } = silent.address() as AddressInfo;
+      await git(world.folder, ["config", "--unset", `url.${world.upstreamDir}.insteadOf`]);
+      await git(world.folder, [
+        "config",
+        `url.http://127.0.0.1:${port}/.insteadOf`,
+        world.upstream.origin,
+      ]);
+      const service = world.make(undefined, undefined, 2_000);
+      const unanswered = service.choose(id, "upstream");
+      const next = service.choose(id, "fork");
+      await expect(unanswered).rejects.toThrow();
+      expect(asked).toBe(1);
+      expect((await next).contribution?.destination).toBe("fork");
+      expect(await git(world.folder, ["config", "--get", "remote.origin.url"])).toBe(
+        world.fork.origin,
+      );
+    } finally {
+      silent.closeAllConnections();
+      silent.close();
+    }
   });
 
   // N2/N4/N5 and the settled F4 decision: own task routing, not person-owned worktree format or transport.
