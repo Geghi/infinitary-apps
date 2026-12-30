@@ -945,7 +945,7 @@ The home tells each memory warning on a computer once: one Activity line naming 
 Later readings in the same warning tell nothing more, except a first turn to critical; a missing reading does not establish recovery.
 A warning ends only after the computer reads normal following 30 minutes without pressure, and only then can a new one begin ([heavy-runs.md](heavy-runs.md), "Capacity and pressure").
 The wake carries the observed task shares, unclaimed use, process count and swap occupancy when available.
-The first mate decides what to steer; this observation path never kills, pauses, slows or gates a run, as a Mac's separate hard memory limit does ([run.md](run.md#the-hard-memory-limit), "The hard memory limit").
+The first mate decides what to steer; this observation path never kills, pauses, slows or gates a run.
 The task record’s Use row reads these same live observations, with explicit unavailable words when they are missing or stale.
 The separate [heavy-run line](heavy-runs.md) consumes the completed sample to admit caller-declared programs, retains their groups across restart, and supplies the task record's separate Run row.
 Its order shares the resource feed's cadence and is asked of every computer that runs work.
