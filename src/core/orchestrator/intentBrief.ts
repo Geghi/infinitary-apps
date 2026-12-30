@@ -698,7 +698,7 @@ export const ANSWER_MARK_WORDS = `Mark the card that is your answer answering on
  * Both shapes say which of its cards closes it (INF-1226): the captain's
  * choice on a card its crewmate declared `continues`, or one that asks a
  * permission (#3264), comes back to the crewmate, and a choice on any other
- * closes the task answered once no other card on it still asks
+ * closes the task answered once nothing on it still asks
  * (`DeclaredCloses.closeAnsweredTask`).
  */
 export function renderAnswerShapeSection(internalStep = false, kind?: WorkKind): string {
