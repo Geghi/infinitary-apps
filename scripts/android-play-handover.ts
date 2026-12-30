@@ -468,25 +468,25 @@ async function checkPlugin() {
 }
 
 /**
- * Every step from testers to everyone, each the real `move` command in a process of its own, for a build 4242 and the
- * fix 4243 over a public 4241. Gradle's part, the open edit with the listing, is opened here.
+ * Every step from testers to everyone, each the real `move` command in a process of its own, for a build 4242, its
+ * replacements 4243 and 4244 and a later 4245 over a public 4241. Gradle's part, the open edit with the listing, is opened here.
  */
 async function checkSteps() {
   const work = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "play-steps-"));
   const editFile = join(root, "android", "app", "build", "gpp", "com.getinfinitary.app.txt");
   if (existsSync(dirname(editFile))) throw new Error(`${dirname(editFile)} already exists; the check writes its own edit there.`);
   const HOUR = 3_600_000;
-  const versions: Record<string, string> = { "4241": "0.0.9", "4242": "0.1.0", "4243": "0.1.1" };
+  const versions: Record<string, string> = { "4241": "0.0.9", "4242": "0.1.0", "4243": "0.1.1", "4244": "0.1.2", "4245": "0.2.0" };
   const completed = (code: string) => ({ name: versions[code], versionCodes: [code], status: "completed" });
   type StepRun = { id: number; run_number: number; display_title: string; conclusion: string | null; created_at: string; completed_at?: string };
   const runs: StepRun[] = Object.entries(versions).map(([code, version]) => ({
     id: Number(code), run_number: Number(code), display_title: `Infinitary for Android ${version} — internal track`, conclusion: "success", created_at: new Date(0).toISOString(),
   }));
   const certificate = makeCertificate(work);
-  const play = await startPlay(certificate, { internal: ["4242", "4243"].map(completed), alpha: [completed("4241")], production: [completed("4241")] }, (path) => {
+  const play = await startPlay(certificate, { internal: ["4242", "4243", "4244", "4245"].map(completed), alpha: [completed("4241")], production: [completed("4241")] }, (path) => {
     if (path === RUNS_PATH) return { total_count: runs.length, workflow_runs: runs };
-    // Build 4243 is build 4242 plus one commit.
-    if (path === "/compare/android-v0.1.0...android-v0.1.1") return { status: "ahead", ahead_by: 1 };
+    // Build 4244 is build 4243 plus one commit.
+    if (path === "/compare/android-v0.1.1...android-v0.1.2") return { status: "ahead", ahead_by: 1 };
     const [, id, jobs] = /^\/actions\/runs\/(\d+)(\/jobs)?$/.exec(path) ?? [];
     const run = runs.find((known) => String(known.id) === id);
     if (!run || !jobs) return run;
@@ -539,6 +539,11 @@ async function checkSteps() {
     console.log(`  New phones get build ${now[0]} as testers and build ${now[1]} from the public release.`);
     if (!isDeepStrictEqual(now, [testers, everyone])) failures.push(`New phones get builds ${now.join(" and ")}, not ${testers} and ${everyone}.`);
   };
+  /** The reviews canceled since the last look are these alone. */
+  const cancels = (...reviews: string[]) => {
+    const canceled = standIn.canceled.splice(0);
+    if (!isDeepStrictEqual(canceled, reviews)) failures.push(`Google lost its review of ${canceled.join(", ") || "nothing"}, not ${reviews.join(", ") || "nothing"}.`);
+  };
   const decides = () => event("Google approves what it reviews.", standIn.decide);
   const publishes = () => event("Publish is pressed in Play Console.", standIn.publish);
   const publish = { CAPTAIN_CHOICE: "publish" };
@@ -582,19 +587,52 @@ async function checkSteps() {
     console.log("\n== A stop while Google reviews, and the fix that replaces the build ==");
     event("Google starts reviewing a store listing.", () => standIn.startReview("the store listing"));
     await ask("halted", "4242", "press Halt on the release in Play Console now", { refused: true });
-    if (standIn.canceled.length > 0) failures.push("A halt canceled Google's review.");
+    await ask("closed", "4243", "The commit never cancels a review Google is running", { refused: true });
+    cancels();
+    event("Build 4242 is halted in Play Console.", () => ["alpha", "production"].forEach((track) => standIn.console(track, "4242", "halted")));
+    gives("4241", "4241");
     await ask("closed", "4243", "Play committed the listing and version code 4243", { REPLACES: "4242" });
-    if (!isDeepStrictEqual(standIn.canceled, ["the store listing"])) failures.push(`The replacement canceled ${standIn.canceled.join(", ") || "nothing"}, not the review in its way.`);
+    cancels("the store listing");
+    const notes = (standIn.committed().tracks.alpha as { releaseNotes?: { text: string }[] }[])[0]?.releaseNotes?.[0]?.text;
+    console.log(`  What's new for testers: ${notes}`);
+    if (!notes?.includes("1. Join a computer\n2. Read one long card to its end\n3. Swipe through Home")) failures.push("The replacement's What's new does not name the three things to try.");
     decides();
     await ask("publishable", "4243", "to give testers build 4243");
     publishes();
-    const fixed = await ask("soaking", "4243", "Testers have build 4243");
+    gives("4243", "4241");
+    await ask("soaking", "4243", "Testers have build 4243");
     await ask("production", "4243", "Managed publishing holds it");
+    const review = standIn.inReview()!;
+    await ask("halted", "4243", "press Halt on the release in Play Console now", { refused: true });
+    cancels();
+    await ask("closed", "4244", "Play committed the listing and version code 4244", { REPLACES: "4243" });
+    cancels(review);
+    if (JSON.stringify(standIn.committed().tracks.production).includes("4243")) failures.push("The replacement left the stopped build in the public review.");
+    decides();
+    await ask("publishable", "4244", "to give testers build 4244");
+    publishes();
+    gives("4244", "4241");
+    const fixed = await ask("soaking", "4244", "Testers have build 4244");
+    await ask("production", "4244", "Managed publishing holds it");
     decides();
     event("Six hours pass.", () => (fixed.completed_at = new Date(Date.now() - 6 * HOUR).toISOString()));
-    await ask("publishable", "4243", "6 h 0 min of 6 h as a fix alone on build 4242", { REPLACES: "4242", ...publish });
+    await ask("publishable", "4244", "6 h 0 min of 6 h as a fix alone on build 4243", { REPLACES: "4243", ...publish });
     publishes();
-    gives("4243", "4243");
+    gives("4244", "4244");
+
+    console.log("\n== A build sent to testers in Play Console ==");
+    event("Build 4245 is released to testers in Play Console.", () => {
+      standIn.answer({ method: "POST", path: `${API}/edits`, query: new URLSearchParams() }, "{}");
+      const edit = `${API}/edits/${standIn.openEdit()}`;
+      standIn.answer({ method: "PUT", path: `${edit}/tracks/alpha`, query: new URLSearchParams() }, JSON.stringify({ releases: [completed("4245")] }));
+      standIn.answer({ method: "POST", path: `${edit}:commit`, query: new URLSearchParams() }, "");
+    });
+    decides();
+    publishes();
+    gives("4245", "4244");
+    await ask("closed", "4245", "Testers already have build 4245");
+    await ask("soaking", "4245", "Testers have build 4245");
+    await ask("production", "4245", "Managed publishing holds it");
   } finally {
     rmSync(dirname(editFile), { recursive: true, force: true });
     await play.stop();
