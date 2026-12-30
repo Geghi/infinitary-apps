@@ -20,6 +20,8 @@ vi.mock("node:child_process", async (load) => ({
   ...(await load<typeof import("node:child_process")>()),
   spawn: () => spawned.child,
 }));
+// Building the environment for each start would be most of this check's time, and the stand-in ignores it.
+vi.mock("../hostEnv", () => ({ hostEnv: () => ({}) }));
 
 const LINES = 3;
 const CHUNKS = 3;
