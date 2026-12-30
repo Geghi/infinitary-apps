@@ -937,7 +937,7 @@ describe("the TestFlight tag", () => {
     const refusal = tagRelease(tagEnv, github([[403, {}]]).request, "android-v");
     await expect(refusal).rejects.toThrow(`may not tag ${tagSource}`);
     await expect(refusal).rejects.toThrow(
-      "Make the tag android-v0.24.0 on that commit with a GitHub sign-in that may change workflow files",
+      "Make the tag android-v0.24.0 on that commit with a GitHub sign-in that may change workflow files, then run this failed job again",
     );
   });
 

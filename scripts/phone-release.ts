@@ -366,7 +366,7 @@ export async function tagRelease(env: Environment, request: typeof fetch = fetch
   if (created.status === 201) return `Tagged ${source} as ${tag}.`;
   // GitHub refuses the run's token a tag on a commit whose workflow files differ from main's (docs/alpha.md, "When main's workflow files changed").
   if (created.status === 403) {
-    throw new Error(`Creating ${tag} answered HTTP 403: this run's token may not tag ${source} while main's .github/workflows/ files differ from that commit's. Make the tag ${tag} on that commit with a GitHub sign-in that may change workflow files; it is this job's only work, so nothing needs to run again.`);
+    throw new Error(`Creating ${tag} answered HTTP 403: this run's token may not tag ${source} while main's .github/workflows/ files differ from that commit's. Make the tag ${tag} on that commit with a GitHub sign-in that may change workflow files${prefix === "android-v" ? ", then run this failed job again: a fix alone takes the shorter time only when its upload's whole run passed" : "; it is this job's only work, so nothing needs to run again"}.`);
   }
   if (created.status !== 422) throw new Error(`Creating ${tag} answered HTTP ${created.status}.`);
   // GitHub answers 422 both for a tag that exists and for a refused name, so only a read tells them apart.
