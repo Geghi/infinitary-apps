@@ -174545,7 +174545,6 @@
                     "type": "string",
                     "enum": [
                       "task",
-                      "project",
                       "always",
                       "short"
                     ]
@@ -175504,10 +175503,6 @@
                   "type": "boolean",
                   "const": true
                 },
-                "forProject": {
-                  "type": "boolean",
-                  "const": true
-                },
                 "bySetting": {
                   "type": "boolean",
                   "const": true
@@ -175656,33 +175651,6 @@
                 "program",
                 "secrets",
                 "task"
-              ]
-            }
-          },
-          "projectAllowances": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "secret": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-                },
-                "project": {
-                  "type": "string"
-                },
-                "usedOn": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "id",
-                "secret",
-                "project",
-                "usedOn"
               ]
             }
           },
@@ -176595,10 +176563,6 @@
                   "type": "boolean",
                   "const": true
                 },
-                "forProject": {
-                  "type": "boolean",
-                  "const": true
-                },
                 "bySetting": {
                   "type": "boolean",
                   "const": true
@@ -176747,33 +176711,6 @@
                 "program",
                 "secrets",
                 "task"
-              ]
-            }
-          },
-          "projectAllowances": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "secret": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-                },
-                "project": {
-                  "type": "string"
-                },
-                "usedOn": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "id",
-                "secret",
-                "project",
-                "usedOn"
               ]
             }
           },
@@ -178205,10 +178142,6 @@
                   "type": "boolean",
                   "const": true
                 },
-                "forProject": {
-                  "type": "boolean",
-                  "const": true
-                },
                 "bySetting": {
                   "type": "boolean",
                   "const": true
@@ -178357,33 +178290,6 @@
                 "program",
                 "secrets",
                 "task"
-              ]
-            }
-          },
-          "projectAllowances": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "secret": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-                },
-                "project": {
-                  "type": "string"
-                },
-                "usedOn": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "id",
-                "secret",
-                "project",
-                "usedOn"
               ]
             }
           },
@@ -205660,8 +205566,7 @@
                         "type": "string",
                         "enum": [
                           "setting",
-                          "task",
-                          "project"
+                          "task"
                         ]
                       }
                     },
@@ -205797,10 +205702,7 @@
               },
               "allowedBy": {
                 "type": "string",
-                "enum": [
-                  "setting",
-                  "project"
-                ]
+                "const": "setting"
               }
             },
             "required": [
