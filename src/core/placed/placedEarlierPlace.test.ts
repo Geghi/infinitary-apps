@@ -292,10 +292,10 @@ describe("a task whose home keeps a place from an earlier conversation (INF-1497
    * go of every event, and the home, which took them as already heard, still
    * shows the turn running with words waiting for its end.
    */
-  async function stuckBehindEarlierPlace() {
+  async function stuckBehindEarlierPlace(build: { changes?: readonly string[] } = OLDER) {
     const computerLines: string[] = [];
     const at = await world(undefined, {
-      ...OLDER,
+      ...build,
       computerLog: (line) => computerLines.push(line),
     });
     const earlierHome = at.home();
@@ -361,14 +361,21 @@ describe("a task whose home keeps a place from an earlier conversation (INF-1497
     await confirmed;
   });
 
-  it("gets a task going whose turn there an earlier home took as heard, once the home restarts with this fix, with no hand edit (INF-12258)", async () => {
-    const { at, counted } = await stuckBehindEarlierPlace();
-    await at.restartHome();
-    const home = at.home();
-    // The words that waited go again at the restart, and this time their turn is heard.
-    await expect.poll(() => home.tasks.get("t-stuck")?.outcome).toBe("Made the header blue too.");
-    await expectCountTakenUp(home, counted);
-  });
+  // On this build it is a task whose move to another repository kept its stay (#2789).
+  it.each([
+    { on: "a computer built before stays", build: OLDER },
+    { on: "a computer that numbers stays", build: {} },
+  ])(
+    "gets a task going whose turn there an earlier home took as heard, once the home restarts with this fix, with no hand edit, on $on (INF-12258, #2789)",
+    async ({ build }) => {
+      const { at, counted } = await stuckBehindEarlierPlace(build);
+      await at.restartHome();
+      const home = at.home();
+      // The words that waited go again at the restart, and this time their turn is heard.
+      await expect.poll(() => home.tasks.get("t-stuck")?.outcome).toBe("Made the header blue too.");
+      await expectCountTakenUp(home, counted);
+    },
+  );
 
   it("ends a turn there an earlier home took as heard once that computer is back, and the next words start a turn (INF-12258)", async () => {
     const { at, skipped, counted } = await stuckBehindEarlierPlace();
