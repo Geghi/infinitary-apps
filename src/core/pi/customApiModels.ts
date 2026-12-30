@@ -10,6 +10,7 @@ import type {
 import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/providers/all";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import {
+  CUSTOM_REMOVED_REQUEST_KEYS,
   type CustomCapabilityProfile,
   type CustomModelCost,
   type CustomRequestFields,
@@ -31,6 +32,13 @@ export type CustomCapabilities = {
   thinkingLevelMap?: ThinkingLevelMap;
   compat: OpenAICompletionsCompat | OpenAIResponsesCompat | AnthropicMessagesCompat;
   cacheRetentions: CacheRetention[];
+  /**
+   * The lifetime Long asks for on a Responses profile with explicit cache
+   * mode, in place of Pi's 30 minutes, which OpenAI already gives without
+   * asking. Absent on a snapshot saved before it, so a line sends no cache
+   * option at Long, as its check did, until it is saved again.
+   */
+  longCacheTtl?: "12h";
 };
 
 const chatPolicy: OpenAICompletionsCompat = {
@@ -338,12 +346,17 @@ function snapshotOf(source: Model<CustomApiProtocol>, profile: string): CustomCa
     cacheRetentions.push("short");
   // Pi defaults this compatibility flag to true; an explicit false restricts the profile.
   if (compat.supportsLongCacheRetention !== false) cacheRetentions.push("long");
+  const explicitLong =
+    protocol === "openai-responses" &&
+    cacheRetentions.includes("long") &&
+    (compat as OpenAIResponsesCompat).supportsExplicitPromptCacheMode === true;
   return {
     profile,
     reasoning: true,
     ...(source.thinkingLevelMap ? { thinkingLevelMap: { ...source.thinkingLevelMap } } : {}),
     compat,
     cacheRetentions,
+    ...(explicitLong ? { longCacheTtl: "12h" as const } : {}),
   };
 }
 
@@ -370,6 +383,18 @@ export function customModelCost(
     cacheRead: pick("cacheRead"),
     cacheWrite: pick("cacheWrite"),
   };
+}
+
+/**
+ * A saved connection may still hold a key the request policy owns (a file's
+ * sampling fields could set it before the reader dropped it). Pi merges
+ * sampling fields over the cache field it builds itself, so dropping it here
+ * keeps the person's cache choice the only one on the wire.
+ */
+function withoutRemovedKeys(params: Record<string, unknown>) {
+  const kept = structuredClone(params);
+  for (const key of CUSTOM_REMOVED_REQUEST_KEYS) delete kept[key];
+  return kept;
 }
 
 /** The same definition serves checks, the model menu and actual requests. */
@@ -409,9 +434,18 @@ export function customPiModel(input: {
       cacheRead: Number.NaN,
       cacheWrite: Number.NaN,
     },
-    ...(sampled?.samplingParams ? { samplingParams: { ...sampled.samplingParams } } : {}),
+    ...(sampled?.samplingParams
+      ? { samplingParams: withoutRemovedKeys(sampled.samplingParams) }
+      : {}),
     ...(sampled?.samplingParamsByThinkingLevel
-      ? { samplingParamsByThinkingLevel: structuredClone(sampled.samplingParamsByThinkingLevel) }
+      ? {
+          samplingParamsByThinkingLevel: Object.fromEntries(
+            Object.entries(sampled.samplingParamsByThinkingLevel).map(([level, params]) => [
+              level,
+              withoutRemovedKeys(params),
+            ]),
+          ),
+        }
       : {}),
     // A profile's strict-tool flag never reaches a custom address. Pi marks
     // only the tools that prefer strict sampling (read, edit, write) strict and
