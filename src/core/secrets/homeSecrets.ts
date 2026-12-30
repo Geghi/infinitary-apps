@@ -36,8 +36,7 @@ export function startHomeSecrets({
   emit,
   homeName,
   deviceById,
-  workDevices,
-  devices,
+  homeDevices: { work: workDevices, pairing: devices },
   broadcastEvent,
   alwaysOff,
   pageKeys,
@@ -55,8 +54,7 @@ export function startHomeSecrets({
   emit: CoreEventSink;
   homeName: () => string;
   deviceById: (id: string) => DeviceView | undefined;
-  workDevices: HomeDevices["work"];
-  devices: HomeDevices["pairing"];
+  homeDevices: Pick<HomeDevices, "work" | "pairing">;
   broadcastEvent: (event: FmEvent) => void;
   /** The home's own policy turns Always allowed off (`SecretsSettingsOptions.alwaysOff`). */
   alwaysOff: () => boolean;

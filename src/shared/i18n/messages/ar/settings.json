@@ -3062,12 +3062,12 @@
   "settingsSecretsPermissionsRecovery": "الأذونات تحتاج إلى استرداد",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "zero": "مسموح في {count} مشروع · {status}",
-    "one": "مسموح في مشروع واحد · {status}",
-    "two": "مسموح في مشروعين · {status}",
-    "few": "مسموح في {count} مشاريع · {status}",
-    "many": "مسموح في {count} مشروعًا · {status}",
-    "other": "مسموح في {count} مشروع · {status}"
+    "zero": "مسموح في {count} مشروع\u2003{status}",
+    "one": "مسموح في مشروع واحد\u2003{status}",
+    "two": "مسموح في مشروعين\u2003{status}",
+    "few": "مسموح في {count} مشاريع\u2003{status}",
+    "many": "مسموح في {count} مشروعًا\u2003{status}",
+    "other": "مسموح في {count} مشروع\u2003{status}"
   },
   "settingsSecretsProtected": "الأسرار المحمية",
   "settingsSecretsReading": "جارٍ قراءة الأسرار…",

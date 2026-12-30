@@ -2798,8 +2798,8 @@
   "settingsSecretsPermissionsRecovery": "Permissions need recovery",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "one": "Allowed in {count} project · {status}",
-    "other": "Allowed in {count} projects · {status}"
+    "one": "Allowed in {count} project\u2003{status}",
+    "other": "Allowed in {count} projects\u2003{status}"
   },
   "settingsSecretsProtected": "Protected secrets",
   "settingsSecretsReading": "Reading Secrets…",

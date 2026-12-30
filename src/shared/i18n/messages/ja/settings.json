@@ -2732,7 +2732,7 @@
   "settingsSecretsPermissionsRecovery": "権限の復元が必要です",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "other": "{count} 件のプロジェクトで許可 · {status}"
+    "other": "{count} 件のプロジェクトで許可\u2003{status}"
   },
   "settingsSecretsProtected": "保護されたシークレット",
   "settingsSecretsReading": "シークレットを読み込み中…",

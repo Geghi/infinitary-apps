@@ -2930,10 +2930,10 @@
   "settingsSecretsPermissionsRecovery": "Разрешения нужно восстановить",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "one": "Разрешено в {count} проекте · {status}",
-    "few": "Разрешено в {count} проектах · {status}",
-    "many": "Разрешено в {count} проектах · {status}",
-    "other": "Разрешено в {count} проекта · {status}"
+    "one": "Разрешено в {count} проекте\u2003{status}",
+    "few": "Разрешено в {count} проектах\u2003{status}",
+    "many": "Разрешено в {count} проектах\u2003{status}",
+    "other": "Разрешено в {count} проекта\u2003{status}"
   },
   "settingsSecretsProtected": "Защищённые секреты",
   "settingsSecretsReading": "Чтение секретов…",

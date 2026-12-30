@@ -2732,7 +2732,7 @@
   "settingsSecretsPermissionsRecovery": "权限需要恢复",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "other": "已在 {count} 个项目中允许 · {status}"
+    "other": "已在 {count} 个项目中允许\u2003{status}"
   },
   "settingsSecretsProtected": "受保护的机密",
   "settingsSecretsReading": "正在读取机密…",

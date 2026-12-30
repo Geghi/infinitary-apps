@@ -1,3 +1,4 @@
+import { FACT_GAP } from "@shared/factGap";
 import * as m from "@shared/i18n/messages.generated";
 import type { SecretsView } from "@shared/secrets";
 import { Button } from "../design";
@@ -28,7 +29,7 @@ export function ProjectYeses({
       <span>
         {m.settingsSecretsAllowedForProjectRow({ project: yes.project })}
         <span className="fm-secrets-muted">
-          {" · "}
+          {FACT_GAP}
           {view.alwaysOff
             ? m.allowOffPolicy()
             : m.settingsSecretsAllowedForProjectUsed({ when: spokenDayOf(yes.usedOn) })}

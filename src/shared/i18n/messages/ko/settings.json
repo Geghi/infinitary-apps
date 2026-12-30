@@ -2726,7 +2726,7 @@
   "settingsSecretsPermissionsRecovery": "권한 복구 필요",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "other": "프로젝트 {count}개에 허용됨 · {status}"
+    "other": "프로젝트 {count}개에 허용됨\u2003{status}"
   },
   "settingsSecretsProtected": "보호된 비밀 정보",
   "settingsSecretsReading": "비밀 정보를 읽는 중…",

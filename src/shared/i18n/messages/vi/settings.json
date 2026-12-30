@@ -2732,7 +2732,7 @@
   "settingsSecretsPermissionsRecovery": "Quyền truy cập cần được khôi phục",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "other": "Được cho phép trong {count} dự án · {status}"
+    "other": "Được cho phép trong {count} dự án\u2003{status}"
   },
   "settingsSecretsProtected": "Bí mật được bảo vệ",
   "settingsSecretsReading": "Đang đọc Bí mật…",

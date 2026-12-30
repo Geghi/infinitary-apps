@@ -2930,10 +2930,10 @@
   "settingsSecretsPermissionsRecovery": "Oprávnění je třeba obnovit",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "one": "Povoleno v {count} projektu · {status}",
-    "few": "Povoleno ve {count} projektech · {status}",
-    "many": "Povoleno v {count} projektu · {status}",
-    "other": "Povoleno v {count} projektech · {status}"
+    "one": "Povoleno v {count} projektu\u2003{status}",
+    "few": "Povoleno ve {count} projektech\u2003{status}",
+    "many": "Povoleno v {count} projektu\u2003{status}",
+    "other": "Povoleno v {count} projektech\u2003{status}"
   },
   "settingsSecretsProtected": "Chráněné tajné údaje",
   "settingsSecretsReading": "Načítání tajných údajů…",

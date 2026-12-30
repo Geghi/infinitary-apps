@@ -2864,9 +2864,9 @@
   "settingsSecretsPermissionsRecovery": "As permissões precisam de recuperação",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "one": "Permitido em {count} projeto · {status}",
-    "many": "Permitido em {count} projetos · {status}",
-    "other": "Permitido em {count} projetos · {status}"
+    "one": "Permitido em {count} projeto\u2003{status}",
+    "many": "Permitido em {count} projetos\u2003{status}",
+    "other": "Permitido em {count} projetos\u2003{status}"
   },
   "settingsSecretsProtected": "Segredos protegidos",
   "settingsSecretsReading": "Lendo Segredos…",

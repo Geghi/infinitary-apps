@@ -2930,10 +2930,10 @@
   "settingsSecretsPermissionsRecovery": "Uprawnienia wymagają odzyskania",
   "settingsSecretsProjectsStatus": {
     "plural": "count",
-    "one": "Dozwolony w {count} projekcie · {status}",
-    "few": "Dozwolony w {count} projektach · {status}",
-    "many": "Dozwolony w {count} projektach · {status}",
-    "other": "Dozwolony w {count} projektu · {status}"
+    "one": "Dozwolony w {count} projekcie\u2003{status}",
+    "few": "Dozwolony w {count} projektach\u2003{status}",
+    "many": "Dozwolony w {count} projektach\u2003{status}",
+    "other": "Dozwolony w {count} projektu\u2003{status}"
   },
   "settingsSecretsProtected": "Chronione sekrety",
   "settingsSecretsReading": "Odczytywanie Sekretów…",
