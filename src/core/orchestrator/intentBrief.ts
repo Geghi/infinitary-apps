@@ -1111,13 +1111,12 @@ export type BasisBriefFacts = {
 
 /**
  * The captain's last act on a source's cards, when it was no choice to go on
- * (`goesOnWithWork`): words, or a card put off, which only a reader can judge;
- * a choice that turned the work down; or that choice after another card, or an
- * earlier one, went on.
+ * (`goesOnWithWork`): words, or a card put off; or a choice that turned that
+ * card down, which may have asked about one part of the work alone.
  */
-export type CaptainStance = "in-words" | "declined" | "declined-after-going-on";
+export type CaptainStance = "in-words" | "declined";
 
-/** One more card of a source; `later` when the captain's newest say sits on it, past any choice to go on. */
+/** One more card of a source; `later` when the captain's last say on it is newer than on the first. */
 export type OtherCardFacts = AnsweredCardFacts & { title: string; later?: true };
 
 /** What a source hands over of one answered card. */
@@ -1217,7 +1216,7 @@ export function basisSectionParts(
   // i18n-exempt: served to a crewmate in its brief, stays English
   const lines: BriefPart[] = [
     source === "basis"
-      ? standing === "set-aside"
+      ? standing !== "stands"
         ? `This task names ${facts.key} "${facts.title}" as its basis.${ending} What that task recorded:`
         : `This work is grounded in ${facts.key} "${facts.title}", whose answer is the spec for it.${ending} What that task established:`
       : replaces
@@ -1307,25 +1306,18 @@ export function basisSectionParts(
 
 /**
  * What the record says a source's work is worth to the task that follows it:
- * it `stands`; the captain's last say on it was `in-words`, or turned part of
- * it down, which only a reader can judge; it was `set-aside`, dropped or
- * declined; or the captain asked to start it `again`, which continues it
- * however it ended.
+ * it `stands`; the captain's last say on it was no choice to go on, so it is
+ * theirs `to-read`; it was `set-aside`, dropped or discarded; or the captain
+ * asked to start it `again`, which continues it however it ended.
  */
-type Standing = "stands" | "in-words" | "set-aside" | "again";
+type Standing = "stands" | "to-read" | "set-aside" | "again";
 
 type StandingFacts = Pick<BasisBriefFacts, "ended" | "stance">;
-
-/** The closes that shipped a change, which no declined card undoes. */
-const SHIPPED: readonly (TaskClosedReason | undefined)[] = ["landed", "merged", "released"];
 
 function standingOf(facts: StandingFacts): Exclude<Standing, "again"> {
   // Failed work was stopped by an error, which turns nothing it found down.
   if (facts.ended?.status === "dropped" && facts.ended.reason !== "failed") return "set-aside";
-  if (!facts.stance) return "stands";
-  return facts.stance === "declined" && !SHIPPED.includes(facts.ended?.reason)
-    ? "set-aside"
-    : "in-words";
+  return facts.stance ? "to-read" : "stands";
 }
 
 function sourceStanding(facts: StandingFacts, source: BasisSource, builder: boolean): Standing {
@@ -1348,7 +1340,7 @@ function sourceStanding(facts: StandingFacts, source: BasisSource, builder: bool
 const CLOSING_WORDS: Record<Standing, string> = {
   stands:
     "Build on it rather than re-deriving it, and say in your report where it turned out to be wrong.",
-  "in-words":
+  "to-read":
     "The captain's last say on it was no choice to go on, so read what they wrote and chose on its cards first, the newest above all: build on what they accept rather than re-deriving it, leave what they turn down, and say in your report where it turned out to be wrong.",
   "set-aside":
     "That work was set aside, so it is no spec and no approval for this task: this task's own goal and words say what is wanted now. Its report, and any saved work named above, are there to read; take from them only what this task still wants, and say in your report what you took.",
@@ -1363,10 +1355,8 @@ function endingWords(facts: StandingFacts): string {
   // i18n-exempt: served to a crewmate in its brief, stays English
   const declined =
     facts.stance === "declined"
-      ? " The captain's choice on its card turned it down."
-      : facts.stance === "declined-after-going-on"
-        ? " The captain went on with it, and a later choice of theirs turned a card of it down."
-        : "";
+      ? " The captain's last choice on its cards turned one of them down."
+      : "";
   return `${closed}${declined}`;
 }
 

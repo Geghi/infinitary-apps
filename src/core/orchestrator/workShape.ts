@@ -3,6 +3,7 @@ import { cardPictureFiles } from "@shared/cardPictures";
 import {
   type Card,
   type CardAnswer,
+  type CardMessage,
   cardAnswersSchema,
   cardMessageText,
   goesOnWithWork,
@@ -503,11 +504,14 @@ export function sourceFacts(
 ): BasisBriefFacts {
   const timeline = options.tasks.timeline(basis.id);
   const [card, ...answered] = cards.answersForTask(basis.id);
-  const { stance, since } = captainStance(cards, basis.id);
+  const { stance, since, saidAt } = captainStance(options, cards, basis.id);
+  const sinceIds = new Set(since.map(({ id }) => id));
   const known = new Set([card, ...answered].map((entry) => entry?.id));
-  const later = since.filter(({ id }) => !known.has(id));
-  const laterIds = new Set(later.map(({ id }) => id));
-  const others = [...later, ...answered];
+  const others = [...since.filter(({ id }) => !known.has(id)), ...answered];
+  // Newer than the card handed over first, which an older one's words are not.
+  const firstAt = card && saidAt.get(card.id);
+  const later = ({ id }: Card) =>
+    sinceIds.has(id) && firstAt !== undefined && (saidAt.get(id) ?? 0) > firstAt;
   // An unsafe data reader's card words may carry words anyone can write: a
   // builder reads them between reader-data marks (docs/agents-reach.md).
   const reader = basis.shape?.unsafe_data_reader === true;
@@ -544,7 +548,7 @@ export function sourceFacts(
       ? {
           others: others.map((other) => ({
             title: mark(other.title),
-            ...(laterIds.has(other.id) ? { later: true as const } : {}),
+            ...(later(other) ? { later: true as const } : {}),
             ...answeredCardFacts(options, cards, basis, other, at),
           })),
         }
@@ -561,40 +565,49 @@ function closingChoice(cards: SourceCards, taskId: string, cardId: string) {
 }
 
 /**
- * What the captain last did across every card of a task, and the cards they
- * turned down, put off or wrote on after the last choice that went on with the
- * work. No choice on an older card answers for those.
+ * What the captain last did across a task's cards, when each card had their
+ * last say (`saidAt`), and the cards they turned down, put off or wrote on
+ * after the last choice that went on with the work, newest say first. No
+ * choice on an older card answers for those.
  */
 function captainStance(
+  options: SourceOptions,
   cards: SourceCards,
   taskId: string,
-): { stance?: CaptainStance; since: Card[] } {
+): { stance?: CaptainStance; since: Card[]; saidAt: Map<string, number> } {
   const acts = cards.crewmateCards(taskId).flatMap((card) => {
-    const { resolution, chosen } = closingChoice(cards, taskId, card.id);
-    const pressedAt = chosen && resolution?.resolvedAt;
-    const wroteAt = cards
-      .messages(card.id)
-      .findLast(({ who, text, notes }) => who === "captain" && (text.trim() || notes?.length))?.at;
-    const at = Math.max(pressedAt ?? 0, wroteAt ?? 0);
+    const { chosen } = closingChoice(cards, taskId, card.id);
+    const closed = options.cardStore.resolutionOf(card.id);
+    // Done on the answer, or words its crewmate marked as saying the same.
+    const done =
+      card.answering === true &&
+      (closed?.ending.how === "answer-done" || closed?.ending.how === "signed-off");
+    const pressedAt = (chosen || done ? closed?.resolvedAt : undefined) ?? 0;
+    const at = Math.max(
+      pressedAt,
+      cards.messages(card.id).findLast((message) => message.who === "captain" && says(message))
+        ?.at ?? 0,
+    );
     if (at === 0) return [];
-    const wentOn = chosen !== undefined && goesOnWithWork(chosen);
+    const wentOn = done || (chosen !== undefined && goesOnWithWork(chosen));
     // Words after a press, and a card put off, settle nothing either way.
-    const open = at !== pressedAt || Boolean(chosen?.until);
-    return [{ card, at, wentOn, kind: open ? "words" : wentOn ? "went-on" : "declined" }];
+    const declined = !wentOn && at === pressedAt && !chosen?.until;
+    return [
+      { card, at, wentOnAt: wentOn ? pressedAt : 0, stance: declined ? "declined" : "in-words" },
+    ] as const;
   });
-  const wentOnAt = Math.max(...acts.filter(({ kind }) => kind === "went-on").map(({ at }) => at));
-  const since = acts.filter(({ kind, at }) => kind !== "went-on" && at > wentOnAt);
-  const newest = since.reduce<(typeof since)[number] | undefined>(
-    (last, act) => (last && last.at >= act.at ? last : act),
-    undefined,
-  );
-  if (!newest) return { since: [] };
-  const wentOn = acts.some((act) => act.wentOn);
+  const wentOnAt = Math.max(...acts.map((act) => act.wentOnAt));
+  const since = acts.filter(({ at }) => at > wentOnAt).sort((a, b) => b.at - a.at);
   return {
-    stance:
-      newest.kind === "declined" ? (wentOn ? "declined-after-going-on" : "declined") : "in-words",
+    ...(since[0] ? { stance: since[0].stance } : {}),
     since: since.map(({ card }) => card),
+    saidAt: new Map(acts.map(({ card, at }) => [card.id, at])),
   };
+}
+
+/** Whether a reply holds anything of its writer's own: words, notes, pictures or a changed answer. */
+function says({ text, notes, sent, answers }: CardMessage): boolean {
+  return Boolean(text.trim() || notes?.length || sent || changedAnswers(answers ?? []).length);
 }
 
 /** One card the captain answered: its body, its thread, and what they chose, answered and sent on it. */

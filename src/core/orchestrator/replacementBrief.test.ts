@@ -224,7 +224,7 @@ it("reads a declining choice as turning the work down, never as submitting its f
   await w.press("not-now", ONE_CHANGED);
   const brief = await w.replaced();
   expect(brief).toContain('The captain closed it by choosing "Not now".');
-  expect(brief).toContain("The captain's choice on its card turned it down.");
+  expect(brief).toContain("The captain's last choice on its cards turned one of them down.");
   expect(answerLines(brief)).toEqual(['- tile-size: "Small" (small), changed']);
   expect(brief).toContain(CONTEXT);
   expect(brief).not.toContain(SUBMITTED);
@@ -280,11 +280,11 @@ it.each([
   expect(brief).not.toContain(SUBMITTED);
   expect(brief).not.toContain(BUILD_ON);
   expect(brief).toContain(`captain: ${REJECT}`);
+  expect(brief).not.toContain("whose answer is the spec for it");
   if (discarded) {
     expect(brief).toContain(
       `names ${w.key} "Show the readings page" as its basis. It ended discarded.`,
     );
-    expect(brief).not.toContain("whose answer is the spec for it");
     expect(brief).not.toContain("Building on an answer:");
   } else {
     // Whether words accept or reject is the reader's to judge, so the brief sends it to them.
@@ -309,8 +309,8 @@ it("reads the app's own Decline as turning the work down", async () => {
   const brief = await w.carriedOn();
   expect(brief).toContain('The captain closed it by choosing "Decline".');
   expect(answerLines(brief)).toEqual([]);
-  expect(brief).toContain("The captain's choice on its card turned it down.");
-  expect(brief).toContain("so it is no spec and no approval for this task");
+  expect(brief).toContain("The captain's last choice on its cards turned one of them down.");
+  expect(brief).toContain("leave what they turn down");
   expect(brief).not.toContain(BUILD_ON);
 });
 
@@ -323,7 +323,7 @@ it.each([
   {
     how: "with the app's Decline",
     reject: (w: Awaited<ReturnType<typeof shownWork>>) => w.press("app-decline", []),
-    says: "The captain went on with it, and a later choice of theirs turned a card of it down.",
+    says: "The captain's last choice on its cards turned one of them down.",
   },
 ])(
   "hands over a later card rejected $how beside the earlier approval",

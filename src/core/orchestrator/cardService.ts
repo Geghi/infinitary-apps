@@ -10,6 +10,7 @@ import {
 } from "@shared/cardLeave";
 import type { CardPlace, CardPlaces } from "@shared/cardPlace";
 import {
+  asksSideStep,
   type Card,
   type CardAnswer,
   type CardChanges,
@@ -492,12 +493,12 @@ export class CardService {
     );
   }
 
-  /** Every card a task's crewmate showed, newest first, but a permission it asked for itself. */
+  /** Every card a task's crewmate showed about its work, newest first: no permission or side step it asked for. */
   crewmateCards(taskId: string): Card[] {
     const delivery = this.host.tasks.get(taskId)?.delivery;
     return this.host.cardStore
       .crewmateCards(taskId)
-      .filter((card) => !asksPermission(delivery, card));
+      .filter((card) => !asksPermission(delivery, card) && !asksSideStep(card));
   }
 
   /** When the captain was last offered the card as it stands: when it ended, else its newest offer, else its creation. */

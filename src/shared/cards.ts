@@ -149,6 +149,17 @@ export function goesOnWithWork(action: Pick<CardAction, "declines" | "until" | "
 }
 
 /**
+ * Whether the card asks a yes to one side step, a write or a browser hand-off.
+ * No answer to it, a yes or a no, is an answer about its task's work.
+ */
+export function asksSideStep(card: Pick<Card, "actions" | "attachment">): boolean {
+  return (
+    card.actions.some(({ effect }) => effect?.kind === "request_write") ||
+    (card.attachment?.kind === "browser" && card.attachment.handoff === true)
+  );
+}
+
+/**
  * One verified picture on a card (card pictures, phase 2; minted and
  * served through `./cardPictures`), as the host records it on the row
  * (`cards.pictures`, captain's Q9): what it proves, its size from its own

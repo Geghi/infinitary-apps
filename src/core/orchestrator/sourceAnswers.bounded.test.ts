@@ -3,14 +3,19 @@
  * the next task as submitted only when the captain pressed a choice that goes
  * on with the work, or the app took one for them; after anything else, only
  * what the captain changed or wrote is listed. And no choice on an older card
- * hides what the captain turned down or wrote on a later one.
+ * hides what the captain turned down, wrote or picked on a later one, while a
+ * yes to a side step answers for nothing.
  */
 import type { Card, CardAnswer } from "@shared/cards";
-import { expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { fakeCrewmate, setup } from "../../../tests/helpers/crewHarness";
 import { seedTask } from "../tasks/seedTask";
 import { renderAnswerBasisSection, renderBasisSection } from "./intentBrief";
 import { sourceFacts } from "./workShape";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /** A question's state as the card form sends it, and whether the captain made it theirs. */
 const STATES = [
@@ -107,9 +112,32 @@ it("submits a form only by a choice that goes on, in every ending and answer sta
   expect(cases).toBe(ENDINGS.length * STATES.length ** 2);
 });
 
-/** What the captain does on one card of a sequence; `leave` answers nothing. */
-const ACTS = ["go", "no", "app-decline", "reply", "leave"] as const;
+/**
+ * What the captain does on one card of a sequence: `done` presses Done on an
+ * answer, `side` says yes to a browser sign-in, `picks` replies with a changed
+ * option and no words, and `leave` does nothing.
+ */
+const ACTS = ["go", "done", "no", "app-decline", "reply", "picks", "side", "leave"] as const;
 type Act = (typeof ACTS)[number];
+const GOES_ON: readonly Act[] = ["go", "done"];
+const NO_SAY: readonly Act[] = ["side", "leave"];
+
+/** The card each act happens on, where it is not the one with a Not now of its own. */
+const SHOWN: Partial<Record<Act, Partial<Card>>> = {
+  done: { actions: [], answering: true },
+  "app-decline": { actions: [GO_ON, OTHER_WAY] },
+  side: {
+    actions: [GO_ON],
+    attachment: {
+      kind: "browser",
+      label: "Sign in",
+      taskId: "t",
+      session: "s",
+      generation: 1,
+      handoff: true,
+    },
+  },
+};
 
 /** Every sequence of one to three acts, one card each. */
 const SEQUENCES: Act[][] = [1, 2, 3].flatMap((length) =>
@@ -119,11 +147,8 @@ const SEQUENCES: Act[][] = [1, 2, 3].flatMap((length) =>
   ),
 );
 
-it("hands over every rejection after the last choice to go on, in every sequence of three cards", () => {
+it("hands over what the captain said after the last choice to go on, in every sequence of three cards", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
   const h = setup(fakeCrewmate());
   const options = { tasks: h.tasks, cardStore: h.cardStore, paths: h.paths };
   const { cards } = h.supervisor;
@@ -138,28 +163,47 @@ it("hands over every rejection after the last choice to go on, in every sequence
           id: `page-${c}`,
           title: `Page ${c}`,
           body: `<p>Version ${c}.</p>`,
-          actions: act === "app-decline" ? [GO_ON, OTHER_WAY] : ACTIONS,
+          actions: ACTIONS,
+          ...SHOWN[act],
         },
         "Claude",
       );
       vi.setSystemTime(Date.now() + 1_000);
       if (act === "reply") cards.addMessage(card, "captain", "Not like this.");
-      else if (act !== "leave") cards.resolve(cards.shown(card) as Card, act, act);
+      else if (act === "picks")
+        cards.addMessage(card, "captain", "", undefined, [
+          { name: "size", values: ["p"], labels: [`Pick ${c}`], changed: true },
+        ]);
+      else if (act === "done")
+        h.cardStore.resolve(card, "close", undefined, { how: "answer-done", by: "captain" });
+      else if (act !== "leave") {
+        const pressed = act === "side" ? "go" : act;
+        cards.resolve(cards.shown(card) as Card, pressed, pressed);
+      }
     }
     const where = acts.join(", ");
     const brief = renderBasisSection(
       sourceFacts(options, cards, h.tasks.get(id) ?? task),
       "replacement",
     );
-    const lastGo = acts.lastIndexOf("go");
+    const lastGo = acts.findLastIndex((act) => GOES_ON.includes(act));
     const open = acts.flatMap((act, c) =>
-      c > lastGo && act !== "go" && act !== "leave" ? [{ act, c }] : [],
+      c > lastGo && !GOES_ON.includes(act) && !NO_SAY.includes(act) ? [{ act, c }] : [],
     );
     expect(brief.includes("Build on it rather than re-deriving it"), where).toBe(open.length === 0);
-    for (const { c } of open) expect(brief, where).toContain(`Version ${c}.`);
-    // Words, or an approval before the rejection, leave the reading to the crewmate.
-    const setAside = lastGo < 0 && open.length > 0 && open.at(-1)?.act !== "reply";
-    expect(brief.includes("so it is no spec and no approval"), where).toBe(setAside);
+    // A card turned down is no verdict on the whole work, which only its ending gives.
+    expect(brief, where).not.toContain("so it is no spec and no approval");
+    // Cards are shown and answered in order, so a higher number is a newer say.
+    const first = Number(/Version (\d)\./.exec(brief)?.[1]);
+    const firstSpoke = !NO_SAY.includes(acts[first] as Act);
+    for (const { act, c } of open) {
+      expect(brief, where).toContain(`Version ${c}.`);
+      if (act === "picks") expect(brief, where).toContain(`"Pick ${c}"`);
+      const newer = new RegExp(`newer say on .* is on another of its cards, "Page ${c}"`);
+      expect(newer.test(brief), `${where}: page ${c}`).toBe(firstSpoke && c > first);
+    }
+    // A yes to a side step is never the card the work is read from beside a real one.
+    if (acts.some((act) => act !== "side")) expect(acts[first], where).not.toBe("side");
   }
-  expect(SEQUENCES).toHaveLength(5 + 25 + 125);
+  expect(SEQUENCES).toHaveLength(8 + 64 + 512);
 });

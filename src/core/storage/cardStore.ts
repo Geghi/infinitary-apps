@@ -2,6 +2,7 @@ import { sentPicturesOf } from "@shared/attachments";
 import { mergeEffectOf } from "@shared/cardActionEffects";
 import { withPictureSizes } from "@shared/cardPictureSizes";
 import {
+  asksSideStep,
   type Card,
   type CardAction,
   type CardAnswer,
@@ -842,7 +843,8 @@ export class CardStore {
    * prototyped and then built shows the prototype, sometimes a note, and a
    * completion card; the builder needs the one the captain chose on. So the
    * newest card the captain chose one of its actions on, else the newest
-   * card, and the merge decision only when it is all there is.
+   * card, and the merge decision or a side step's ask (`asksSideStep`) only
+   * when it is all there is.
    *
    * An answer task stays open while another of its cards asks, so several of
    * its cards can each have answered it, and the newest may not be the plan.
@@ -869,7 +871,9 @@ export class CardStore {
         chosen === null ? undefined : rowEnding({ ...row, chosen_action: chosen }, card.actions);
       return [{ card, ending, choice: ending && declaredChoice(ending, card.actions) }];
     });
-    const answers = cards.filter(({ card }) => !isMergeDecision(card.actions));
+    const answers = cards.filter(
+      ({ card }) => !isMergeDecision(card.actions) && !asksSideStep(card),
+    );
     const answering = answers.filter(({ card, ending }) => ending && answered?.(card, ending));
     if (answering.length > 1 || answering[0]?.ending?.how === "chose") {
       const plan = answering.filter(({ card }) => card.id === offered);

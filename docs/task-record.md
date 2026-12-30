@@ -716,11 +716,11 @@ The supervisor carries the basis, captain-named model and task-level delivery, a
 It dispatches through the ordinary Start path with fresh routing, not a tier increase, after pending retirement has finished.
 The replacement's brief reads its predecessors beside discovered-from origins, carrying their keys, full reports and saved work even when they never reported.
 It says how each predecessor ended, and what that makes of its work (`standingOf`, `src/core/orchestrator/intentBrief.ts`):
-work that was dropped or discarded, or whose card the captain declined, is no spec, so the brief names its report and saved work without telling the crewmate to build on them;
-work the captain last wrote about, or turned a choice down on after going on with it, leaves the reading of what they said to the crewmate (`captainStance`, `src/core/orchestrator/workShape.ts`),
+work that was dropped or discarded is no spec, so the brief names its report and saved work without telling the crewmate to build on them;
+work whose last say from the captain was words or a card turned down leaves the reading of what they said to the crewmate (`captainStance`, `src/core/orchestrator/workShape.ts`),
 and each card they turned down or wrote on since they last went on comes with it, the app's own Decline and a merge card included;
+Done on its answer counts as going on, and a yes to a side step, such as a sign-in or a write, counts for nothing;
 any other work, failed work included, is built on.
-A shipped change is never set aside.
 The attempt a stronger model retries always is, since the captain rejected it.
 A task made by Start again continues the saved work however it ended, and changes what the captain's words turned down.
 A task that names earlier work as its basis reads the same.
