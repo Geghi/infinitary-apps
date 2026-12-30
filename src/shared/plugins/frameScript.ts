@@ -1014,8 +1014,11 @@ ${FRAME_FORM_SCRIPT}
     root.removeAttribute("data-inf-facts-cut");
     var change = line.querySelector('.inf-foot-ref > [data-fact="change"]');
     var whole = line.querySelector(".inf-foot-whole");
+    // The strip gives the line all its width as a flex basis, which outranks a width.
+    line.style.flex = "none";
     line.style.width = "max-content";
     var cut = factsCut && line.getBoundingClientRect().width > line.parentElement.getBoundingClientRect().width + 0.5;
+    line.style.flex = "";
     line.style.width = "";
     if (change && cut) {
       var project = line.querySelector('.inf-foot-ref > [data-fact="project"]');
@@ -1228,4 +1231,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-zLEzIwfryBSH64CpE4UiVgObmEDGkVCRQNNkZoR7/I4=";
+export const FRAME_BRIDGE_SHA256 = "sha256-u2W02ZagFJqTtzbFUtS9wSgW7pELA9aW9LLdkzgtuF0=";
