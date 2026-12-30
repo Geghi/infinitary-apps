@@ -435,9 +435,10 @@ Seu terminal mostra o comando de novo e só o executa quando você pressiona Ret
 Como terminou volta para a conversa do cartão com o final da saída, e uma etapa concluída pelo sucesso do comando se conclui sozinha.
 Se a etapa indicar o Mac ou o computador Linux do seu imediato, você também pode escolher **Executar via SSH** na janela de outro computador.
 Confira o computador, a conta e o comando, digite a senha de administrador se necessário e escolha **Executar comando**.
-Só o sudo recebe essa senha, não o comando nem seu imediato.
+Só o login naquele computador e o sudo recebem essa senha, não o comando nem seu imediato.
 O cartão fica sabendo se o comando deu certo, mas não recebe a saída dele.
-Você precisa de uma chave SSH que permita iniciar sessão a partir deste computador e do Login Remoto no Mac ou de um servidor SSH no Linux.
+Aquele computador precisa do Login Remoto no Mac ou de um servidor SSH no Linux.
+O Infinitary faz login com uma chave SSH que aquele computador já aceite e, se ele não aceitar nenhuma, com a senha que você digitou; de um PC com Windows, você precisa da chave.
 Se o computador de destino usa Windows, se você estiver no celular ou se não tiver SSH, escolha **Copiar** e execute o comando por conta própria.
 Se você executou o comando por conta própria, escolha **Executei por conta própria** no cartão, em qualquer janela ou no seu celular, e a etapa é concluída pela sua palavra.
 Quando um tripulante precisa de uma etapa assim antes de qualquer aprovação, como um relatório do disco que só um administrador pode executar, o cartão próprio da etapa aparece na hora, e o cartão do tripulante diz que ele já está à vista.

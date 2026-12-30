@@ -435,9 +435,10 @@ Dein Terminal zeigt den Befehl noch einmal und führt ihn erst aus, wenn du Retu
 Wie er endete, kommt mit dem Ende seiner Ausgabe in den Verlauf der Karte zurück, und ein Schritt, der mit dem Erfolg seines Befehls erledigt ist, wird von selbst erledigt.
 Nennt der Schritt den Mac oder Linux-Computer deines ersten Offiziers, kannst du auch in einem Fenster auf einem anderen Computer **Über SSH ausführen** wählen.
 Prüfe Computer, Konto und Befehl, gib bei Bedarf das Administratorpasswort ein und wähle **Befehl ausführen**.
-Nur sudo erhält das Passwort, weder der Befehl noch dein erster Offizier.
+Nur die Anmeldung an diesem Computer und sudo erhalten das Passwort, weder der Befehl noch dein erster Offizier.
 Die Karte erfährt, ob der Befehl erfolgreich war, erhält aber nicht seine Ausgabe.
-Du brauchst einen SSH-Schlüssel, mit dem du dich von diesem Computer aus anmelden kannst, und auf dem Mac die „Entfernte Anmeldung“ oder unter Linux einen SSH-Server.
+Der andere Computer braucht auf dem Mac die „Entfernte Anmeldung“ oder unter Linux einen SSH-Server.
+Infinitary meldet sich mit einem SSH-Schlüssel an, den dieser Computer schon annimmt, und mit dem eingegebenen Passwort, wenn er keinen annimmt; von einem Windows-PC aus brauchst du den Schlüssel.
 Auf einem Windows-Zielcomputer, am Telefon oder ohne SSH wählst du **Kopieren** und führst den Befehl selbst aus.
 Hast du den Befehl selbst ausgeführt, wähle auf der Karte **Ich habe ihn selbst ausgeführt**, in jedem Fenster oder auf deinem Telefon, und der Schritt ist auf dein Wort hin erledigt.
 Braucht ein Crewmitglied einen solchen Schritt, bevor etwas freigegeben ist, etwa einen Bericht über die Festplatte, den nur ein Administrator ausführen kann, erscheint die eigene Karte des Schritts sofort, und die Karte des Crewmitglieds sagt, dass sie jetzt da ist.
