@@ -1,7 +1,7 @@
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOffClass } from "@shared/authFailure";
 import type { AccountBudget } from "@shared/budget";
-import { budgetPart } from "@shared/budgetWords";
+import { budgetWords } from "@shared/budgetWords";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HERE, PLACE_SAID } from "@shared/deviceNames";
@@ -20,17 +20,10 @@ import { noNewWorkDayLine, noNewWorkWaitLine } from "@shared/deviceUpdateNudge";
 import { GITHUB_COM } from "@shared/forge";
 import { forgeSignInCardId } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
-import {
-  englishOf,
-  type Said,
-  type SaidPart,
-  said,
-  saidLine,
-  wordedLine,
-  wordSaid,
-} from "@shared/i18n/said";
+import { type Said, type SaidPart, said, saidLine, wordedLine, wordSaid } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
 import { findNamedOffering, namesOffering, offeringKey, type Slot } from "@shared/modelSlots";
+import { resetWhen } from "@shared/modelWhy";
 import {
   AUTOMATIC_COMPUTER,
   AUTOMATIC_WORD,
@@ -96,35 +89,46 @@ export type PlacedWaitFor =
  */
 export function placedCutOffWaitLine(
   subject: string,
-  who: string,
+  place: HeldPlace,
   signIn: HeldSignIn,
   now: number,
 ): string {
+  const { who } = place;
   if (signIn.class !== "no_headroom")
     return `${subject} waits for ${who}'s own ${signIn.provider} sign-in.`;
+  const spent = spentBudgetWords(place, signIn, now);
+  if (spent) return m.taskWaitsBudgetThere({ task: subject, ...spent });
   const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
   return reset
-    ? `${subject} waits for ${spentWords(who, signIn)}, which ${reset}.`
-    : `${subject} waits for ${spentWords(who, signIn)} to reset.`;
+    ? `${subject} waits for ${who}'s ${signIn.provider} plan's allowance, which ${reset}.`
+    : `${subject} waits for ${who}'s ${signIn.provider} plan's allowance to reset.`;
 }
 
-function spentWords(who: string, { provider, budget }: HeldSignIn): string {
-  return budget
-    ? `${who}'s ${provider} spending budget of ${englishOf(budgetPart(budget))}`
-    : `${who}'s ${provider} plan's allowance`;
+/** A computer as its wait lines name it: in an English sentence, and by its name alone. */
+type HeldPlace = { who: string; label: string };
+
+/** What a wait on a spending budget says of it. A budget's hold always knows its reset. */
+function spentBudgetWords({ label }: HeldPlace, signIn: HeldSignIn, now: number) {
+  const { provider, budget, resetsAt } = signIn;
+  if (!budget || resetsAt === undefined) return undefined;
+  return { name: label, provider, budget: budgetWords(budget), time: resetWhen(resetsAt, now) };
 }
 
 /** Start now's refusal for the same wait. */
 export function placedCutOffStartRefusal(
   handle: string,
-  who: string,
+  place: HeldPlace,
   signIn: HeldSignIn,
   now: number,
 ): string {
+  const { who } = place;
   if (signIn.class === "no_headroom") {
+    const spent = spentBudgetWords(place, signIn, now);
+    if (spent)
+      return m.taskStartWaitsBudget({ task: handle, ...spent, here: m.placeThisComputer() });
     const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
     const when = reset ? `, which ${reset}` : "";
-    return `${handle} waits for ${spentWords(who, signIn)}${when}. It starts by itself once it resets, and never runs on ${HERE.this} instead.`;
+    return `${handle} waits for ${who}'s ${signIn.provider} plan's allowance${when}. It starts by itself once it resets, and never runs on ${HERE.this} instead.`;
   }
   return `${handle} waits for ${who}'s own ${signIn.provider} sign-in, which no longer serves there. It starts by itself once it serves again, and never runs on ${HERE.this} instead.`;
 }
@@ -1194,7 +1198,7 @@ export class TaskPlacement {
             ? noNewWorkWaitLine(subject.name, place.who)
             : `${subject.name} waits for ${place.who}. It never runs on ${HERE.this} instead.`
           : waitFor.kind === "cut-off"
-            ? placedCutOffWaitLine(subject.name, place.who, waitFor, now)
+            ? placedCutOffWaitLine(subject.name, place, waitFor, now)
             : waitFor.kind === "update"
               ? updateWaitLine(place.label, subject.name)
               : noSignInsWaitLine(place.label, subject.name),

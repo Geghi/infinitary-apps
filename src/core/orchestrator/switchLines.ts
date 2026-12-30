@@ -109,7 +109,7 @@ export function modelSwitchedLine(
   return saidLine(fact);
 }
 
-const SPENT_BUDGET = {
+const SPENT_BY_PERIOD = {
   day: "crewmateSpentBudgetDay",
   week: "crewmateSpentBudgetWeek",
   month: "crewmateSpentBudgetMonth",
@@ -123,7 +123,7 @@ export function spentHoldPart(spent: SpentHold, now: number): SaidPart {
   const time = resetWhen(resetsAt, now);
   // A fact holds messages one level deep, so the period picks the message.
   if (budget)
-    return saidPart(SPENT_BUDGET[budget.period], {
+    return saidPart(SPENT_BY_PERIOD[budget.period], {
       provider,
       amount: budgetDollars(budget.usd),
       time,

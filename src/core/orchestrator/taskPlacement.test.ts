@@ -1139,15 +1139,16 @@ describe("a wait on another computer's spent sign-in", () => {
     class: "no_headroom" as const,
     resetsAt: new Date(2026, 10, 23).getTime(),
   };
+  const MINI_PLACE = { who: "the Mac mini", label: "Mac mini" };
   const lines = (signIn: typeof spent & { budget?: AccountBudget }) => [
-    placedCutOffWaitLine("INF-7", "the Mac mini", signIn, NOW),
-    placedCutOffStartRefusal("INF-7", "the Mac mini", signIn, NOW),
+    placedCutOffWaitLine("INF-7", MINI_PLACE, signIn, NOW),
+    placedCutOffStartRefusal("INF-7", MINI_PLACE, signIn, NOW),
   ];
 
   it("names a spending budget and its amount, and a provider's allowance as before", () => {
     for (const line of lines({ ...spent, budget: { usd: 10, period: "week" } })) {
       expect(line).toContain(
-        "waits for the Mac mini's Team gateway spending budget of $10 a week, which ",
+        "INF-7 waits for Mac mini's Team gateway budget of $10 a week, which resets at ",
       );
       expect(line).not.toContain("allowance");
     }

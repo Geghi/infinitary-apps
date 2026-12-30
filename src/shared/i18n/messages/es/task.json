@@ -286,6 +286,7 @@
   "taskStartAnywayMemory": "{computer} tiene poca memoria libre. Iniciar esta tarea puede ralentizar la computadora.",
   "taskStartAnywayProcessor": "{computer} está ocupada con otro trabajo. Iniciar esta tarea puede ralentizar la computadora.",
   "taskStartAnywayWarning": "{computer} tiene poca memoria. Iniciar esta tarea puede ralentizar la computadora.",
+  "taskStartWaitsBudget": "{task} espera el presupuesto de {budget} de {provider} en {name}, que se restablece a las {time}. Empieza por sí sola cuando se restablezca y nunca se ejecuta en {here} en su lugar.",
   "taskStartWaitsTag": "Todavía no se puede iniciar {task}: se inicia cuando uno de los tags de su proyecto contiene todo el trabajo fusionado que espera.",
   "taskStartWithFirstmate": "{task} ya está con tu primer oficial: hace el trabajo con sus propias herramientas, así que ningún tripulante la inicia.",
   "taskStatusAnswerReady": "Respuesta lista",
@@ -406,5 +407,6 @@
   "taskWaitOnUntil": "Esperando a {on}. Espera hasta {time}",
   "taskWaitOnUpdate": "Esperando a {on}. Espera una actualización de la app",
   "taskWaitScheduledContinuation": "Continuación programada",
-  "taskWaitScheduledStart": "Inicio programado"
+  "taskWaitScheduledStart": "Inicio programado",
+  "taskWaitsBudgetThere": "{task} espera el presupuesto de {budget} de {provider} en {name}, que se restablece a las {time}."
 }

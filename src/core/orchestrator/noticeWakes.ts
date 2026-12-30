@@ -1016,6 +1016,7 @@ function seatMovedOpening(by: SeatMover | undefined): string {
 const SEAT_LEFT_WORDS: Record<Exclude<SeatMoveReason, "instructions">, string> = {
   signed_out: "needed a new sign-in",
   no_headroom: "had used up its allowance",
+  // i18n-exempt: a wake served to the first mate, never shown to a person
   budget_spent: "had spent the captain's spending budget on it",
   refused: "had stopped answering",
   client: `could not run on ${HERE.this}`,

@@ -276,7 +276,13 @@ The home turns the period's estimated spend into a reading in an allowance reade
   With a reading, the account's models join the home's quota catalog as a reader's do (`readerCustomModels`, `allowanceRowProviderOf`), and routing weighs them as measured: behind an even pace to the period's end they rank ahead, past it they yield (`docs/routing.md`, "Models no allowance is read for").
   OpenRouter and Amazon Bedrock list each model once for all of a provider's accounts, so their models are measured only while every enabled account of the provider on the home has a budget reading (`payPerUseAccounts` in `buildModelsCatalog`); until then an account without one ranks exactly as one no allowance is read for.
   A copy of a home connection on a computer that runs work is routed there by the home's budget row, laid on the copy where that computer reads no row of its own (`withBudgetRows`, through `DeviceSignIns`' and Automatic placement's `laid`).
-  A spent budget lays the home's own hold, with the moment it began, on the copy's account there until the period's end, whether or not the home's row has been read since a Save (`withBudgetRows`), since work placed there reads the copy's cut-off, so a task there waits or stops at a safe point as one on the home does, and the first mate hears of the hold once.
+  A spent budget lays the home's own hold,
+  with the moment it began,
+  on the copy's account there until the period's end,
+  whether or not the home's row has been read since a Save (`withBudgetRows`),
+  since work placed there reads the copy's cut-off,
+  so a task there waits or stops at a safe point as one on the home does,
+  and the first mate hears of the hold once.
 - **When it is compared.**
   One comparison (`compareBudgets` in `homeQuota.ts`) runs as each reply's cost is recorded,
   the first mate's and every crewmate's (`HomeQuota.noteSpend`,
@@ -307,7 +313,11 @@ The home turns the period's estimated spend into a reading in an allowance reade
   which opens the account's budget sheet (`budgetSheetItem`),
   and Wait for the reset,
   with a move to another provider beside them when one can serve.
-  The Activity line, the waiting line under a crewmate's card, the task's own waits, the line of a task that moved off the account or waits on another computer's, and the first mate's own notice name the budget the same way.
+  The Activity line,
+  the waiting line under a crewmate's card,
+  the task's own waits,
+  the line of a task that moved off the account or waits on another computer's,
+  and the first mate's own notice name the budget the same way.
   Each saved budget stands on the record with its amount and period, and only a removed one as removed (`accountTrail`).
 - **A reader wins.**
   A custom connection with an allowance reader takes no budget: its reader's reading is its row, and a saved budget waits unused until the reader is removed.
