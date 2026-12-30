@@ -12,7 +12,11 @@
       "provenance": {
         "origin": "change"
       },
-      "noPicture": "Only the words that name the channel change, on a card and a Settings row that look the same."
+      "picture": {
+        "dark": "discord-channel-names-dark.webp",
+        "light": "discord-channel-names-light.webp",
+        "alt": "A card asking to send a message on Discord, with a line saying that a yes covers messages in the thread 1.4 rollout of the channel general in the server Harbor Crew"
+      }
     }
   ],
   "exclusions": []
