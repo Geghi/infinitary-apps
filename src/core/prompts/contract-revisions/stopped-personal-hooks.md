@@ -6,6 +6,7 @@ The first mate read it as `not-run` or `changed`, which said it never runs or ru
 What changed for the first mate:
 
 - The `hooks` catalog line names a state `stops-every-call` for such a hook and says why it stops calls, and that `removed` runs the approved copy.
+- A hook whose command cannot be turned on reads `not-run` only while it has no approved copy: one that still runs its copy reads `changed`.
 
 Homes: the catalog line in `src/shared/crewActionsActions.ts`.
-The fixed context grows by about 50 tokens (characters / 4).
+The fixed context is unchanged, 0 tokens: the line is served only when the first mate reads this action, and grows by about 50 tokens there (characters / 4).

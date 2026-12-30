@@ -1436,6 +1436,7 @@
   "settingsHooksFoundIn": "{source}, dans {file}",
   "settingsHooksHideFile": "Masquer",
   "settingsHooksIfIgnored": "Infinitary ne lit pas sa règle if, {rule} : il s’exécute donc à chaque appel que couvre son matcher.",
+  "settingsHooksKeptNote": "Ce hook ne peut pas être activé tel qu’il est écrit maintenant. La copie que vous avez approuvée, ci-dessous, continue de s’exécuter jusqu’à ce que vous le désactiviez.",
   "settingsHooksManagedOnly": "Votre organisation n’exécute que ses propres hooks, les vôtres et ceux de vos projets sont donc désactivés.",
   "settingsHooksNone": "Aucun hook trouvé dans vos réglages utilisateur Claude Code ni dans les réglages .claude de vos projets.",
   "settingsHooksNotRunEvent": "Infinitary n’exécute que les hooks placés avant et après un appel.",

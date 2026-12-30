@@ -431,12 +431,15 @@ function HookEntry({
   );
 }
 
-/** What ends a hook's stopping, naming Turn on again only where the row has that button. */
-function stopsWords({ hook, state }: HookRow): string {
-  if (hook.notRun === "working-copy-file") return m.settingsHooksStopsPathNote();
-  return hook.notRun || state === "removed"
-    ? m.settingsHooksStopsOffNote()
-    : m.settingsHooksStopsNote();
+/** What the approved copy does and what ends it, naming Turn on again only where the row has that button. */
+function approvedWords({ hook, state, stops }: HookRow): string {
+  if (state === "removed")
+    return stops ? m.settingsHooksStopsOffNote() : m.settingsHooksRemovedNote();
+  if (!hook.notRun) return stops ? m.settingsHooksStopsNote() : m.settingsHooksChangedNote();
+  if (!stops) return m.settingsHooksKeptNote();
+  return hook.notRun === "working-copy-file"
+    ? m.settingsHooksStopsPathNote()
+    : m.settingsHooksStopsOffNote();
 }
 
 /** The copy that keeps running while its source changed or went, or that stops its calls. */
@@ -452,13 +455,7 @@ function ApprovedCopy({ row, approved }: { row: HookRow; approved: ApprovedHook 
         borderInlineStart: "2px solid var(--warn)",
       }}
     >
-      <div style={QUIET}>
-        {row.stops
-          ? stopsWords(row)
-          : row.state === "removed"
-            ? m.settingsHooksRemovedNote()
-            : m.settingsHooksChangedNote()}
-      </div>
+      <div style={QUIET}>{approvedWords(row)}</div>
       <HookRuns hook={approved} />
     </div>
   );

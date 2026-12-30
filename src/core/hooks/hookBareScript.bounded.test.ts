@@ -119,6 +119,7 @@ const LEADS = [
   "nice -n 10 ",
   "env -u NAME ",
   "2>/dev/null ",
+  "PYTHONPATH=$(pwd)/lib ",
 ];
 const NAMES = ["guard", "guard.txt"];
 const FORMS = [
@@ -151,7 +152,7 @@ it.skipIf(process.platform === "win32")(
         ),
       ),
     );
-    expect(cases).toHaveLength(5 * 8 * 4 * 2 * 4);
+    expect(cases).toHaveLength(5 * 9 * 4 * 2 * 4);
 
     const one = async ({ command, name, script }: (typeof cases)[number], each: Person) => {
       const ran = join(each.work, RAN);
@@ -230,7 +231,11 @@ it.each([
   'cd "$HOOKS" && python3 guard.py',
   "at=`cd ~/hooks && pwd`; python3 guard.py",
   "case $(cat) in *rm*) python3 guard.py ;; esac",
-  "GUARD=$(date) python3 guard.py",
+  "GUARD=`date` python3 guard.py",
+  "echo `python3 guard.py`",
+  "ruby -rset guard.rb",
+  "perl -Mopen guard.pl",
+  "python3 -Wonce guard.py",
   "cd $(git rev-parse --show-toplevel) && python3 guard.py",
   "python %CLAUDE_PROJECT_DIR%\\guard.py",
   "python %CD%\\guard.py",
@@ -258,6 +263,8 @@ it.each([
   "python3 /opt/company/guard.py lint guard.py",
   "python3 $GUARDS guard.py",
   "npx eslint $(git ls-files) src/lint",
+  "npx eslint `git ls-files` src/lint",
+  "ruby -ne print guard.py",
   "exec >> logs/hook.log 2>&1; ~/hooks/guard.sh",
   "python3 -c '\np = 1\nif \"src/lint\" in str(p):\n  pass\n'",
   "python3 - <<'EOF'\nif 'src/lint' in '':\n  pass\nEOF",
@@ -332,4 +339,26 @@ it("tells the first mate that such a hook stops every call", async () => {
     each.approvedBefore((await only(hooks)).hook);
     expect((await read()).hooks[0]?.state).toBe("stops-every-call");
   }
+});
+
+// docs/hooks.md, "When its source changes": an approved copy runs until the
+// hook is turned off, also once its command can no longer be turned on.
+it("tells the first mate that an approved copy runs while its hook cannot be turned on", async () => {
+  const each = twoFolders();
+  const hooks = each.open("project", "bash scripts/check.sh");
+  const { hook } = await only(hooks);
+  await hooks.change({ kind: "on", id: hook.id, fingerprint: hook.fingerprint });
+  const settings = join(each.project, ".claude", "settings.json");
+  writeFileSync(
+    settings,
+    readFileSync(settings, "utf8").replace("bash scripts", "cd $(pwd) && bash scripts"),
+  );
+  const row = await only(hooks);
+  expect([row.state, row.hook.notRun, row.stops]).toEqual([
+    "changed",
+    "working-copy-file",
+    undefined,
+  ]);
+  expect(hooks.runsFor("shop")).toHaveLength(1);
+  expect(crewActionsLines.hooks.readValue(await hooks.view()).hooks[0]?.state).toBe("changed");
 });

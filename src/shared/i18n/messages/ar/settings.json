@@ -1535,6 +1535,7 @@
   "settingsHooksFoundIn": "{source}، في {file}",
   "settingsHooksHideFile": "إخفاء",
   "settingsHooksIfIgnored": "لا يقرأ Infinitary قاعدة if الخاصة به، {rule}، لذا يعمل عند كل استدعاء يغطيه الـ matcher الخاص به.",
+  "settingsHooksKeptNote": "لا يمكن تشغيل هذا الخطاف كما هو مكتوب الآن. تبقى النسخة التي وافقت عليها، أدناه، تعمل حتى توقفه.",
   "settingsHooksManagedOnly": "لا تشغّل مؤسستك إلا خطافاتها الخاصة، لذا خطافاتك وخطافات مشاريعك متوقفة.",
   "settingsHooksNone": "لم يُعثر على خطافات في إعدادات المستخدم في Claude Code ولا في إعدادات .claude لمشاريعك.",
   "settingsHooksNotRunEvent": "لا يشغّل Infinitary إلا الخطافات التي تأتي قبل الاستدعاء وبعده.",

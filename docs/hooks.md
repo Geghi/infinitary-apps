@@ -117,15 +117,27 @@ an option's value (`python3 -W ignore`),
 a module after `-m`,
 code after `-c`,
 a word in a comment or in text over several lines, in quotes or after `<<`,
-a path that starts with a variable such as `%USERPROFILE%` (but not `%CLAUDE_PROJECT_DIR%` or `%CD%`),
+a path that starts with a substitution or a variable such as `%USERPROFILE%` (but not `%CLAUDE_PROJECT_DIR%` or `%CD%`),
 and any argument of a program not named above (`npx eslint index.js`).
 Where Infinitary cannot tell whether such a program runs the word as a script,
 the row says nothing about it:
 it lists a fingerprint only for each file it keeps a copy of,
 so a script with no such line has no kept copy.
-A command inside a double-quoted substitution, as in `out="$(python3 guard.py)"` is not read either, nor one between backquotes behind a program's name.
+A command inside a double-quoted substitution, as in `out="$(python3 guard.py)"` is not read either,
+nor a script given with `<` before the program's name (`< guard.py python3`),
+nor one whose quotes open on the line that ends quoted text over several lines.
 An option Infinitary does not know is read as one that takes no value.
-A value after it is then read as the script, so the row says Not run, that the command names a project file Infinitary cannot keep a copy of, when the project's folder holds no file by that name.
+After a program named above,
+its value is then read as the script:
+the row says Not run,
+that the command names a project file Infinitary cannot keep a copy of,
+or, when the project's folder holds a file by that name, lists that file's fingerprint and not the script's.
+After `env`,
+`nice`,
+`exec` or `time`,
+as in `env -S "python3 guard.py"`,
+its value is read as the program,
+and the row says nothing about the script.
 
 A hook turned on by a version that did not read its script's name was kept with no copy of that script.
 It stops every call it covers,
@@ -151,6 +163,8 @@ time limit or any file's bytes,
 shows Changed beside the approved copy,
 which keeps running until the person presses Turn on again,
 but for one that stops its calls as above;
+one whose command can no longer be turned on shows Not run beside the approved copy,
+which keeps running until turned off;
 a hook no longer found shows Removed and keeps running until turned off.
 Turn on names the fingerprint of what the person saw, and the home refuses it when the source changed since.
 The kept copies cross with the record in a home move and stream to each computer that keeps a copy of it (`RECORD_ROOTS`, [devices](devices.md)).

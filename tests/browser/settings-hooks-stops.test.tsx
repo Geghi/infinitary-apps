@@ -69,3 +69,11 @@ test("Hooks says to turn off a stopping hook that is no longer where it was foun
   await expect.element(page.getByText(m.settingsHooksStopsOffNote())).toBeVisible();
   await expect.element(again()).not.toBeInTheDocument();
 });
+
+test("Hooks says an approved copy runs until turned off where its hook cannot be turned on", async () => {
+  const { stops: _stops, ...row } = ROW;
+  await openHooks({ ...row, hook: { ...row.hook, files: [], notRun: "working-copy-file" } });
+  await expect.element(page.getByText(m.settingsHooksKeptNote())).toBeVisible();
+  await expect.element(page.getByText(m.settingsHooksChangedNote())).not.toBeInTheDocument();
+  await expect.element(again()).not.toBeInTheDocument();
+});

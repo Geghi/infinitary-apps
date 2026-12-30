@@ -90,8 +90,10 @@ const BEFORE_PROGRAM =
 /**
  * The options, of `RUNS_SCRIPT`'s programs and of those that start one,
  * whose value is the next word, so that value is neither the script nor the
- * program. One missing here makes its value read as the script, which lists
- * the hook as Not run rather than running it.
+ * program. The value of one missing here is read as the script, which lists
+ * the hook as Not run unless the project's folder holds a file by that name:
+ * then that file is kept and the script is missed. After a program that
+ * starts another the value is read as the program, and the script is missed.
  */
 const OPTION_VALUE = new Map<string, RegExp>([
   ...["sh", "bash", "zsh", "dash"].map((shell): [string, RegExp] => [
@@ -111,6 +113,14 @@ const OPTION_VALUE = new Map<string, RegExp>([
   ["nice", /^(?:-n|--adjustment)$/],
   ["exec", /^-[cl]*a$/],
   ["time", /^(?:-[A-Za-z]*[fo]|--format|--output)$/],
+]);
+
+/** A cluster of short options up to the one whose value is the rest of the word, as `set` is in `-rset`. */
+const VALUE_WITHIN = new Map<string, RegExp>([
+  ["python", /^(-[A-Za-z]*?[WX]).*$/s],
+  ["python3", /^(-[A-Za-z]*?[WX]).*$/s],
+  ["ruby", /^(-[A-Za-z]*?[rICEKFi]).*$/s],
+  ["perl", /^(-[A-Za-z]*?[MmIFi]).*$/s],
 ]);
 
 /** The options that run a program in another folder, which follows in the same word or the next. */
@@ -198,9 +208,8 @@ function* lineWords(command: string): Generator<LineWord> {
   /** The folder an option gives this one command. */
   let own: { folder: Folder } | undefined;
   let moves = false;
-  /** What each open parenthesis, and an open backquote, returns the line to. */
-  const outer: { folder: Folder; starts: boolean }[] = [];
-  let quoted: { folder: Folder } | undefined;
+  /** What each open parenthesis or backquote returns the line to. */
+  const outer: { by: string; folder: Folder; starts: boolean }[] = [];
   const pushed: Folder[] = [];
 
   for (const match of command.matchAll(WORD)) {
@@ -216,6 +225,8 @@ function* lineWords(command: string): Generator<LineWord> {
     end = index + word.length;
 
     let shell = "";
+    /** The word goes on from a substitution, as `/lib` does in `$(pwd)/lib`. */
+    let joined = false;
     for (const [at, ch] of [...between].entries()) {
       if (ch === "\n" && aside === "#") aside = "";
       if (ch === "\n" && aside === "" && heredoc) aside = "<<";
@@ -229,17 +240,14 @@ function* lineWords(command: string): Generator<LineWord> {
           folder = /[(`]/.test(ch) ? undefined : OUTSIDE;
           moves = false;
         }
-        if (ch === "(") outer.push({ folder, starts });
-        if (ch === ")") {
-          // One that closes nothing ends a `case` pattern, and a command follows it.
-          const back = outer.pop() ?? { folder, starts: true };
-          ({ folder, starts } = back);
+        const closes = ch === ")" || (ch === "`" && outer.at(-1)?.by === ch);
+        joined = closes && outer.length > 0;
+        if (closes || ch === "(" || ch === "`") {
+          if (!closes) outer.push({ by: ch, folder, starts });
+          // A `)` that closes nothing ends a `case` pattern, and a command follows it.
+          ({ folder, starts } = (closes && outer.pop()) || { folder, starts: true });
           before = value = "";
           inline = own = undefined;
-        }
-        if (ch === "`") {
-          if (quoted) folder = quoted.folder;
-          quoted = quoted ? undefined : { folder };
         }
       }
     }
@@ -248,7 +256,7 @@ function* lineWords(command: string): Generator<LineWord> {
     if (!inText && word.startsWith("#")) aside = "#";
 
     let script = false;
-    if (!inText && !aside) {
+    if (!inText && !aside && !joined) {
       if (/[;&|(\n]/.test(shell.replace(/&>>?|>>?&|<&|>\|/g, ""))) {
         starts = true;
         before = value = "";
@@ -294,7 +302,8 @@ function* lineWords(command: string): Generator<LineWord> {
         }
         if (!starts && inline) {
           input ||= readsInput(name, text);
-          if (inlineCode(text, inline)) inline = undefined;
+          if (inlineCode(VALUE_WITHIN.get(name)?.exec(text)?.[1] ?? text, inline))
+            inline = undefined;
         }
       } else if (inline) {
         script = !input && (name !== "bun" || win32.extname(text) !== "");

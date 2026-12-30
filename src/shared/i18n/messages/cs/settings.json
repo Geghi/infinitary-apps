@@ -1469,6 +1469,7 @@
   "settingsHooksFoundIn": "{source}, v souboru {file}",
   "settingsHooksHideFile": "Skrýt",
   "settingsHooksIfIgnored": "Aplikace Infinitary nečte jeho pravidlo if ({rule}), takže se spouští při každém volání, na které se vztahuje jeho matcher.",
+  "settingsHooksKeptNote": "Tento hook nejde zapnout tak, jak je teď zapsaný. Schválená kopie níže se spouští dál, dokud ho nevypnete.",
   "settingsHooksManagedOnly": "Vaše organizace spouští jen své vlastní hooky, takže vaše hooky a hooky vašich projektů jsou vypnuté.",
   "settingsHooksNone": "Ve vašich uživatelských nastaveních Claude Code ani v nastaveních .claude vašich projektů nebyly nalezeny žádné hooky.",
   "settingsHooksNotRunEvent": "Infinitary spouští jen hooky před voláním a po něm.",

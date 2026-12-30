@@ -1370,6 +1370,7 @@
   "settingsHooksFoundIn": "{source}（{file}）",
   "settingsHooksHideFile": "隠す",
   "settingsHooksIfIgnored": "Infinitary はこのフックの if ルール（{rule}）を読まないため、matcher が対象とするすべての呼び出しで実行されます。",
+  "settingsHooksKeptNote": "このフックは、今の書き方のままではオンにできません。オフにするまでは、下に示す承認済みのコピーが引き続き実行されます。",
   "settingsHooksManagedOnly": "組織は自身のフックだけを実行するため、自分のフックとプロジェクトのフックはオフです。",
   "settingsHooksNone": "Claude Code のユーザー設定にも、プロジェクトの .claude の設定にもフックが見つかりません。",
   "settingsHooksNotRunEvent": "Infinitary が実行するのは、呼び出しの前後のフックだけです。",
