@@ -1997,7 +1997,7 @@ So a task row's long press (`TalkJourney`'s `openMoves`) holds the finger down u
 A node a journey found is a reference to what the screen held at the find: UiAutomator reads it again, after waiting for the app to settle, at each read or press, and throws `StaleObjectException` once a redraw or a closing window has taken it away.
 So a journey reads or presses a control the app can draw again through `Journey`'s `withLatest`, which finds it again, and waits for a window it closed to go before reading what the next one shows, as `Journey`'s `launch` waits for the window a relaunch replaces.
 Each class is told its shape, the memory and width class it was made with, and a tier's scene floor and frame-work budget (`shapeArguments`); `scripts/android-device-control.ts` lets a journey run `adb emu fold`, `posture` and `unfold`.
-The request names every shape; a run of `parts` names the shapes those parts run on.
+The request names every shape; a run of `parts` names the shapes those parts run on, and `older_android` adds a join on each of Android 10 through 15 (`docs/android/older-versions.md`).
 A first attempt runs every class dealt to its job.
 The runner records a class as soon as it passes and caches the accumulated passes under the run ID, checked-out commit, emulator shape, job number and attempt.
 A retry restores that job's newest record and runs only the dealt classes not in it, including classes that failed or never ran.
