@@ -243,6 +243,7 @@ Turning it off while runs wait there asks first, naming how many ([Devices](devi
 The first mate's card for it says the same count, and its press answers the question (`device-scheduler`).
 Turning it on is immediate: the runs already going count against the room, and the next claim waits its turn as before.
 Neither ever stops, pauses or re-queues a running run.
+A Mac's hard memory limit works with the switch on or off ([run.md](run.md#the-hard-memory-limit), "The hard memory limit").
 A crewmate is served the line's instruction (`CREWMATE_LOAD_LINE`,
 or `ANTIGRAVITY_LOAD_LINE` on Antigravity) and the load wrapper's words in the secrets line only where the switch is on,
 read when its conversation starts;
@@ -434,7 +435,17 @@ It never blocks a move: `move_task` with a computer still moves a kept task on t
 The notice stops no work and changes no automatic placement.
 A keep also holds the task against the app's own moves for a wait.
 
-The app itself never kills, pauses, slows or moves a running program on a memory pressure change; on Linux the kernel slows task programs held at the crew's memory ceiling, on Windows the system refuses them memory past it, and the crewmate hears either ([helper.md](helper.md), "Task programs in groups of their own"; [windows.md](windows.md), "Task programs under one memory ceiling").
+The line itself never kills, pauses, slows or moves a running program on a memory pressure change.
+Only on a Mac about to run out of memory does the app stop one:
+the largest crew program that is outside the line or at twice its declared memory,
+from a process of its own ([run.md](run.md#the-hard-memory-limit),
+"The hard memory limit").
+On Linux the kernel slows task programs held at the crew's memory ceiling,
+on Windows the system refuses them memory past it,
+and the crewmate hears either ([helper.md](helper.md),
+"Task programs in groups of their own";
+[windows.md](windows.md),
+"Task programs under one memory ceiling").
 The disk floor below is independent of memory pressure.
 With Computer cleanup enabled, on a memory warning or a finished-task line blockage, the first mate offers a read-only cleanup look on the reporting computer before spending the captain’s plan’s allowance, and starts it only on yes.
 The runbook owns that procedure, not the pressure wake: disabling it withdraws the offer guidance and the skill for new looks, without cancelling running conversations or suppressing the pressure facts.
@@ -484,7 +495,9 @@ A fresh CPU and memory reply without disk facts does not count as a disk reading
 The first mate steers an available crewmate when its task owns the writer and shows a card only when no task owns it, the data is needed, or no crewmate can act.
 For an unowned writer or a low disk with no identified writer, it offers the disk look while Computer cleanup is on, after the crewmates whose tasks hold the most were asked (below).
 The captain’s yes authorizes a read-only look on the reporting computer and affected volume, not removal.
-The warning itself neither stops a program nor deletes a file.
+The warning itself neither stops a program nor deletes a file;
+swap that grows fast on a disk this low is one of the hard memory limit's two triggers ([run.md](run.md#the-hard-memory-limit),
+"The hard memory limit").
 Starting and placing work do not depend on disk readings; the heavy-run line runs one heavy run at a time on a low disk, below.
 
 #### The tasks that hold the most
@@ -654,7 +667,12 @@ and tells the crewmate to cancel the run and start it again with a limit of its 
 or to leave it and declare more next time,
 and to say which in its next report.
 On a Mac it names `taskpolicy -m`, which ends a program that passes a memory limit, as the crewmate's own choice.
-The app only informs: it never stops, pauses, limits or re-queues the run (INF-1621).
+This wake only informs:
+it never stops,
+pauses,
+limits or re-queues the run (INF-1621),
+which a Mac's hard memory limit may still stop once the Mac is about to run out of memory ([run.md](run.md#the-hard-memory-limit),
+"The hard memory limit").
 Memory outside the run's own process group, such as a simulator's, a container's or a separate model server's, is not counted.
 
 A Claude crewmate that waits on a command in its shell reads nothing until the command ends or moves to the client's background.
@@ -852,7 +870,12 @@ A program that ended on its own before the cancel, leaving processes the cancel 
 The termination spares the leader because Git Bash starts the wrapper from a stand-in program outside the job, which reports a wrapper ended from outside as exiting 0: ending it at once would leave the outer wrapper unable to say a waiting run was cancelled, since only a run whose program started asks for its peak.
 A waiting wrapper has no program: one the termination catches between requests asks the line again, prints the refusal saying its task cancelled the run and its program never started, and exits with that refusal's status, so its outer wrapper prints no ended line; one caught during a request exits with that request's status 143, and its outer wrapper prints the ended line for a run that waited.
 The cancelled run leaves the line and keeps no place in it, and the answer says whether its program had started and which signal ended it.
-While its task is open this is the only path by which the app stops a run: the line itself never kills, pauses or slows running work.
+While its task is open the app stops a run by this path or,
+on a Mac about to run out of memory,
+by the hard memory limit ([run.md](run.md#the-hard-memory-limit),
+"The hard memory limit"):
+the line itself never kills,
+pauses or slows running work.
 
 The same `cancel` takes one of the task's own background jobs, by the eight-character id its shell answered when the command became a job; a run's id is a whole UUID, so the two never meet (`JOB_ID`, `src/core/jobs/jobManager.ts`).
 A Pi crewmate's job receipt names the command when its shell has the load command, and a timed wait's steer about a still-running job names the job's id and the cancel; a Claude client's background work, which the job manager never runs, is named by neither.
