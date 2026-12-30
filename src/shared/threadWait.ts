@@ -12,7 +12,10 @@ import type { AccountHold, WorkPosture } from "./workPosture";
  * showing what it showed.
  */
 export type ThreadWait =
-  /** A typed cut-off stands on the task's account: the reply is kept, not sent. */
+  /**
+   * The task's account holds its work, by a typed cut-off, a pause or a used-up allowance: the
+   * reply is kept, not sent.
+   */
   | { on: "account"; hold?: AccountHold }
   /** The author waits for the checks on its change; their end wakes it. */
   | { on: "checks" }

@@ -533,8 +533,9 @@ export function startHomeCrew({
         return seat !== null && accountKeyOn(null, seat) === key;
       },
     },
-    // Crew delivery reads that fact: a lane is held while a cut-off stands
-    // on its account, and the Firstmate hears the cut-off and its end.
+    // Crew delivery reads these facts: a lane is held while a cut-off stands
+    // on its account, or its settings or reading stop it, and the Firstmate
+    // hears the hold and its end.
     serveability: {
       cutOff: (accountId) => vault.cutOff(accountId),
       modelHeld: (accountId, model) => vault.modelHolds.held(accountId, model),

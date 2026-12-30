@@ -128,14 +128,15 @@ export type OutageFacts =
     }
   | {
       /**
-       * A typed cut-off stands on an account (the cut-off contract): the
-       * crewmates on it wait, their guidance kept. Once per cut-off.
+       * An account holds its crew work: a typed cut-off stands on it, or it
+       * is paused or used up (docs/quota.md, "An account that takes no
+       * turn"). The crewmates on it wait, their guidance kept. Once per hold.
        */
       kind: "provider-cut-off";
       /** The provider as the captain names it (the catalog's name). */
       provider: string;
       class: HeldClass;
-      /** When the cut-off began, epoch ms: what makes two cut-offs two facts. */
+      /** When the hold began, epoch ms: what makes two holds two facts. */
       since: number;
       /** When a spent allowance returns, epoch ms (`no_headroom` only). */
       resetsAt?: number;

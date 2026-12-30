@@ -38,7 +38,7 @@ import type { ModelWaitCause } from "./taskMoves";
  * recorded on the task's lane, which is held while an earlier message with
  * files is still being handed over, so the crewmate reads them
  * in the order they were sent. `recorded-held`: the task's lane is held
- * (`LaneHold`: a cut-off on its account, its computer out of reach, an
+ * (`LaneHold`: its account takes no turn, its computer out of reach, an
  * update, a move, a hand-over or a cost limit), so the message is kept on
  * its lane, not attempted, and goes out when the hold ends (docs/inbox.md,
  * "A lane on a withheld account").

@@ -41,7 +41,10 @@ export const workPostureSchema = z.object({
     "dependency",
     "unobserved",
   ]),
-  /** Present on `access` while a typed cut-off stands on the task's account. */
+  /**
+   * Present on `access` while the task's account holds its work: a typed cut-off stands on it, or
+   * it is paused or used up (docs/quota.md, "An account that takes no turn").
+   */
   hold: accountHoldSchema.optional(),
   /**
    * A crewmate failing at its provider (docs/inbox.md): `retrying` on the

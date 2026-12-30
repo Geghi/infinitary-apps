@@ -27,7 +27,7 @@ export { accountKey, accountKeyOn, accountOnKey, parseAccountKey } from "./accou
  * What the crew reads of a computer's own sign-ins and accounts (docs/helper.md,
  * "Its own sign-ins"), from what that computer last said of them: the models
  * a task there is routed among, the account a conversation there is bound to,
- * and a cut-off standing on it. Never one of this Mac's own accounts.
+ * and what holds its crew work. Never one of this Mac's own accounts.
  */
 
 export type PlacedAccountsOptions = {
