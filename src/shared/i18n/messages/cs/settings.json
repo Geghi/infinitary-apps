@@ -2381,6 +2381,7 @@
   "settingsProjectsCareNone": "žádná",
   "settingsProjectsCarePersonal": "Nic tu neprochází bránou.",
   "settingsProjectsChangesLabel": "Změny",
+  "settingsProjectsContributionNotChosen": "Zatím nevybráno",
   "settingsProjectsCostAmount": "Limit nákladů projektu v odhadovaných dolarech",
   "settingsProjectsCostDescription": "Odhad v dolarech za každý úkol se všemi jeho částmi. Použijte limit aplikace z Inteligence, zadejte částku, nebo zvolte „Bez limitu“.",
   "settingsProjectsCostFollow": "Podle aplikace",

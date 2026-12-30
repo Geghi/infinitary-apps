@@ -2231,6 +2231,7 @@
   "settingsProjectsCareNone": "なし",
   "settingsProjectsCarePersonal": "ここでは何も関門を通りません。",
   "settingsProjectsChangesLabel": "変更",
+  "settingsProjectsContributionNotChosen": "まだ選択されていません",
   "settingsProjectsCostAmount": "プロジェクトのコスト上限（推定ドル）",
   "settingsProjectsCostDescription": "各タスクとそのすべてのパートにかかる推定金額（ドル）です。「インテリジェンス」のアプリの上限に従うか、金額を設定するか、上限なしを選びます。",
   "settingsProjectsCostFollow": "アプリに従う",

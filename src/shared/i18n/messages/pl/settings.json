@@ -2381,6 +2381,7 @@
   "settingsProjectsCareNone": "brak",
   "settingsProjectsCarePersonal": "Nic tutaj nie przechodzi przez bramkę.",
   "settingsProjectsChangesLabel": "Zmiany",
+  "settingsProjectsContributionNotChosen": "Jeszcze nie wybrano",
   "settingsProjectsCostAmount": "Limit kosztów projektu w szacunkowych dolarach",
   "settingsProjectsCostDescription": "Szacunkowe dolary na każde zadanie i wszystkie jego części. Stosuj limit aplikacji z sekcji Inteligencja, ustaw kwotę lub wybierz brak limitu.",
   "settingsProjectsCostFollow": "Jak w aplikacji",

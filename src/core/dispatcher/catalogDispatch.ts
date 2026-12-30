@@ -34,7 +34,12 @@ import {
 } from "@shared/panelArrangement";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { Layout } from "@shared/preferences";
-import type { RepoPolicyPatch, RepoSetupResult, RepoView } from "@shared/repos";
+import {
+  placeChange,
+  type RepoPolicyPatch,
+  type RepoSetupResult,
+  type RepoView,
+} from "@shared/repos";
 import type { RunbookView } from "@shared/runbooks";
 import { devicePlace } from "@shared/signIns";
 import {
@@ -144,9 +149,11 @@ export function createCatalogDispatch({
         throw new Error("The first mate cannot run an operation outside its action catalog.");
       if (
         actor.action === "project-settings" &&
-        (rawArgs as [string, RepoPolicyPatch])[1]?.origin !== undefined
+        placeChange((rawArgs as [string, RepoPolicyPatch])[1])
       )
-        throw new Error("Where a project lives changes only on the app’s exact-change card.");
+        throw new Error(
+          "Where a project lives or contributes changes only on the app’s exact-change card.",
+        );
       const refusal = actionRefusal(line, actor) ?? line.refuses?.(rawArgs as unknown[]) ?? null;
       if (refusal) throw new Error(refusal);
       if (actor.window && !isWindowChannel(channel))

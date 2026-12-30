@@ -2231,6 +2231,7 @@
   "settingsProjectsCareNone": "無",
   "settingsProjectsCarePersonal": "這裡的內容不經過任何關卡。",
   "settingsProjectsChangesLabel": "變更",
+  "settingsProjectsContributionNotChosen": "尚未選擇",
   "settingsProjectsCostAmount": "專案費用上限（預估美元）",
   "settingsProjectsCostDescription": "每項任務及其所有部分的預估費用（美元）。可以跟隨「智慧等級」中的程式上限、設定金額，或選擇不設上限。",
   "settingsProjectsCostFollow": "跟隨程式",
