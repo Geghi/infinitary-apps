@@ -1449,8 +1449,9 @@ jobs:
       # probe replaces the source's once the app is packaged, before any
       # launch; the app's bytes stay the source's. The Electron zips'
       # reader the package step runs is the workflow's own too, since that
-      # older commit may predate it, and so is the notarization both the app
-      # and the disk image go through.
+      # older commit may predate it, and so are the notarization both the app
+      # and the disk image go through and the finder of a zip an earlier
+      # attempt kept.
       - id: tooling
         name: Check out the workflow's own launch gate, Electron zips reader and notarization
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
