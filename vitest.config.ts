@@ -88,8 +88,8 @@ const isolatedUnit = [
   // Reads as a Mac by mocking @core/platform, which a shared worker may
   // already hold through another file's import.
   "src/main/reset/atStart.test.ts",
-  // Each reads as a Mac by mocking the platform module, which a shared worker
-  // would keep for the files after it.
+  // Each reads as a Mac by mocking the platform module, which the modules it
+  // loads first would keep for every later file of a shared worker.
   "src/main/host/electronKeychain.test.ts",
   "src/main/presence.test.ts",
   // Runs as Windows with its saved Path stood in for by mocking ./platform and
