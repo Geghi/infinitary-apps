@@ -1770,7 +1770,10 @@ from outside request #3225):
 the captain was asked,
 so their click answers.
 A direction heard after the question went up counts, and revising the card keeps the time it first went up.
-Heard means when the captain gave the words, however much later the direction was saved (`docs/knowledge.md`, "Heard from the captain"), and `standing` follows the same rule where the override rests on a direction.
+Heard means when the captain gave the words,
+however much later the direction was saved (`docs/knowledge.md`,
+"Heard from the captain"),
+and `standing` follows the same rule where the override rests on a direction.
 A check its card's list no longer names waits there no more.
 The host compares those times and still reads none of the direction's words.
 A yes that lists checks covers those alone, the captain's pick on INF-18543: any other check asks on a new card.

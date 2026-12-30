@@ -66,6 +66,7 @@ export function waitingRequestsOn(
 
 /** Requests as a refusal names them, such as `check request ask-1`. */
 export function requestNames(waiting: readonly ValidationPermission[]): string {
+  // i18n-exempt: served only to the agent whose card is refused
   return waiting.map(({ request }) => `${request.kind} request ${request.id}`).join(", ");
 }
 
