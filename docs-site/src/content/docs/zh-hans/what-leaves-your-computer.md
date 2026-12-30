@@ -27,6 +27,7 @@ Claude 在读取网页之前，还会把网站名称发送给 Anthropic，与不
 把开关放在该文件中最可靠：Infinitary 只在启动时询问一次你的 shell，如果 shell 超过三秒才回应，其中的开关可能会被漏掉。
 每台运行工作的电脑遵循在该电脑上做出的选择。
 Infinitary 仍会显示 Claude 工作的费用：Claude Code 只把它报告给同一台电脑上的 Infinitary，不会发送到其他地方。
+设置 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 后，Claude Code 告诉 Infinitary 的内容也会减少：Anthropic 只提供给你账户的模型可能不会出现在你的模型中，而在 Mac 前没有人时，你的 Claude 额度可能一直读不到。
 
 使用 Antigravity 时，你的船员遵循保存在你 Google 账户中的 **Enable Telemetry** 选择。
 

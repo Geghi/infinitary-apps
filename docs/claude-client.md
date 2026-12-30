@@ -1031,6 +1031,15 @@ each client named there gets them.
 - **Live spend stays.**
   Under `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` the client still reports each call's cost to the app's receiver on the same computer (`docs/usage.md`, "Claude calls during a turn"),
   and its requests off the computer are the same with that receiver as without (measured on 2.1.234 and 2.1.358 with every request held at a local proxy).
+- **What `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` costs its person here.**
+  The client then skips requests the app's own reads rest on (measured on 2.1.358 with every request held on the same computer):
+  - its model list holds the models it knows by itself, without one Anthropic serves to that account alone;
+  - its plan-usage read (`askClaudeUsage`) answers with no allowance,
+    so there is no fresh reading where only the client may read it ([quota](quota.md));
+  - a saved sign-in refused before its expiry is not renewed by that read,
+    and waits for a session's turn or a new sign-in, while an expired one is still renewed.
+
+  Turns, the version check, sign-in and its status read are the same either way.
 - **The check of each site Claude reads.**
   Before its page reader opens a page, the client sends the site's name to `api.anthropic.com`, to check it against Anthropic's list of unsafe sites;
   `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` leaves that check on.

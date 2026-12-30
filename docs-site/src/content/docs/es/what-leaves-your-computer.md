@@ -27,6 +27,7 @@ Un cambio en el archivo se aplica la próxima vez que se inicia Claude, y uno en
 El archivo es el lugar más seguro para un interruptor: Infinitary consulta tu shell una sola vez al iniciarse, y si tarda más de tres segundos en responder, sus interruptores pueden quedar fuera.
 Cada computadora que ejecuta trabajo sigue la elección hecha en esa computadora.
 Infinitary sigue mostrando lo que cuesta el trabajo de Claude: Claude Code se lo informa a Infinitary en la misma computadora, y a nadie más.
+Con `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` activado, Claude Code también le cuenta menos a Infinitary: un modelo que Anthropic ofrece solo a tu cuenta puede faltar entre tus modelos, y tu asignación de Claude puede quedar sin leer mientras no haya nadie frente a la Mac.
 
 Con Antigravity, tus tripulantes siguen la elección de **Enable Telemetry** guardada con tu cuenta de Google.
 

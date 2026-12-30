@@ -27,6 +27,7 @@ Claude Code でオフにしたものは、設定ファイル `~/.claude/settings
 スイッチを置く場所として最も確実なのはこのファイルです。Infinitary がシェルに問い合わせるのは起動時の一度だけで、シェルの応答に 3 秒より長くかかると、シェルのスイッチが反映されないことがあります。
 作業を実行する各コンピューターは、そのコンピューターでの選択に従います。
 Claude の作業にかかった費用は、これまでどおり Infinitary に表示されます。Claude Code はそれを同じコンピューターの Infinitary にだけ伝えます。
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定すると、Claude Code が Infinitary に伝える内容も減ります。Anthropic があなたのアカウントだけに提供しているモデルが一覧に出ないことや、Mac の前に誰もいない間は Claude の利用枠が読み取られないままになることがあります。
 
 Antigravity では、乗組員は Google アカウントに保存された **Enable Telemetry** の選択に従います。
 

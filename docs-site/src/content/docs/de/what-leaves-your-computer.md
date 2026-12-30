@@ -27,6 +27,7 @@ Eine Änderung in der Datei gilt, sobald Claude das nächste Mal startet, eine i
 Die Datei ist der sicherste Ort für einen Schalter: Infinitary fragt deine Shell einmal beim Start, und wenn sie länger als drei Sekunden für die Antwort braucht, können ihre Schalter fehlen.
 Jeder Computer, der Arbeit ausführt, folgt der Wahl, die auf diesem Computer getroffen wurde.
 Infinitary zeigt weiterhin, was die Arbeit mit Claude kostet: Das meldet Claude Code an Infinitary auf demselben Computer und sonst nirgendwohin.
+Ist `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` gesetzt, teilt Claude Code auch Infinitary weniger mit: Ein Modell, das Anthropic nur deinem Konto anbietet, kann unter deinen Modellen fehlen, und dein Claude-Kontingent kann ungelesen bleiben, solange niemand am Mac ist.
 
 Bei Antigravity folgen deine Crewmitglieder der Wahl unter **Enable Telemetry**, die mit deinem Google-Konto gespeichert ist.
 

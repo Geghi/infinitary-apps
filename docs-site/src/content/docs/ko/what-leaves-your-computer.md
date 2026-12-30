@@ -27,6 +27,7 @@ Claude Code에서 꺼 둔 것은 설정 파일 `~/.claude/settings.json`에서 �
 스위치를 두기에 가장 확실한 곳은 이 파일이에요. Infinitary는 시작할 때 셸에 한 번만 물어보고, 셸이 답하는 데 3초보다 오래 걸리면 셸의 스위치가 빠질 수 있어요.
 작업을 실행하는 각 컴퓨터는 그 컴퓨터에서 정한 선택을 따라요.
 Claude 작업에 든 비용은 계속 Infinitary에 표시돼요. Claude Code는 그 비용을 같은 컴퓨터의 Infinitary에만 알려요.
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`를 설정하면 Claude Code가 Infinitary에 알려 주는 것도 줄어요. Anthropic이 내 계정에만 제공하는 모델이 모델 목록에서 빠질 수 있고, Mac 앞에 아무도 없는 동안에는 Claude 사용 한도를 읽지 못할 수 있어요.
 
 Antigravity에서는 선원들이 Google 계정에 저장된 **Enable Telemetry** 선택을 따라요.
 

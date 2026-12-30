@@ -27,6 +27,7 @@ A change in the file applies the next time Claude starts, and one in your shell 
 The file is the surest place for a switch: Infinitary asks your shell once as it starts, and a shell that takes longer than three seconds to answer can leave its switches out.
 Each computer that runs work follows the choice made on that computer.
 Infinitary still shows what Claude's work costs: Claude Code reports that to Infinitary on the same computer, and nowhere else.
+With `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set, Claude Code also tells Infinitary less: a model Anthropic offers only to your account can be missing from your models, and your Claude allowance can stay unread while nobody is at the Mac.
 
 With Antigravity, your crewmates follow the **Enable Telemetry** choice saved with your Google account.
 

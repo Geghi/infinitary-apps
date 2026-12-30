@@ -27,6 +27,7 @@ Thay đổi trong tệp có hiệu lực vào lần tiếp theo Claude khởi đ
 Tệp là nơi chắc chắn nhất để đặt công tắc: Infinitary chỉ hỏi shell của bạn một lần khi khởi động, và nếu shell mất hơn ba giây để trả lời, các công tắc trong đó có thể bị bỏ sót.
 Mỗi máy tính chạy công việc làm theo lựa chọn trên chính máy tính đó.
 Infinitary vẫn hiển thị chi phí công việc của Claude: Claude Code chỉ báo chi phí đó cho Infinitary trên cùng máy tính, không gửi đi nơi nào khác.
+Khi đặt `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, Claude Code cũng báo cho Infinitary ít hơn: một mô hình mà Anthropic chỉ cung cấp cho tài khoản của bạn có thể không có trong danh sách mô hình, và hạn mức Claude của bạn có thể chưa được đọc khi không có ai ngồi trước máy Mac.
 
 Với Antigravity, các thủy thủ của bạn làm theo lựa chọn **Enable Telemetry** được lưu cùng tài khoản Google của bạn.
 
