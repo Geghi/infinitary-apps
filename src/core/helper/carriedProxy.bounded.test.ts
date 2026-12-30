@@ -77,17 +77,18 @@ it("gives the program its starter's proxy setup and nothing else, and none after
   const dataDir = scratchDir("infinitary-carried-proxy-");
   let cases = 0;
   for (const platform of ["darwin", "linux", "win32"] as const)
-    for (const manager of MANAGERS)
-      for (const order of ORDERS) {
+    for (const order of ORDERS) {
+      await keepCarriedProxy(dataDir, {});
+      let wanted: Setup | null = null;
+      for (const { starter, updated } of order) {
+        if (updated) await holdCarriedProxy(dataDir);
+        await keepCarriedProxy(dataDir, carriedProxy({ ...OTHER, ...starter.env }, platform));
+        const own = platform === "win32" ? starter.windows : starter.posix;
+        wanted = own ?? (updated ? wanted : null);
+      }
+      // Taking the setup up only reads what the starts kept, so both managers take up one play of an order.
+      for (const manager of MANAGERS) {
         cases += 1;
-        await keepCarriedProxy(dataDir, {});
-        let wanted: Setup | null = null;
-        for (const { starter, updated } of order) {
-          if (updated) await holdCarriedProxy(dataDir);
-          await keepCarriedProxy(dataDir, carriedProxy({ ...OTHER, ...starter.env }, platform));
-          const own = platform === "win32" ? starter.windows : starter.posix;
-          wanted = own ?? (updated ? wanted : null);
-        }
         const env: NodeJS.ProcessEnv = { PATH: "/bin", ...manager };
         await takeUpCarriedProxy(dataDir, env, platform);
         const expected = { PATH: "/bin", ...(wanted ?? manager) };
@@ -95,5 +96,6 @@ it("gives the program its starter's proxy setup and nothing else, and none after
         if (same(env) !== same(expected))
           expect(env, JSON.stringify({ platform, manager, order })).toEqual(expected);
       }
+    }
   expect(cases).toBe(3 * 2 * (12 + 12 ** 2 + 6 ** 3));
 });
