@@ -30,8 +30,7 @@ import { CaptainPlaces } from "./devices/captainPlaces";
 import { ownComputerName } from "./devices/computerName";
 import { homeDeviceServices, startHomeDevices } from "./devices/homeDevices";
 import { homeSourceOf, ownSourceLocation, starterBuild } from "./devices/sourceArchive";
-import { cloudSandboxes, cloudTask } from "./environments/cloudSandboxes";
-import { computerEnvironments } from "./environments/computerEnvironments";
+import { homeEnvironments } from "./environments/homeEnvironments";
 import { createEventSeam } from "./eventSeam";
 import type { CoreEventSink } from "./events";
 import { startHomeFeedback } from "./feedback/feedbackHost";
@@ -721,19 +720,16 @@ async function buildServices(
   );
   // The home's action gate, built once the decision models exist below.
   let actionGate: ActionGate;
-  const environmentsLog = (line: string) => console.warn(`[environments] ${line}`);
-  const resourcesDir = host.app.packaged ? host.app.resourcesDir : host.app.appDir;
-  const cloud = cloudSandboxes({
+  const { cloud, environments } = homeEnvironments({
+    host,
+    paths,
+    standIns,
     db,
+    tasks,
     secrets: integrationKeys,
-    dataDir: paths.userData,
-    resourcesDir,
-    taskOf: (taskId) => cloudTask(tasks.get(taskId)),
-    standing: (id, projectId) => integrations.useOn.standing(id, projectId),
-    environments: () => environments,
-    changed: () => integrations.changed(),
-    address: standIns.cloudAddress,
-    log: environmentsLog,
+    integrations: () => integrations,
+    load: loadLine,
+    sample: sampleHere,
   });
   // Integrations (docs/integrations.md): every binding, the inbox and the asks.
   const {
@@ -819,18 +815,6 @@ async function buildServices(
     noteCutOff,
     recordUsage,
     broadcastEvent,
-  });
-  // The containers and cloud machines of the tasks here whose project runs in one (docs/worker-environments.md).
-  const environments = computerEnvironments({
-    dataDir: paths.userData,
-    resourcesDir,
-    folderOf: (taskId) => join(paths.crewmatesDir, taskId),
-    runsInside: (taskId) => Boolean(tasks.get(taskId)?.runsIn),
-    load: loadLine,
-    sample: sampleHere,
-    copyInside: standIns.copyInside,
-    cloud: cloud.clouds,
-    log: environmentsLog,
   });
   const { browserData, readBrowsers, browserDisabled } = startHomeBrowsers({
     host,
