@@ -22,7 +22,7 @@ import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { presentationHtmlText } from "../forge";
 import { packStoryMap, type StoryMap } from "../forge/storyMap";
-import { reviewDiffBase } from "../workspace/changeReading";
+import { reviewDiffBase, seededReviewBase } from "../workspace/changeReading";
 import { git } from "../workspace/git";
 import { readCardBodyFile } from "./cardBodyFile";
 import { type CardFileRoot, keepStoryFiles } from "./cardFiles";
@@ -191,7 +191,8 @@ async function expandedStory(
     lead: "Story refused",
   });
   const head = await git(worktree, ["rev-parse", "HEAD^{commit}"]);
-  const base = await git(worktree, ["merge-base", await reviewDiffBase(worktree), head]).catch(
+  const from = await reviewDiffBase(worktree, await seededReviewBase(worktree, head));
+  const base = await git(worktree, ["merge-base", from, head]).catch(
     // No shared start, as in a project with no other branch: its first commit.
     async () => (await git(worktree, ["rev-list", "--max-parents=0", head])).split("\n").at(-1),
   );
