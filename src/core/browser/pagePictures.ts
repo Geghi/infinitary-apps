@@ -191,7 +191,8 @@ export class PageFeed {
     const still = await this.page.still().catch(() => undefined);
     this.taking = false;
     if (this.ended || !this.newest) return;
-    if (this.newest.data !== frame.data) {
+    // A page that loads again may look as it did: a picture it drew meanwhile, with no still, is owed one too.
+    if (this.newest.data !== frame.data || (still === undefined && this.newest !== frame)) {
       // The page moved on, so this still may show either; a rest that came meanwhile found this one busy.
       this.stillAtRest();
       return;
