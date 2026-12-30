@@ -5272,6 +5272,28 @@
                         },
                         "firstFailed": {
                           "type": "string"
+                        },
+                        "notStarted": {
+                          "type": "object",
+                          "properties": {
+                            "workflows": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "branch": {
+                              "type": "string"
+                            },
+                            "before": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "workflows",
+                            "branch",
+                            "before"
+                          ]
                         }
                       },
                       "required": [
@@ -6939,6 +6961,38 @@
                     ]
                   }
                 },
+                "workflowsOn": {
+                  "type": "string"
+                },
+                "ownBranches": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "branch": {
+                        "type": "string"
+                      },
+                      "origin": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "at": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "branch",
+                      "origin",
+                      "at"
+                    ]
+                  }
+                },
                 "practiced": {
                   "type": "array",
                   "items": {
@@ -7807,6 +7861,11 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
+            },
+            "batchBranch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 236
             },
             "contributorDisclosure": {
               "type": "string",
@@ -8879,6 +8938,28 @@
                           },
                           "firstFailed": {
                             "type": "string"
+                          },
+                          "notStarted": {
+                            "type": "object",
+                            "properties": {
+                              "workflows": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "branch": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "workflows",
+                              "branch",
+                              "before"
+                            ]
                           }
                         },
                         "required": [
@@ -10546,6 +10627,38 @@
                       ]
                     }
                   },
+                  "workflowsOn": {
+                    "type": "string"
+                  },
+                  "ownBranches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "branch": {
+                          "type": "string"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "at": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "branch",
+                        "origin",
+                        "at"
+                      ]
+                    }
+                  },
                   "practiced": {
                     "type": "array",
                     "items": {
@@ -11415,6 +11528,11 @@
                 "exclusiveMinimum": 0,
                 "maximum": 9007199254740991
               },
+              "batchBranch": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 236
+              },
               "contributorDisclosure": {
                 "type": "string",
                 "maxLength": 300
@@ -12102,6 +12220,18 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "batchBranch": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 236
                   },
                   {
                     "type": "null"
@@ -12894,6 +13024,28 @@
                       },
                       "firstFailed": {
                         "type": "string"
+                      },
+                      "notStarted": {
+                        "type": "object",
+                        "properties": {
+                          "workflows": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "branch": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "workflows",
+                          "branch",
+                          "before"
+                        ]
                       }
                     },
                     "required": [
@@ -14561,6 +14713,38 @@
                   ]
                 }
               },
+              "workflowsOn": {
+                "type": "string"
+              },
+              "ownBranches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branch": {
+                      "type": "string"
+                    },
+                    "origin": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "branch",
+                    "origin",
+                    "at"
+                  ]
+                }
+              },
               "practiced": {
                 "type": "array",
                 "items": {
@@ -15429,6 +15613,11 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
+          },
+          "batchBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 236
           },
           "contributorDisclosure": {
             "type": "string",
@@ -16369,6 +16558,28 @@
                       },
                       "firstFailed": {
                         "type": "string"
+                      },
+                      "notStarted": {
+                        "type": "object",
+                        "properties": {
+                          "workflows": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "branch": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "workflows",
+                          "branch",
+                          "before"
+                        ]
                       }
                     },
                     "required": [
@@ -18036,6 +18247,38 @@
                   ]
                 }
               },
+              "workflowsOn": {
+                "type": "string"
+              },
+              "ownBranches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branch": {
+                      "type": "string"
+                    },
+                    "origin": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "branch",
+                    "origin",
+                    "at"
+                  ]
+                }
+              },
               "practiced": {
                 "type": "array",
                 "items": {
@@ -18904,6 +19147,11 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
+          },
+          "batchBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 236
           },
           "contributorDisclosure": {
             "type": "string",
@@ -33050,6 +33298,28 @@
                       },
                       "firstFailed": {
                         "type": "string"
+                      },
+                      "notStarted": {
+                        "type": "object",
+                        "properties": {
+                          "workflows": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "branch": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "workflows",
+                          "branch",
+                          "before"
+                        ]
                       }
                     },
                     "required": [
@@ -34717,6 +34987,38 @@
                   ]
                 }
               },
+              "workflowsOn": {
+                "type": "string"
+              },
+              "ownBranches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branch": {
+                      "type": "string"
+                    },
+                    "origin": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "branch",
+                    "origin",
+                    "at"
+                  ]
+                }
+              },
               "practiced": {
                 "type": "array",
                 "items": {
@@ -35585,6 +35887,11 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
+          },
+          "batchBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 236
           },
           "contributorDisclosure": {
             "type": "string",
