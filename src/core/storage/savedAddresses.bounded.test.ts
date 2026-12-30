@@ -63,6 +63,8 @@ function saying(which: 0 | 1, deepest = 3): string {
     return [
       `Its address is ${address}.`,
       `fatal: could not read Password for '${host(address)}': terminal prompts disabled`,
+      // A line the app shortened, cut inside the host.
+      `git clone ${host(address).slice(0, -4)}…`,
       `{"origin":${inJson(address)}}`,
       `{"arg":${offer}}`,
       ...(deepest === 3 ? [inJson(`{"arg":${offer}}`)] : []),

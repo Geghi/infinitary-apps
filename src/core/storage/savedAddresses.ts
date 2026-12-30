@@ -66,13 +66,13 @@ function parsed(text: unknown): unknown {
   }
 }
 
-/** An address up to the end of its host, before and after: git's own words name that much of it. */
-function throughHost(address: string): Rewrite {
+/** An address up to its host, before and after: a saved text may name no more of it, or be cut short anywhere past it. */
+function upToHost(address: string): Rewrite {
   const kept = withoutSignIn(address);
-  const host = /^.*?:\/\/[^/?#]*/s.exec(kept)?.[0] ?? kept;
-  const rest = kept.slice(host.length);
+  const start = /^.*?:\/\/(?:[^/?#]*@)?/s.exec(kept)?.[0] ?? "";
+  const rest = kept.slice(start.length);
   return address.endsWith(rest)
-    ? [address.slice(0, address.length - rest.length), host]
+    ? [address.slice(0, address.length - rest.length), start]
     : [address, kept];
 }
 
@@ -98,7 +98,7 @@ const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
  */
 function cleaning(db: Database.Database): SqliteStatement[] {
   const rewrites = addressesWithSignIn(db)
-    .flatMap((address) => spellings(throughHost(address)))
+    .flatMap((address) => spellings(upToHost(address)))
     // A longer text may hold a shorter one, which would leave part of it behind.
     .sort((a, b) => b[0].length - a[0].length);
   if (rewrites.length === 0) return [];

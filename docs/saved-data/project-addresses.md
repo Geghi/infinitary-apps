@@ -29,7 +29,8 @@ What a host said is free text, where a password can hold a quote or a slash, so 
   and the reviewer of an action is told the folder's remotes without one (`trustedPlaces`).
 - **When the record opens.**
   `src/core/storage/savedAddresses.ts` reads the project rows and the app's own project cards.
-  When an address there holds a sign-in, it rewrites that address in every text column of the record, down to JSON inside JSON and a card's markup.
+  When an address there holds a sign-in, it takes that sign-in out of every text column of the record, down to JSON inside JSON and a card's markup.
+  It looks for the address up to its host, so a text that names no more of it, or was cut short after that, is rewritten too.
   A story, an approval or a brief about the project so goes on naming the same place as its project.
   The rewrite is one transaction with freed bytes zeroed (`secure_delete`), and a second open finds nothing to do.
   The word index beside the record is made again from the cleaned record (`docs/saved-data/task-search-index.md`).
@@ -40,6 +41,7 @@ No database migration or saved-data format revision is needed: an older build re
 What the rule does not reach:
 
 - a key in an address's query, or in one git itself reads as holding no sign-in (`https://sam:12/key@host/`);
+- a text cut short inside the sign-in itself, which keeps the part before the cut;
 - the folder's own git settings, which a crewmate's git reads and a move of the first mate to another computer carries along.
 
 `src/shared/forge.address.bounded.test.ts` checks the rule for every scheme, sign-in, host and path it lists.
