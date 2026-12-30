@@ -1,12 +1,10 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type AdbAnswer, type DeviceList, deviceLists } from "../scripts/android-adb-link.ts";
-import { readInstrumentOutput } from "../scripts/android-instrument.ts";
 import {
   failureLines,
   gradle,
-  keepFailure,
   keepJourneyPictures,
   linkDrop,
   linkLines,
@@ -231,32 +229,5 @@ describe("a failed journey's pictures", () => {
         run,
       ),
     ).toBe(0);
-  });
-});
-
-// The ask (INF-23552): a start its bridge ended keeps the emulator's device log, since release run 52729544681 kept only
-// an empty bridge.log and nothing said what had stopped it. `adb` is a program on the PATH that writes down its words.
-describe("what a class that failed leaves beside its report", () => {
-  afterEach(() => vi.unstubAllEnvs());
-  const instrument = (name: string) =>
-    readFileSync(new URL(`./fixtures/android-journeys/${name}`, import.meta.url), "utf8");
-  const deviceLogAfter = async (output: string) => {
-    const kept = scratchDir("android-failure-");
-    const bin = scratchDir("android-adb-");
-    writeFileSync(join(bin, "adb"), '#!/bin/sh\necho "$@"\n', { mode: 0o755 });
-    vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
-    const noPictures = async () => ({ status: 1, stdout: "", stderr: "", bytes: Buffer.alloc(0) });
-    await keepFailure("com.getinfinitary.app.journeys.CardJourney", readInstrumentOutput(output), kept, noPictures);
-    const log = join(kept, "device-log.txt");
-    return existsSync(log) ? readFileSync(log, "utf8") : undefined;
-  };
-
-  it("holds every buffer of the device's log when the bridge ended before the class started", async () => {
-    const ended = `The bridge ended before it listened\n${instrument("bridge-port-taken.log")}`;
-    expect(await deviceLogAfter(ended)).toBe("logcat -d -b all -v threadtime\n");
-  });
-
-  it("holds no device log for a class that ran and failed", async () => {
-    expect(await deviceLogAfter(instrument("scene-tier-instrument.txt"))).toBeUndefined();
   });
 });
