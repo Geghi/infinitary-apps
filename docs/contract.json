@@ -12130,6 +12130,8 @@
                       "docker",
                       "podman",
                       "container",
+                      "tart-linux",
+                      "tart-macos",
                       "cloud"
                     ]
                   },
