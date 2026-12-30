@@ -3070,6 +3070,8 @@
   "settingsSubscriptionsFirstmateAccountLabel": "Účet prvního důstojníka",
   "settingsSubscriptionsFirstmateAccountTag": "Důstojník",
   "settingsSubscriptionsFirstmateAccountTagTitle": "Váš první důstojník běží na tomto účtu",
+  "settingsSubscriptionsGatewayHoldLabel": "adresa odmítla",
+  "settingsSubscriptionsGatewayHoldText": "Práce je pozastavená. {refusal} {way}",
   "settingsSubscriptionsHeading": "Předplatná AI",
   "settingsSubscriptionsKindSubscription": "předplatné",
   "settingsSubscriptionsMenuCheckModels": "Zkontrolovat nové modely",

@@ -3008,6 +3008,8 @@
   "settingsSubscriptionsFirstmateAccountLabel": "Cuenta del primer oficial",
   "settingsSubscriptionsFirstmateAccountTag": "Primer oficial",
   "settingsSubscriptionsFirstmateAccountTagTitle": "Tu primer oficial funciona con esta cuenta",
+  "settingsSubscriptionsGatewayHoldLabel": "dirección: rechazo",
+  "settingsSubscriptionsGatewayHoldText": "El trabajo está en pausa. {refusal} {way}",
   "settingsSubscriptionsHeading": "Suscripciones de IA",
   "settingsSubscriptionsKindSubscription": "suscripción",
   "settingsSubscriptionsMenuCheckModels": "Buscar modelos nuevos",
