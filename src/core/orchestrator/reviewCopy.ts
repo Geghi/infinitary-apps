@@ -1,7 +1,12 @@
 import { isHostAssessment } from "@shared/planCritique";
 import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { CrewMachines } from "../placed/crewMachines";
-import { openedByTask, otherChangeNumbers, otherChangeRepoId } from "../storage/changeProjection";
+import {
+  openedByTask,
+  otherChangeNumbers,
+  otherChangeRepoId,
+  slotNumber,
+} from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import type { UnmergedWork } from "../workspace/unmergedWork";
@@ -98,7 +103,7 @@ export function ownPullNumbers(record: TaskRecord, { tasks, batch }: PullRead): 
   const others = new Set(otherChangeNumbers(record));
   const opened = (number: number, repoId: string | null): boolean =>
     repoId !== record.repoId || openedByTask(record, number, repoId);
-  const current = record.delivery?.prNumber;
+  const current = slotNumber(record.delivery);
   if (
     current !== undefined &&
     (!others.has(current) || opened(current, otherChangeRepoId(record, current) ?? record.repoId))

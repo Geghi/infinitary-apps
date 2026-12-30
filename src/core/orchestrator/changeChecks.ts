@@ -1208,10 +1208,19 @@ export class ChangeChecks {
     if (known === label && !replaced) {
       const headMoved = task.delivery?.headSha !== change.headSha;
       const baseMoved = change.base !== undefined && task.delivery?.prBase !== change.base;
+      // A record saved with an earlier pull request's number beside this one's name (#3599).
+      const misnumbered = change.number !== undefined && task.delivery?.prNumber !== change.number;
       // A refresh keeps the opening event and only drops checks from a different head.
-      if (headMoved || baseMoved || (url && oldURL !== url) || task.delivery?.changeLabel !== label)
+      if (
+        misnumbered ||
+        headMoved ||
+        baseMoved ||
+        (url && oldURL !== url) ||
+        task.delivery?.changeLabel !== label
+      )
         this.options.tasks.delivery.recordChangeEvidence(taskId, {
           changeLabel: label,
+          ...(misnumbered ? { prNumber: change.number } : {}),
           ...(url ? { prUrl: url } : {}),
           ...(change.base !== undefined ? { prBase: change.base } : {}),
           ...(headMoved ? { headSha: change.headSha, ...resetChecks } : {}),

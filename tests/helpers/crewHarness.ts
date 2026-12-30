@@ -436,6 +436,7 @@ export type SetupExtras = {
   copiesOf?: CrewSupervisorOptions["copiesOf"];
   reviewGate?: CrewSupervisorOptions["reviewGate"];
   readPull?: CrewSupervisorOptions["readPull"];
+  openPulls?: CrewSupervisorOptions["openPulls"];
   mergedStory?: CrewSupervisorOptions["mergedStory"];
   openChange?: (
     taskId: string,
@@ -874,6 +875,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.reviewGate ? { reviewGate: extras.reviewGate } : {}),
     ...(extras.closePullRequest ? { closePullRequest: extras.closePullRequest } : {}),
     ...(extras.readPull ? { readPull: extras.readPull } : {}),
+    ...(extras.openPulls ? { openPulls: extras.openPulls } : {}),
     ...(extras.mergedStory ? { mergedStory: extras.mergedStory } : {}),
     ...(extras.githubRead ? { githubRead: extras.githubRead } : {}),
     ...(extras.webRead ? { webRead: extras.webRead } : {}),

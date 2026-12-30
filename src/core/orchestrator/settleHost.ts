@@ -291,6 +291,13 @@ export type SettleServiceHost = {
     place?: { host: string; owner: string; name: string },
   ) => Promise<ForgePull | undefined>;
   /**
+   * The pull requests the host holds open from the task's own branches
+   * (#3599), whether or not its record names them: its branch, each it had
+   * before a rebuild, each its open_change opened one from, and the one its
+   * working copy has checked out. `unread` when the host could not say of one.
+   */
+  openPulls?: (taskId: string) => Promise<import("./openPulls").OpenPulls>;
+  /**
    * The merge card a pull request `readPull` read merged can show, or why it
    * has none (INF-3799), which the merge's wake words as check_change does.
    */

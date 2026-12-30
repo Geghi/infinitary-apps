@@ -11,7 +11,7 @@ import { hostedPresentation } from "@shared/presentationDestination";
 import { opensPullRequest } from "@shared/repos";
 import { inSeatCommands, seatTool } from "../axi/appToolWords";
 import type { ForgePull } from "../forge";
-import { appMergedAt, currentChange } from "../storage/changeProjection";
+import { appMergedAt, currentChange, slotNumber } from "../storage/changeProjection";
 import type { DirectionApproval, TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import { failedStartOf } from "../tasks/roomRetry";
 import { SETTLE_FOLD } from "../tasks/taskFeed";
@@ -35,6 +35,7 @@ import {
 } from "./mergeAuthorization";
 import type { MergeIssuer } from "./mergeIssuerWords";
 import { type GateHold, type LastLookRefusal, reasonOf } from "./mergeOutcome";
+import { openPullsOf } from "./openPulls";
 import { asksAbout, openReviewQuestions } from "./reviewCard";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
 import type { SettleLease, SettleLocks } from "./settleLocks";
@@ -60,6 +61,19 @@ import {
 import type { TaskClose, TaskClosing } from "./taskClose";
 import type { TaskDrop } from "./taskDrop";
 import { hasMerge, mergesInOwnBatch, taskContributesUpstream } from "./workShape";
+
+/** Another pull request of a task that is open, or that could not be read, by number or by branch. */
+type OtherOpenChange =
+  | { number: number; unread: boolean; branch?: undefined }
+  | { branch: string; unread: true };
+
+function openChangeWords(record: TaskRecord, open: OtherOpenChange): string {
+  if (open.branch !== undefined)
+    // i18n-exempt: served to the task's crewmate and the first mate, never shown to a person
+    return `the host could not say whether a pull request is open from this task's branch ${open.branch}`;
+  // i18n-exempt: served to the task's crewmate and the first mate, never shown to a person
+  return `${changeName(record, open.number)} on this task ${open.unread ? "could not be read, so it may still be open" : "is still open"}`;
+}
 
 /**
  * The record's state in the words the tools and refusals use. A failed start
@@ -506,7 +520,7 @@ export class SettleService {
     if (guard) this.approvals.consumeStanding(taskId, result.receipt);
     // Something else on the task is still open (INF-2525): the merge went
     // through and the task stays, for its crewmate to judge what is next.
-    const merged = record.delivery?.prNumber;
+    const merged = slotNumber(record.delivery);
     if (after !== "continue") await this.closing.readAhead(taskId);
     const stillOpen = await this.stillOpen(record, merged, after);
     if (stillOpen) {
@@ -551,8 +565,7 @@ export class SettleService {
       return `the approved merge of ${changeName(record, waiting.target.prNumber)} on this task has not run yet`;
     if (merged === undefined) return undefined;
     const open = await this.otherOpenChange(record, merged);
-    if (!open) return undefined;
-    return `${changeName(record, open.number)} on this task ${open.unread ? "could not be read, so it may still be open" : "is still open"}`;
+    return open && openChangeWords(record, open);
   }
 
   /**
@@ -630,11 +643,7 @@ export class SettleService {
                   : { closes: "approval", issuer: closes }
                 : {}),
               ...(story && "refused" in story ? { refused: story.refused } : {}),
-              ...(other
-                ? {
-                    open: `${changeName(current, other.number)} on this task ${other.unread ? "could not be read, so it may still be open" : "is still open"}`,
-                  }
-                : {}),
+              ...(other ? { open: openChangeWords(current, other) } : {}),
             },
             once,
           });
@@ -803,14 +812,15 @@ export class SettleService {
    * One of the task's other changes that may still be open where the
    * project lives (INF-2490): every pull request its record keeps a change
    * for, and every one its slot names, besides the merged one, read by its
-   * number. A task closes as merged on an earlier merge only when none is
-   * open; one that cannot be read may be open, so it keeps the task open
-   * too (`unread`).
+   * number, and any the host holds open from its branches, which the record
+   * may not name (#3599). A task closes as merged on an earlier merge only
+   * when none is open; one that cannot be read may be open, so it keeps the
+   * task open too (`unread`).
    */
   private async otherOpenChange(
     record: TaskRecord,
     merged: number,
-  ): Promise<{ number: number; unread: boolean } | undefined> {
+  ): Promise<OtherOpenChange | undefined> {
     if (!this.host.readPull) return undefined;
     return this.openChangeAmong(record, merged);
   }
@@ -820,7 +830,8 @@ export class SettleService {
     for (const change of this.host.tasks.changesFor(record.id))
       if (change.handle?.number !== undefined && change.receipt?.outcome !== "merged")
         numbers.add(change.handle.number);
-    if (record.delivery?.prNumber !== undefined) numbers.add(record.delivery.prNumber);
+    const current = slotNumber(record.delivery);
+    if (current !== undefined) numbers.add(current);
     for (const review of record.delivery?.mergeReviews ?? [])
       if (!review.receipt) numbers.add(review.number);
     for (const offer of record.delivery?.completionOffers ?? [])
@@ -830,22 +841,24 @@ export class SettleService {
 
   /**
    * The first of the task's pull requests, besides `except`, that reads open
-   * or cannot be read where the project lives; undefined when every one
-   * reads closed or merged. Without a way to read them, each one is unread.
+   * where the project lives, else the first that cannot be read; undefined
+   * when every one reads closed or merged and none is open from its
+   * branches. Without a way to read them, each one is unread.
    */
-  async openChangeAmong(
-    record: TaskRecord,
-    except?: number,
-  ): Promise<{ number: number; unread: boolean } | undefined> {
+  async openChangeAmong(record: TaskRecord, except?: number): Promise<OtherOpenChange | undefined> {
     const readPull = this.host.readPull;
     const numbers = this.pullNumbersOf(record);
     if (except !== undefined) numbers.delete(except);
+    let unread: OtherOpenChange | undefined;
     for (const number of numbers) {
       const pull = readPull ? await readPull(record.id, number).catch(() => undefined) : undefined;
-      if (pull?.number !== number) return { number, unread: true };
-      if (pull.state === "open" && !pull.merged) return { number, unread: false };
+      if (pull?.number !== number) unread ??= { number, unread: true };
+      else if (pull.state === "open" && !pull.merged) return { number, unread: false };
     }
-    return undefined;
+    const onBranches = await openPullsOf(this.host, record);
+    const open = onBranches.open.find((pull) => pull.number !== except);
+    if (open) return { number: open.number, unread: false };
+    return unread ?? (onBranches.unread ? { branch: onBranches.unread, unread: true } : undefined);
   }
 
   /**

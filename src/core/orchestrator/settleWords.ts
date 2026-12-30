@@ -7,6 +7,7 @@ import {
 import { forgePlace } from "@shared/forge";
 import { englishOf, type Said, type SaidPart, said, saidMark } from "@shared/i18n/said";
 import { autonomyDirectionOf, type StartDirection } from "@shared/taskPolicies";
+import { slotNumber } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { escapeCardText } from "./cardText";
@@ -447,7 +448,7 @@ export function changeName(record: TaskRecord | undefined, number: number | unde
   // A pushed branch with no pull request of its own (docs/forge.md, "Batches of your own").
   if (number === undefined) return "its pushed branch";
   const delivery = record?.delivery;
-  return delivery?.prNumber === number && delivery.changeLabel
+  return delivery?.changeLabel && slotNumber(delivery) === number
     ? delivery.changeLabel
     : `#${number}`;
 }

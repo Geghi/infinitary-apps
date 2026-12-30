@@ -13,6 +13,7 @@ import { assignedToFirstmate } from "@shared/routingPolicy";
 import { appTool, inSeatCommands, seatTool } from "../axi/appToolWords";
 import { repairUnanswered } from "../batches/line";
 import type { ForgePull } from "../forge/forge";
+import { openedByTask, otherChangeNumbers, slotNumber } from "../storage/changeProjection";
 import { mergeResult } from "../storage/mergeReceipt";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
@@ -25,6 +26,7 @@ import type { DeclaredCloses } from "./declaredCloses";
 import { gateOwnerWords } from "./gateOwner";
 import { asksOnlyPages, waitingPages } from "./integrationAsks";
 import { cardAskingCaptain, worksPastTurn } from "./keepsOpen";
+import { openPullsOf } from "./openPulls";
 import { ownPullNumbers, ownWork } from "./reviewCopy";
 import type { SettleServiceHost } from "./settleHost";
 import type { SettleLocks } from "./settleLocks";
@@ -242,7 +244,7 @@ export class DoneClose {
       return refuse("finished needs evidence: the completed result and what verifies it.");
     const named = namedDelivery(input.deliveredIn);
     if (named && "invalid" in named) return refuse(named.invalid);
-    const ownNumber = record.delivery?.prNumber;
+    const ownNumber = slotNumber(record.delivery);
     if (why === "merged" && !named && ownNumber === undefined)
       return refuse(
         "merged needs delivered_in, the pull request or the commit on the main branch that holds its work.",
@@ -513,10 +515,12 @@ export class DoneClose {
       named && "pull" in named
         ? named.pull
         : why === "merged" && !named
-          ? record.delivery?.prNumber
+          ? slotNumber(record.delivery)
           : undefined;
+    let namedOpen = false;
     if (namedPull !== undefined) {
       const pull = await this.readPull(record, namedPull);
+      namedOpen = pull?.state === "open" && !pull.merged;
       const change = changeName(record, namedPull);
       if (!pull) add("pull-request", "unread", said("recordDeliveredPullUnread", { change }));
       else if (pull.merged) {
@@ -557,12 +561,21 @@ export class DoneClose {
         );
       }
     }
-    // The task's own pull requests: left open, and the record says so.
-    for (const number of ownPullNumbers(record, {
+    // The task's own pull requests: left open, and the record says so. One
+    // open from its branches counts though its record never named it, unless
+    // the task only reviewed it.
+    const own = ownPullNumbers(record, {
       tasks: this.host.tasks,
       batch: this.batchOf(record)?.open?.number,
-    })) {
-      if (number === namedPull) continue;
+    });
+    const reviewed = new Set(otherChangeNumbers(record));
+    for (const { number } of (await openPullsOf(this.host, record)).open)
+      if (!reviewed.has(number) || openedByTask(record, number)) own.add(number);
+    for (const number of own) {
+      if (number === namedPull) {
+        if (namedOpen) read.ownOpen.push(number);
+        continue;
+      }
       const pull = await this.readPull(record, number);
       const change = changeName(record, number);
       if (!pull) {
@@ -734,8 +747,6 @@ export class DoneClose {
     carrier: TaskRecord | undefined,
     read: ReadFacts,
   ): string | undefined {
-    if (why === "merged" && !read.merged)
-      return "the pull request or commit it names does not read merged on the main branch.";
     const open = read.ownOpen[0];
     if (open !== undefined && why !== "carried_on")
       return ownOpenWords(
@@ -746,6 +757,8 @@ export class DoneClose {
           record.repoId ? this.host.repos.get(record.repoId) : undefined,
         ),
       );
+    if (why === "merged" && !read.merged)
+      return "the pull request or commit it names does not read merged on the main branch.";
     const batch = why === "carried_on" ? undefined : this.unansweredBatch(record);
     if (batch)
       // i18n-exempt: served to the first mate as the close's refusal, never shown to a person
