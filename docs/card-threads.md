@@ -75,6 +75,7 @@ A question the captain answered on one card is not asked again on another (INF-6
 Three facts carry the answer to the agent that might ask again, and one refusal backs them.
 
 - The card read (`tasks card`, `CardService.cardRead`) of a closed card carries `ended`: how it ended, who closed it, when, the choice's id and label, and the answers sent with it, from `CardStore.past`.
+  The notes sent with a choice are read beside it, on an open card too ("Pointing at a card").
 - The crewmate's card rules and the reviewer's Review finding round say an answered question is settled: read the earlier card before asking it again, and act on its answer.
   The round's decisions are written when the round starts, so an answer that arrives later shows only on the card.
   The crewmate's card rules add that the approved plan its work is built from settles what it names in the same way (INF-6608's plan, part 5).
@@ -1080,6 +1081,15 @@ The host reads that place when the note is sent, from the card's body as the cap
 A line longer than `NOTE_WHERE_PHRASE_MAX` characters is cut around the picked words, and every other phrase at its end.
 When the note's part is not in that body, or its characters no longer hold the note's words, the line says the place was not found and why, and names nothing else.
 The first mate is told to give a note only to the task or item that place names, to ask in the card's thread when the place leaves it open, and to read where a note was written before telling a task to drop it, then search the tasks for the note's words and take it out of every task that place does not name (`HANDOFF`, `src/core/prompts/cardContract.ts`); `scripts/evals/notePlace.ts` checks it on a live turn (`docs/account-evaluation.md`, "Note place evaluation").
+A note sent with a card's button is on no thread line,
+so the crew's card read (`tasks card`) carries it as `choiceNotes` and the first mate's `open_work` card read as `choice_notes`:
+for each press that sent notes,
+when it was made,
+the button's label and the same Pointed at block (`servedChoiceNotes`).
+They come from the card's saved presses (`CardStore.choiceNotes`), whatever opening of the card each was made on, since an automation run's card comes back every round under one id.
+The card a run card drew as a row also carries the notes written on that row, with the run card's id, because the button pressed was the run card's and the row's own press holds only its picks.
+A note with no row in its place, such as one on the run card's lead or one whose place was not found, is read on the run card alone.
+A note saved before notes named their place is placed when it is read, from the version of the card it was written on.
 The captain's reply receipt uses readable note labels and comments, not the model's positional detail or escaped text.
 The saved receipt stays readable after reload and Ask again, while the original detailed text remains the model's input.
 A task's You asked and You said labels and a fallback question's title use the same readable receipt.
