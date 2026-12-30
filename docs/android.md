@@ -1156,16 +1156,7 @@ Each job runs `scripts/android-play-capture.ts`, which reads through the hosted 
 The release does not commit the pictures: the workflow keeps the complete listing as `play-store-listing`, with review captions from the catalog beside the PNGs.
 An Android workflow request (`android.yml`) with `parts: play-listing` captures them without touching Play, and the crew checks each PNG.
 
-A listing request sends a reviewed listing and nothing else: dispatch `android-release.yml` with `listing_run`, the id of the capture's run, and leave every other field as it is.
-It asks the captain first.
-It sends exactly the files that run kept, never the checkout's own words or graphics, and touches no track.
-It takes only a passing capture requested from `main`, and refuses a run that keeps two listings, as one does when all of it ran again after it passed, since nothing tells which was reviewed.
-GitHub keeps a capture for 14 days; the request refuses an expired one and says to capture again.
-It also refuses missing or over-limit text, incomplete picture sets and foldable sets without a 1:1 inner, 4:3 inner landscape and 10:16 outer portrait image in every language.
-Google reviews a listing as it reviews a build,
-and while it reviews one,
-Play refuses the other ([Play commits while Google reviews](android/play-commits-in-review.md)),
-so the crew sends the listing only when no build is on its way to everyone (`docs/android/release-steps.md`).
+A listing request then sends that reviewed listing and nothing else, on the captain's yes ([Sending the Play listing](android/play-listing-request.md)).
 The Android Publisher API does not have a foldable screenshot type.
 The crew stages the reviewed foldable pictures in Play Console and checks the slots before the listing request; the job publishes the supported assets only.
 `GOOGLE_PLAY_PAGE` in `src/shared/sitePages.ts` is the public listing's address,

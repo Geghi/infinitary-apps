@@ -114,7 +114,7 @@ Publish sends every approved change at once:
 
 - Press it only after a `publishable` request says it may be pressed.
 - When the overview lists anything but that build, take it out first.
-  No step sends the store listing, which goes in a request of its own (`docs/android.md`, "The listing") and has no testers' version.
+  No step sends the store listing, which goes in [a request of its own](play-listing-request.md) and has no testers' version.
 - When a build waits for Send for review, press that: Google reviews nothing before it.
 - Send the listing, or press Send for review for it, only when no build is on its way to everyone, since Google refuses `production` and a halt while it reviews anything.
 

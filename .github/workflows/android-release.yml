@@ -6,7 +6,7 @@ run-name: Infinitary for Android ${{ inputs.listing_run && format('— store lis
 # The upload key and Play's service account live in the android-release environment, which only main may use.
 # An upload and a step to testers ask nothing more; pressing Publish for everyone, resuming a stopped build and sending
 # the store listing, which goes in a request of its own, wait for the captain's yes (docs/android/release-steps.md,
-# docs/android.md, "The listing"). A crashed build's replacement is built from the source input, a
+# docs/android/play-listing-request.md). A crashed build's replacement is built from the source input, a
 # commit off main that the resolve job recomputes from main before anything else runs. No automatic retries: the bundle and upload jobs refuse a rerun of
 # an upload.
 on:
