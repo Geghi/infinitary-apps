@@ -71,8 +71,14 @@ const ACTIONS: CardAction[] = [
   { id: "not-now", label: "Not now", declines: true },
 ];
 
+/** Two ways on and no way out, so the app adds its own Decline. */
+const TWO_WAYS: CardAction[] = [
+  { id: "build", label: "Go on with this", default: true },
+  { id: "other", label: "Try another way" },
+];
+
 /** A finished change with a committed page, whose crewmate's card waits on the captain. */
-async function shownWork() {
+async function shownWork(actions = ACTIONS) {
   const crewmate = fakeCrewmate();
   const next = fakeCrewmate();
   const h = setup(crewmate, { realWorkspace: true, crewmates: [next] });
@@ -102,7 +108,7 @@ async function shownWork() {
     id: "readings-page",
     title: "The readings page is ready to look at",
     body: BODY,
-    actions: ACTIONS,
+    actions,
   });
   await endTurn(crewmate, taskId, REPORT);
   const shown = () => {
@@ -111,35 +117,28 @@ async function shownWork() {
     return up;
   };
   let card = shown();
-  /** The crewmate's next card, once the captain answered the one before. */
-  const showNext = async (title: string) => {
-    vi.setSystemTime(Date.now() + 1_000);
-    await h.specs[0]?.onCard?.({
-      id: "next-page",
-      title,
-      body: "<p>The page as it stands now.</p>",
-      actions: ACTIONS.map(({ declines: _declines, ...action }) =>
-        action.id === "not-now" ? { id: "other", label: "Try another way" } : action,
-      ),
-    });
-    await endTurn(crewmate, taskId, REPORT);
-    card = shown();
-    vi.setSystemTime(Date.now() + 1_000);
-  };
-  /** The crewmate's turn on what the captain sent, so its task can close. */
   let turns = crewmate.promptCalls.length;
-  const answered = async () => {
+  /** The crewmate's turn on what the captain sent, so its task can close; `next` titles a card it shows then. */
+  const answered = async (next?: string) => {
     await vi.waitFor(() => expect(crewmate.promptCalls.length).toBeGreaterThan(turns));
     turns = crewmate.promptCalls.length;
-    await endTurn(crewmate, taskId, "I hand this to the first mate.");
+    if (next) {
+      vi.setSystemTime(Date.now() + 1_000);
+      const body = "<p>The page as it stands now.</p>";
+      await h.specs[0]?.onCard?.({ id: "next-page", title: next, body, actions: TWO_WAYS });
+    }
+    await endTurn(crewmate, taskId, next ? REPORT : "I hand this to the first mate.");
+    if (!next) return;
+    card = shown();
+    vi.setSystemTime(Date.now() + 1_000);
   };
   const reply = async (answers: CardAnswer[]) => {
     h.supervisor.cardActions.replyToCard(card.id, REJECT, undefined, undefined, answers);
     await answered();
   };
-  const press = async (action: string, answers: CardAnswer[]) => {
+  const press = async (action: string, answers: CardAnswer[], next?: string) => {
     h.supervisor.cardActions.act(card.id, action, "chrome", { answers });
-    await answered();
+    await answered(next);
   };
   const discard = () => h.supervisor.settling.settle.settleTask(taskId, "discard", true);
   const brief = () =>
@@ -168,6 +167,7 @@ async function shownWork() {
     const closed = await h.supervisor.settling.done.close(taskId, {
       why: "carried_on",
       carriedBy: task.key,
+      captainWords: REJECT,
     });
     if (!closed.ok) throw new Error(closed.text);
     await h.supervisor.starts.startQueuedNow(task.key);
@@ -180,7 +180,6 @@ async function shownWork() {
     repo,
     reply,
     press,
-    showNext,
     discard,
     brief,
     fresh,
@@ -305,12 +304,11 @@ it("leaves the reading of a rejection to the fresh task that carries the work on
 });
 
 it("reads the app's own Decline as turning the work down", async () => {
-  const w = await shownWork();
-  await w.reply(UNTOUCHED);
-  await w.showNext("The page again");
-  await w.press("app-decline", []);
+  const w = await shownWork(TWO_WAYS);
+  await w.press("app-decline", UNTOUCHED);
   const brief = await w.carriedOn();
   expect(brief).toContain('The captain closed it by choosing "Decline".');
+  expect(answerLines(brief)).toEqual([]);
   expect(brief).toContain("The captain's choice on its card turned it down.");
   expect(brief).toContain("so it is no spec and no approval for this task");
   expect(brief).not.toContain(BUILD_ON);
@@ -331,8 +329,7 @@ it.each([
   "hands over a later card rejected $how beside the earlier approval",
   async ({ reject, says }) => {
     const w = await shownWork();
-    await w.press("build", APPROVED);
-    await w.showNext("The finished page");
+    await w.press("build", APPROVED, "The finished page");
     await reject(w);
     const brief = await w.carriedOn();
     // The approval's picks still arrive whole.

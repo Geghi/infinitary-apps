@@ -82,7 +82,7 @@ it("submits a form only by a choice that goes on, in every ending and answer sta
           } else if (step === "host") {
             cards.resolve(shown, "go", "go", answers, "host");
           } else if (step === "app-decline") {
-            h.supervisor.cardActions.act(card, "app-decline", "chrome", { answers });
+            cards.resolve(cards.shown(card) as Card, step, step, answers);
           } else cards.resolve(shown, step, step, answers);
         }
         const facts = sourceFacts(options, h.supervisor.cards, h.tasks.get(id) ?? task);
