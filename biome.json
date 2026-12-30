@@ -1174,6 +1174,7 @@
         "!tests/discord-feedback-rules.test.ts",
         "!tests/discord-feedback-trial.test.ts",
         "!tests/file-sizes-tree.test.ts",
+        "!tests/helpers/crewHarness.end.git.test.ts",
         "!tests/helpers/networkFence.test.ts",
         "!tests/helpers/removeFolder.test.ts",
         "!src/core/environments/taskEnvironments.integration.test.ts",
