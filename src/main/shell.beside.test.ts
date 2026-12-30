@@ -627,9 +627,10 @@ describe("the window beside a command's first mate", () => {
     await at.shell.updateReplacing();
     expect(command.there.holds.at(-1)).toBe("replaced");
     // Then its starter lets it go, not forgotten: its agent would start the old copy again, and
-    // macOS's installer refuses to replace a copy that runs (INF-4113). The new window starts it.
+    // macOS's installer refuses to replace a copy that runs (INF-4113). The new window starts it,
+    // opened with none of this one's environment, so the stop says to keep its proxy (#2149).
     expect(heldAtStop).toEqual(["replaced"]);
-    expect(at.starter.stop.mock.calls).toEqual([[{ forget: false }]]);
+    expect(at.starter.stop.mock.calls).toEqual([[{ forget: false, replacing: true }]]);
   });
 
   // INF-1352's plan, piece 7, starter=login-agent: an earlier command's stop is not this one's.

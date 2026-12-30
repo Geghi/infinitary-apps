@@ -5,6 +5,7 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
 } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, sep } from "node:path";
@@ -16,6 +17,7 @@ import { placedTaskIdSchema } from "@shared/workIdentity";
 import { writePrivate } from "../devices/identity";
 import { DevicePairing } from "../devices/pairing";
 import { readInstalled, writeInstalled } from "../helper/background";
+import { CARRIED_PROXY_FILE } from "../helper/carriedProxy";
 import { FIRSTMATE_READER, ledgerArrivedOn, outsideReadsFile } from "../integrations/outsideReads";
 import { appPathsFor } from "../paths";
 import { STANDBY_DIR } from "../standby/keeper";
@@ -84,6 +86,8 @@ const KEPT_IN_WORK = new Set([
   // On Linux, its display's key: that display reads it, and the service's
   // later children find the display by it (`XAUTHORITY`).
   "display.auth",
+  // The proxy a restart of the service starts with, gone with its start (`finishHandOver`).
+  CARRIED_PROXY_FILE,
   // Its grant, which keeps its background start running, goes once the first mate started (`finishHandOver`).
   "home.json",
   "joined",
@@ -476,8 +480,9 @@ export const UNHEARD_FILE = "unheard.json";
  * The hand-over's last step, once the first mate started: the service's
  * grant goes aside, which ends its background start once its run ends
  * (`servicePlist`'s `keepAlive`), and so does the file that starts it, while
- * `installed.json` keeps the app copy the first mate starts from. Taken
- * again after a restart it does only what is left.
+ * `installed.json` keeps the app copy the first mate starts from. The proxy
+ * that start used is deleted. Taken again after a restart it does only what
+ * is left.
  */
 export function finishHandOver(workDir: string, homeData: string, move: string): void {
   const to = join(homeData, MOVED_AWAY_DIR, move, "work");
@@ -498,4 +503,6 @@ export function finishHandOver(workDir: string, homeData: string, move: string):
     }
     writeInstalled(workDir, { service: null, app: installed.app });
   }
+  // Deleted, never set aside: it can hold a password, and the first mate keeps its own.
+  rmSync(join(workDir, CARRIED_PROXY_FILE), { force: true });
 }

@@ -750,7 +750,7 @@ export class BesideWindow {
   async replacing(): Promise<void> {
     if (!this.options.beside.installsUpdates || !this.window.inReach()) return;
     await this.window.dispatch("inf:update:hold", ["replaced"]);
-    await this.options.beside.starter?.stop({ forget: false });
+    await this.options.beside.starter?.stop({ forget: false, replacing: true });
   }
 
   /** One core channel the window asked: the first mate's, but for what only this program holds. */
