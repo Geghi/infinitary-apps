@@ -238,8 +238,13 @@ describe("telling the person that the keyring is not answering", () => {
     silence(f.custody, true);
     let reads = 0;
     let giveUp = () => {};
+    let askAgain = (_said: string) => {};
+    const askedAgain = new Promise<string>((resolve) => {
+      askAgain = resolve;
+    });
     f.custody.read = () => {
       reads += 1;
+      if (reads > 1) askAgain("asked the store again");
       return new Promise((resolve) => {
         giveUp = () => resolve({ kind: "unavailable" });
       });
@@ -248,9 +253,7 @@ describe("telling the person that the keyring is not answering", () => {
     await vi.waitFor(() => expect(reads).toBe(1));
     await f.click(SECRETS_WORDS.deny, f.up()[0]);
     giveUp();
-    const askedAgain = vi
-      .waitFor(() => expect(reads).toBeGreaterThan(1))
-      .then(() => "asked the store again");
+    // A `vi.waitFor` left polling here would move the fake clock of the next file this worker runs.
     const shown = await Promise.race([drawn, askedAgain]);
     expect(shown).toMatchObject({
       unanswered: true,
