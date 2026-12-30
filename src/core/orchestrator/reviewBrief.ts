@@ -483,6 +483,15 @@ type ChangeRange = {
 };
 
 /**
+ * Said beside a range-diff of two versions, wherever its sides start: a rebase
+ * that replays the work under a change gives its commits new ids, so they show
+ * past any commit that holds the ones they replay.
+ */
+// i18n-exempt: served to the reviewer crewmate in its brief and handoff, stays English
+export const ANOTHERS_WORK_SHOWN =
+  "a commit or path of another change that only one of the two versions shows was under that one, and is out of scope";
+
+/**
  * The change at `head`, from where it left `from` or from its own `start`.
  * That commit may be a merge no branch names, which shares several commits
  * with the head, so the two are compared directly.
@@ -554,11 +563,11 @@ export function reviewBriefParts(
   // A passed version read from the default branch holds the part under it, so both sides keep that part.
   const partUnder = facts.passedFrom ? undefined : facts.builtOn;
   const comparedDiff = partUnder ? whole.diff : range.diff;
+  // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   const gone = partUnder
     ? `; a commit of ${partUnder.task} it shows as removed is the part under this change, which moved to ${partUnder.head}, and is out of scope`
-    : facts.onBatch && !facts.passedFrom
-      ? `; a commit or path of another change that only ${passed} shows was under it there, and is out of scope`
-      : "";
+    : `; ${ANOTHERS_WORK_SHOWN}`;
+  // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   const missingStart =
     facts.onBatch || facts.passedFrom
       ? ` If only a commit these commands start at is not here, start them at ${from}: git range-diff ${passedWhole.commits} ${whole.commits}, and git diff ${passedWhole.diff} -- <path> with git diff ${whole.diff} -- <path>; other changes' commits and edits show there too, and are out of scope.`

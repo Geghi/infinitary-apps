@@ -4,6 +4,7 @@ import { roundLinesWords } from "@shared/vocabulary";
 import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
 import {
+  ANOTHERS_WORK_SHOWN,
   type ReviewBriefFacts,
   type ReviewBriefPartKey,
   type reviewBriefParts,
@@ -204,7 +205,7 @@ function checklistLines(input: {
       );
     else if (!since.ancestor)
       lines.push(
-        `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${read.commits} ${built.range.commits} lines the two versions up commit by commit.${
+        `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${read.commits} ${built.range.commits} lines the two versions up commit by commit; ${ANOTHERS_WORK_SHOWN}.${
           `${read.commits} ${built.range.commits}` === wholeRanges
             ? ""
             : ` If a commit it starts at is not in this working copy, git range-diff ${wholeRanges} does, with other changes' commits too.`

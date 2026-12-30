@@ -376,6 +376,65 @@ describe("a review round on a change built on a waiting batch version", () => {
     }
   });
 
+  // INF-12199's review: a rebase gave the approved work under the passed version new commits, which
+  // the commit that version starts at does not hold, so they show as removed from this change.
+  it("says another change's rebased commits are out of scope beside a known start", async () => {
+    const at = await changeInAProject();
+    const { repo, git, commit, worktree, harness } = at;
+    try {
+      const repoId = harness.tasks.get(at.taskId)?.repoId ?? "";
+      const main = git(repo.dir, "rev-parse", "main");
+      const approved = commit(worktree, "feat: add the readings", "readings.ts", "// readings\n");
+      seedTask(harness.tasks, {
+        id: "readings",
+        title: "Add the readings",
+        status: "idle",
+        repoId,
+        branch: "inf/readings",
+        worktreeDir: scratchDir("infinitary-review-readings-"),
+      });
+      seedDelivery(harness.tasks, "readings", {
+        headSha: approved,
+        mergeAuthorization: mergeApproval(repoId, [approved]),
+      });
+      commit(worktree, "fix: trim the meter words", "meter.ts", "// short\n");
+      commit(repo.dir, "feat: add a clock", "clock.ts", "// clock\n");
+      git(worktree, "rebase", "-q", "main");
+      const passed = git(worktree, "rev-parse", "HEAD");
+      git(repo.dir, "checkout", "-q", "-b", "infinitary/batch/one", main);
+      git(repo.dir, "merge", "-q", "--squash", approved);
+      git(repo.dir, "commit", "-q", "-m", "merge the readings");
+      const version = git(repo.dir, "rev-parse", "HEAD");
+      const newer = commit(repo.dir, "feat: add the units", "units.ts", "// units\n");
+      git(repo.dir, "checkout", "-q", "main");
+      at.recordBatch(main, version, newer);
+      git(worktree, "reset", "-q", "--hard", newer);
+      git(worktree, "cherry-pick", passed);
+      const builder = harness.tasks.get(at.taskId);
+      if (!builder) throw new Error(`${at.taskId} is gone.`);
+
+      const facts = await harness.supervisor["reviews"].reviewFacts(builder, { passed });
+      expect(facts.onBatch).toBe(newer);
+      expect(facts.passedFrom).toBeDefined();
+      const brief = renderReviewBrief(
+        { goal: "g", userWords: "trim the meter words" },
+        "direct-pr",
+        { ...facts, passedHead: passed },
+      );
+      const [, before = "", after = "", words = ""] =
+        /git range-diff (\S+) (\S+) lines the two versions up commit by commit; ([^;]+);/.exec(
+          brief,
+        ) ?? [];
+      const lined = git(repo.dir, "range-diff", "--no-patch", before, after);
+      expect(
+        lined.split("\n").map((line) => line.replace(/^.*?: +\S+ (.) .+?: +\S+ /, "$1 ")),
+      ).toEqual(["< feat: add the readings", "= fix: trim the meter words"]);
+      expect(words).toMatch(/^a commit or path of another change .* is out of scope$/);
+    } finally {
+      repo.dispose();
+    }
+  });
+
   // INF-12199's review: a reviewer's own clone holds the commits its branch names, and the commit
   // a change starts at is none of them once the change took newer commits from the default branch.
   it("names what to read in a clone that lacks the commit the change starts at", async () => {

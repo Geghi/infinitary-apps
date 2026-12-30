@@ -826,6 +826,8 @@ The host never infers a stop from a wait on the captain and keeps no round count
    each from what was under it,
    a batch's version or another task's approved version (`Reviews.ownStart`),
    or both from the branch work goes into where the checklist itself holds another task's work,
+   says that another change's work only one of them shows is out of scope,
+   as a rebase that replayed the work under a version leaves its new commits there,
    keeps the complete checklist to compare path by path,
    and says a path whose change reads the same was reviewed at the pass.
    The review task records that version as `passedHead`, so each later turn of that review, a re-review after findings included, keeps the same scope.
