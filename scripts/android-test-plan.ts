@@ -244,6 +244,7 @@ export const ANDROID_LANE_FILES = [
   "scripts/affected-android.ts",
   "scripts/phone-files.ts",
   // Imported on the way to writing the app's generated files.
+  "scripts/command-scratch.ts",
   "scripts/clone-or-copy.ts",
   "scripts/bench/lock.ts",
   "scripts/github-errors.ts",
