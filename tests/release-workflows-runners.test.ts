@@ -705,6 +705,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "android-release.yml:tag",
     "android-release.yml:move",
     "android-release.yml:step",
+    "android-release.yml:listing",
     "android-play-pictures.yml:build",
     "android-play-pictures.yml:capture",
     "android-play-pictures.yml:listing",

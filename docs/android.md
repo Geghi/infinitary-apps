@@ -1071,7 +1071,11 @@ How a task requests it and how its journeys are chosen is `docs/testing.md`'s, "
 
 ## Releases on Google Play
 
-`.github/workflows/android-release.yml` is dispatched from merged `main` with a numeric Android `version`, such as `0.1.0`; a dispatch from a branch is refused before anything is built.
+`.github/workflows/android-release.yml` is dispatched from merged `main`,
+for a build with a numeric Android `version`,
+such as `0.1.0`,
+and for the store listing with none ("The listing");
+a dispatch from a branch is refused before anything is built.
 Every job runs on GitHub's free `ubuntu-24.04` runners and none takes a Mac.
 They build the commit the dispatch recorded or, for a crashed build's replacement, the commit in `source`:
 that build's own source plus fixes already on `main`,
@@ -1110,17 +1114,15 @@ which only `main` may use;
 only the bundle,
 upload,
 internal track,
-move and step jobs and the desktop release's Play job,
+move, step and listing jobs and the desktop release's Play job,
 which lists the production track's releases for a stable,
 name it,
 and the bundle and upload jobs read `main`'s Gradle cache without writing one.
 
 The steps that take an uploaded build to the closed test (Play's `alpha` track) and then to everyone, and the drill when one must stop, are in `docs/android/release-steps.md`.
-The move job captures and validates the localized listing,
-then sends its supported assets and the build to Play in one commit,
-so Google's review of the listing never refuses the build (`docs/android/play-commits-in-review.md`).
+The move job sends the build alone: it captures no pictures and sends no listing, so neither can hold an app update.
 Play reviews the build before testers or people get it.
-Foldable pictures are staged separately in Play Console ("The listing").
+The store listing goes in a request of its own ("The listing").
 The closed test's testers are the members of a Google Group that anyone can join from its page, added to the closed track in Play Console.
 
 A view-breaking desktop release waits for the Android build as well as the iPhone's (`docs/alpha.md`, "The phone goes first").
@@ -1133,7 +1135,11 @@ The crew does the setup after merge; the captain gives only the sign-ins and the
 1. The captain signs in to Play Console and Google Cloud in the task's browser.
 2. In Play Console, the crew creates the app **Infinitary** with the package `com.getinfinitary.app`, and accepts Play App Signing on the captain's yes.
 3. The crew makes the upload key, a PKCS #12 keystore whose one key has the alias `upload` and the same password as the store, inside an `infinitary-secrets-axi bring` run, which keeps the keystore and its password in Infinitary's Secrets without any agent seeing them.
-4. In Google Cloud, the crew makes a service account and keeps its JSON key in Secrets the same way, then invites it in Play Console's Users and permissions for this app only, allowed to release to testing tracks and production and to manage the store presence, since a move publishes the listing.
+4. In Google Cloud,
+   the crew makes a service account and keeps its JSON key in Secrets the same way,
+   then invites it in Play Console's Users and permissions for this app only,
+   allowed to release to testing tracks and production and to manage the store presence,
+   since a listing request publishes the listing.
 5. On the repository, the crew creates the `android-release` environment through GitHub's API, allows deployments only from `main`, and sets `ANDROID_UPLOAD_KEYSTORE` (the keystore in base64), `ANDROID_UPLOAD_KEY_PASSWORD` and `PLAY_SERVICE_ACCOUNT_JSON` from Secrets with `infinitary-secrets-axi inject`.
 6. Play takes a new app's first bundle only from Play Console: the crew dispatches with `hand_upload`, which builds, checks and keeps the signed bundle without sending it, and uploads that bundle to the internal track in the task's browser.
    Every later upload goes through the workflow.
@@ -1148,11 +1154,20 @@ The crew does the setup after merge; the captain gives only the sign-ins and the
 The picture jobs use free hosted Ubuntu and Google's Play emulator profiles; they need no joined computer, Play sign-in or release signing key.
 Each job runs `scripts/android-play-capture.ts`, which reads through the hosted emulator's adb drops as the journeys do (`scripts/android-adb-link.ts`): it finishes the boot wait the Android CLI gives up at a closed link, runs each language's capture on the emulator detached from the link, and reads that language's pictures as one tar stream whose SHA-256 must match the one the emulator takes, reading it again only after a drop the watch saw.
 The release does not commit the pictures: the workflow keeps the complete listing as `play-store-listing`, with review captions from the catalog beside the PNGs.
-An Android workflow request with `parts: play-listing` previews those same assets without touching Play.
-The crew checks each PNG before requesting the move.
-A move refuses missing or over-limit text, incomplete picture sets and foldable sets without a 1:1 inner, 4:3 inner landscape and 10:16 outer portrait image in every language.
+An Android workflow request (`android.yml`) with `parts: play-listing` captures them without touching Play, and the crew checks each PNG.
+
+A listing request sends a reviewed listing and nothing else: dispatch `android-release.yml` with `listing_run`, the id of the capture's run, and leave every other field as it is.
+It asks the captain first.
+It sends exactly the files that run kept, never the checkout's own words or graphics, and touches no track.
+It takes only a passing capture requested from `main`, and refuses a run that keeps two listings, as one does when all of it ran again after it passed, since nothing tells which was reviewed.
+GitHub keeps a capture for 14 days; the request refuses an expired one and says to capture again.
+It also refuses missing or over-limit text, incomplete picture sets and foldable sets without a 1:1 inner, 4:3 inner landscape and 10:16 outer portrait image in every language.
+Google reviews a listing as it reviews a build,
+and while it reviews one,
+Play refuses the other ([Play commits while Google reviews](android/play-commits-in-review.md)),
+so the crew sends the listing only when no build is on its way to everyone (`docs/android/release-steps.md`).
 The Android Publisher API does not have a foldable screenshot type.
-The crew stages the reviewed foldable pictures in Play Console and checks the slots before a production move; the job publishes the supported assets only.
+The crew stages the reviewed foldable pictures in Play Console and checks the slots before the listing request; the job publishes the supported assets only.
 `GOOGLE_PLAY_PAGE` in `src/shared/sitePages.ts` is the public listing's address,
 where the website's page for phones (`GET_APP_PAGE`),
 which the desktop's Get the app step and `infinitary link --phone` name,
