@@ -1916,14 +1916,14 @@ Status-only TestFlight requests start no phone or signing job.
 
 `android.yml` checks the Android app (`docs/android.md`, "CI and releases"; `docs/android-build.md`) on GitHub's hosted `ubuntu-24.04`, which costs this public project nothing a minute, and never on a phone Mac's queue (`tests/phone-pool-isolation.test.ts`).
 Like `phone.yml`, no pull request starts it (INF-2139): a task whose change touches `android/`, a phone generator or the check itself requests it once at its final version with `POST /repos/{owner}/{repo}/actions/workflows/android.yml/dispatches` and `{"ref":"<branch>","inputs":{"affected":"true"},"return_run_details":true}` ("What a task branch requests").
-Its `checks` job runs `./gradlew :kit:build :app:assembleDebug :app:testDebugUnitTest` in `android/`:
+Its `checks` job runs `./gradlew :kit:build :app:assembleDebug :app:lintVitalRelease :app:testDebugUnitTest` in `android/`:
 the build,
 the JVM tests of both modules in Robolectric,
 the screen pictures,
 the kit's release build check,
 which reads saved facts and a board through the kit as R8 renames it for release (`docs/android-build.md`,
 "The release build check"),
-and the kit's Android 10 call check,
+and the Android 10 call check of both modules,
 which refuses a call the oldest supported Android lacks (`docs/android-build.md`,
 "The Android 10 call check").
 It then runs `node scripts/android-alignment.ts` on the debug APK, which refuses a native library that would not load on a phone with 16 KB pages (`docs/android-build.md`, "Tailscale").
