@@ -1,6 +1,6 @@
 /**
  * The day intake's and the registry's daily caps count in, and the day "none today" means, as the
- * six local rounds count it, with the batch those caps are counted by. Imports nothing, so a job that
+ * six local rounds count it, and the size of a full intake batch. Imports nothing, so a job that
  * checks out scripts alone can load it.
  */
 
