@@ -861,12 +861,7 @@ export class CardStore {
     offered?: string,
     permission?: (card: Card) => boolean,
   ): Card[] {
-    const rows = this.db
-      .prepare(
-        "SELECT * FROM cards WHERE task_id = ? AND author = 'crewmate' ORDER BY created_at DESC, id DESC",
-      )
-      .all(taskId) as (Row & { chosen_action: string | null })[];
-    const cards = rows.flatMap((row) => {
+    const cards = this.crewmateRows(taskId).flatMap((row) => {
       const card = fromRow(row);
       const { chosen_action: chosen } = row;
       if (!card || permission?.(card)) return [];
@@ -882,6 +877,23 @@ export class CardStore {
     }
     const newest = answers.find(({ choice }) => choice !== undefined) ?? answers[0] ?? cards[0];
     return newest ? [newest.card] : [];
+  }
+
+  /**
+   * Every card a task's own crewmate showed, newest first, merge decisions
+   * included: what tells the captain's newest word on the work, which can sit
+   * on a card `answersForTask` leaves out.
+   */
+  crewmateCards(taskId: string): Card[] {
+    return this.crewmateRows(taskId).flatMap((row) => fromRow(row) ?? []);
+  }
+
+  private crewmateRows(taskId: string): (Row & { chosen_action: string | null })[] {
+    return this.db
+      .prepare(
+        "SELECT * FROM cards WHERE task_id = ? AND author = 'crewmate' ORDER BY created_at DESC, id DESC",
+      )
+      .all(taskId) as (Row & { chosen_action: string | null })[];
   }
 
   /**

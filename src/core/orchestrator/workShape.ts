@@ -36,6 +36,7 @@ import {
   type AnsweredCardFacts,
   assertDeliverableConstraints,
   type BasisBriefFacts,
+  type CaptainStance,
   deliverableFor,
   type EscalationBriefFacts,
   type SpawnIntent,
@@ -103,7 +104,10 @@ export type EscalationPlan = {
 /** What a source's facts read: its record, its card's saved answers and where pictures live. */
 type SourceOptions = Pick<CrewSupervisorOptions, "tasks" | "cardStore" | "paths">;
 
-type SourceCards = Pick<CardService, "answersForTask" | "newestResolutionForTask" | "messages">;
+type SourceCards = Pick<
+  CardService,
+  "answersForTask" | "crewmateCards" | "newestResolutionForTask" | "messages"
+>;
 
 /**
  * The escalation an `escalate_from` asks for (S4, report section 4).
@@ -498,7 +502,12 @@ export function sourceFacts(
   basis: TaskRecord,
 ): BasisBriefFacts {
   const timeline = options.tasks.timeline(basis.id);
-  const [card, ...others] = cards.answersForTask(basis.id);
+  const [card, ...answered] = cards.answersForTask(basis.id);
+  const { stance, since } = captainStance(cards, basis.id);
+  const known = new Set([card, ...answered].map((entry) => entry?.id));
+  const later = since.filter(({ id }) => !known.has(id));
+  const laterIds = new Set(later.map(({ id }) => id));
+  const others = [...later, ...answered];
   // An unsafe data reader's card words may carry words anyone can write: a
   // builder reads them between reader-data marks (docs/agents-reach.md).
   const reader = basis.shape?.unsafe_data_reader === true;
@@ -529,15 +538,62 @@ export function sourceFacts(
       .map((event) => ({ event_id: event.id, text: event.text })),
     ...(branch ? { branch } : {}),
     ...(keptRef ? { keptRef } : {}),
+    ...(stance ? { stance } : {}),
     ...(card ? answeredCardFacts(options, cards, basis, card, at) : {}),
     ...(others.length > 0
       ? {
           others: others.map((other) => ({
             title: mark(other.title),
+            ...(laterIds.has(other.id) ? { later: true as const } : {}),
             ...answeredCardFacts(options, cards, basis, other, at),
           })),
         }
       : {}),
+  };
+}
+
+/** What closed a card, and the action of its closing offer that did, the app's own Decline included. */
+function closingChoice(cards: SourceCards, taskId: string, cardId: string) {
+  const resolution = cards.newestResolutionForTask(taskId, cardId, true);
+  const offer = resolution?.offer ?? resolution?.card;
+  const chosen = offer?.actions.find((entry) => entry.id === resolution?.action);
+  return { resolution, offer, chosen };
+}
+
+/**
+ * What the captain last did across every card of a task, and the cards they
+ * turned down, put off or wrote on after the last choice that went on with the
+ * work. No choice on an older card answers for those.
+ */
+function captainStance(
+  cards: SourceCards,
+  taskId: string,
+): { stance?: CaptainStance; since: Card[] } {
+  const acts = cards.crewmateCards(taskId).flatMap((card) => {
+    const { resolution, chosen } = closingChoice(cards, taskId, card.id);
+    const pressedAt = chosen && resolution?.resolvedAt;
+    const wroteAt = cards
+      .messages(card.id)
+      .findLast(({ who, text, notes }) => who === "captain" && (text.trim() || notes?.length))?.at;
+    const at = Math.max(pressedAt ?? 0, wroteAt ?? 0);
+    if (at === 0) return [];
+    const wentOn = chosen !== undefined && goesOnWithWork(chosen);
+    // Words after a press, and a card put off, settle nothing either way.
+    const open = at !== pressedAt || Boolean(chosen?.until);
+    return [{ card, at, wentOn, kind: open ? "words" : wentOn ? "went-on" : "declined" }];
+  });
+  const wentOnAt = Math.max(...acts.filter(({ kind }) => kind === "went-on").map(({ at }) => at));
+  const since = acts.filter(({ kind, at }) => kind !== "went-on" && at > wentOnAt);
+  const newest = since.reduce<(typeof since)[number] | undefined>(
+    (last, act) => (last && last.at >= act.at ? last : act),
+    undefined,
+  );
+  if (!newest) return { since: [] };
+  const wentOn = acts.some((act) => act.wentOn);
+  return {
+    stance:
+      newest.kind === "declined" ? (wentOn ? "declined-after-going-on" : "declined") : "in-words",
+    since: since.map(({ card }) => card),
   };
 }
 
@@ -586,9 +642,7 @@ function answeredCardFacts(
     }));
   // The choice, the answers and the body all come off that one card, so a
   // later card on the task never lends the builder its choice instead.
-  const resolution = cards.newestResolutionForTask(basis.id, card.id, true);
-  const offer = resolution?.offer ?? resolution?.card;
-  const chosen = offer?.actions.find((entry) => entry.id === resolution?.action);
+  const { resolution, offer, chosen } = closingChoice(cards, basis.id, card.id);
   const choice = chosen?.label;
   const goesOn = chosen !== undefined && goesOnWithWork(chosen);
   // Current submissions on that card (actions or replies) supersede
@@ -634,7 +688,6 @@ function answeredCardFacts(
     ...(thread.length > 0 ? { thread } : {}),
     ...(choice ? { choice: mark(choice) } : {}),
     ...(choice && resolution?.by === "host" ? { automatic: true as const } : {}),
-    ...(chosen && !goesOn ? { declined: true as const } : {}),
     ...(answers ? { answers } : {}),
     ...(settings?.length ? { settings } : {}),
     ...(carried.length > 0 ? { carried } : {}),

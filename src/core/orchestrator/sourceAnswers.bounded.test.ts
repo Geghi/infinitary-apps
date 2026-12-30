@@ -20,23 +20,30 @@ const STATES = [
   { answer: { values: [], written: "my own words", changed: true }, own: true },
 ] satisfies { answer: Omit<CardAnswer, "name">; own: boolean }[];
 
+const GO_ON = { id: "go", label: "Go on", default: true };
+const OTHER_WAY = { id: "other", label: "Another way" };
 const ACTIONS: Card["actions"] = [
-  { id: "go", label: "Go on", default: true },
+  GO_ON,
   { id: "no", label: "Not now", declines: true },
   { id: "drop", label: "Drop it", effect: { kind: "settle", mode: "discard" } },
 ];
 
 /** What happened on the card, in order, and which of its forms counts as submitted. */
-const ENDINGS = [
+const ENDINGS: {
+  name: string;
+  steps: ("reply" | "go" | "no" | "drop" | "app-decline" | "withdrawn" | "host")[];
+  submits: boolean;
+}[] = [
   { name: "a reply", steps: ["reply"], submits: false },
   { name: "go on", steps: ["go"], submits: true },
   { name: "decline", steps: ["no"], submits: false },
+  { name: "the app's own Decline", steps: ["app-decline"], submits: false },
   { name: "discard", steps: ["drop"], submits: false },
   { name: "a reply, then go on", steps: ["reply", "go"], submits: true },
   { name: "a reply, then decline", steps: ["reply", "no"], submits: false },
   { name: "a reply, then its author's close", steps: ["reply", "withdrawn"], submits: false },
   { name: "the app's choice", steps: ["host"], submits: true },
-] as const;
+];
 
 it("submits a form only by a choice that goes on, in every ending and answer state", () => {
   const h = setup(fakeCrewmate());
@@ -50,7 +57,12 @@ it("submits a form only by a choice that goes on, in every ending and answer sta
         const task = seedTask(h.tasks, { id, title: "Draw the page", status: "idle" });
         const card = h.supervisor.cards.emitCrewmateCard(
           id,
-          { title: "Go on?", body: "<p>Two questions.</p>", actions: ACTIONS },
+          {
+            title: "Go on?",
+            body: "<p>Two questions.</p>",
+            // The app adds its Decline only to a card with no way out of its own.
+            actions: ending.steps.includes("app-decline") ? [GO_ON, OTHER_WAY] : ACTIONS,
+          },
           "Claude",
         );
         const answers: CardAnswer[] = [
@@ -69,6 +81,8 @@ it("submits a form only by a choice that goes on, in every ending and answer sta
             });
           } else if (step === "host") {
             cards.resolve(shown, "go", "go", answers, "host");
+          } else if (step === "app-decline") {
+            h.supervisor.cardActions.act(card, "app-decline", "chrome", { answers });
           } else cards.resolve(shown, step, step, answers);
         }
         const facts = sourceFacts(options, h.supervisor.cards, h.tasks.get(id) ?? task);

@@ -505,6 +505,7 @@ export class CrewBrief {
       // A filing's discovered-from links are truthful provenance, not an
       // inferred accepted basis or a routing discount. Preserve same-session
       // direct builds/prototypes that legitimately have no external source.
+      const retried = this.options.tasks.resolve(record?.shape?.escalation?.from ?? "")?.id;
       for (const origin of this.options.tasks.graph.discoveredOrigins(taskId)) {
         if (origin.id === taskId) continue;
         if (origin.id === this.options.tasks.resolve(record?.shape?.basis ?? "")?.id) {
@@ -516,7 +517,7 @@ export class CrewBrief {
           sourceFacts(this.options, this.host.cards, origin),
           "context",
         );
-        sections.push(basisSectionParts(facts, "origin"));
+        sections.push(basisSectionParts(facts, origin.id === retried ? "retried" : "origin"));
         // Its findings are in the brief now, so its filing's line telling
         // it to go and read them goes: the origin reaches it once.
         base = withoutOriginReadLine(base, origin.key);
@@ -549,7 +550,10 @@ export class CrewBrief {
         delete facts.startingRef;
       }
       sections.push(
-        basisSectionParts(facts, "replacement", true, false, startedAgain?.id === predecessor.id),
+        basisSectionParts(
+          facts,
+          startedAgain?.id === predecessor.id ? "started-again" : "replacement",
+        ),
       );
     }
     const left = await this.leftQuestions(taskId, record);

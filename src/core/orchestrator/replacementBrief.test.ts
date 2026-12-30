@@ -105,11 +105,32 @@ async function shownWork() {
     actions: ACTIONS,
   });
   await endTurn(crewmate, taskId, REPORT);
-  const card = h.supervisor.cards.snapshot().find((entry) => entry.taskId === taskId);
-  if (!card) throw new Error("the crewmate's card is not up");
+  const shown = () => {
+    const up = h.supervisor.cards.snapshot().find((entry) => entry.taskId === taskId);
+    if (!up) throw new Error("the crewmate's card is not up");
+    return up;
+  };
+  let card = shown();
+  /** The crewmate's next card, once the captain answered the one before. */
+  const showNext = async (title: string) => {
+    vi.setSystemTime(Date.now() + 1_000);
+    await h.specs[0]?.onCard?.({
+      id: "next-page",
+      title,
+      body: "<p>The page as it stands now.</p>",
+      actions: ACTIONS.map(({ declines: _declines, ...action }) =>
+        action.id === "not-now" ? { id: "other", label: "Try another way" } : action,
+      ),
+    });
+    await endTurn(crewmate, taskId, REPORT);
+    card = shown();
+    vi.setSystemTime(Date.now() + 1_000);
+  };
   /** The crewmate's turn on what the captain sent, so its task can close. */
+  let turns = crewmate.promptCalls.length;
   const answered = async () => {
-    await vi.waitFor(() => expect(crewmate.promptCalls.length).toBeGreaterThan(1));
+    await vi.waitFor(() => expect(crewmate.promptCalls.length).toBeGreaterThan(turns));
+    turns = crewmate.promptCalls.length;
     await endTurn(crewmate, taskId, "I hand this to the first mate.");
   };
   const reply = async (answers: CardAnswer[]) => {
@@ -141,7 +162,31 @@ async function shownWork() {
     await h.supervisor.starts.startQueuedNow(task.key);
     return brief();
   };
-  return { ...h, taskId, key: old.key, repo, reply, press, discard, brief, fresh, replaced };
+  /** The brief of a fresh task that carries the old one's work on, which closes it done. */
+  const carriedOn = async () => {
+    const task = fresh();
+    const closed = await h.supervisor.settling.done.close(taskId, {
+      why: "carried_on",
+      carriedBy: task.key,
+    });
+    if (!closed.ok) throw new Error(closed.text);
+    await h.supervisor.starts.startQueuedNow(task.key);
+    return brief();
+  };
+  return {
+    ...h,
+    taskId,
+    key: old.key,
+    repo,
+    reply,
+    press,
+    showNext,
+    discard,
+    brief,
+    fresh,
+    replaced,
+    carriedOn,
+  };
 }
 
 /** Every line of the brief that answers one of the card's questions. */
@@ -246,4 +291,90 @@ it.each([
     // Whether words accept or reject is the reader's to judge, so the brief sends it to them.
     expect(brief).toContain("leave what they turn down");
   }
+});
+
+it("leaves the reading of a rejection to the fresh task that carries the work on", async () => {
+  const w = await shownWork();
+  await w.reply(UNTOUCHED);
+  const brief = await w.carriedOn();
+  expect(brief).toContain("It ended when other work took its place.");
+  expect(brief).toContain(`captain: ${REJECT}`);
+  expect(brief).toContain("leave what they turn down");
+  expect(answerLines(brief)).toEqual([]);
+  expect(brief).not.toContain(BUILD_ON);
+});
+
+it("reads the app's own Decline as turning the work down", async () => {
+  const w = await shownWork();
+  await w.reply(UNTOUCHED);
+  await w.showNext("The page again");
+  await w.press("app-decline", []);
+  const brief = await w.carriedOn();
+  expect(brief).toContain('The captain closed it by choosing "Decline".');
+  expect(brief).toContain("The captain's choice on its card turned it down.");
+  expect(brief).toContain("so it is no spec and no approval for this task");
+  expect(brief).not.toContain(BUILD_ON);
+});
+
+it.each([
+  {
+    how: "in words",
+    reject: (w: Awaited<ReturnType<typeof shownWork>>) => w.reply([]),
+    says: `captain: ${REJECT}`,
+  },
+  {
+    how: "with the app's Decline",
+    reject: (w: Awaited<ReturnType<typeof shownWork>>) => w.press("app-decline", []),
+    says: "The captain went on with it, and a later choice of theirs turned a card of it down.",
+  },
+])(
+  "hands over a later card rejected $how beside the earlier approval",
+  async ({ reject, says }) => {
+    const w = await shownWork();
+    await w.press("build", APPROVED);
+    await w.showNext("The finished page");
+    await reject(w);
+    const brief = await w.carriedOn();
+    // The approval's picks still arrive whole.
+    expect(brief).toContain('- palette: "Cool" (cool), changed');
+    expect(brief).toContain('is on another of its cards, "The finished page"');
+    expect(brief).toContain(says);
+    expect(brief).toContain("leave what they turn down");
+    expect(brief).not.toContain(BUILD_ON);
+  },
+);
+
+it("tells a fresh answer task that words alone rejected its basis", async () => {
+  const w = await shownWork();
+  await w.reply(UNTOUCHED);
+  await w.supervisor.intake.commission({
+    title: "Plan the readings as a plain table",
+    intent: {
+      ...intentOf("plan it again as a plain table"),
+      constraints: [{ kind: "read-only" }],
+    },
+    repoId: w.repo.id,
+    shape: { basis: w.key },
+  });
+  const brief = await w.brief();
+  expect(brief).toContain(`This work names ${w.key} "Show the readings page" as its basis.`);
+  expect(brief).toContain(`captain: ${REJECT}`);
+  expect(brief).toContain("leave what they turn down");
+  expect(brief).not.toContain("This work is built on");
+});
+
+it("never tells a stronger model's retry to build on the attempt it replaces", async () => {
+  const w = await shownWork();
+  await w.reply(UNTOUCHED);
+  await w.supervisor.intake.commission({
+    title: "Show the readings page",
+    intent: intentOf(REJECT),
+    repoId: w.repo.id,
+    shape: { escalate_from: w.key },
+  });
+  const brief = await w.brief();
+  expect(brief).toContain("Do not repeat its approach because it is there.");
+  expect(brief).toContain("It is the earlier attempt the captain rejected.");
+  expect(brief).toContain("so it is no spec and no approval for this task");
+  expect(brief).not.toContain(BUILD_ON);
 });
