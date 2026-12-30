@@ -297,9 +297,9 @@ describe("opening a record that names a project's address with a sign-in", () =>
 
   it("makes the word index again, so its file holds no word of the sign-in", async () => {
     const home = homeWithSignIns();
-    // The index holds each word less the letters it shares with the word before it.
+    // The index holds each word less its English ending and the letters it shares with the word before it.
     const words = () => readFileSync(join(home, "task-search.db"), "latin1");
-    const token = "zqxmadeuptoken5eae";
+    const token = "zqxmadeuptoken59";
     const indexed = (db: Database.Database) => {
       const index = openTaskSearchIndex(db, { remake: true });
       while (index?.step()) {}
