@@ -36,19 +36,33 @@ fakeCrewTimersEachTest();
 const RULE = "outside-intake-evening";
 const RUN_CARD = runCardIdOf(RULE);
 
-type Harness = ReturnType<typeof setup> & { crewmate: ReturnType<typeof fakeCrewmate> };
+/** The reader's question with the last row the app asks of every question a crewmate puts on a card. */
+const BODY = READER_BODY.replace(
+  "</fieldset>",
+  '<label><input type="radio" name="next_step" value="other" data-inf-write-in> Something else</label></fieldset>',
+);
 
-function harness(): Harness {
-  const crewmate = fakeCrewmate();
-  return { ...setup(crewmate), crewmate };
+type Harness = ReturnType<typeof setup> & { crewmates: ReturnType<typeof fakeCrewmate>[] };
+
+function harness(rounds: number): Harness {
+  const crewmates = Array.from({ length: rounds }, () => fakeCrewmate());
+  const [first, ...rest] = crewmates;
+  if (!first) throw new Error("at least one round");
+  return { ...setup(first, { crewmates: rest }), crewmates };
 }
 
-/** A round of the rule: its crewmate asks one question, which the rule's run card draws as a row. */
-async function round(h: Harness, run: number): Promise<{ key: string; cardId: string }> {
+/** A round of a rule: its crewmate asks one question, which the rule's run card draws as a row. */
+async function round(
+  h: Harness,
+  run: number,
+  rule = RULE,
+): Promise<{ key: string; cardId: string }> {
+  const crewmate = h.crewmates.shift();
+  if (!crewmate) throw new Error("the harness has no crewmate left for this round");
   const { taskId } = await h.supervisor.intake.commission({
     title: `Outside intake round ${run}`,
     intent: intentOf(`read round ${run}'s issues`),
-    origin: { kind: "automation", ruleId: RULE, name: "Outside intake", run },
+    origin: { kind: "automation", ruleId: rule, name: "Outside intake", run },
   });
   await tick();
   const cardId = `card-${taskId}-picks`;
@@ -57,33 +71,42 @@ async function round(h: Harness, run: number): Promise<{ key: string; cardId: st
     ?.onCard?.({
       id: cardId,
       title: READER_TITLE,
-      body: READER_BODY,
+      body: BODY,
       asking: true,
       actions: [
         { id: "send", label: "Send my picks", default: true },
         { id: "later", label: "Not now" },
       ],
     } as never);
-  await reportTurn(h.crewmate, taskId, "I asked what to do with issue 12.");
+  await reportTurn(crewmate, taskId, "I asked what to do with issue 12.");
   h.supervisor.cards.flushBroadcast();
   return { key: h.tasks.get(taskId)?.key ?? taskId, cardId };
 }
 
-/** The captain's Send my picks on the run card, its first button, with the notes they left on it. */
-async function pressRunCard(h: Harness, notes: CardNote[]) {
+/** The captain's press on a rule's run card: its first button with every row answered, or Not now. */
+async function pressRunCard(
+  h: Harness,
+  notes: CardNote[],
+  button: "Send my picks" | "Not now" = "Send my picks",
+  rule = RULE,
+) {
   const { cards, cardActions } = h.supervisor;
-  const card = cards.shown(RUN_CARD) as Card;
+  const card = cards.shown(runCardIdOf(rule)) as Card;
   const answers = cards.runs
-    .answerable(RULE, card.offerId ?? "")
-    .map(({ drawn }) => ({ name: drawn.field, values: ["send"], changed: false }));
+    .answerable(rule, card.offerId ?? "")
+    .flatMap(({ drawn }) => [
+      { name: drawn.field, values: ["send"], changed: false },
+      ...drawn.fields.map(({ alias }) => ({ name: alias, values: ["merge-50"], changed: true })),
+    ]);
   cardActions.act(
-    RUN_CARD,
-    card.actions[0]?.id ?? "",
+    card.id,
+    card.actions.find((action) => action.label === button)?.id ?? "",
     "chrome",
     { answers, ...(notes.length > 0 ? { notes } : {}) },
     { id: `press-${card.offerId}`, lifecycleId: card.lifecycleId, offerId: card.offerId },
   );
   await tick();
+  cards.flushBroadcast();
 }
 
 /** A card's choice notes as each agent's card read serves them, the first mate's fields named as the crew's. */
@@ -105,7 +128,7 @@ async function reads(h: Harness, id: string) {
 
 describe("a choice's notes in the card reads", () => {
   it("reads a note written on a run card's row from the run card and from that row's card, rounds later", async () => {
-    const h = harness();
+    const h = harness(2);
     const first = await round(h, 41);
     const [note] = notesOn(h.supervisor.cards.shown(RUN_CARD)?.body ?? "") as [CardNote, CardNote];
     await pressRunCard(h, [note]);
@@ -118,7 +141,7 @@ describe("a choice's notes in the card reads", () => {
     expect(run.firstmate).toEqual(run.crew);
     expect(run.crew).toHaveLength(1);
     const [press] = run.crew;
-    expect(withoutReaderMarks(press?.choice ?? "")).toContain("Send");
+    expect(withoutReaderMarks(press?.choice ?? "")).toContain("Send my picks");
     expect(withoutReaderMarks(press?.notes ?? "")).toContain(
       `in the row for ${first.key} "${READER_TITLE}" (card ${first.cardId}), the captain wrote: "${COMMENT}"`,
     );
@@ -135,7 +158,7 @@ describe("a choice's notes in the card reads", () => {
   });
 
   it("gives each row's card only the notes written on that row", async () => {
-    const h = harness();
+    const h = harness(2);
     const [one, two] = [await round(h, 41), await round(h, 42)];
     const body = h.supervisor.cards.shown(RUN_CARD)?.body ?? "";
     // The frame's notes on each row: the same words, picked in the row whose part holds that card.
@@ -168,67 +191,55 @@ describe("a choice's notes in the card reads", () => {
    * The rule: a card's read gives back every note the captain sent with a
    * choice on that card, with the button, the note's words and its place in
    * the opening it was written on, however often the card was raised again
-   * and however each opening ended. Every order of four openings is tried,
-   * each ending with a note sent, with a choice alone or withdrawn, and the
-   * read is checked while each opening is up and after it ended.
+   * and however each opening ended. Only a card of the app's own comes back
+   * after a choice, so the card is an automation's run card. Every order of
+   * three openings is tried, and the read is checked while each opening is
+   * up and after it ended.
    */
-  it("gives back every note over every order of four openings of one card", () => {
-    const h = harness();
-    const { cards, cardActions } = h.supervisor;
-    const endings = ["note", "choice", "withdrawn"] as const;
+  it("gives back every note over every order of three openings of a run card", async () => {
+    const endings = ["sent with a note", "sent alone", "not now with a note", "withdrawn"] as const;
     let orders: (typeof endings)[number][][] = [[]];
-    for (let opening = 0; opening < 4; opening++)
+    for (let opening = 0; opening < 3; opening++)
       orders = orders.flatMap((order) => endings.map((ending) => [...order, ending]));
-    expect(orders).toHaveLength(81);
+    expect(orders).toHaveLength(64);
 
+    const h = harness(orders.length * 3);
+    const { cards } = h.supervisor;
+    let run = 0;
     for (const [at, order] of orders.entries()) {
-      const sent: { choice: string; notes: string }[] = [];
-      const check = (id: string, when: string) =>
+      const rule = `intake-${at}`;
+      const sent: { choice: string; row: string; comment: string }[] = [];
+      const check = (when: string) =>
         expect(
-          (cards.cardRead(id)?.choiceNotes ?? []).map(({ choice, notes }) => ({ choice, notes })),
+          (cards.cardRead(runCardIdOf(rule))?.choiceNotes ?? []).map(({ choice, notes }) => {
+            const place = /in the row for (\S+) .*the captain wrote: "([^"]*)"/s;
+            const [, row, comment] = place.exec(withoutReaderMarks(notes)) ?? [];
+            return { choice: withoutReaderMarks(choice).split("\n")[0], row, comment };
+          }),
           `${order.join(", ")}: ${when}`,
         ).toEqual(sent);
       for (const [opening, ending] of order.entries()) {
-        const words = `Keep the layout of round ${opening}, or change it.`;
-        const body = `<h3>Round ${opening}</h3><p>${words}</p>`;
-        const id = cards.addFirstmateCard({
-          id: `layout-${at}`,
-          title: "Which layout should the settings page use",
-          body,
-          actions: [
-            { id: "two", label: `Two columns, round ${opening}`, default: true },
-            { id: "keep", label: "Keep it" },
-          ],
-        });
-        check(id, `opening ${opening} up`);
-        if (ending === "withdrawn") cards.takeDown(id, "the question is gone");
-        else {
-          const part = cardNavigationParts(cards.get(id)?.body ?? "").find((one) => !one.heading);
-          const note: CardNote = {
-            start: part?.start ?? -1,
-            key: part?.key ?? "",
-            kind: "paragraph",
-            excerpt: words,
-            comment: `comment ${opening}`,
-            line: 1,
-          };
-          cardActions.act(id, "two", "chrome", {
-            answers: [],
-            ...(ending === "note" ? { notes: [note] } : {}),
-          });
-          if (ending === "note")
-            sent.push({
-              choice: `Two columns, round ${opening}`,
-              notes: `Pointed at:\n- paragraph "${words}", body line 1, under heading "Round ${opening}", the captain wrote: "comment ${opening}"`,
-            });
+        const { key, cardId } = await round(h, ++run, rule);
+        check(`opening ${opening} up`);
+        if (ending === "withdrawn") {
+          cards.takeDown(cardId, "the question is gone");
+          cards.flushBroadcast();
+        } else {
+          const [written] = notesOn(cards.shown(runCardIdOf(rule))?.body ?? "") as [CardNote];
+          const note = { ...written, comment: `written on opening ${opening}` };
+          const button = ending === "not now with a note" ? "Not now" : "Send my picks";
+          await pressRunCard(h, ending === "sent alone" ? [] : [note], button, rule);
+          if (ending !== "sent alone")
+            sent.push({ choice: button, row: key, comment: note.comment });
         }
-        check(id, `opening ${opening} ended`);
+        expect(cards.get(runCardIdOf(rule)), `${order.join(", ")}: ${opening}`).toBeUndefined();
+        check(`opening ${opening} ended`);
       }
     }
   });
 
   it("places a note saved before notes named their place, from the card as the captain saw it", () => {
-    const h = harness();
+    const h = harness(1);
     const { cards } = h.supervisor;
     const id = cards.addFirstmateCard({
       id: "intake",
