@@ -1,4 +1,4 @@
-import type { Appearance, DefaultCardSize, ShellPreferences } from "@shared/preferences";
+import type { Appearance, ShellPreferences } from "@shared/preferences";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { HOLD_LIMIT_MS } from "../../src/renderer/src/app/stage/CardLayer";
@@ -21,8 +21,35 @@ const berths = (n: number) =>
   Array.from({ length: n }, (_, i) => `<p>Berth ${i + 1} is free at high tide.</p>`).join("");
 const boxOf = (element: Element): Rect => element.getBoundingClientRect().toJSON();
 
-/** The window at the first card, with the next card's thread, and so its body, held until `arrive`. */
-async function openBeforeSlowCard(size: DefaultCardSize): Promise<{ arrive: () => void }> {
+/** Pages to the slow card and waits until the stage shows it with no body. */
+async function pageToBlankCard(): Promise<void> {
+  await userEvent.click(page.getByRole("button", { name: "Next card", exact: true }));
+  await expect
+    .poll(() => document.querySelector("[data-card-revealed]") !== null, {
+      timeout: HOLD_LIMIT_MS + 6_000,
+    })
+    .toBe(true);
+  await expect.element(page.getByRole("region", { name: SLOW, exact: true })).toBeVisible();
+}
+
+const sizeButton = (name: string) => page.getByRole("button", { name, exact: true });
+
+async function pressSize(name: string): Promise<void> {
+  (sizeButton(name).query() as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
+}
+
+async function expectBlankCardInPlace(how: string): Promise<void> {
+  await expect.element(sizeButton(RESTORE_LABEL)).toBeVisible();
+  await stageAtRest();
+  expect(inShown("[data-card-body]").querySelector("iframe")).toBeNull();
+  const surface = boxOf(inShown("[data-card-surface]"));
+  const pager = boxOf(document.querySelector("[data-card-pager]") as Element);
+  expect.soft(within(surface, windowBox()), how).toEqual([]);
+  expect.soft(intersects(pager, surface), how).toBe(false);
+}
+
+test("a maximized card whose body has not arrived stays inside the window, clear of the stack's arrows", async () => {
   const home = subscribed(
     await seededHome({
       notes: [
@@ -43,7 +70,7 @@ async function openBeforeSlowCard(size: DefaultCardSize): Promise<{ arrive: () =
     return thread(id);
   }) as never);
   const read = home["inf:settings:appearance:get"] as Appearance;
-  const appearance: Appearance = { ...read, defaultCardSize: size };
+  const appearance: Appearance = { ...read, defaultCardSize: "maximized" };
   bridge.answer("inf:settings:appearance:get", () => appearance);
   const prefs = home["inf:shell:preferences"] as ShellPreferences;
   bridge.answer("inf:shell:preferences", () => ({ ...prefs, appearance }));
@@ -52,51 +79,19 @@ async function openBeforeSlowCard(size: DefaultCardSize): Promise<{ arrive: () =
   await openWindow(bridge);
   await bodyDrawn(FIRST);
   await stageAtRest();
-  return { arrive };
-}
 
-/** Pages to the slow card and waits until the stage shows it with no body. */
-async function pageToBlankCard(): Promise<void> {
-  await userEvent.click(page.getByRole("button", { name: "Next card", exact: true }));
-  await expect
-    .poll(() => document.querySelector("[data-card-revealed]") !== null, {
-      timeout: HOLD_LIMIT_MS + 6_000,
-    })
-    .toBe(true);
-  await expect.element(page.getByRole("region", { name: SLOW, exact: true })).toBeVisible();
-}
-
-const sizeButton = (name: string) => page.getByRole("button", { name, exact: true });
-
-async function pressSize(name: string): Promise<void> {
-  (sizeButton(name).query() as HTMLElement).focus();
-  await userEvent.keyboard("{Enter}");
-}
-
-async function expectBlankCardInPlace(): Promise<void> {
-  await expect.element(sizeButton(RESTORE_LABEL)).toBeVisible();
-  await stageAtRest();
-  expect(inShown("[data-card-body]").querySelector("iframe")).toBeNull();
-  const surface = boxOf(inShown("[data-card-surface]"));
-  const pager = boxOf(document.querySelector("[data-card-pager]") as Element);
-  expect.soft(within(surface, windowBox())).toEqual([]);
-  expect.soft(intersects(pager, surface)).toBe(false);
-}
-
-test("a card maximized before its body arrives stays inside the window, clear of the stack's arrows", async () => {
-  const { arrive } = await openBeforeSlowCard("usual");
-  await pageToBlankCard();
-  await pressSize(MAXIMIZE_LABEL);
-  await expectBlankCardInPlace();
-  arrive();
-});
-
-test("a card that opens maximized after a restored one stays in place before its body arrives", async () => {
-  const { arrive } = await openBeforeSlowCard("maximized");
+  // Section: the next card opens maximized after one restored by hand.
   await pressSize(RESTORE_LABEL);
   await expect.element(sizeButton(MAXIMIZE_LABEL)).toBeVisible();
   await stageAtRest();
   await pageToBlankCard();
-  await expectBlankCardInPlace();
+  await expectBlankCardInPlace("opened maximized");
+
+  // Section: the same blank card, restored and maximized by a press.
+  await pressSize(RESTORE_LABEL);
+  await expect.element(sizeButton(MAXIMIZE_LABEL)).toBeVisible();
+  await stageAtRest();
+  await pressSize(MAXIMIZE_LABEL);
+  await expectBlankCardInPlace("maximized by a press");
   arrive();
 });

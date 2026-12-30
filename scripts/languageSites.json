@@ -689,7 +689,9 @@
       },
       {
         "on": [
+          "ar-XB home/card-maximize-slow-body",
           "ar-XB home/card-overlay-pager",
+          "pl home/card-maximize-slow-body",
           "pl home/card-overlay-pager"
         ],
         "issues": [
@@ -1372,6 +1374,7 @@
       },
       {
         "on": [
+          "en-XA home/card-maximize-slow-body",
           "en-XA home/card-overlay-pager"
         ],
         "issues": [
