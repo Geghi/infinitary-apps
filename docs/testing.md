@@ -1421,6 +1421,8 @@ A group cancelled by the stop after failed code checks takes its confirm with it
 GitHub's Re-run failed jobs runs a failed group again without its confirm when that confirm passed, so a confirm takes a failed group only from the group's own run attempt or a later one, and the later confirm runs a newer failure's files.
 Each one reads its own group's failed job's log for the test files it names as failed (`scripts/batch-failures.mjs`) and runs each of those files three rounds with no retries on the same version on hosted Linux (`.github/actions/batch-confirm`, `scripts/batch-confirm.ts`; the captain's pick on INF-3012, "A only: the confirm step"); a group that did not fail passes it, and a failed group whose log names no test file fails it.
 Each one's reads of GitHub, the run's jobs and the failed job's log, wait out a server error or a lost connection, 30 seconds apart for up to 30 minutes, naming each wait in the job's log, and so do the `failures` job's reads below (`scripts/github-patience.mjs`): GitHub sometimes answers the run's jobs with a 502 after ten seconds, and a read sent once would then fail the confirm, and hold the batch, for something no test did.
+After a failed job runs again, GitHub refuses the run's jobs a hundred at a time however long a step waits, since a later attempt's list takes it longer than the ten seconds it allows itself.
+So every batch step that lists the run's jobs, these, the watch, the two Mac readings and `unplaced-jobs.yml` below, reads a refused page on at half its length, down to 25 jobs, before it waits or fails (`readJobsInShorterPages` in the same script); it still reads every job, and a list GitHub refuses at 25 too is waited out or fails like any other read.
 When a failed file is a browser test file,
 under `tests/browser/`,
 or a journey of the browser door,
@@ -1562,10 +1564,10 @@ Main's check,
 an alpha cut and an outside pull request never start it,
 since a main check is never retried and an outside run waits for a review's pass (`docs/public-ci.md`,
 "Starting a reviewed version").
-GitHub runs a `workflow_run` workflow from the default branch, so it checks out only `scripts/unplaced-jobs.mjs` and `scripts/batch-pull.mjs` from there, never the batch's code, reads jobs and annotations from GitHub as data, holds only Actions writes and check and pull request reads, uses no secret beyond its own token, and runs on GitHub's hosted Ubuntu.
+GitHub runs a `workflow_run` workflow from the default branch, so it checks out only `scripts/unplaced-jobs.mjs`, `scripts/batch-pull.mjs` and `scripts/github-patience.mjs` from there, never the batch's code, reads jobs and annotations from GitHub as data, holds only Actions writes and check and pull request reads, uses no secret beyond its own token, and runs on GitHub's hosted Ubuntu.
 Its job summary names each job GitHub never placed and why it reran or did not.
 Started by hand with a batch run's id, and an attempt when wanted, it is a dry run: its summary says what it would do, and it reruns nothing.
-`tests/unplaced-jobs.test.ts` runs the workflow's own step on recorded batch runs: one whose only failure was a job GitHub never placed, one with such a job beside a failed journey group, and one whose release notes check failed while a newer version of the batch cancelled the jobs still running or waiting.
+`tests/unplaced-jobs.test.ts` runs the workflow's own step on recorded batch runs: one whose only failure was a job GitHub never placed, one with such a job beside a failed journey group, one whose release notes check failed while a newer version of the batch cancelled the jobs still running or waiting, and a second attempt whose jobs GitHub refuses a hundred at a time.
 
 ### A probe of a job GitHub never placed
 
