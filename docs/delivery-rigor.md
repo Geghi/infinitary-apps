@@ -808,8 +808,18 @@ The host never infers a stop from a wait on the captain and keeps no round count
    The wait shows: the review's Activity line for the message reads as waiting to be delivered until a turn takes it, a quiet review's wakes and crew status name it as queued, and a Crewmate tab line the review closed before taking reads never delivered.
    A builder's review line names the version a findings or blocked verdict read when its newer version has no verdict, such as repairs whose review was cancelled.
    The reviewer checks every listed path, does not call an omitted path clean, and recomputes the checklist at a new head.
+   For a change built on a batch's or a practice version,
+   the checklist,
+   the reviewer's diff command and its `git range-diff` start at the commit the change's lines are counted from (`WorkspaceService.changeOnBatch`;
+   `docs/forge.md`,
+   "Line counts on merge cards"),
+   so they leave out that version's other changes,
+   which have reviews of their own.
    A review commissioned after an earlier review of the same builder passed at another version names that passed version and reads only what changed since it, not the whole change again (INF-401, the captain's direction for an unavoidable update).
-   Its brief gives the reviewer `git range-diff` between the two versions, keeps the complete checklist to compare path by path, and says a path whose change reads the same was reviewed at the pass.
+   Its brief gives the reviewer `git range-diff` between the two versions,
+   each from the version it was built on,
+   keeps the complete checklist to compare path by path,
+   and says a path whose change reads the same was reviewed at the pass.
    The review task records that version as `passedHead`, so each later turn of that review, a re-review after findings included, keeps the same scope.
    A review commissioned at the very version an earlier review passed is the proof read (INF-2672): its brief says the code passed there and asks it to read only the live proof.
    A review asked for on a version a pass already covers by its change reading starts nothing: the ask is refused with the pass that covers it, and the version's reading is stored as carried (INF-8988).

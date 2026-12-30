@@ -86,6 +86,14 @@ export type ReviewBriefFacts = {
    * against it, since that part was approved on its own.
    */
   builtOn?: { task: string; head: string };
+  /**
+   * Where the assigned commit is built on a batch or practice version: the
+   * commit that holds all of it but this change, which `changedFiles` and
+   * `changeLines` are read from. `builtOn` is absent beside it.
+   */
+  onBatch?: string;
+  /** `onBatch` for `passedHead`, whose own batch version may be another one or none. */
+  passedOnBatch?: string;
   /** Present when a pull request is already open. It is not the review target. */
   prUrl?: string;
   /** The builder's last report, verbatim. */
@@ -461,6 +469,25 @@ function startConstraintLines(intent: SpawnIntent): string[] {
   ];
 }
 
+/** What git takes to read a change at one version. */
+type ChangeRange = {
+  /** For `git diff`. */
+  diff: string;
+  /** The change's own commits, for `git range-diff`. */
+  commits: string;
+};
+
+/**
+ * The change at `head`, from where it left `from` or from its `onBatch`.
+ * That commit may be a merge no branch names, which shares several commits
+ * with the head, so the two are compared directly.
+ */
+function changeRange(head: string, from: string, onBatch?: string): ChangeRange {
+  return onBatch
+    ? { diff: `${onBatch} ${head}`, commits: `${onBatch}..${head}` }
+    : { diff: `${from}...${head}`, commits: `${from}..${head}` };
+}
+
 /** The brief's parts, and the sentence naming the assigned commit that a handoff repeats. */
 export function reviewBriefParts(
   intent: SpawnIntent,
@@ -470,7 +497,8 @@ export function reviewBriefParts(
   parts: ReviewBriefPart[];
   target: string;
   against: string;
-  from: string;
+  /** The change at the assigned commit, from where the checklist starts. */
+  range: ChangeRange;
   passed: string | null;
   /** The code passed at this very version, so the round reads only the live proof. */
   proofRead: boolean;
@@ -491,12 +519,20 @@ export function reviewBriefParts(
   const from = facts.base ?? "<default>";
   const sent = facts.base === SEEDED_REF || facts.base === OLDER_SEEDED_REF;
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-  const against = facts.base
-    ? `${facts.base}, ${sent ? "the default branch as last sent to this computer" : "the branch work goes into where the project lives now"}`
-    : "the default branch";
-  const assigned = facts.builtOn
-    ? `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It started on ${facts.builtOn.head}, the version of ${facts.builtOn.task} whose merge the captain approved on its own, so the change under review is only its difference against that version (git diff ${facts.builtOn.head}...${facts.headSha}); a path only ${facts.builtOn.task} changed is out of scope`
-    : `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit against ${against} yourself (git diff ${from}...${facts.headSha})`;
+  const against = facts.onBatch
+    ? `${facts.onBatch}, the batch or practice version it is built on without this change`
+    : facts.builtOn
+      ? `${facts.builtOn.head}, the version it started on`
+      : facts.base
+        ? `${facts.base}, ${sent ? "the default branch as last sent to this computer" : "the branch work goes into where the project lives now"}`
+        : "the default branch";
+  const range = changeRange(facts.headSha, facts.builtOn?.head ?? from, facts.onBatch);
+  const assigned = facts.onBatch
+    ? // i18n-exempt: served to the reviewer crewmate in its brief, stays English
+      `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It is built on a batch or practice version, which also carries other changes that are reviewed on their own, so the change under review is only its difference from ${facts.onBatch}, which holds those other changes and not this one (git diff ${range.diff}); a path only another change touched is out of scope`
+    : facts.builtOn
+      ? `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It started on ${facts.builtOn.head}, the version of ${facts.builtOn.task} whose merge the captain approved on its own, so the change under review is only its difference against that version (git diff ${range.diff}); a path only ${facts.builtOn.task} changed is out of scope`
+      : `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit against ${against} yourself (git diff ${range.diff})`;
   const target = facts.prUrl
     ? `${assigned}. A pull request is already open at ${facts.prUrl}; review the assigned commit, not that pull request's recorded head.`
     : assigned;
@@ -504,6 +540,10 @@ export function reviewBriefParts(
   // the captain's direction: after an unavoidable update, the re-review
   // checks only the update's difference, not the whole change again).
   const passed = facts.passedHead && facts.passedHead !== facts.headSha ? facts.passedHead : null;
+  const passedRange = changeRange(passed ?? facts.headSha, from, facts.passedOnBatch);
+  // A passed version read from the default branch holds the part under it, so both sides keep that part.
+  const partUnder = facts.passedOnBatch ? undefined : facts.builtOn;
+  const comparedDiff = partUnder ? changeRange(facts.headSha, from).diff : range.diff;
   // INF-2672: a review at the very version whose code passed reads only the live proof.
   const proofRead =
     facts.passedHead === facts.headSha && Boolean(facts.validation?.scenarioRevision);
@@ -516,7 +556,7 @@ export function reviewBriefParts(
       ? [
           "",
           // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-          `An earlier review already passed this change at ${passed}, and the branch has moved since. Review only the difference between that passed version and the assigned commit - what bringing it up to date, or later work, changed - not the whole change again: after an unavoidable update, the re-review checks only the update's difference (the captain's rule). ${facts.builtOn ? `git range-diff ${from}..${passed} ${facts.builtOn.head}..${facts.headSha} lines the two versions up commit by commit; a commit of ${facts.builtOn.task} it shows as removed is the part under this change, which moved to ${facts.builtOn.head}, and is out of scope` : `git range-diff ${from}..${passed} ${from}..${facts.headSha} lines the two versions up commit by commit`}; for one path, compare git diff ${from}...${passed} -- <path> with git diff ${from}...${facts.headSha} -- <path>. Read the rest of the change only where you need it to judge the difference. If ${passed} is not in this working copy, say so and review the whole change instead.`,
+          `An earlier review already passed this change at ${passed}, and the branch has moved since. Review only the difference between that passed version and the assigned commit - what bringing it up to date, or later work, changed - not the whole change again: after an unavoidable update, the re-review checks only the update's difference (the captain's rule). git range-diff ${passedRange.commits} ${range.commits} lines the two versions up commit by commit${partUnder ? `; a commit of ${partUnder.task} it shows as removed is the part under this change, which moved to ${partUnder.head}, and is out of scope` : ""}; for one path, compare git diff ${passedRange.diff} -- <path> with git diff ${comparedDiff} -- <path>. Read the rest of the change only where you need it to judge the difference. If ${passed} is not in this working copy, say so and review the whole change instead.`,
         ]
       : [];
   const coverage = proofRead
@@ -661,5 +701,5 @@ export function reviewBriefParts(
     { key: "delivery", lines: [`Delivery: ${deliveryText(delivery)}.`] },
     { key: "repair", lines: facts.repair ? repairImpactSection(facts.repair) : [] },
   ];
-  return { parts, target, against, from, passed, proofRead };
+  return { parts, target, against, range, passed, proofRead };
 }

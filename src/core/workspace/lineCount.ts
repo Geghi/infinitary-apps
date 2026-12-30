@@ -1,6 +1,7 @@
 import type { OwnEarlierAt } from "@shared/workCopies";
 import { ownWorkAt } from "../batches/ownEarlier";
 import { generatedPaths, git } from "./git";
+import { commitOf } from "./stackedBase";
 
 /** Text lines a diff adds and deletes. */
 export type LineTotals = { added: number; deleted: number };
@@ -69,7 +70,9 @@ export async function countChangeLines(
  * does (`ownWork`, `../batches/ownEarlier`), so their files count as the
  * change's own (docs/forge.md, "Line counts on merge cards"). The version
  * itself where it carried none, or where which of its commits are theirs
- * cannot be told, since the combine then leaves the change out.
+ * cannot be told, since the combine then leaves the change out. A review's
+ * brief names this commit, and a brief that changed is served again, so
+ * reading the same version twice answers the same id.
  */
 export async function batchCountBase(
   repoDir: string,
@@ -87,5 +90,6 @@ export async function batchCountBase(
     theirs: read.head,
     tip: read.main,
   });
-  return work?.from ?? batch;
+  if (!work || work.from === batch) return batch;
+  return commitOf(repoDir, `${work.from}^{tree}`, [batch]);
 }

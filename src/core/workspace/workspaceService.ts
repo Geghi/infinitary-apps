@@ -12,7 +12,7 @@ import { type SaidPart, saidLine, saidPart } from "@shared/i18n/said";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import { cutText } from "@shared/textCut";
 import { COMMITS_UNDER_READ, type SinceRead } from "@shared/work";
-import type { OwnEarlierAt } from "@shared/workCopies";
+import type { ChangeOnBatch, OwnEarlierAt } from "@shared/workCopies";
 import { retireCopy } from "../computers/copies";
 import { homeCopies } from "../computers/homeCopies";
 import { FolderHoldsMount, refuseMounts } from "../folderMounts";
@@ -56,7 +56,7 @@ import { type FolderStartReading, ManagedCheckout } from "./managedCheckout";
 import type { ObjectFormat } from "./objectFormat";
 import { PNPM_NOT_FOUND, type PnpmCommand, pnpmCommand } from "./pnpmCommand";
 import { ReviewBases } from "./reviewBases";
-import { readBranchHead, readSince } from "./reviewRevision";
+import { changedPaths, readBranchHead, readSince } from "./reviewRevision";
 import { MergeSigner } from "./signedMerge";
 import { type ApprovedVersion, stackedBase } from "./stackedBase";
 import { type DispatchBase, type DispatchBaseOptions, StartBases } from "./startBases";
@@ -404,12 +404,35 @@ export class WorkspaceService {
     const base =
       (await this.builtOnAt(repoDir, builtOn, headSha, defaultBranch)) ??
       (await reviewDiffBase(repoDir, defaultBranch, this.options.workingBranch?.(repoDir)));
-    const out = await git(
+    return changedPaths(repoDir, `${base}...${headSha}`);
+  }
+
+  /**
+   * The change at a head as a review reads it where `changeLines` counted it
+   * from a batch or practice version (`base`): that commit and the paths
+   * changed since. Undefined where the count starts at `builtOn` or where the
+   * head left the branch work goes into, which `reviewChangedFiles` reads from.
+   */
+  async changeOnBatch(
+    repoDir: string,
+    headSha: string,
+    /** The commit `changeLines` counted from at this head. */
+    base: string,
+    /** The approved version the head builds on, as `builtOnAt` read it. */
+    builtOn?: string,
+    /** As `reviewChangedFiles`'s. */
+    defaultBranch?: string,
+  ): Promise<ChangeOnBatch | undefined> {
+    if (base === builtOn) return undefined;
+    const main = await reviewDiffBase(
       repoDir,
-      ["diff", "--ignore-submodules=none", "--name-only", "-z", `${base}...${headSha}`],
-      { trim: false },
+      defaultBranch,
+      this.options.workingBranch?.(repoDir),
     );
-    return out.split("\0").filter(Boolean);
+    if (base === (await git(repoDir, ["merge-base", main, headSha]))) return undefined;
+    // The base may be a merge no branch names (`stackedBase`), which shares several commits with the
+    // head: `base...head` would read from one of them, so the two are compared directly.
+    return { from: base, changedFiles: await changedPaths(repoDir, base, headSha) };
   }
 
   /**

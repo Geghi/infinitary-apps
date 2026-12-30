@@ -243552,6 +243552,25 @@
                 "type": "string"
               }
             },
+            "onBatch": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+                },
+                "changedFiles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "from",
+                "changedFiles"
+              ]
+            },
             "fileStats": {
               "type": "array",
               "items": {

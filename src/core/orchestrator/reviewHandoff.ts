@@ -21,6 +21,8 @@ import { historyLines } from "./reviewHistory";
  */
 export type ReviewRead = {
   head: string;
+  /** The change's own commits at `head`, for `git range-diff`: a later head may sit on another base. */
+  commits: string;
   parts: Partial<Record<ReviewBriefPartKey, string>>;
   checklist: readonly string[] | null;
   validation?: { stateRevision: number; entries: Record<string, string> };
@@ -47,6 +49,7 @@ export function reviewRead(
   const sections = built.proofRead ? held?.parts.changeSections : undefined;
   return {
     head: facts.headSha,
+    commits: built.range.commits,
     parts: {
       ...Object.fromEntries(built.parts.map((part) => [part.key, digest(part.lines.join("\n"))])),
       ...(sections ? { changeSections: sections } : {}),
@@ -200,7 +203,7 @@ function checklistLines(input: {
       );
     else if (!since.ancestor)
       lines.push(
-        `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${built.from}..${read.head} ${built.from}..${head} lines the two versions up commit by commit.`,
+        `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${read.commits} ${built.range.commits} lines the two versions up commit by commit.`,
       );
     else
       lines.push(
@@ -216,7 +219,7 @@ function checklistLines(input: {
   const left = [...before].filter((path) => !now.has(path));
   // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
   lines.push(
-    `The changed-file checklist at ${head} holds ${facts.changedFiles.length} committed paths against ${built.against}${built.passed ? `; compare each changed one with ${built.passed}` : ""}; git diff --name-only ${built.from}...${head} lists them all.`,
+    `The changed-file checklist at ${head} holds ${facts.changedFiles.length} committed paths against ${built.against}${built.passed ? `; compare each changed one with ${built.passed}` : ""}; git diff --name-only ${built.range.diff} lists them all.`,
     ...(read.checklist === null
       ? []
       : [

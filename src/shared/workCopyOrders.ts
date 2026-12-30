@@ -14,6 +14,7 @@ import {
   bundledRefSchema,
   bundleSchema,
   COMMITS_UNDER_READ,
+  changeOnBatchSchema,
   checkedOutSchema,
   dispatchBaseSchema,
   keptWorkSchema,
@@ -282,6 +283,13 @@ export const workingCopyOrders = {
        */
       base: z.string().min(1).max(512).optional(),
       changedFiles: z.array(z.string()),
+      /**
+       * Where `changeLines` counts from a batch version: that commit and the
+       * paths changed since it, which a review reads in place of
+       * `changedFiles` (`revision-change-on-batch.md`). Absent for any other
+       * version, and from an older computer.
+       */
+      onBatch: changeOnBatchSchema.optional(),
       fileStats: z.array(changeFileStatSchema).optional(),
       /**
        * The commits under `headSha` that the default branch does not hold,

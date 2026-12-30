@@ -22,6 +22,7 @@ import { REVIEW_VERDICT_OF_CODE, renderFinding } from "@shared/rigor";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
 import { shortTaskTitle } from "@shared/taskTitle";
 import type { SinceRead } from "@shared/work";
+import type { ChangeOnBatch } from "@shared/workCopies";
 import { branchWorkGoesInto } from "@shared/workingBranch";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { capWithOverflow } from "../overflow";
@@ -196,9 +197,14 @@ export class Reviews {
    */
   async reviewFacts(
     builder: TaskRecord,
-    /** The version a reviewer conversation last read: the facts name the commits and paths since. */
-    since?: string,
+    earlier: {
+      /** The version a reviewer conversation last read: the facts name the commits and paths since. */
+      since?: string;
+      /** The version an earlier review passed: the facts name where its own change starts. */
+      passed?: string;
+    } = {},
   ): Promise<ReviewBriefFacts> {
+    const { since } = earlier;
     // Only a pull request's page: a batched branch's compare page (INF-4196)
     // is no pull request, and the brief calls this one.
     const prUrl = builder.delivery?.prNumber !== undefined ? builder.delivery.prUrl : undefined;
@@ -216,6 +222,11 @@ export class Reviews {
     let builtOnHead: string | undefined;
     // The branch read in place of origin's default branch, named only where the read used one.
     let base: string | undefined;
+    // The change where it is built on a batch or practice version, from the commit its lines count from.
+    let onBatch: ChangeOnBatch | undefined;
+    let countedAt: (
+      head: string,
+    ) => Promise<{ changeLines?: RoundLines; onBatch?: ChangeOnBatch } | undefined>;
     // The reading measures from the batch or practice version a rebuild was built on (INF-8988).
     const readingBases = readingBasesOf(this.options.repos, builder);
     if (device) {
@@ -237,23 +248,29 @@ export class Reviews {
       ({ headSha, changedFiles, changeReading, filesTree } = read);
       sinceRead = read.since;
       lines = read.changeLines;
+      onBatch = read.onBatch;
+      countedAt = (head) => {
+        const { bases, ownEarlier } = countBasesOf(this.options.repos, builder, head);
+        return machines
+          .revision(
+            device,
+            builder.id,
+            head,
+            builtOn?.head,
+            bases,
+            undefined,
+            undefined,
+            undefined,
+            ownEarlier,
+          )
+          .catch(() => undefined);
+      };
       const count = countBasesOf(this.options.repos, builder, headSha);
-      if (count.ownEarlier.length || !sameBases(count.bases, readingBases))
-        lines = (
-          await machines
-            .revision(
-              device,
-              builder.id,
-              headSha,
-              builtOn?.head,
-              count.bases,
-              undefined,
-              undefined,
-              undefined,
-              count.ownEarlier,
-            )
-            .catch(() => undefined)
-        )?.changeLines;
+      if (count.ownEarlier.length || !sameBases(count.bases, readingBases)) {
+        const counted = await countedAt(headSha);
+        lines = counted?.changeLines;
+        if (counted) onBatch = counted.onBatch;
+      }
       // Named only where that computer read from it: an older one reads from the default branch.
       builtOnHead = read.builtOn;
       base = read.base;
@@ -305,17 +322,32 @@ export class Reviews {
       // From where the checklist above starts, never another task's approved version as a merge
       // card counts (`ownChangeLines`): the reviewer reads both as one change, and an approval
       // that comes or goes between rounds must not read as the change growing.
-      const count = countBasesOf(this.options.repos, builder, headSha ?? undefined);
-      lines = headSha
-        ? await this.options.workspace.changeLines(
-            builder.repoDir,
-            headSha,
-            builtOnHead,
-            ownBase,
-            count.bases,
-            count.ownEarlier,
-          )
-        : undefined;
+      const { workspace } = this.options;
+      countedAt = async (head) => {
+        const { bases, ownEarlier } = countBasesOf(this.options.repos, builder, head);
+        const changeLines = await workspace.changeLines(
+          builder.repoDir,
+          head,
+          builtOnHead,
+          ownBase,
+          bases,
+          ownEarlier,
+        );
+        if (!changeLines) return undefined;
+        const own = bases.length
+          ? await workspace.changeOnBatch(
+              builder.repoDir,
+              head,
+              changeLines.base,
+              builtOnHead,
+              ownBase,
+            )
+          : undefined;
+        return { changeLines, ...(own ? { onBatch: own } : {}) };
+      };
+      const counted = headSha ? await countedAt(headSha) : undefined;
+      lines = counted?.changeLines;
+      onBatch = counted?.onBatch;
       sinceRead =
         headSha && since && since !== headSha
           ? ((await this.options.workspace.sinceRead(builder.repoDir, since, headSha)) ?? undefined)
@@ -332,6 +364,13 @@ export class Reviews {
       throw new Error(
         `${builder.key || builder.id} has no commits on its branch to review yet. Steer the crewmate to commit its work and report first.`,
       );
+    if (onBatch) changedFiles = onBatch.changedFiles;
+    // An earlier passed version may sit on another batch version than this one, or on none.
+    const passed = earlier.passed === headSha ? undefined : earlier.passed;
+    const passedOnBatch =
+      passed && countBasesOf(this.options.repos, builder, passed).bases.length
+        ? (await countedAt(passed))?.onBatch?.from
+        : undefined;
     const captainCard = this.captainCardFacts(builder);
     const story = storyLedgerOf(builder.delivery, builder.branch, builder.branch)?.revisions.at(-1);
     const offer = builder.delivery?.requiredActionOffer;
@@ -376,7 +415,9 @@ export class Reviews {
       branch: builder.branch,
       headSha,
       ...(base ? { base } : {}),
-      ...(builtOnHead && builtOn
+      ...(onBatch ? { onBatch: onBatch.from } : {}),
+      ...(passedOnBatch ? { passedOnBatch } : {}),
+      ...(builtOnHead && builtOn && !onBatch
         ? { builtOn: { task: builtOn.task.key || builtOn.task.id, head: builtOn.head } }
         : {}),
       ...(prUrl ? { prUrl } : {}),
