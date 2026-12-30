@@ -1,19 +1,24 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ShortStory } from "@shared/changePresentation";
+import type { RiskDeclaration } from "@shared/cards";
+import type { ChangePresentation, ChangePresentationDraft } from "@shared/changePresentation";
+import { LIVE_VALIDATION_RESULT_WORDS } from "@shared/liveValidationSummary";
+import type { RetiredStory } from "@shared/retiredStory";
 import { RISK_DIMENSIONS } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
 import { AUTHOR_MEDIA } from "../../../tests/helpers/authorStory";
 import { endTurn, fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
+import { ACCEPTED_ROW, acceptedReading } from "../../../tests/helpers/liveValidation";
 import { type LocalTask, localTask } from "../../../tests/helpers/localMergeTask";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeCardStop } from "./mergeCardSteps";
 import { reportFromStory } from "./storyReport";
 
 // Intent: INF-15990's approved plan, "One story, one report": a builder ends a change with one
-// call of six short fields, the app reads the versions itself and draws the same merge card, and
-// what the builder leaves open goes "in that one report and the first mate files them". A change
-// the captain called careful keeps the full form.
+// call, the app reads the versions itself, and what the builder leaves open goes "in that one
+// report and the first mate files them". INF-21966's approved plan: "every change, Careful
+// included, ends with one change story in one form", no card part missing, and "work already
+// running with the old words still ends its change".
 
 // Real git, not about the utility-QoS clamp (tests/helpers/unclampedQos.ts).
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -24,24 +29,45 @@ fakeCrewTimersEachTest();
 vi.setConfig({ testTimeout: 10_000 });
 
 const OPEN = "The gauge beside the meter still reads high.";
-const SHORT = {
+const risk = Object.fromEntries(
+  RISK_DIMENSIONS.map((dimension) => [
+    dimension,
+    dimension === "behavior"
+      ? { level: "medium", why: "Every reading changes." }
+      : { level: "low", why: "One meter file." },
+  ]),
+) as RiskDeclaration;
+const STORY: ChangePresentationDraft = {
   title: "The meter reads true",
-  why: "The meter read high.",
-  changed: ["The meter shows the true value."],
+  why: ["The meter read high."],
+  whatChanged: ["The meter shows the true value."],
+  before: ["It read 12 units for 10 used."],
+  after: ["It reads 10 units for 10 used."],
+  noPicture: "The reading is a number its test checks.",
   checked: [{ check: "Meter test", result: "3 passed." }],
+  verification: ["npm test: 3 passed."],
+  risk,
+  unfinished: [OPEN],
+};
+/** The same words as the retired command gives them. */
+const RETIRED: RetiredStory = {
+  title: STORY.title,
+  why: "The meter read high.",
+  changed: STORY.whatChanged,
+  checked: STORY.checked,
   risk: {
-    ...Object.fromEntries(RISK_DIMENSIONS.map((dimension) => [dimension, "low"])),
+    ...(Object.fromEntries(RISK_DIMENSIONS.map((dimension) => [dimension, "low"])) as Record<
+      (typeof RISK_DIMENSIONS)[number],
+      string
+    >),
     behavior: "medium: Every reading changes.",
-  } as Record<(typeof RISK_DIMENSIONS)[number], string>,
+  },
   open: [OPEN],
 };
 
-type Story = Omit<typeof SHORT, "views"> & { views?: ShortStory["views"] };
-const stage = (lab: LocalTask, story: Partial<Story> = {}) =>
-  stageChangePresentation(
-    { ...SHORT, ...story },
-    { taskId: lab.taskId, worktree: lab.worktree, dir: lab.media },
-  );
+const at = (lab: LocalTask) => ({ taskId: lab.taskId, worktree: lab.worktree, dir: lab.media });
+const stage = (lab: LocalTask, story: Partial<ChangePresentationDraft> = {}) =>
+  stageChangePresentation({ ...STORY, ...story }, at(lab));
 const ledger = (lab: LocalTask) => lab.at.tasks.delivery.changePresentation(lab.taskId);
 const reports = (lab: LocalTask) => lab.at.tasks.lastReportEntries(lab.taskId);
 const asked = (lab: LocalTask) =>
@@ -62,7 +88,7 @@ const commandEnds = (lab: LocalTask, jobId = "j7", command = "infinitary-change-
     tail: "Story revision 1 is your report",
   });
 
-describe("a change ended with a short story", () => {
+describe("a change ended with its story", () => {
   it("shows the merge card and records the story as the report, once", async () => {
     const lab = await localTask();
     const answer = await lab.showMergeCard("merge-meter", await stage(lab));
@@ -70,15 +96,22 @@ describe("a change ended with a short story", () => {
     expect(answer).toContain("Showed the merge card from story revision 1");
     expect(answer).toContain("Story revision 1 is your report");
     await tick();
-    const card = lab.at.cards().find((shown) => shown.title === SHORT.title);
+    const card = lab.at.cards().find((shown) => shown.title === STORY.title);
     expect(card?.body).toContain("The meter shows the true value.");
     expect(card?.body).toContain(OPEN);
-    // Why and What changed already say them.
-    expect(card?.body).not.toContain("<strong>Before:</strong>");
+    // Every part of the card the author wrote.
+    for (const part of [
+      "It read 12 units for 10 used.",
+      "It reads 10 units for 10 used.",
+      "The reading is a number its test checks.",
+      "npm test: 3 passed.",
+    ])
+      expect(card?.body).toContain(part);
     expect(card?.risk?.declared.behavior).toEqual({
       level: "medium",
       why: "Every reading changes.",
     });
+    expect(card?.risk?.declared.undo).toEqual({ level: "low", why: "One meter file." });
     expect(ledger(lab)?.revisions[0]).toMatchObject({ base: lab.start, head: lab.oldHead });
 
     // A report counts when its turn ends.
@@ -86,7 +119,7 @@ describe("a change ended with a short story", () => {
     expect(reports(lab)).toHaveLength(1);
     const [report] = reports(lab);
     expect(report?.text).toBe(
-      `## Intent\n\nThe meter read high.\n\n## What changed\n\n- The meter shows the true value.\n\n## Verified\n\n- Meter test: 3 passed.\n\n## Risk\n\n- Behavior, medium: Every reading changes.\n\n## Not done\n\n- ${OPEN}`,
+      `## Intent\n\nThe meter read high.\n\n## What changed\n\n- The meter shows the true value.\n\n## Verified\n\n- Meter test: 3 passed.\n- npm test: 3 passed.\n\n## Risk\n\n- Behavior, medium: Every reading changes.\n\n## Not done\n\n- ${OPEN}`,
     );
     expect(asked(lab)[0]).toContain(OPEN);
     // What the first mate passes back, so the filed task finds its way onto this change's card.
@@ -105,7 +138,7 @@ describe("a change ended with a short story", () => {
     await lab.at.supervisor.steer.steerCrewmate(lab.taskId, "Look at the dial too.");
     await tick();
     const dial = "The dial has no test.";
-    await lab.showMergeCard("merge-meter", await stage(lab, { open: [OPEN, dial] }));
+    await lab.showMergeCard("merge-meter", await stage(lab, { unfinished: [OPEN, dial] }));
     await endTurn(lab.crewmate, lab.taskId);
 
     expect(reports(lab)).toHaveLength(2);
@@ -119,13 +152,12 @@ describe("a change ended with a short story", () => {
     lab.commit(lab.worktree, "meter.ts", "export const meter = 2;\n", "fix(meter): again");
 
     expect(await lab.showMergeCard("merge-meter")).toContain("Pass story again at this version");
-    expect(ledger(lab)?.revisions[0]?.brief).toBe(true);
     await endTurn(lab.crewmate, lab.taskId);
     expect(reports(lab)).toEqual([]);
   });
 
   // The answer of each such stop asks the crewmate to report it, so the story may not stand as its
-  // one report (docs/forge.md, "The short story").
+  // one report (docs/forge.md, "The change story").
   it.each([
     ["captain", 0],
     ["reviewer", 0],
@@ -146,7 +178,7 @@ describe("a change ended with a short story", () => {
     expect(said.includes("is your report")).toBe(count === 1);
   });
 
-  it("names no other branch's short story when the walk's own branch has none", async () => {
+  it("names no other branch's story when the walk's own branch has none", async () => {
     const lab = await localTask();
     await lab.spec.onPrepareChange?.(await stage(lab));
     const record = vi.fn(() => "");
@@ -160,6 +192,7 @@ describe("a change ended with a short story", () => {
       writeFileSync(join(lab.worktree, `${name}.png`), AUTHOR_MEDIA[name].bytes);
     const media = (path: string) => ({ path, alt: "The meter", inspected: true as const });
     const story = await stage(lab, {
+      noPicture: undefined,
       views: [
         {
           id: "meter",
@@ -180,12 +213,12 @@ describe("a change ended with a short story", () => {
     expect(saved?.views[0]?.before[0]).toMatchObject({ captureHead: lab.start, alt: "The meter" });
     expect(saved?.views[0]?.after[0]).toMatchObject({ captureHead: lab.oldHead });
     await tick();
-    const card = lab.at.cards().find((shown) => shown.title === SHORT.title);
+    const card = lab.at.cards().find((shown) => shown.title === STORY.title);
     expect(card?.body.match(/<img /g)).toHaveLength(2);
   });
 
   it.each([
-    ["counts the report", SHORT.why, 1],
+    ["counts the report", "The meter read high.", 1],
     // A Cyrillic letter inside a Latin word, which the report check sets aside.
     ["has its report refused", "The m\u0435ter read high.", 0],
   ])(
@@ -194,7 +227,7 @@ describe("a change ended with a short story", () => {
       const lab = await localTask();
       await endTurn(lab.crewmate, lab.taskId);
 
-      await lab.showMergeCard("merge-meter", await stage(lab, { why }));
+      await lab.showMergeCard("merge-meter", await stage(lab, { why: [why] }));
       expect(reports(lab)).toHaveLength(count);
       commandEnds(lab);
       await tick();
@@ -202,7 +235,7 @@ describe("a change ended with a short story", () => {
     },
   );
 
-  // The scripted crewmate of tests/e2e/short-story-card.spec.ts ends so: its command runs in the
+  // The scripted crewmate of tests/e2e/change-story-card.spec.ts ends so: its command runs in the
   // background, and it says one line once it hears the end.
   it("stays the one report when the crewmate's turn only hears its background command end", async () => {
     const lab = await localTask();
@@ -299,27 +332,122 @@ describe("a change ended with a short story", () => {
     expect(ledger(lab)?.revisions[0]?.base).toBe(lab.oldHead);
   });
 
-  it("keeps the full story form for Careful work", async () => {
+  it("keeps a base its author names over a truer start the app knows", async () => {
+    const lab = await localTask(false, "quick", "release");
+    const measured = await stage(lab);
+    expect(measured.base).not.toBe(lab.start);
+    await lab.spec.onPrepareChange?.(await stage(lab, { base: measured.base }));
+    expect(ledger(lab)?.revisions[0]?.base).toBe(measured.base);
+  });
+
+  it("refuses a picture taken at a version the app measured no part of, by its file", async () => {
+    const lab = await localTask();
+    writeFileSync(join(lab.worktree, "after.png"), AUTHOR_MEDIA.after.bytes);
+    const after = {
+      path: "after.png",
+      alt: "The meter",
+      inspected: true as const,
+      captureHead: lab.start,
+      faults: [],
+    };
+    await expect(
+      stage(lab, {
+        noPicture: undefined,
+        views: [{ id: "meter", caption: "Meter", kind: "new", before: [], after: [after] }],
+      }),
+    ).rejects.toThrow(
+      `After picture after.png in view meter was taken at ${lab.start}, and the story's head is ${lab.oldHead}.`,
+    );
+  });
+
+  it("shows a Careful change's card from the same call, with nothing refused", async () => {
     const lab = await localTask(false, "reviewed");
     const answer = await lab.showMergeCard("merge-meter", await stage(lab));
 
-    expect(answer).toContain("This task is Careful, so its story keeps the full form");
-    expect(ledger(lab)).toBeUndefined();
-    expect(reports(lab)).toEqual([]);
-    expect(lab.at.cards().some((card) => card.title === SHORT.title)).toBe(false);
+    expect(answer).toContain("Showed the merge card from story revision 1");
+    expect(answer).toContain("Story revision 1 is your report");
   });
 
-  it("shows no card from a short story once its task was raised to Careful", async () => {
-    const lab = await localTask();
-    const staged = await stage(lab);
-    await lab.spec.onPrepareChange?.(staged);
-    expect(ledger(lab)?.revisions).toHaveLength(1);
-    lab.at.tasks.updateFields(lab.taskId, { policies: { rigor: "reviewed" } }, "firstmate");
-    const answer = await lab.showMergeCard("merge-meter");
+  // docs/forge.md, "The change story": one report for the same words at the same version.
+  it("records no second report when a shown story comes again with only validation rows added", async () => {
+    const lab = await localTask(false, "reviewed");
+    await lab.showMergeCard("merge-meter", await stage(lab));
+    await endTurn(lab.crewmate, lab.taskId);
+    acceptedReading(lab.at.tasks, lab.taskId, lab.oldHead);
+    const answer = await lab.showMergeCard(
+      "merge-meter",
+      await stage(lab, { validationRows: [ACCEPTED_ROW] }),
+    );
+    await endTurn(lab.crewmate, lab.taskId);
 
-    expect(answer).toContain("This task is Careful, so its story keeps the full form");
-    expect(answer).toContain(`keep its base ${lab.start}`);
-    expect(reports(lab)).toEqual([]);
-    expect(lab.at.cards().some((card) => card.title === SHORT.title)).toBe(false);
+    expect(answer).toContain("Story revision 2 is your report");
+    expect(ledger(lab)?.revisions.map(({ revision }) => revision)).not.toContain(1);
+    expect(reports(lab)).toHaveLength(1);
+  });
+
+  it("needs only its validation rows added once ordinary work is raised to Careful", async () => {
+    const lab = await localTask();
+    await lab.spec.onPrepareChange?.(await stage(lab));
+    const ordinary = ledger(lab)?.revisions.at(-1);
+    expect(ordinary?.revision).toBe(1);
+    lab.at.tasks.updateFields(lab.taskId, { policies: { rigor: "reviewed" } }, "firstmate");
+    acceptedReading(lab.at.tasks, lab.taskId, lab.oldHead);
+
+    expect(await lab.showMergeCard("merge-meter", await stage(lab))).toContain(
+      "Give one public validation row for every recorded scenario",
+    );
+    const answer = await lab.showMergeCard(
+      "merge-meter",
+      await stage(lab, { validationRows: [ACCEPTED_ROW] }),
+    );
+
+    expect(answer).toContain("Showed the merge card from story revision 2");
+    expect(answer).toContain("Story revision 2 is your report");
+    // The ledger drops a revision nothing published once a newer one is saved.
+    const careful = ledger(lab)?.revisions.at(-1);
+    expect(careful?.liveValidation?.rows).toMatchObject([
+      { id: "read-meter", result: LIVE_VALIDATION_RESULT_WORDS.passedLive },
+    ]);
+    const words = (story: ChangePresentation | undefined) =>
+      story && {
+        title: story.title,
+        why: story.why,
+        whatChanged: story.whatChanged,
+        before: story.before,
+        after: story.after,
+        checked: story.checked,
+        risk: story.risk,
+        unfinished: story.unfinished,
+      };
+    expect(words(careful)).toEqual(words(ordinary));
+  });
+});
+
+describe("a story given in the old words", () => {
+  it.each(["quick", "reviewed"] as const)("still ends %s work's change", async (rigor) => {
+    const lab = await localTask(false, rigor);
+    const staged = await stageChangePresentation({ retired: RETIRED }, at(lab));
+    const answer = await lab.showMergeCard("merge-meter", staged);
+
+    expect(answer).toContain("Showed the merge card from story revision 1");
+    expect(answer).toContain("Story revision 1 is your report");
+    await tick();
+    const card = lab.at.cards().find((shown) => shown.title === STORY.title);
+    expect(card?.body).toContain("The meter shows the true value.");
+    // The old words have no Before or After, and Why and What changed already say them.
+    expect(card?.body).not.toContain("<strong>Before:</strong>");
+    expect(ledger(lab)?.revisions[0]).toMatchObject({ base: lab.start, brief: true });
+    await endTurn(lab.crewmate, lab.taskId);
+    expect(asked(lab)[0]).toContain(OPEN);
+  });
+
+  it("starts from the truer base when an older computer marks it only as short", async () => {
+    const lab = await localTask(false, "quick", "release");
+    const { baseMeasured: _mark, ...older } = await stageChangePresentation(
+      { retired: RETIRED },
+      at(lab),
+    );
+    await lab.showMergeCard("merge-meter", older);
+    expect(ledger(lab)?.revisions[0]?.base).toBe(lab.start);
   });
 });

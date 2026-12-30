@@ -1034,9 +1034,9 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   a priority notice's,
   `docs/report-sort.md`,
   "The priority notice",
-  or the turn that hears only a short story command's end,
+  or the turn that hears only a change story command's end,
   `docs/forge.md`,
-  "The short story"),
+  "The change story"),
   which is its session's closing words (`turn_closed`:
   on Claude,
   the client's final assistant text,

@@ -66,7 +66,7 @@ import {
 import type { BoundTool } from "../session/tools";
 import type { TaskStopsAnswer, TaskStopsCommand } from "../tasks/taskStops";
 import { answerAppToolOp } from "./appToolCalls";
-import type { AppToolAnswer, BridgeToolSpec } from "./appToolCommands";
+import { type AppToolAnswer, type BridgeToolSpec, retiredFields } from "./appToolCommands";
 import { appToolCommandSpec, isAppToolCommand } from "./appToolRegistry";
 import { answerTaskAxiCommand } from "./cli";
 import { CommandProcess } from "./commandProcess";
@@ -1528,6 +1528,7 @@ export class AxiChannel {
         name: tool.name,
         description: tool.description,
         parameters: tool.parameters as unknown as Record<string, unknown>,
+        ...retiredFields(tool),
       }));
   }
 

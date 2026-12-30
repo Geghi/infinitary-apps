@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest";
-import {
-  changePresentationDraftSchema,
-  fullStory,
-  type ShortStory,
-  shortStorySchema,
-} from "./changePresentation";
+import { atVersions, changePresentationDraftSchema } from "./changePresentation";
+import { fromRetiredStory, retiredStorySchema } from "./retiredStory";
 import { RISK_DIMENSIONS } from "./risk";
 
 // Intent: INF-15990's approved plan, "The builder writes six short fields and the app fills in
 // the rest", with a second reader to "check that no fact the captain decides on is lost". The
 // rule: whatever a builder writes in the six fields, the saved story says it in the same words,
-// and a risk dimension left out is refused rather than rated.
+// and a risk dimension left out is refused rather than rated. INF-21966's approved plan retired
+// the form and keeps it for "work already running with the old words".
 
 const VERSIONS = {
   base: "0b3d86887b0494f86a0a07cbe22990db142807a1",
@@ -28,10 +25,10 @@ const STORY = {
 
 const saved = (story: unknown) =>
   changePresentationDraftSchema.parse(
-    fullStory(shortStorySchema.parse(story) as ShortStory, VERSIONS),
+    atVersions(fromRetiredStory(retiredStorySchema.parse(story)), VERSIONS),
   );
 
-describe("the short story's six fields", () => {
+describe("the retired story's six fields", () => {
   it("rates each risk dimension as its author did and refuses one left out, in every combination", () => {
     // Each dimension left out, low, or raised either way: 4 choices for each of the 7.
     const choices = [
@@ -49,14 +46,14 @@ describe("the short story's six fields", () => {
       const risk = Object.fromEntries(
         picks.flatMap(([dimension, pick]) => (pick ? [[dimension, pick.said]] : [])),
       );
-      const read = shortStorySchema.safeParse({ ...STORY, risk });
+      const read = retiredStorySchema.safeParse({ ...STORY, risk });
       tried++;
       if (picks.some(([, pick]) => !pick)) {
         if (read.success) expect.fail(`accepted ${JSON.stringify(risk)}`);
         continue;
       }
       if (!read.success) expect.fail(`refused ${JSON.stringify(risk)}`);
-      const full = fullStory(read.data as ShortStory, VERSIONS);
+      const full = fromRetiredStory(read.data);
       for (const [dimension, pick] of picks) {
         const { level, why } = full.risk[dimension];
         if (level !== pick?.level || (level !== "low" && `${level}: ${why}` !== pick.said))
@@ -70,7 +67,7 @@ describe("the short story's six fields", () => {
     "refuses a risk of %j, which names no level or no reason the card can show",
     (said) => {
       expect(
-        shortStorySchema.safeParse({ ...STORY, risk: { ...ALL_LOW, undo: said } }).success,
+        retiredStorySchema.safeParse({ ...STORY, risk: { ...ALL_LOW, undo: said } }).success,
       ).toBe(false);
     },
   );
