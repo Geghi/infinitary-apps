@@ -3,6 +3,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { beforeAll, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { fakeBridge } from "./bridge";
+import { shown } from "./devicesTab";
 import { freshHome } from "./freshHome";
 import { openSize, openWindow } from "./window";
 
@@ -56,39 +57,36 @@ beforeAll(async () => {
   });
   await openWindow(bridge);
   await userEvent.click(page.getByRole("button", { name: "Settings", exact: true }));
-  await expect.poll(() => document.querySelectorAll("[data-hook]").length).toBe(4);
 });
 
 /** The row's words, and its Turn on again button. */
-function row(id: keyof typeof ROWS) {
-  const at = document.querySelector<HTMLElement>(`[data-hook="${id}"]`);
-  if (!at) throw new Error(`no row for ${id}`);
-  const shown = page.elementLocator(at);
-  return { shown, again: shown.getByRole("button", { name: m.settingsHooksTurnOnAgain() }) };
+async function row(id: keyof typeof ROWS) {
+  const words = page.elementLocator(await shown(`[data-hook="${id}"]`));
+  return { words, again: words.getByRole("button", { name: m.settingsHooksTurnOnAgain() }) };
 }
 
 test("Hooks says a hook turned on with no copy of its script stops its calls", async () => {
-  const { shown, again } = row("stops");
-  await expect.element(shown).toHaveTextContent(m.settingsHooksStopsNote());
-  await expect.element(shown).not.toHaveTextContent(m.settingsHooksChangedNote());
+  const { words, again } = await row("stops");
+  await expect.element(words).toHaveTextContent(m.settingsHooksStopsNote());
+  await expect.element(words).not.toHaveTextContent(m.settingsHooksChangedNote());
   await expect.element(again).toBeVisible();
 });
 
 test("Hooks names no Turn on again where the stopping hook's row has none", async () => {
-  const { shown, again } = row("user");
-  await expect.element(shown).toHaveTextContent(m.settingsHooksStopsPathNote());
+  const { words, again } = await row("user");
+  await expect.element(words).toHaveTextContent(m.settingsHooksStopsPathNote());
   await expect.element(again).not.toBeInTheDocument();
 });
 
 test("Hooks says to turn off a stopping hook that is no longer where it was found", async () => {
-  const { shown, again } = row("removed");
-  await expect.element(shown).toHaveTextContent(m.settingsHooksStopsOffNote());
+  const { words, again } = await row("removed");
+  await expect.element(words).toHaveTextContent(m.settingsHooksStopsOffNote());
   await expect.element(again).not.toBeInTheDocument();
 });
 
 test("Hooks says an approved copy runs until turned off where its hook cannot be turned on", async () => {
-  const { shown, again } = row("kept");
-  await expect.element(shown).toHaveTextContent(m.settingsHooksKeptNote());
-  await expect.element(shown).not.toHaveTextContent(m.settingsHooksChangedNote());
+  const { words, again } = await row("kept");
+  await expect.element(words).toHaveTextContent(m.settingsHooksKeptNote());
+  await expect.element(words).not.toHaveTextContent(m.settingsHooksChangedNote());
   await expect.element(again).not.toBeInTheDocument();
 });
