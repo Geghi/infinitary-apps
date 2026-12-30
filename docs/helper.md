@@ -283,7 +283,15 @@ Nothing needs an administrator, and nothing runs as anyone but that user.
 On a separate Mac it names `ProcessType` `Interactive`, so launchd starts its run as an app the person started, as a GitHub Actions runner's agent is started.
 With no `ProcessType`, launchd starts the run as a daemon (`launchctl print` reads `spawn type = daemon (3)`), and the run and every process under it, a crewmate's builds and tests among them, run at priority 20, below the computer's other work at 31; while the computer is busy they starve, and a crewmate's tests there fail with no code change (INF-247).
 Nothing in the run can lift that, so an agent an earlier version set up keeps it until the agent is set up again: by a join, an update over Remote Login, or a move to the other name (below, "Under the other name"); an update over the connection keeps the agent as it was.
-Another user's work on the home's own Mac keeps the daemon's low priority, so its agent names no `ProcessType` (captain on INF-255: "Keep low priority for another user on your own Mac"); each time the agent's file is written, and each time the run starts, the grant in the folder decides which (`separateMac`, `src/core/helper/background.ts`; `onHomeMac`, `src/core/helper/homePlace.ts`).
+Another user's work on the home's own Mac keeps the daemon's low priority,
+so its agent names no `ProcessType` (captain on INF-255:
+"Keep low priority for another user on your own Mac");
+each time the agent's file is written,
+the run starts or the home welcomes it,
+the grant in the folder decides which (`separateMac`,
+`src/core/helper/background.ts`;
+`onHomeMac`,
+`src/core/helper/homePlace.ts`).
 The home's own word decides: its list knows whether the computer joined from the home's own Mac (`onThisMac`, `docs/devices.md`, "Where a computer joins from"), and each welcome to that computer's work says it (`onHomeMac`, protocol 9.1, `docs/connection.md`).
 The grant keeps what the welcome said: the join hears it with its one dial before it sets up the background, and keeps it in the same write as the grant and the home's name (`JoinedHome.join`, or `JoinedHome.dialAt` when it finds its home again); the run keeps it from every welcome in the same write as the home's addresses and name (below, "Running"), and an update over Remote Login keeps it from its own arguments, which carry the same word from the home's list (above, "Started by the home"), with `JoinedHome.onHomeMac`.
 A grant that has not heard it reads the address it dials, whatever its kind, so a separate Mac that joined as `work` before a Mac could do both starts as an app; through the home's own SSH connection that address is only that connection's far end, so the kind tells: `mac` is another Mac, which the home's own look found, and `work` the home's own Mac.
@@ -1049,8 +1057,25 @@ The home's `CrewSupervisor` delegates adoption, reopen and lane recovery to `Cre
   A task loses its row once the client has told its own model how it ended, and a remote task, which does not run inside the client, never gets one.
   A client that ends while this computer runs on - the home lets go of it (`detach`, as its quit or restart does), a moved contract reopens the conversation, or the client stops by itself - ends every task it still listed: each row keeps that end and is sent at once the same way (`interrupted: client`), so the crewmate is told once and never waits on it, and a close tells nothing.
   A home before protocol 9.2 hears that end with no `interrupted`, as an exit by signal (`CLIENT_JOB_ENDS_SINCE`, `docs/contract.md`).
-  On a separate Mac the shell's commands run at the run's own priority, not below the UI as the home's crewmates' do (`src/core/utilityQos.ts`): nothing there draws the character, and below it a crewmate's builds and tests starve behind that computer's other work (above, "In the background").
-  On the home's own Mac, as another user joined by the command for one or added at this Mac's own address, they stay below the UI, which the home's window draws there, as that user's whole run keeps low priority (above, "In the background"; `separateMac`, `src/core/helper/background.ts`; captain on INF-255).
+  On a separate Mac the shell's commands and the app's own git run at the run's own priority,
+  not below the UI as the home's do (`atWorkPriority`,
+  `src/core/workPriority.ts`):
+  nothing there draws the character,
+  and below it a crewmate's builds and tests starve behind that computer's other work (above,
+  "In the background"),
+  and so does each of the hundreds of gits behind one merge card.
+  On the home's own Mac,
+  as another user joined by the command for one or added at this Mac's own address,
+  they stay below the UI,
+  which the home's window draws there,
+  as that user's whole run keeps low priority (above,
+  "In the background";
+  `separateMac`,
+  `src/core/helper/background.ts`;
+  captain on INF-255);
+  dependency installs,
+  unpacking,
+  copies and folder deletes stay below it on both (`src/core/utilityQos.ts`).
 - **What the home asks** (orders):
   `inf:session:roster` lists what this Mac holds,
   the folder its tasks live under and the one its working copies do,
