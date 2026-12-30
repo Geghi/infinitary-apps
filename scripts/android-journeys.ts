@@ -72,6 +72,7 @@ import {
   instrumentPassed,
   instrumentReport,
   readInstrumentOutput,
+  type InstrumentRun,
 } from "./android-instrument.ts";
 import { ANDROID_PARTS, type AndroidPartRow } from "./android-test-plan.ts";
 
@@ -426,8 +427,8 @@ const TEST_APK = join(REPO, "android/app/build/outputs/apk/androidTest/debug/app
  * installed fresh, the class's script starts in a session of its own, and the runner asks each second whether it is
  * done. A drop only fails that question; the runner waits for the emulator to come back and asks again, so the class
  * runs on through it and is never run twice. Its raw output and the bridge's log are kept beside its JUnit report. A
- * class that failed keeps its pictures there too (`keepJourneyPictures`), and one whose bridge ended before it started
- * the device's log, which says what else held a port the bridge needed.
+ * class that failed keeps its pictures there too, and one whose bridge ended before it started the device's log, which
+ * shows the apps that had started by then (`keepFailure`).
  */
 async function runOnDevice(
   testClass: string,
@@ -467,9 +468,19 @@ async function runOnDevice(
   for (const test of read.tests) console.log(`${test.className}.${test.name}: ${outcomeWord(test.code)}`);
   if (read.runFailure) console.error(`${testClass}: ${read.runFailure}`);
   if (instrumentPassed(read)) return 0;
-  if (read.neverStarted) keepDeviceLog(kept);
-  await keepJourneyPictures(testClass, kept);
+  await keepFailure(testClass, read, kept);
   return 1;
+}
+
+/** Keeps in `kept` what tells why a class failed: its pictures, or the device's log for one whose bridge ended first. */
+export async function keepFailure(
+  testClass: string,
+  read: InstrumentRun,
+  kept: string,
+  run: (args: readonly string[]) => Promise<AdbAnswer> = adbAsync,
+) {
+  if (read.neverStarted) keepDeviceLog(kept);
+  else await keepJourneyPictures(testClass, kept, run);
 }
 
 /** Where `picture(name)` in Journey.kt and StylusJourney.kt writes: the app's external files folder on the emulator. */

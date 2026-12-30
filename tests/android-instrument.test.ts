@@ -128,14 +128,19 @@ describe("the class's script on the emulator", () => {
   });
 
   it("starts the class once, only after the bridge listens, however often the runner sends the start", () => {
-    const { kept } = onEmulator(listens, 2);
+    const { kept, lines } = onEmulator(listens, 2);
     expect(kept("instrument.txt")).toBe("ready: 1\n");
+    expect(lines("am-args")!.filter((word) => word === "instrument")).toHaveLength(1);
     expect(kept("done")).toBe("");
   });
 
   it("hands the bridge the home's ports and the class each argument whole", () => {
     const { lines } = onEmulator(listens);
-    expect(lines("bridge-args")!.slice(4)).toEqual([
+    const [, bridge, computer, ready, ...home] = lines("bridge-args")!;
+    expect(bridge).toBe("com.getinfinitary.kit.EmulatorLoopbackBridge");
+    expect(computer).toBe("10.0.2.2");
+    expect(ready).toMatch(/\/bridge\.ready$/);
+    expect(home).toEqual([
       "23582,21103",
       "http://127.0.0.1:21103/token",
       "standby-state",
@@ -143,6 +148,7 @@ describe("the class's script on the emulator", () => {
     const given = lines("am-args")!;
     expect(given).toContain("infinitary://join?at=127.0.0.1:23582&key=a'b");
     expect(given[given.indexOf("class") + 1]).toBe(sceneTier);
+    expect(given[given.indexOf("shape") + 1]).toBe("phone-mid");
   });
 
   it("ends without the class when the bridge quits, and the run's failure is the bridge's own words", () => {
