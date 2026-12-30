@@ -100,6 +100,11 @@ const RISK: RiskAssessment = {
   },
 };
 
+/** The choice taken on the short card, which leaves its line above the message box. */
+const LAMP_CHOICE = "Leave the lamp green";
+/** What the person asks under the long card, which opens its thread. */
+const THREAD_WORDS = "Is the gauge covered too?";
+
 /** A merge card whose whole story fits the window, facts included. */
 const FITTING_TITLE = "fix: the gauge names its meter";
 /** The captain's merge card as an answered one: read again from its task. */
@@ -209,7 +214,10 @@ function seedPicturedCards(
     title: SHORT_CARD_TITLE,
     body: `<p>${SHORT_CARD_TEXT}</p>`,
     status: "ready",
-    actions: [],
+    actions: [
+      { id: "keep", label: LAMP_CHOICE, default: true },
+      { id: "off", label: "Turn it off" },
+    ],
     createdAt: now,
   });
 }
@@ -552,6 +560,24 @@ test("a long merge card gets a laptop window's spare height, and nothing around 
       await notice.getByRole("button").click();
       await expect(notice).toHaveCount(0);
     });
+
+    await test.step("beside a thread the facts take one line, and in a narrow window a second, never a third", async () => {
+      await showCard(page, LONG_CARD_TITLE);
+      const { field } = cardReply(page);
+      await field.fill(THREAD_WORDS);
+      await field.press("Enter");
+      await expect(shownEntry(page).getByText(THREAD_WORDS)).toBeVisible();
+      await stageAtRest(page);
+      expect(await factLines(page)).toBe(1);
+      await expectControlsWhole(page);
+      await picture(page, "facts-thread");
+      // Here the states and the counts would leave the name some 70 px.
+      await resizeWindow(app, page, { width: 1000, height: CAPTAINS_WINDOW.height });
+      await stageAtRest(page);
+      expect(await factLines(page)).toBe(2);
+      await expectControlsWhole(page);
+      await picture(page, "facts-thread-narrow");
+    });
   } finally {
     await launched.close();
   }
@@ -806,9 +832,39 @@ test("a card with files, no card, and a right-to-left window keep the room too",
       await stageAtRest(page);
     });
 
+    await test.step("a hint takes the line of the last choice, which comes back after it", async () => {
+      await showCard(page, SHORT_CARD_TITLE);
+      await shownEntry(page).getByRole("button", { name: LAMP_CHOICE }).click();
+      await expect(shownCard(page, SHORT_CARD_TITLE)).toHaveCount(0);
+      await showCard(page, LONG_CARD_TITLE);
+      const line = page
+        .locator('[data-card-round="choice"]:not([data-older], [data-leaving])')
+        .locator('[data-last-turn-bubble="you"]')
+        .locator("xpath=..");
+      await expect(line).toContainText(LAMP_CHOICE);
+      await pressWindowKey(app, "Shift");
+      await expect(reminder(page)).toHaveCount(0);
+      await expect(line).toHaveCSS("opacity", "1");
+      await stageAtRest(page);
+      const before = await places(page);
+      const next = page.getByRole("button", { name: "Next card", exact: true });
+      await next.click();
+      await next.click();
+      await expect(reminder(page)).toHaveAttribute("data-key-hint-place", "line");
+      await expect(line).toHaveCSS("opacity", "0");
+      const during = await places(page);
+      expect(during).toEqual(before);
+      expect(intersects(await box(reminder(page)), during.messageBox)).toBe(false);
+      await picture(page, "key-hint-over-choice");
+      await pressWindowKey(app, "Shift");
+      await expect(reminder(page)).toHaveCount(0);
+      await expect(line).toHaveCSS("opacity", "1");
+      await expect(shownCard(page, LONG_CARD_TITLE)).toBeVisible();
+    });
+
     await test.step("no card up: the message box keeps its place", async () => {
       const { messageBox: before } = await places(page);
-      for (const title of [LONG_CARD_TITLE, SHORT_CARD_TITLE, FITTING_TITLE]) {
+      for (const title of [LONG_CARD_TITLE, FITTING_TITLE]) {
         await expect(shownCard(page, title)).toBeVisible();
         await cardLeave(page).click();
       }
