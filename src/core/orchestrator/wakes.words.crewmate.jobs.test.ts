@@ -347,7 +347,6 @@ const CASES: WordsCases<CrewmateJobWakeKind> = {
         "Your program `powershell.exe -NoProfile -File hog.ps1` asked for more memory on Windows PC than the system allows your task's programs: together they use 9.57 GB, at the 9.60 GB memory ceiling that every task's programs share there. The system refused the request instead of letting it starve the app, so a program may now fail or end with an out-of-memory error. Your other programs and the app keep running. If a program is running away, end it; if the work needs this much memory, run less at once or wait for other programs to end, and say what you did in your next report. The app stopped nothing.",
     },
   ],
-  // INF-17679: the app names a program it stopped for opening the microphone.
   // INF-24056's approved plan, the message a stopped command's crewmate reads: the two esbuild
   // programs that ended a Mac held 38.6 and 38.0 GB.
   "memory-stopped": [
@@ -422,6 +421,7 @@ const CASES: WordsCases<CrewmateJobWakeKind> = {
         "[fm-op] Infinitary stopped your command on Studio Mac at 1:36pm because the computer was about to run out of memory. It held 38.60 GB, most of it in one `esbuild` program, and it was outside the heavy-run line. Your files, your session and your other commands were left alone. A file it was writing or a git lock may be half done, so check before you run it again. Run it again only in smaller parts, through infinitary-load-axi run with the memory it needs.",
     },
   ],
+  // INF-17679: the app names a program it stopped for opening the microphone.
   "capture-stopped": [
     {
       name: "the app stops a program that opened the microphone",

@@ -779,6 +779,7 @@ This is the one case in which the app stops a crewmate's program for its memory 
   a program of another account;
   and anything the person started.
   A process group that holds one of these is never stopped whole: the command's own programs in it are stopped one by one, as with a client that runs its commands inside its own group.
+  In that client's group, what the client itself started before its first command is a helper it keeps, and what it started since is a command, whatever its name.
   Nothing that holds less than a sixteenth of the installed memory is stopped, since ending it would free too little.
 - **Which one.**
   The one that holds the most of those it may stop, even where something it may not stop holds more.
@@ -788,6 +789,11 @@ This is the one case in which the app stops a crewmate's program for its memory 
   Programs that ended and that nobody collected yet count as gone.
 - **What the server tells the guard** (`src/core/placed/crewPrograms.ts`).
   Each crew program, session, shell group, run and task browser as it starts and ends, so the guard still knows them once the server stalls.
+  A run whose start the server cannot match to the program that leads its group,
+  as after a change of time zone,
+  is still a run:
+  only its task's own programs in it count,
+  and twice its declared memory still holds.
 - **Who hears of it.**
   The guard writes each stop to `memory-stops.json` in the data folder and drops it once the server took it, so a server that stalls, ends or starts again in between still tells it.
   A computer that runs work tells its home (`inf:work:memory-stopped`) once the home is in reach.
@@ -798,7 +804,7 @@ This is the one case in which the app stops a crewmate's program for its memory 
   for a run,
   what it declared,
   and says one line in Activity.
-  A command of the first mate's own wakes the first mate; a task that closed meanwhile gets the Activity line alone.
+  A command of the first mate's own wakes the first mate; a task that closed or left that computer meanwhile gets the Activity line alone.
 - **What it does not reach.**
   A first mate's app and a work run on the same Mac each guard the programs they started themselves.
   Linux and Windows hold a task's programs under one memory ceiling instead (`docs/helper.md`, "Task programs in groups of their own"; `docs/windows.md`, "Task programs under one memory ceiling").

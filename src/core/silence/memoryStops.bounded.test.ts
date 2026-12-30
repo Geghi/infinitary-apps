@@ -55,7 +55,7 @@ async function computer(dataDir: string) {
   const lines: string[] = [];
   const woken = new Set<string>();
   const home = new MemoryStopNotices({
-    open: () => true,
+    placeOf: () => "studio-mac",
     woken: (taskId, once) => woken.has(`${taskId} ${once}`),
     recordOnce: () => true,
     activity: (taskId) => lines.push(taskId),

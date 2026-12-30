@@ -19,15 +19,16 @@ type Line = ReturnType<typeof saidLine>;
 /**
  * Tells whoever ran a program that the hard memory limit stopped it
  * (docs/run.md, "The hard memory limit"): one wake to its crewmate, or to the
- * first mate for its own command, and one Activity line; a program no open
- * task owns gets the line alone. The computer that stopped it says so until
+ * first mate for its own command, and one Activity line; a program whose task
+ * is not open on the computer that says so gets the line alone, so no computer
+ * wakes another's crewmate. The computer that stopped it says so until
  * this answers true, so a name on the task's lane keeps it to once.
  */
 export class MemoryStopNotices {
   constructor(
     private readonly options: {
-      /** Whether the task is open or active, so a crewmate can hear it. */
-      open: (taskId: string) => boolean;
+      /** The computer an open or active task is on, null for the first mate's own; undefined for any other. */
+      placeOf: (taskId: string) => string | null | undefined;
       woken: (taskId: string, once: string) => boolean;
       /** Records the once-name on no task's lane; false when it was already there. */
       recordOnce: (once: string) => boolean;
@@ -44,7 +45,7 @@ export class MemoryStopNotices {
 
   /** True once it is kept for good, and never told again. */
   heard(computerId: string | null, { id, owner, ...stop }: MemoryStopped): boolean {
-    const { open, woken, recordOnce, activity, general, steer, notify } = this.options;
+    const { placeOf, woken, recordOnce, activity, general, steer, notify } = this.options;
     const label = this.options.labelOf(computerId);
     if (label === undefined) return false;
     const once = `memory-stopped:${id}`;
@@ -57,12 +58,12 @@ export class MemoryStopNotices {
       stop,
       line: this.options.schedulerOn(computerId),
     };
-    if (owner === FIRSTMATE_SESSION_ID) {
+    if (computerId === null && owner === FIRSTMATE_SESSION_ID) {
       if (notify({ facts: { ...facts, firstmate: true }, once }) !== null) general(line);
       return true;
     }
     if (woken(owner, once)) return true;
-    if (!open(owner)) {
+    if (placeOf(owner) !== computerId) {
       if (recordOnce(once)) general(line);
       return true;
     }

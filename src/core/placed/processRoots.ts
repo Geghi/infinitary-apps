@@ -4,7 +4,8 @@ export type ProcessGroupOwner = { owner: string; started: string };
 export type RootChange = {
   pid: number;
   root:
-    | { kind: "command" | "session"; owner: string; runsCommands?: true }
+    | { kind: "command"; owner: string }
+    | { kind: "session"; owner: string; commandsSince?: number }
     | { kind: "browser" }
     | null;
 };
@@ -17,31 +18,34 @@ export class ProcessRoots {
   private readonly sessionRoots = new Set<number>();
   private readonly ownBrowsers = new Set<number>();
   private readonly ownWork = new Set<number>();
-  private readonly commandSessions = new Set<number>();
+  /** When each session that runs its commands inside its own process group ran its first, in seconds. */
+  private readonly commandsSince = new Map<number, number>();
   private readonly listeners = new Set<(change: RootChange) => void>();
 
-  /**
-   * A `session` is a crewmate's own model client, protected as well: its end cuts the session short.
-   * A `command-session` is one that starts its commands inside its own process group.
-   */
-  add(
-    pid: number,
-    owner: string,
-    protect: boolean | "session" | "command-session" = false,
-  ): () => void {
+  /** A `session` is a crewmate's own model client, protected as well: its end cuts the session short. */
+  add(pid: number, owner: string, protect: boolean | "session" = false): () => void {
     this.roots.set(pid, owner);
     if (protect) this.protectedRoots.add(pid);
-    if (protect === "session" || protect === "command-session") this.sessionRoots.add(pid);
-    if (protect === "command-session") this.commandSessions.add(pid);
+    if (protect === "session") this.sessionRoots.add(pid);
     this.say(pid);
     return () => {
       if (this.roots.get(pid) !== owner) return;
       this.roots.delete(pid);
       this.protectedRoots.delete(pid);
       this.sessionRoots.delete(pid);
-      this.commandSessions.delete(pid);
+      this.commandsSince.delete(pid);
       this.say(pid);
     };
+  }
+
+  /**
+   * The session `pid` is about to run a command inside its own process group: whatever it starts
+   * itself from then on is a command, and what it started before is a helper it keeps.
+   */
+  runsCommand(pid: number, now = Date.now()): void {
+    if (!this.sessionRoots.has(pid) || this.commandsSince.has(pid)) return;
+    this.commandsSince.set(pid, Math.floor(now / 1_000));
+    this.say(pid);
   }
 
   /** Hears every root and own browser there is, and each one that starts or ends from then on. */
@@ -62,13 +66,10 @@ export class ProcessRoots {
     const owner = this.roots.get(pid);
     if (owner === undefined) return { pid, root: null };
     if (!this.sessionRoots.has(pid)) return { pid, root: { kind: "command", owner } };
+    const commandsSince = this.commandsSince.get(pid);
     return {
       pid,
-      root: {
-        kind: "session",
-        owner,
-        ...(this.commandSessions.has(pid) ? { runsCommands: true as const } : {}),
-      },
+      root: { kind: "session", owner, ...(commandsSince === undefined ? {} : { commandsSince }) },
     };
   }
 

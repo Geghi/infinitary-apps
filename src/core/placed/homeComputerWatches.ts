@@ -93,9 +93,11 @@ export function startHomeComputerWatches({
   });
   // A program the hard memory limit stopped, here or on a Mac that runs work (docs/run.md).
   const memoryStops = new MemoryStopNotices({
-    open: (id) => {
-      const status = tasks.get(id)?.status;
-      return status === "open" || status === "active";
+    placeOf: (id) => {
+      const task = tasks.get(id);
+      return task?.status === "open" || task?.status === "active"
+        ? (task.deviceId ?? null)
+        : undefined;
     },
     woken: (taskId, once) => inbox.woken(taskId, once),
     recordOnce: (once) => inbox.recordOnce("", once),

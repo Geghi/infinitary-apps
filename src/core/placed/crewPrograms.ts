@@ -67,8 +67,16 @@ export class CrewPrograms {
           if (this.runs.get(id) === told) continue;
           this.runs.set(id, told);
           const birth = this.leaderBirth(group, started);
-          if (birth !== undefined)
-            put.push([`run:${id}`, { kind: "run", owner, group, birth, id, declaredBytes }]);
+          const run = { kind: "run", group, id, declaredBytes } as const;
+          // A start that does not read as this leader's, as after a change of time zone, ties the
+          // group to no task. It stays a run, so the task's own programs in it are not taken for
+          // ones outside the line.
+          put.push([
+            `run:${id}`,
+            birth === undefined
+              ? { ...run, owner: null, birth: this.birthOf(group) }
+              : { ...run, owner, birth },
+          ]);
         }
         for (const id of drop) this.runs.delete(id);
         this.change({ put, drop: drop.map((id) => `run:${id}`) });
@@ -97,10 +105,7 @@ export class CrewPrograms {
   private leaderBirth(group: number, started: string | undefined): string | null | undefined {
     const birth = this.birthOf(group);
     if (birth === null || started === undefined) return birth;
-    // The process table's start has whole seconds only.
-    return Math.floor(Date.parse(started) / 1_000) === Math.floor(Number(birth))
-      ? birth
-      : undefined;
+    return wallClock(Date.parse(started)) === wallClock(Number(birth) * 1_000) ? birth : undefined;
   }
 
   private dropEmptied(): void {
@@ -122,6 +127,13 @@ export class CrewPrograms {
     return (this.options.birthOf ?? macBirthOf)(pid);
   }
 }
+
+/**
+ * The date and time to the second without its zone, as the process table writes a start: in the
+ * hour that comes twice as daylight saving ends, one text is two moments. The zone starts at
+ * character 24 of a `Date`'s text.
+ */
+const wallClock = (at: number) => new Date(at).toString().slice(0, 24);
 
 let memory: ReturnType<typeof macMemory> | undefined;
 function macBirthOf(pid: number): string | null {

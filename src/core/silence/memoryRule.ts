@@ -57,10 +57,11 @@ export type Program = ProgramKey & {
 export type CrewEntry =
   | ({ kind: "command"; owner: string } & ProgramKey)
   /**
-   * A crewmate's own model client. `runsCommands` marks one that starts its
-   * commands inside its own process group.
+   * A crewmate's own model client. `commandsSince`, in the seconds a birth
+   * counts, is when one that starts its commands inside its own process group
+   * ran the first: what it started itself before then is a helper it keeps.
    */
-  | ({ kind: "session"; owner: string; runsCommands?: true } & ProgramKey)
+  | ({ kind: "session"; owner: string; commandsSince?: number } & ProgramKey)
   /** The task browser: never stopped, and nothing under it. */
   | ({ kind: "browser" } & ProgramKey)
   /** A crewmate shell's process group. `birth` is its leader's, null where the leader had ended. */
@@ -210,7 +211,7 @@ export function largestCrewProgram(
   const byPid = new Map(table.map((program) => [program.pid, program]));
 
   const commands = new Map<number, string>();
-  const sessions = new Map<number, { owner: string; runsCommands: boolean }>();
+  const sessions = new Map<number, Extract<CrewEntry, { kind: "session" }>>();
   const browsers = new Set<number>();
   const shells = new Map<number, string>();
   const runs = new Map<number, Extract<CrewEntry, { kind: "run" }>>();
@@ -227,7 +228,7 @@ export function largestCrewProgram(
     if (byPid.get(entry.pid)?.birth !== entry.birth) continue;
     if (entry.kind === "browser") browsers.add(entry.pid);
     else if (entry.kind === "command") commands.set(entry.pid, entry.owner);
-    else sessions.set(entry.pid, { owner: entry.owner, runsCommands: entry.runsCommands === true });
+    else sessions.set(entry.pid, entry);
   }
 
   /** The program and each one above it, nearest first, short of the app and the system's first process. */
@@ -292,18 +293,22 @@ export function largestCrewProgram(
   for (const program of living)
     if (goesOn.has(program.pid)) for (const { pid } of chainOf(program)) holdsUp.add(pid);
 
-  /** The topmost program of the command `program` is part of, where commands share their session's group. */
-  const commandAbove = (program: Program): number | null => {
+  /**
+   * The number that names the command `program` is part of, where its group is not stopped whole: a
+   * crew shell's group is one command's, and in a session's own group each command has a topmost program.
+   */
+  const commandOf = (program: Program): number | null => {
     let top: number | null = null;
     const chain = chainOf(program);
     for (const [index, one] of chain.entries()) {
-      if (one.group !== program.group || sessions.has(one.pid)) break;
-      const parent = chain[index + 1];
+      if (one.group !== program.group) break;
+      if (sessions.has(one.pid)) return null;
       if (commands.has(one.pid)) top = one.pid;
-      else if (parent && sessions.get(parent.pid)?.runsCommands && SHELLS.has(shellName(one.name)))
-        top = one.pid;
+      const since = sessions.get(chain[index + 1]?.pid ?? 0)?.commandsSince;
+      // Its shell may have become the program it ran, so no name tells a command.
+      if (since !== undefined && Number(one.birth) >= since) return one.pid;
     }
-    return top;
+    return shells.has(program.group) ? program.group : top;
   };
 
   type Unit = { owner: string; run?: Extract<CrewEntry, { kind: "run" }>; programs: Program[] };
@@ -316,9 +321,9 @@ export function largestCrewProgram(
     if (run) key = `run:${run.group}`;
     else if (!shared.has(program.group)) key = `group:${program.group}`;
     else {
-      const top = commandAbove(program);
-      if (top === null) continue;
-      key = `command:${top}`;
+      const command = commandOf(program);
+      if (command === null) continue;
+      key = `command:${command}`;
     }
     const unit = units.get(`${key} ${owner}`) ?? {
       owner,
@@ -356,7 +361,3 @@ export function largestCrewProgram(
     programs: unit.programs,
   };
 }
-
-const SHELLS: ReadonlySet<string> = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish"]);
-/** A login shell's name starts with a dash. */
-const shellName = (name: string) => name.replace(/^-/, "");

@@ -13,13 +13,19 @@ import {
   seedMockModelCatalog,
   seedWorkModelCatalog,
 } from "./accountFixtures";
+import { launchClaudeCrew } from "./claudeCrew";
 import { endCommands, run, runEnv, waitForRunListener } from "./commandRun";
 import { BUILDER } from "./deviceFixtures";
 import { launchApp } from "./launch";
 import { MOCK_PROVIDER_ID, mockModelsJson } from "./mockModels";
-import { type MockProviderServer, SPAWN_PROMPT_MARKER, startMockProvider } from "./mockProvider";
+import {
+  CLAUDE_CREWMATE_MARKER,
+  type MockProviderServer,
+  SPAWN_PROMPT_MARKER,
+  startMockProvider,
+} from "./mockProvider";
+import { measured, PERF_TAG } from "./perf";
 import { promptInput } from "./prompt";
-import { providerMessages } from "./providerRequest";
 import { activityFrame, expandDock } from "./rails";
 import { endRunWork, user, work } from "./runWork";
 import {
@@ -51,6 +57,8 @@ const MIB = 1024 ** 2;
 const STALL_MS = 8_000;
 const COMPUTER = "Studio Mac";
 const STOPPED = "Infinitary stopped your command on";
+/** The whole message, to the end of its text in the request. */
+const TOLD = new RegExp(`${STOPPED}[^"]*`, "g");
 
 const providers: MockProviderServer[] = [];
 /** Ends each command the limit left running, as where the test failed. */
@@ -101,6 +109,16 @@ async function fixture() {
       leftovers.push(() => {
         if (running()) process.kill(pid, "SIGKILL");
       });
+      return { ...command, bytes: memory.programs()?.find((row) => row.pid === pid)?.bytes ?? 0 };
+    },
+    program: memory.program,
+    /** Every program above this one, nearest first. */
+    above: (pid: number) => {
+      const rows = new Map(memory.programs()?.map((row) => [row.pid, row]));
+      const found = [];
+      for (let at = rows.get(rows.get(pid)?.parent ?? 0); at; at = rows.get(at.parent))
+        found.push(at);
+      return found;
     },
     /** Makes the reading critical; how long the command went on, once it ended. */
     ends: async () => {
@@ -109,18 +127,18 @@ async function fixture() {
       await expect.poll(running, { timeout: 30_000, intervals: [50] }).toBe(false);
       const ms = Math.round(performance.now() - at);
       set(false);
-      test.info().annotations.push({ type: "stopped after", description: `${ms} ms` });
       return ms;
     },
-    /** Each time the crewmate's newest request holds the message. */
+    /**
+     * Each time the crewmate's newest request holds the message, whoever it is from there: Claude's
+     * client gives one that comes in the middle of a turn as the system's.
+     */
     told: () => {
       const crew = provider
         .requestBodies()
         .filter((body) => body.includes(STOPPED))
         .at(-1);
-      return providerMessages(crew ?? "{}").filter(
-        ({ role, text }) => role === "user" && text.includes(STOPPED),
-      );
+      return (crew ?? "").match(TOLD) ?? [];
     },
   };
 }
@@ -146,7 +164,7 @@ async function picture(page: Page, name: string) {
 }
 
 test("a window's own first mate is stalled: the crewmate's command is stopped meanwhile, and the crewmate hears it once", {
-  tag: MAC_ONLY_TAG,
+  tag: [PERF_TAG, MAC_ONLY_TAG],
 }, async () => {
   test.setTimeout(240_000);
   const mac = await fixture();
@@ -164,19 +182,51 @@ test("a window's own first mate is stalled: the crewmate's command is stopped me
       .then(() => {
         answered = true;
       });
-    await mac.ends();
+    // The approved plan: the command is gone within 3 seconds, while the server is still blocked.
+    measured("a shortage to the command's end", [await mac.ends()], 3_000);
     expect(answered).toBe(false);
     await stalled;
 
     await expect.poll(() => mac.told().length, { timeout: 60_000 }).toBe(1);
-    expect(mac.told()[0]?.text).toContain("most of it in one `perl");
-    expect(mac.told()[0]?.text).toContain("it was outside the heavy-run line");
+    expect(mac.told()[0]).toContain("most of it in one `perl");
+    expect(mac.told()[0]).toContain("it was outside the heavy-run line");
     await expect.poll(() => stoppedLines(app.page), { timeout: 60_000 }).toHaveLength(1);
     // The guard of a window guards memory alone.
     const notes = readFileSync(join(userDataDir, "guard.log"), "utf8");
     expect(notes.match(/the memory limit stopped/g)).toHaveLength(1);
     expect(notes).not.toMatch(/is woken|is ended/);
     await picture(app.page, "stopped-in-activity");
+  } finally {
+    await app.close();
+  }
+});
+
+/** "Never stop Infinitary itself or the claude sessions": the client here is the real one, before a stand-in model. */
+test("a Claude crewmate's command is stopped, and its client, which holds more, goes on and hears it once", {
+  tag: MAC_ONLY_TAG,
+}, async () => {
+  test.setTimeout(240_000);
+  const mac = await fixture();
+  const app = await launchClaudeCrew({
+    userDataDir: scratchDir("infinitary-memory-limit-claude-"),
+    reuseMockProvider: mac.provider,
+    env: mac.env,
+  });
+  try {
+    await commission(
+      app.page,
+      `${SPAWN_PROMPT_MARKER} ${MEMORY_COMMAND_MARKER} ${CLAUDE_CREWMATE_MARKER}`,
+    );
+    const command = await mac.holds();
+    const client = mac.above(command.pid).find(({ name }) => name === "claude");
+    if (!client) throw new Error("the command runs under no Claude client");
+    expect(client.bytes).toBeGreaterThan(command.bytes);
+
+    await mac.ends();
+    await expect.poll(() => mac.told().length, { timeout: 60_000 }).toBe(1);
+    expect(mac.told()[0]).toContain("most of it in one `perl");
+    await expect.poll(() => stoppedLines(app.page), { timeout: 60_000 }).toHaveLength(1);
+    expect(mac.program(client.pid)).toMatchObject({ birth: client.birth, ended: false });
   } finally {
     await app.close();
   }
@@ -214,7 +264,7 @@ test("a first mate that ends between the stop and its telling tells it once when
         await waitForRunListener(userDataDir);
         await expect.poll(() => mac.told().length, { timeout: 90_000 }).toBe(1);
         // The System resource scheduler is off here, as on a fresh install, so there is no line to name.
-        expect(mac.told()[0]?.text).not.toContain("heavy-run line");
+        expect(mac.told()[0]).not.toContain("heavy-run line");
         await expect
           .poll(() => stoppedLines(app.page).catch(() => []), { timeout: 60_000 })
           .toHaveLength(1);
@@ -294,7 +344,7 @@ test("a computer that runs work stops the command while its home is out of reach
 
     app = await home();
     await expect.poll(() => mac.told().length, { timeout: 90_000 }).toBe(1);
-    expect(mac.told()[0]?.text).toContain(`${STOPPED} `);
+    expect(mac.told()[0]).toContain(`${STOPPED} `);
     await expect.poll(untold, { timeout: 30_000 }).toBe(0);
     await expect.poll(() => stoppedLines(app.page), { timeout: 60_000 }).toHaveLength(1);
     await picture(app.page, "stopped-on-another-computer");

@@ -21,13 +21,20 @@ const STOP: MemoryStopped = {
 };
 const LINE = "Infinitary stopped esbuild on Studio Mac: almost out of memory";
 
-function home(inbox: InboxStore, { open = true, takes = true, scheduler = true } = {}) {
+function home(
+  inbox: InboxStore,
+  {
+    places = { [STOP.owner]: "studio-mac" } as Record<string, string | null>,
+    takes = true,
+    scheduler = true,
+  } = {},
+) {
   const steered: [string, TypedWake][] = [];
   const firstmate: TypedWake[] = [];
   const activity: [string, string][] = [];
   const general: string[] = [];
   const notices = new MemoryStopNotices({
-    open: () => open,
+    placeOf: (taskId) => places[taskId],
     woken: (taskId, once) => inbox.woken(taskId, once),
     recordOnce: (once) => inbox.recordOnce("", once),
     activity: (taskId, { text }) => activity.push([taskId, text]),
@@ -37,7 +44,7 @@ function home(inbox: InboxStore, { open = true, takes = true, scheduler = true }
       if (takes) inbox.recordOnce(taskId, wake.once ?? "");
     },
     notify: (wake) => (inbox.recordOnce("", wake.once ?? "") ? firstmate.push(wake) : null),
-    labelOf: (id) => (id === "studio-mac" ? "Studio Mac" : undefined),
+    labelOf: (id) => (id === "studio-mac" || id === null ? "Studio Mac" : undefined),
     schedulerOn: () => scheduler,
   });
   return { notices, steered, firstmate, activity, general };
@@ -84,19 +91,38 @@ it("asks to hear it again while the crewmate's lane did not take it, or the comp
     expect(activity).toEqual([]);
   }));
 
-it("says a closed task's stop once in the general Activity and wakes nobody", () =>
-  withInbox((inbox) => {
-    const { notices, steered, general } = home(inbox, { open: false });
-    expect([1, 2].map(() => notices.heard("studio-mac", STOP))).toEqual([true, true]);
-    expect(steered).toEqual([]);
-    expect(general).toEqual([LINE]);
-  }));
+it.each([
+  { whose: "a closed task", owner: STOP.owner, places: {} },
+  {
+    whose: "a task on another computer",
+    owner: STOP.owner,
+    places: { [STOP.owner]: "travel-mac" },
+  },
+  {
+    whose: "a task on the first mate's own computer",
+    owner: STOP.owner,
+    places: { [STOP.owner]: null },
+  },
+  { whose: "the first mate", owner: FIRSTMATE_SESSION_ID, places: {} },
+])(
+  "takes a computer's stop for $whose, says it once in the general Activity and wakes nobody",
+  ({ owner, places }) =>
+    withInbox((inbox) => {
+      const { notices, steered, firstmate, general } = home(inbox, { places });
+      expect([1, 2].map(() => notices.heard("studio-mac", { ...STOP, owner }))).toEqual([
+        true,
+        true,
+      ]);
+      expect([steered, firstmate]).toEqual([[], []]);
+      expect(general).toEqual([LINE]);
+    }),
+);
 
 it("tells the first mate of its own command, once", () =>
   withInbox((inbox) => {
     const { notices, steered, firstmate, general } = home(inbox);
     const own = { ...STOP, owner: FIRSTMATE_SESSION_ID };
-    expect([1, 2].map(() => notices.heard("studio-mac", own))).toEqual([true, true]);
+    expect([1, 2].map(() => notices.heard(null, own))).toEqual([true, true]);
     expect(steered).toEqual([]);
     expect(firstmate).toMatchObject([{ facts: { firstmate: true } }]);
     expect(general).toEqual([LINE]);

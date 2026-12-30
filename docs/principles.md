@@ -259,7 +259,7 @@ immediately stop the process group using the most memory if it is outside the li
 then tell its crewmate.
 Do this from a process that still works when the main server is stalled.
 Never stop Infinitary itself or the claude sessions".
-Asked which one to stop, the captain chose "The largest one it may stop, even if something else is larger", and for simulators, containers and virtual machines, "No, leave them alone".
+Asked which one to stop, the captain chose "The largest one it may stop, even if something else is larger", and whether it may stop a simulator or virtual machine, "No, leave them alone".
 This is the one exception to INF-1621's rule that the app only informs about a run's memory, and it holds only while a Mac is about to run out.
 In every other case the app still informs and the crewmate decides.
 How it works is in [run.md](run.md#the-hard-memory-limit).

@@ -140,7 +140,7 @@ function judged(shapes: readonly Shape[]) {
 
 it("stops only programs of one task, never one that must go on, a run only at twice its size, and the most of what it may, in every tree of up to 3 programs", () => {
   let tried = 0;
-  const stops = { whole: 0, singles: 0, run: 0 };
+  const stops = { whole: 0, singles: 0, run: 0, partOfShell: 0 };
   const wrong: string[] = [];
   for (const count of [1, 2, 3])
     for (const shapes of trees(count)) {
@@ -198,6 +198,26 @@ it("stops only programs of one task, never one that must go on, a run only at tw
         const units = members.reduce((sum, pid) => sum + (facts.at(pid)?.units ?? 0), 0);
         if (!stop || stop.heldBytes < units * UNIT) fail("rule 6");
       }
+      // The page: where such a group holds a program that must go on, or is not the task's, "the
+      // command's own programs in it are stopped one by one". A crew shell's group is one command.
+      for (const shell of pids.filter((pid) => /^shell/.test(facts.at(pid)?.role ?? ""))) {
+        const inGroup = pids.filter((pid) => facts.at(pid)?.group === shell);
+        const own = inGroup.filter((pid) => {
+          const owners = facts.ownersOf(pid);
+          const above = facts.chain(pid);
+          return (
+            owners.size === 1 &&
+            owners.has(facts.at(shell)?.role.slice(-1) ?? "") &&
+            facts.runOf(pid) === undefined &&
+            !above.some((one) => facts.at(one)?.role === "session A") &&
+            !pids.some((one) => facts.kept(one) && facts.chain(one).includes(pid))
+          );
+        });
+        const units = own.reduce((sum, pid) => sum + (facts.at(pid)?.units ?? 0), 0);
+        if (own.length === 0) continue;
+        if (!stop || stop.heldBytes < units * UNIT) fail("rule 6, one by one");
+        else if (own.length < inGroup.length) stops.partOfShell += 1;
+      }
       for (const run of pids.filter((pid) => facts.at(pid)?.role === "run A")) {
         const members = pids.filter((pid) => facts.runOf(pid) === run);
         const clean = members.every((pid) => facts.ownersOf(pid).size === 1);
@@ -217,7 +237,10 @@ it("stops only programs of one task, never one that must go on, a run only at tw
   expect(Math.min(...Object.values(stops))).toBeGreaterThan(100);
 });
 
-/** An Antigravity crewmate's commands share its session's group, which holds the app too. */
+/**
+ * An Antigravity crewmate's commands share its session's group, which holds the app too. On a Mac
+ * `zsh -c 'node build.js'` is `node` itself a moment later, so 41 is a command with no shell above it.
+ */
 it("stops one command's programs one by one where they share their session's group, and leaves the session and its own helpers", () => {
   const row = (pid: number, parent: number, units: number, name: string): Program => ({
     pid,
@@ -233,16 +256,17 @@ it("stops one command's programs one by one where they share their session's gro
     row(APP, 5, 9, "app"),
     row(30, APP, 9, "agy"),
     row(31, 30, 8, "node"),
-    row(41, 30, 0, "-zsh"),
-    row(42, 41, 0, "node"),
-    row(43, 42, 4, "esbuild"),
-    row(51, 30, 0, "bash"),
+    row(32, 30, 0, "sh"),
+    row(33, 32, 8, "node"),
+    row(41, 30, 1, "node"),
+    row(42, 41, 3, "esbuild"),
+    row(51, 30, 0, "-zsh"),
     row(52, 51, 2, "tsc"),
   ];
   const session = { kind: "session", owner: "A", pid: 30, birth: birthOf(30) } as const;
-  const stop = largestCrewProgram(table, [{ ...session, runsCommands: true }], PLACE);
+  const stop = largestCrewProgram(table, [{ ...session, commandsSince: 41 }], PLACE);
   expect(stop).toMatchObject({ owner: "A", groups: [], heldBytes: 4 * UNIT });
-  expect(stop?.singles.map(({ pid }) => pid)).toEqual([41, 42, 43]);
+  expect(stop?.singles.map(({ pid }) => pid)).toEqual([41, 42]);
   // Another client's group holds only its own helpers, since its commands lead groups of their own.
   expect(largestCrewProgram(table, [session], PLACE)).toBeNull();
 });
