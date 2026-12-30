@@ -115,12 +115,17 @@ const OPTION_VALUE = new Map<string, RegExp>([
   ["time", /^(?:-[A-Za-z]*[fo]|--format|--output)$/],
 ]);
 
-/** A cluster of short options up to the one whose value is the rest of the word, as `set` is in `-rset`. */
+/**
+ * A cluster of short options up to the first that takes the rest of the word
+ * as its value, as `set` is in `-rset`, or as its code or module, as in
+ * `-mjson.tool`.
+ */
 const VALUE_WITHIN = new Map<string, RegExp>([
-  ["python", /^(-[A-Za-z]*?[WX]).*$/s],
-  ["python3", /^(-[A-Za-z]*?[WX]).*$/s],
-  ["ruby", /^(-[A-Za-z]*?[rICEKFi]).*$/s],
-  ["perl", /^(-[A-Za-z]*?[MmIFi]).*$/s],
+  ["bun", /^-[A-Za-z]*?([cepr])/],
+  ["python", /^-[A-Za-z]*?([cmWX])/],
+  ["python3", /^-[A-Za-z]*?([cmWX])/],
+  ["ruby", /^-[A-Za-z0-9]*?([erICEKFi])/],
+  ["perl", /^-[A-Za-z0-9]*?([eEMmIFi])/],
 ]);
 
 /** The options that run a program in another folder, which follows in the same word or the next. */
@@ -209,7 +214,7 @@ function* lineWords(command: string): Generator<LineWord> {
   let own: { folder: Folder } | undefined;
   let moves = false;
   /** What each open parenthesis or backquote returns the line to. */
-  const outer: { by: string; folder: Folder; starts: boolean }[] = [];
+  const outer: { by: string; folder: Folder; starts: boolean; before: string }[] = [];
   const pushed: Folder[] = [];
 
   for (const match of command.matchAll(WORD)) {
@@ -243,10 +248,11 @@ function* lineWords(command: string): Generator<LineWord> {
         const closes = ch === ")" || (ch === "`" && outer.at(-1)?.by === ch);
         joined = closes && outer.length > 0;
         if (closes || ch === "(" || ch === "`") {
-          if (!closes) outer.push({ by: ch, folder, starts });
+          if (!closes) outer.push({ by: ch, folder, starts, before });
           // A `)` that closes nothing ends a `case` pattern, and a command follows it.
-          ({ folder, starts } = (closes && outer.pop()) || { folder, starts: true });
-          before = value = "";
+          const to = (closes && outer.pop()) || { folder, starts: true, before: "" };
+          ({ folder, starts, before } = to);
+          value = "";
           inline = own = undefined;
         }
       }
@@ -272,8 +278,10 @@ function* lineWords(command: string): Generator<LineWord> {
         value = "";
       } else if (starts && !(before && text.startsWith("-"))) {
         const called = programName(text);
-        starts = BEFORE_PROGRAM.test(text);
-        if (starts) before = called;
+        // `env` takes any name before `=`, and `$(cat .env)` and `$VARS` hold settings for it.
+        const setting = before === "env" && /^\$|=/.test(text);
+        starts = setting || BEFORE_PROGRAM.test(text);
+        if (starts) before = setting ? before : called;
         else {
           name = RUNS_SCRIPT.has(called) ? called : otherName(called);
           inline = RUNS_SCRIPT.get(name);
@@ -302,7 +310,8 @@ function* lineWords(command: string): Generator<LineWord> {
         }
         if (!starts && inline) {
           input ||= readsInput(name, text);
-          if (inlineCode(VALUE_WITHIN.get(name)?.exec(text)?.[1] ?? text, inline))
+          const takes = VALUE_WITHIN.get(name)?.exec(text)?.[1];
+          if (inlineCode(takes ? `-${takes}` : text.replace(/^(--\w+)=.*$/s, "$1"), inline))
             inline = undefined;
         }
       } else if (inline) {

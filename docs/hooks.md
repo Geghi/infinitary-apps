@@ -85,6 +85,7 @@ A word with no folder in it, such as `guard.py`, counts as a file only where the
   `command` or `time` with their options (`nice -n 10 python3 guard.py`),
   `!`,
   `{` or a word such as `if`.
+  After `env`, a word that starts with `$`, as in `env $(cat .env) python3 guard.py`, is read as its settings, so the next word may be the program.
   A line broken after a backslash is read as one line.
 - After `bun` the name needs an ending, as in `bun guard.ts`, since `bun lint` runs a package's script.
 
@@ -114,8 +115,7 @@ where another file may have that name:
 Every other word with no folder is left as it is,
 such as an argument after the script,
 an option's value (`python3 -W ignore`),
-a module after `-m`,
-code after `-c`,
+a module after `-m` or code after `-c`, also when joined to it (`python3 -mjson.tool data.json`),
 a word in a comment or in text over several lines, in quotes or after `<<`,
 a path that starts with a substitution or a variable such as `%USERPROFILE%` (but not `%CLAUDE_PROJECT_DIR%` or `%CD%`),
 and any argument of a program not named above (`npx eslint index.js`).
