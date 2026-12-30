@@ -1945,7 +1945,14 @@ A crewmate's prompt keeps only what every crewmate needs - the question-card fla
   A question card and a design-only exploration are declared facts on the card, not a reading of its sentences.
   The captain asks for changes by reply, so a plan card carries no revise button.
 - **Save and defer** keeps the agreed plan and authorizes no build.
-  In that turn the first mate reuses the plan's planned successor, or files one with `create_task` on request, titled "Build the saved plan: …", with the plan as `basis`, the implement constraint and the plan's original words; never a second, and with no card or reminder.
+  In that turn the first mate reuses the plan's planned successor,
+  or files one with `create_task` on request,
+  titled "Build the saved plan" with what it builds,
+  with the plan as `basis`,
+  kind `implement`,
+  the implement constraint and the plan's original words;
+  never a second,
+  and with no card or reminder.
   The build waits in the Tasks backlog until the captain presses Start on its record (`docs/sequences.md`, "A plan saved for later").
   **Abandon** files nothing; either click closes the plan with its spec and answers kept, as every closing choice on an answer does.
 - The captain's Start on a saved build, or the captain's words to build it, authorizes it, and its basis's Save and defer choice is not a refusal.

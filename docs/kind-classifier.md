@@ -36,6 +36,12 @@ The adapter over one of the user's own subscription models and the native questi
 The kinds sit under what the work delivers (`KINDS_BY_DELIVERABLE`, INF-1430 piece 1): `retrieval`, `research`, `plan` and `reproduce` under an answer, `implement`, `fix` and `chore` under a change.
 `classifyShape` passes the deliverable the first mate's `read-only` declaration makes (`deliverableFor`), never the kind it is about to give, and the classifier is offered only that branch's kinds and `unclear`.
 The adapter's instruction stays one byte-stable text that teaches both branches; its user message names the deliverable and the kinds it may answer with, and the parse accepts only those, so a word from the other branch is `classifier-failed:unparsed`, which R8 routes high.
+Both filing tools refuse a first mate's change that names no kind (`docs/delivery-rigor.md`, "The deliverable axis"), so the change branch sorts only what still reaches it undeclared:
+an outside action and a panel,
+which that refusal lets through;
+a program's parts,
+which a script files without either tool;
+and rows filed before the refusal.
 A native model is asked the branch's own question (`KIND_QUESTIONS`), with only that branch's options.
 A crewmate's filed follow-up declares nothing: it is offered every kind, and its kind decides its deliverable.
 
