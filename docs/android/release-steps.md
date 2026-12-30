@@ -77,10 +77,12 @@ Publish sends every approved change at once:
 
 - Press it only after a `publishable` request says it may be pressed.
 - `closed` and `production` each send the store listing with the build, and the listing has no testers' version.
-  Before the testers' Publish, take the listing out, so the overview lists that build alone; `production` sends it again.
+  Before the testers' Publish, take the listing out, so the overview lists that build alone.
+  It then waits under the changes not yet sent for review: leave it there, and `production` sends it again.
   At everyone's Publish, the listing sent with the build goes with it.
 - When the overview lists anything else, take that out first.
-- When a change waits for Send for review, press that: Google reviews nothing before it.
+- When a build waits for Send for review, press that: Google reviews nothing before it.
+  Never press it for the listing alone, since Google refuses `production` and a halt while it reviews anything.
 
 Google does not say whether a halt or a resume also waits for Publish.
 Read it in Play Console at the first real halt, and write the answer here.

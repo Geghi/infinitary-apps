@@ -14,8 +14,8 @@ import { runJobNames } from "./helpers/ciJobNames";
 
 // The approved plan for how an Android build reaches everyone (docs/android/release-steps.md): testers have it for one
 // day, or six hours for a fix alone, then everyone gets it on the captain's Publish; a halted build reaches nobody new
-// until its resume is asked; one build at a time is between testers and everyone; and only a replacement after a stop
-// cancels a review Google is running.
+// until its resume is asked; the commands put one build at a time between testers and everyone; and only a replacement
+// after a stop cancels a review Google is running.
 const API = "/androidpublisher/v3/applications/com.getinfinitary.app";
 const HOUR = 3_600_000;
 const START = Date.parse("2026-12-30T00:00:00Z");
@@ -57,7 +57,7 @@ function release({ haltWaits = false } = {}) {
     conclusion: "success",
     created_at: new Date(START).toISOString(),
   }));
-  // As version 0.3.0's uploads ran on GitHub: ones that failed or were cancelled before the one that passed.
+  // A version's earlier uploads can fail or be cancelled, and still leave one that passed.
   for (const [id, conclusion] of [
     [11, "cancelled"],
     [12, "failure"],
