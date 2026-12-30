@@ -16,6 +16,7 @@ import {
   resumeInBackground,
   startInBackground,
 } from "@core/helper/background";
+import { carriedProxy } from "@core/helper/carriedProxy";
 import { grantFollowed } from "@core/helper/fromWindow";
 import { workForUpdate } from "@core/helper/workForUpdate";
 import { JoinHeldError } from "@core/homeMove/joinHeld";
@@ -1200,6 +1201,7 @@ export async function startApp(
                   startInBackground(workBackground, {
                     launcher: launcher ?? work.launcher,
                     env: work.backgroundEnv,
+                    proxy: carriedProxy(process.env),
                     app: kept,
                   }),
                 // Only a Mac's installer refuses an app that still runs.
