@@ -111,7 +111,22 @@ A hook's stop, ask or failed result is a line on the task's timeline, with step 
 
 Hooks run on the computer that runs the crewmate, under its task's process root, with the system shell (`runHook`, `src/core/hooks/hookRunner.ts`).
 On Windows that shell is `cmd.exe`, which answers a program it cannot find or start with exit 1, the code a hook's own failure gives, where `sh` answers 126 or 127.
-So before a line runs there, the runner looks for the program of its last command, the one whose exit is the line's, as `cmd.exe` finds it: at the path the line names, or in the working copy and then each folder of the search path, each with the endings `PATHEXT` names (`missingWindowsProgram`, `src/core/hooks/windowsProgram.ts`); a program it does not find is a hook that cannot start.
+So before a line runs there,
+the runner looks for the program of its last command,
+the one whose exit is the line's,
+as `cmd.exe` finds it:
+at the path the line names,
+or,
+for a name with no folder,
+in each folder of the search path,
+each with the endings `PATHEXT` names (`missingWindowsProgram`,
+`src/core/hooks/windowsProgram.ts`);
+a program it does not find is a hook that cannot start.
+A program named with no folder comes from the search path alone,
+never from the crewmate's working copy:
+the line runs with Windows' search of the folder it runs in turned off,
+and with only the search path's entries that are full paths (`searchPathOnly`).
+A program a line hands to `start` is Windows' to find, so such a line names it by its full path.
 `cmd.exe` runs only a line's first line, so only that line is read.
 The runner leaves the line to `cmd.exe` when its program is one of `cmd.exe`'s own commands, is named through a variable, an escape or a wildcard, or comes after another command without an absolute path, since an earlier `cd` or `set PATH` can move it.
 A program that is there but cannot start, such as a damaged one, answers exit 1 and lets the call go on.
