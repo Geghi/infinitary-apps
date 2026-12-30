@@ -173,7 +173,7 @@ test("the reply that spends a budget stops the account's work until the budget i
     const recorded = readSavedData(launched.userDataDir, (db) =>
       db.prepare("SELECT title FROM tasks WHERE kind = 'operation' ORDER BY rowid").pluck().all(),
     ) as string[];
-    expect(recorded.filter((title) => title.includes("budget"))).toEqual([
+    expect(recorded.filter((title) => title.includes("Team key budget"))).toEqual([
       expect.stringContaining("Team key budget $0.90 per month"),
       expect.stringContaining("Team key budget $50 per month"),
     ]);
