@@ -324,6 +324,7 @@ It runs as a step of the `mac` lane in `.github/workflows/verify.yml` - inside e
   run the host's own operations,
   read its crew facts and answer its crewmates' tool hooks (`starts.ts` with `startSettle.ts`,
   `reasoningHolds.ts`,
+  `queuedStarts.ts`,
   `startsBehind.ts` and `requestedStarts.ts`,
   `crewWatch.ts`,
   `cardActions.ts` with `cardDecisionActions.ts`,
