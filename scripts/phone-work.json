@@ -59,7 +59,13 @@
   },
   "cards-merge": {
     "iphone": {
-      "reads": 994,
+      "reads": 1151,
+      "launches": 1
+    }
+  },
+  "cards-stack": {
+    "iphone": {
+      "reads": 795,
       "launches": 2
     }
   },
