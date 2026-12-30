@@ -440,10 +440,10 @@ export class VoiceKeyRefused extends Error {}
 export const REFUSED_SETUP = "refused-setup";
 
 /**
- * The limits OpenAI's error guide lists under HTTP 429, as an error event names them. Its type is
+ * The codes OpenAI's error guide lists under HTTP 429, as an error event names them. Its type is
  * `insufficient_quota` for some whatever their code, and another for others, so both are read.
  */
-const ACCOUNT_LIMIT =
+const OPENAI_QUOTA_CODES =
   /^(?:insufficient_quota|credit_balance_exhausted|slow_down|\w+_limit_exceeded)$/;
 
 /**
@@ -453,7 +453,8 @@ const ACCOUNT_LIMIT =
 export function setupRefused(error: unknown): Error {
   const { type = "", code = "" } = providerError(error);
   if (code === "invalid_api_key") return new VoiceKeyRefused(code);
-  if (ACCOUNT_LIMIT.test(type) || ACCOUNT_LIMIT.test(code)) return new VoiceLimited(code || type);
+  if ([type, code].some((name) => OPENAI_QUOTA_CODES.test(name)))
+    return new VoiceLimited(code || type);
   return new VoiceUnreachable(REFUSED_SETUP);
 }
 

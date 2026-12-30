@@ -36,18 +36,23 @@ So a session refused on the kept key asks OpenAI about the key again, and once O
 The key then reads as refused, and calls go straight to the connection until it is replaced, Settings finds it taken again or the app restarts.
 Removing one leaves the other in use.
 
-OpenAI refuses a key in two shapes.
-GPT-Live's address answers the connection with a 401.
-GPT-Realtime's accepts it, sends an `invalid_api_key` error and closes.
-Neither says anything about the model, so neither marks it unable to call.
-
-OpenAI's model list also takes a key whose account has no credit, so its row reads ready.
-The pick's test call then meets the limit and says so, and marks nothing either.
-
 A computer that cannot keep a key, or a first mate's computer from before this one, has no key of its own to offer, so **Add an OpenAI key** opens the custom API form there, filled in for OpenAI.
 
 A live voice typed as a model in the custom API form shows a line right under its ID saying it is no chat model and where Live voice is (`isOpenAiLiveVoice`, `src/shared/liveVoice.ts`).
 The line refuses nothing: Save's own check decides.
+
+## What a call reads
+
+OpenAI refuses a key in two shapes.
+GPT-Live's address answers the connection with a 401.
+GPT-Realtime's accepts it, sends an `invalid_api_key` error and closes.
+
+OpenAI's model list also takes a key whose account has no credit, so its row reads ready.
+The pick's test call is then the first to meet the limit.
+It comes as a 429, or as an error whose type or code is one OpenAI gives its 429s, such as `insufficient_quota`.
+
+`setupRefused` (`src/core/call/voiceSession.ts`) reads the errors for both voices.
+Neither a refused key nor a limit says anything about the model, so neither marks it unable to call.
 
 ## An older window
 
