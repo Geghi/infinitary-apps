@@ -349,17 +349,26 @@ describe("pacing and liveness", () => {
     },
     {
       channel: "inf:secrets:decide",
-      args: [{ kind: "deny", request: "use-1" }],
-      answer: { state: "denied" },
+      args: [
+        {
+          kind: "allow",
+          request: "use-1",
+          device: "macbook-air",
+          generation: 1,
+          nonce: "nonce-1",
+          signature: "signed",
+        },
+      ],
+      answer: { state: "executing" },
     },
   ] as const;
   /** A home whose clicks are answered at once, and a device whose link slowed as its whole card list was pushed. */
   async function clickedWhileTheListGoes(changes: string[]) {
     const core = standInCore();
-    let act: object = {};
+    let instead: (() => unknown) | undefined;
     const dispatch = (async (channel, args, actor) => {
       const click = CLICKS.find((one) => one.channel === channel);
-      if (channel === "inf:cards:act") return act;
+      if (click && instead) return instead();
       return click ? click.answer : core.dispatch(channel, args, actor);
     }) as CoreDispatch;
     const at = await home({ dispatch });
@@ -386,7 +395,9 @@ describe("pacing and liveness", () => {
         return push;
       });
     const click = async (one: (typeof CLICKS)[number]) => {
-      const answer = await device.invoke(one.channel, [...one.args]);
+      const answer = await device
+        .invoke(one.channel, [...one.args])
+        .catch((error: Error) => error.message);
       arrived.push(one.channel);
       return answer;
     };
@@ -395,8 +406,8 @@ describe("pacing and liveness", () => {
       arrived,
       click,
       cards,
-      answersAct: (answer: object) => {
-        act = answer;
+      answersInstead: (answer: () => unknown) => {
+        instead = answer;
       },
       /** Lets the rest of the list through at once, whole. */
       restOfTheList: async () => {
@@ -426,26 +437,50 @@ describe("pacing and liveness", () => {
     {
       which: "a click of a device that does not read one between parts",
       changes: [FRAME_PARTS, "call-between-parts"],
-      act: {},
+      click: CLICKS[0],
+      answer: () => ({}),
     },
     {
       which: "a click that opens a card's browser",
-      changes: [FRAME_PARTS, "answers-between-parts"],
-      act: {
+      click: CLICKS[0],
+      answer: () => ({
         effect: {
           kind: "open",
           target: "browser",
           browser: { taskId: "task-1", cardId: "card-harbour-1", session: "s", generation: 1 },
         },
+      }),
+    },
+    // The list being sent may be the one that changed the card the refusal brings back.
+    {
+      which: "a refused choice",
+      click: CLICKS[0],
+      answer: () => ({ refusal: "Read its current card before confirming" }),
+    },
+    {
+      which: "a choice that failed",
+      click: CLICKS[0],
+      answer: () => {
+        throw new Error("That card is closed.");
       },
     },
-  ])("answers $which after the card list being sent", async ({ changes, act }) => {
-    const at = await clickedWhileTheListGoes(changes);
-    at.answersAct(act);
-    const clicked = at.click(CLICKS[0]);
+    {
+      which: "an Allow of a use that still waits",
+      click: CLICKS[2],
+      answer: () => ({ state: "waiting" }),
+    },
+    {
+      which: "an Allow whose lasting yes was not saved",
+      click: CLICKS[2],
+      answer: () => ({ state: "executing", notKept: "locked" }),
+    },
+  ])("answers $which after the card list being sent", async ({ changes, click, answer }) => {
+    const at = await clickedWhileTheListGoes(changes ?? [FRAME_PARTS, "answers-between-parts"]);
+    at.answersInstead(answer);
+    const clicked = at.click(click);
     await at.restOfTheList();
     await clicked;
-    expect(at.arrived).toEqual(["card list", "inf:cards:act"]);
+    expect(at.arrived).toEqual(["card list", click.channel]);
     expect(at.device.passed).toEqual([]);
   });
 

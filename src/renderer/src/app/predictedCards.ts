@@ -322,11 +322,14 @@ export function predictionSlice(
   /**
    * Lets an accepted press go once `PRESS_WAIT_MS` pass with no list showing
    * it. Its answer may have gone ahead of the very list that does, which a slow
-   * link takes minutes to bring, so while one is on its way the wait starts over.
+   * link takes minutes to bring, so while one is on its way the wait starts over,
+   * as it does while the window reads the cards again after a drop that ended
+   * with no replay, until that read lands or fails.
    */
   const waitForList = (id: number, sent: Sent): void => {
     sent.timer = setTimeout(() => {
-      if (linkNow().behind) waitForList(id, sent);
+      const { cardsSnapshotLoaded, cardsReadFailed } = get();
+      if (linkNow().behind || (!cardsSnapshotLoaded && !cardsReadFailed)) waitForList(id, sent);
       else advance({ kind: "waited", id });
     }, PRESS_WAIT_MS);
   };

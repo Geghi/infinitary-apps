@@ -912,7 +912,7 @@ export class HomeLink {
             return;
           }
           if (this.cursor) this.cursor = { epoch: this.cursor.epoch, seq: frame.seq };
-          // A replayed push a later whole list replaced moves the cursor and carries nothing.
+          // A replayed push a later whole list replaced moves the cursor and carries no list, only `by`, read below.
           if (channel !== REPLACED_PUSH_CHANNEL) {
             try {
               this.options.onPush(channel, payload, frame.seq <= this.welcomedAt);

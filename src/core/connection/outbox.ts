@@ -436,7 +436,8 @@ export class Outbox {
    * A whole list replaces every older push it covers (`WHOLE_LISTS`) still
    * waiting that has not begun, as a replay does: each goes as the empty push
    * under its own number, in its own place, so the device's numbering stays
-   * whole and it reads nothing from it.
+   * whole and it reads no list from it, only the newer one's number where it
+   * reads that (`by`).
    */
   private replaceOlder(push: PushAbout): void {
     const covers = WHOLE_LISTS.get(push.channel);

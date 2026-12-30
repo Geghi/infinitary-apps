@@ -66,6 +66,7 @@ function shown(home: { list?: Card[]; thread?: CardMessage[] } = {}) {
     }),
   });
   state().applyCards(cards);
+  useShellStore.setState({ cardsSnapshotLoaded: true });
   return { answers, cards, sent: held };
 }
 
@@ -281,6 +282,31 @@ describe("a press the home took and no list shows", () => {
     state().applyThisMac(VIEW);
     expect(state().presses).toEqual([]);
     expect(stackIds()).toEqual(["second", "third"]);
+  });
+
+  // INF-23991's review: a drop that ends with no replay takes the link's word that a list is coming with it.
+  it.each([
+    { end: "lands without it", fails: false, stack: ["second", "third"] },
+    { end: "fails", fails: true, stack: ["first", "second", "third"] },
+  ])("stays drawn while the window reads its cards again, until that read $end", async (read) => {
+    vi.useFakeTimers();
+    const { answers, cards } = shown();
+    void state().actOnCard("first", "go");
+    state().applyThisMac({ ...VIEW, behind: true });
+    answers[0]?.resolve({});
+    await vi.advanceTimersByTimeAsync(0);
+    // As `resync` leaves it while the read is out (store.reconnect.test.ts).
+    state().applyThisMac(VIEW);
+    useShellStore.setState({ cardsSnapshotLoaded: false });
+    await vi.advanceTimersByTimeAsync(PRESS_WAIT_MS * 3);
+    expect(stackIds()).toEqual(["second", "third"]);
+    if (read.fails) useShellStore.setState({ cardsReadFailed: true });
+    else {
+      state().applyCards(cards.slice(1));
+      useShellStore.setState({ cardsSnapshotLoaded: true });
+    }
+    await vi.advanceTimersByTimeAsync(PRESS_WAIT_MS);
+    expect(stackIds()).toEqual(read.stack);
   });
 
   it("goes after one more wait at most once every update has come and none shows it", async () => {

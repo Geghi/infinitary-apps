@@ -166,7 +166,8 @@ export async function answerRequest(
   // Written and sent on this turn, so nothing pushed after an answer was read goes ahead of it,
   // but for the answers whose reader takes that in (`OVER_TURNS`). A click's short answer may go ahead
   // of what was pushed before it, and names the newest of those (`after`).
-  const reply = async (outcome: Outcome, reads?: TerminalStepReads) => {
+  const reply = async (answered: Outcome, reads?: TerminalStepReads) => {
+    let outcome = answered;
     let answer: { text: string; wholeBytes: number };
     try {
       const parts = answerParts(frame.id, frame.channel, outcome, frame.held, reads);
@@ -175,13 +176,14 @@ export async function answerRequest(
         : noted(() => atOnce(parts));
     } catch {
       const error = `The answer to ${frame.channel} could not be sent.`;
-      answer = atOnce(answerParts(frame.id, frame.channel, { ok: false, error }, undefined));
+      outcome = { ok: false, error };
+      answer = atOnce(answerParts(frame.id, frame.channel, outcome, undefined));
     }
     noted(() => {
       settled?.(answer.text);
       if (outcome.ok) weigh(frame.channel, frame.args, answer.wholeBytes);
       const about = answerAbout(frame.channel, outcome);
-      const after = about === "click" && outcome.ok ? client.out.clickPasses : undefined;
+      const after = about === "click" ? client.out.clickPasses : undefined;
       send(client, after === undefined ? answer.text : passingText(answer.text, after), about);
       if (client.catchUp?.answered(frame.channel, answer.text)) settleCatchUp(client);
     });

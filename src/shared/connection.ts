@@ -308,7 +308,8 @@ const versionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
  * The channel of the push a replay sends in place of one a later whole list
  * in the same replay replaces (docs/connection.md, "Catching up"): numbered
  * as that push was, with a null payload, so a device's numbering stays whole and
- * it reads nothing from it. A device that knows no such channel ignores it,
+ * it reads no list from it, only the number of the list that replaced it
+ * where the push names one (`by`, `answers-between-parts`). A device that knows no such channel ignores it,
  * as it does any push it does not read.
  */
 export const REPLACED_PUSH_CHANNEL = "inf:replaced";
