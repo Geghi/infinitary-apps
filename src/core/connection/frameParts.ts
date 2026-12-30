@@ -14,8 +14,14 @@ export function readsCallBetweenParts(version: string, changes?: readonly string
   return readsFrameParts(version, changes) && listsChange(changes, CALL_BETWEEN_PARTS);
 }
 
+/** `answers-between-parts.md`. */
+const ANSWERS_BETWEEN_PARTS = contractChange("answers-between-parts");
+export function readsAnswersBetweenParts(version: string, changes?: readonly string[]): boolean {
+  return readsFrameParts(version, changes) && listsChange(changes, ANSWERS_BETWEEN_PARTS);
+}
+
 /**
- * The line feed that starts a call's frame, so a device tells it from a part
+ * The line feed that starts a call's frame or a click's answer, so a device tells it from a part
  * while a frame's parts are arriving. No part starts with one: JSON as the
  * home writes it holds none, and the outbox never cuts a part before one. A
  * JSON reader skips it, so the frame is read as it stands.

@@ -87,6 +87,7 @@ afterEach(() => vi.unstubAllGlobals());
 async function connected(
   changes: string[] = ["message-picture-sets"],
   onPush: (channel: string, payload: unknown) => void = () => {},
+  onBehind: (behind: boolean) => void = () => {},
 ) {
   const keys = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, [
     "sign",
@@ -109,6 +110,7 @@ async function connected(
       pages.heard(channel, payload, replayed);
     },
     onContact: () => {},
+    onBehind,
     onDropped: () => {},
     onEnding: () => {},
     onControlOff: () => {},
@@ -316,6 +318,28 @@ describe("a call's voice while a long list is on its way to a paired browser", (
       ["inf:call:live", voice],
       ["inf:cards", cards],
     ]);
+  });
+});
+
+// INF-23991: a press's answer that passes the list showing it must not read as that list having come.
+describe("a click's answer that went ahead of a paired browser's updates", () => {
+  it("says the page is behind until the push it names, or the list that replaced it, has been handed on", async () => {
+    const heard: unknown[] = [];
+    const { link, socket } = await connected(
+      [],
+      (channel) => heard.push(channel),
+      (behind) => heard.push({ behind }),
+    );
+    const asked = link.invoke("inf:cards:act", ["c1", "go"]).then(() => heard.push("answered"));
+    const { id } = JSON.parse(socket.sent.at(-1) ?? "{}");
+    socket.tell({ t: "result", id, ok: true, value: {}, after: 9 });
+    await asked;
+    socket.tell({ t: "push", seq: 8, channel: "inf:event", payload: {} });
+    socket.tell({ t: "push", seq: 9, channel: "inf:replaced", payload: null, by: 11 });
+    socket.tell({ t: "push", seq: 10, channel: "inf:event", payload: {} });
+    expect(heard).toEqual([{ behind: true }, "answered", "inf:event", "inf:event"]);
+    socket.tell({ t: "push", seq: 11, channel: "inf:cards", payload: [] });
+    expect(heard.slice(4)).toEqual(["inf:cards", { behind: false }]);
   });
 });
 
