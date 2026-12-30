@@ -156,6 +156,8 @@ async function budgeted() {
         homeQuota.quota.latest(),
         Date.now(),
       ),
+    /** The budget the account's own hold names, which placed work and the crew's wakes read. */
+    held: () => world.vault.cutOff(account.id)?.budget?.usd,
     /** A lost sign-in takes no work either, and is all the account's one hold can say. */
     signedOut: () => world.vault.cutOff(account.id)?.class === "signed_out",
     /** What the rule says, from the events alone. */
@@ -195,7 +197,14 @@ describe("an account with a spending budget", () => {
                 : run.signedOut()
                   ? expected.budget
                   : undefined,
-          }).toEqual({ order, event, ...expected });
+            // A paused account's hold is not asked for: the pause already stops its work.
+            held: expected.paused || run.signedOut() ? undefined : run.held(),
+          }).toEqual({
+            order,
+            event,
+            ...expected,
+            held: run.signedOut() ? undefined : expected.budget,
+          });
         }
       }
     },
