@@ -681,6 +681,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   the account's own login folder,
   or the token command,
   address and gateway headers set up for Claude Code ("Access a company set up"),
+  the person's proxy and certificate authority ("A proxy and certificate authority") and their privacy choices ("What a person turned off"),
   and nothing ambient (`claudeEnvFor`),
   `settingSources: []`,
   `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`,
@@ -916,7 +917,14 @@ never a key (`readClaudeBedrockSetup`,
 everything else in that file stays out.
 The organization's tier ranks above flag settings and the environment in the client, so where it sets any of these keys, its own wins.
 An address alone, with no token command, also reaches sessions, as it reaches Claude Code.
-So do the custom headers a gateway asks for (`env.ANTHROPIC_CUSTOM_HEADERS`, such as a team id), from the person's settings file or, where it sets none, their login shell, whose one-time ask (`src/core/userBin.ts`) prints that key beside the reporting keys and nothing else; `claudeAccess.integration.test.ts` holds that the header reaches the gateway from each.
+So do the custom headers a gateway asks for (`env.ANTHROPIC_CUSTOM_HEADERS`,
+such as a team id),
+from the person's settings file or,
+where it sets none,
+their login shell,
+whose one-time ask (`src/core/userBin.ts`) prints that key beside the reporting keys and the privacy switches ([below](#what-a-person-turned-off)),
+and nothing else;
+`claudeAccess.integration.test.ts` holds that the header reaches the gateway from each.
 
 When either tier sets a token command, the account's access is that command (`ClaudeAuthBackend`, `src/core/claude/claudeAuth.ts`), ahead of any subscription sign-in in the store:
 

@@ -301,16 +301,17 @@ describe("Claude Code's Amazon Bedrock settings", () => {
 /**
  * INF-19683 and INF-19705: the token command, address and gateway headers a
  * person set reach every client the app starts in its environment, and the
- * flag settings hold only the line that runs the command from there; on
- * Windows they hold the command. Where the client's own configuration file
- * would replace the address or a header, the flag settings hold both too and
- * go in a file named by its path; the check of that file below says when.
+ * flag settings hold only the choice about the check of each site and the
+ * line that runs the command from there, on Windows the command itself.
+ * Where the client's own configuration file would replace the address or a
+ * header, the flag settings hold both too and go in a file named by its
+ * path; the check of that file below says when.
  *
  * Bounded check on the client library's own start of a client: every kind of
  * session, every permission mode one can ask for, every mix of the three
- * keys, a Mac, Linux and Windows, and an app environment with and without
- * headers of its own. The header texts are the forms Claude Code reads, one
- * header to a line.
+ * keys with and without that choice, a Mac, Linux and Windows, and an app
+ * environment with and without headers of its own. The header texts are the
+ * forms Claude Code reads, one header to a line.
  */
 describe("the person's Claude Code access as a client starts", () => {
   const COMMANDS = [

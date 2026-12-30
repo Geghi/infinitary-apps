@@ -280,8 +280,8 @@ describe("reading the catalog from the client", () => {
     expect(env.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
     expect(env.ANTHROPIC_BASE_URL).toBeUndefined();
-    // The user's own Claude settings are theirs; a crewmate run reads none
-    // of them, so neither does the catalog this is checked against.
+    // A crewmate run imports no settings source, so neither does the
+    // catalog this is checked against.
     expect(seen.options?.settingSources).toEqual([]);
     expect(seen.options?.strictMcpConfig).toBe(true);
   });
