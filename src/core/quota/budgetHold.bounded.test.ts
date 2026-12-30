@@ -38,6 +38,8 @@ const EVENTS = [
   "Try again",
   "the provider refuses",
   "the login changes",
+  "the sign-in is lost",
+  "the sign-in is back",
   "pause",
   "pause ends",
   "low budget saved",
@@ -118,6 +120,10 @@ async function budgeted() {
       world.vault.noteCredentialRead(account.id, { login: `key-${++logins}` });
       world.vault.noteCredentialRead(account.id, { login: `key-${++logins}` });
     },
+    "the sign-in is lost": () => world.vault.noteCutOff(account.id, { class: "signed_out" }),
+    "the sign-in is back": () => {
+      world.vault.noteAccepted(account.id);
+    },
     pause: () => {
       paused = true;
       world.vault.setEnabled(account.id, false);
@@ -136,8 +142,9 @@ async function budgeted() {
   };
   return {
     does,
-    /** A new day on the low budget, not paused. */
+    /** A new day on the low budget, signed in and not paused. */
     async begin() {
+      await does["the sign-in is back"]();
       await does["pause ends"]();
       await does["the day ends"]();
       await does["budget removed"]();
@@ -149,6 +156,8 @@ async function budgeted() {
         homeQuota.quota.latest(),
         Date.now(),
       ),
+    /** A lost sign-in takes no work either, and is all the account's one hold can say. */
+    signedOut: () => world.vault.cutOff(account.id)?.class === "signed_out",
     /** What the rule says, from the events alone. */
     expected: () => ({
       paused,
@@ -175,12 +184,18 @@ describe("an account with a spending budget", () => {
         for (const event of ["a reply is paid", ...order] as Event[]) {
           await run.does[event]();
           const stop = run.stops();
+          const expected = run.expected();
           expect({
             order,
             event,
             paused: stop?.class === "paused",
-            budget: stop?.class === "no_headroom" ? stop.budget?.usd : undefined,
-          }).toEqual({ order, event, ...run.expected() });
+            budget:
+              stop?.class === "no_headroom"
+                ? stop.budget?.usd
+                : run.signedOut()
+                  ? expected.budget
+                  : undefined,
+          }).toEqual({ order, event, ...expected });
         }
       }
     },

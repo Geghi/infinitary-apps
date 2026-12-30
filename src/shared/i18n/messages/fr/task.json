@@ -380,6 +380,7 @@
   "taskWaitBackgroundRunningSince": "Travail en arrière-plan, en cours depuis {time}",
   "taskWaitBackgroundWork": "Travail en arrière-plan",
   "taskWaitBacklog": "En attente de Démarrer",
+  "taskWaitBudget": "Budget {provider} de {budget}",
   "taskWaitChainUntil": "Attend {on}. {end} attend jusqu’à {time}",
   "taskWaitChainUpdate": "Attend {on}. {end} attend une mise à jour de l’app",
   "taskWaitChainVia": "Attend {on}, qui attend {end}",

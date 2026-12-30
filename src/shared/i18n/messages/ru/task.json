@@ -399,6 +399,7 @@
   "taskWaitBackgroundRunningSince": "Фоновая работа, выполняется с {time}",
   "taskWaitBackgroundWork": "Фоновая работа",
   "taskWaitBacklog": "Ждёт «Запустить»",
+  "taskWaitBudget": "Бюджет {provider}: {budget}",
   "taskWaitChainUntil": "Ждёт {on}. {end} ждёт до {time}",
   "taskWaitChainUpdate": "Ждёт {on}. {end} ждёт обновления приложения",
   "taskWaitChainVia": "Ждёт {on}, а та ждёт {end}",

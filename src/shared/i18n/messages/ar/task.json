@@ -437,6 +437,7 @@
   "taskWaitBackgroundRunningSince": "العمل في الخلفية، قيد التشغيل منذ {time}",
   "taskWaitBackgroundWork": "العمل في الخلفية",
   "taskWaitBacklog": "بانتظار «بدء»",
+  "taskWaitBudget": "ميزانية {provider} البالغة {budget}",
   "taskWaitChainUntil": "بانتظار {on}. {end} ينتظر حتى {time}",
   "taskWaitChainUpdate": "بانتظار {on}. {end} ينتظر تحديث التطبيق",
   "taskWaitChainVia": "بانتظار {on}، الذي ينتظر {end}",

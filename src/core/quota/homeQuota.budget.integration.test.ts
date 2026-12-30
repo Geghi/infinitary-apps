@@ -16,6 +16,7 @@ import { fixture, input, vault } from "../pi/customApiAccountsFixture";
 import { homeUsage } from "../storage/homeUsage";
 import { UsageStore } from "../storage/usageStore";
 import { crewAccountStop } from "./accountStops";
+import type { BudgetCopy } from "./budgetRows";
 import { startHomeQuota } from "./homeQuota";
 
 /**
@@ -268,9 +269,14 @@ describe("a spending budget on one of two OpenRouter accounts", () => {
  * readings, the vault's hold and the crew's stop rule.
  */
 describe("a reply that spends its account's budget", () => {
-  function booked(seed?: (userDataDir: string) => void) {
-    const world = vault(seed);
-    const db = freshDatabase();
+  function booked(
+    seed?: (userDataDir: string) => void,
+    copies: () => BudgetCopy[] = () => [],
+    /** An earlier run's vault and ledger, as a restart finds them. */
+    saved?: { world: ReturnType<typeof vault>; db: ReturnType<typeof freshDatabase> },
+  ) {
+    const world = saved?.world ?? vault(seed);
+    const db = saved?.db ?? freshDatabase();
     const served = { read: () => undefined, retryDeferred: async () => {} } as never;
     const homeQuota = startHomeQuota({
       standIns: {},
@@ -290,6 +296,7 @@ describe("a reply that spends its account's budget", () => {
       },
       auth: { catalogModels: () => [] } as never,
       broadcast: () => {},
+      copies,
     });
     const usage = homeUsage(db, {
       appLimit: () => DEFAULT_COST_LIMIT,
@@ -298,7 +305,7 @@ describe("a reply that spends its account's budget", () => {
       hearEvents: () => {},
       spent: homeQuota.noteSpend,
     });
-    return { vault: world.vault, homeQuota, usage };
+    return { vault: world.vault, homeQuota, usage, saved: { world, db } };
   }
 
   const bridge = {
@@ -396,4 +403,64 @@ describe("a reply that spends its account's budget", () => {
       expect(stop()).toBeUndefined();
     },
   );
+
+  // Review of outside issue #3155: a restart's first reading misses what other
+  // computers spent until they answer, and that lower sum ended the hold.
+  it("keeps a budget's hold after a restart that knows no copy yet, until a Save raises it", async () => {
+    const COPY_ID = "acct_copy_on_mini";
+    let homeId = "";
+    const before = booked(undefined, () => [{ accountId: COPY_ID, home: homeId }]);
+    const account = await accounts["a custom connection"](before);
+    homeId = account.id;
+    const budget = { usd: 4, period: "day" } as const;
+    await before.homeQuota.setBudget(account.id, budget);
+    for (const [accountId, cost] of [
+      [account.id, 1],
+      [COPY_ID, 3.5],
+    ] as const)
+      before.usage.recordUsage({
+        taskId: "budget-task",
+        accountId,
+        model: { provider: account.providerId, id: MODEL },
+        usage: { input: 1_000, output: 200, cost, costSource: "listed-prices" },
+      });
+    const held = before.vault.cutOff(account.id);
+    expect(held).toMatchObject({ class: "no_headroom", budget });
+
+    const after = booked(undefined, () => [], before.saved);
+    await after.homeQuota.quota.refresh("demand");
+    expect(after.homeQuota.budgetRowOf(account.id)?.budget).toMatchObject({ spent: 1 });
+    expect(after.vault.cutOff(account.id)).toEqual(held);
+
+    // A budget no larger is spent by the same replies, known here or not.
+    await after.homeQuota.setBudget(account.id, { usd: 3, period: "day" });
+    expect(after.vault.cutOff(account.id)).toMatchObject({ budget: { usd: 3, period: "day" } });
+    await after.homeQuota.setBudget(account.id, { usd: 20, period: "day" });
+    expect(after.vault.cutOff(account.id)).toBeUndefined();
+  });
+
+  // Review of outside issue #3155: an expired Bedrock sign-in took the hold's
+  // place, and kept work started on the spent budget once it was back.
+  it("holds a spent budget again as a lost sign-in ends, before the crew hears of it", async () => {
+    const home = booked(savedBedrock);
+    const account = await accounts["Amazon Bedrock"](home);
+    const budget = { usd: 4, period: "day" } as const;
+    await home.homeQuota.setBudget(account.id, budget);
+    home.usage.recordUsage({
+      taskId: "budget-task",
+      accountId: account.id,
+      model: { provider: account.providerId, id: BEDROCK_MODEL },
+      usage: { input: 1_000, output: 200, cost: 5, costSource: "listed-prices" },
+    });
+    home.vault.noteCutOff(account.id, { class: "signed_out" });
+    expect(home.vault.cutOff(account.id)?.class).toBe("signed_out");
+    const heard: unknown[] = [];
+    await Promise.resolve();
+    home.vault.onCutOffChange((id) => heard.push(home.vault.cutOff(id)?.budget));
+
+    home.vault.noteAccepted(account.id);
+
+    await vi.waitFor(() => expect(heard.length).toBeGreaterThan(0));
+    expect(heard[0]).toEqual(budget);
+  });
 });

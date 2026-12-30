@@ -342,6 +342,7 @@
   "taskWaitBackgroundRunningSince": "Công việc chạy nền, đang chạy từ {time}",
   "taskWaitBackgroundWork": "Công việc chạy nền",
   "taskWaitBacklog": "Đang chờ Bắt đầu",
+  "taskWaitBudget": "Ngân sách {budget} của {provider}",
   "taskWaitChainUntil": "Đang chờ {on}. {end} chờ đến {time}",
   "taskWaitChainUpdate": "Đang chờ {on}. {end} chờ cập nhật ứng dụng",
   "taskWaitChainVia": "Đang chờ {on}, đang chờ {end}",

@@ -342,6 +342,7 @@
   "taskWaitBackgroundRunningSince": "백그라운드 작업, {time}부터 실행 중",
   "taskWaitBackgroundWork": "백그라운드 작업",
   "taskWaitBacklog": "시작 대기 중",
+  "taskWaitBudget": "{provider} 예산({budget})",
   "taskWaitChainUntil": "{on} 기다리는 중. {end}은(는) {time}까지 대기",
   "taskWaitChainUpdate": "{on} 기다리는 중. {end}은(는) 앱 업데이트 대기",
   "taskWaitChainVia": "{on} 기다리는 중, 그 작업은 {end} 대기",

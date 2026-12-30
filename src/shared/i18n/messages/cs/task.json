@@ -399,6 +399,7 @@
   "taskWaitBackgroundRunningSince": "Práce na pozadí, běží od {time}",
   "taskWaitBackgroundWork": "Práce na pozadí",
   "taskWaitBacklog": "Čeká na „Spustit“",
+  "taskWaitBudget": "Rozpočet {budget} u poskytovatele {provider}",
   "taskWaitChainUntil": "Čeká na úkol {on}. Úkol {end} čeká do {time}",
   "taskWaitChainUpdate": "Čeká na úkol {on}. Úkol {end} čeká na aktualizaci aplikace",
   "taskWaitChainVia": "Čeká na úkol {on}, ten čeká na úkol {end}",

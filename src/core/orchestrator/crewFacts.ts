@@ -785,12 +785,13 @@ export class CrewFacts {
   spentHold(taskId: string): SpentHold | undefined {
     const held = this.accountHeld(taskId);
     if (held?.cutOff.class !== "no_headroom") return undefined;
-    const { resetsAt, model, limit } = held.cutOff;
+    const { resetsAt, model, limit, budget } = held.cutOff;
     return {
       provider: this.serveability()?.providerName(held.account) ?? held.account,
       ...(resetsAt !== undefined ? { resetsAt } : {}),
       ...(model !== undefined ? { model } : {}),
       ...(limit !== undefined ? { limit } : {}),
+      ...(budget ? { budget } : {}),
     };
   }
 

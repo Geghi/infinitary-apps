@@ -342,6 +342,7 @@
   "taskWaitBackgroundRunningSince": "バックグラウンド処理、{time} から実行中",
   "taskWaitBackgroundWork": "バックグラウンド処理",
   "taskWaitBacklog": "開始待ち",
+  "taskWaitBudget": "{provider} の予算（{budget}）",
   "taskWaitChainUntil": "{on} 待ち。{end} は {time} まで待機",
   "taskWaitChainUpdate": "{on} 待ち。{end} はアプリのアップデート待ち",
   "taskWaitChainVia": "{on} 待ち、その先は {end} 待ち",

@@ -30,6 +30,7 @@ import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import type { Computer } from "../computers/computers";
 import type { StepRunner } from "../freeze/passSteps";
 import type { AccountVault } from "../pi/accountVault";
+import { budgetSet } from "../pi/cutOffChanges";
 import type { PiAuthService } from "../pi/piAuth";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import type { StandIns } from "../standIns";
@@ -285,8 +286,10 @@ export function startHomeQuota(options: {
   /**
    * The one comparison of each budget with what its period has spent, at a
    * refresh and as each reply is recorded: a budget at nothing left holds its
-   * account until the period's end, and any other reading ends a hold a lower
-   * one set (`noteReading`).
+   * account until the period's end. No reading here ends a hold the budget
+   * set: spend only grows within a period, so a sum with more left is one that
+   * misses replies, such as those of a computer that has not said its copies
+   * since a restart. Any other hold a lower reading set ends (`noteReading`).
    */
   const compareBudgets = (
     now: number,
@@ -303,7 +306,11 @@ export function startHomeQuota(options: {
           { class: "no_headroom", resetsAt: window.resetsAtMs, budget },
           { leftPercent: 0 },
         );
-      else if (vault.noteReading(accountId, left)) endRefusedReadings(accountId);
+      else if (
+        !budgetSet(vault.cutOff(accountId), budget, now) &&
+        vault.noteReading(accountId, left)
+      )
+        endRefusedReadings(accountId);
     }
     return rows;
   };
@@ -528,6 +535,12 @@ export function startHomeQuota(options: {
       .filter((account) => vault.cutOff(account.id)?.class === "no_headroom")
       .map((account) => account.id),
   );
+  // An account holds one cut-off, so a lost sign-in or a refusal takes the
+  // place of its budget's hold. Heard here first, before the crew's lanes, so
+  // no kept work starts on a spent budget once the other cut-off ends.
+  vault.onCutOffChange((accountId) => {
+    if (!vault.cutOff(accountId)) noteSpend(accountId);
+  });
   vault.onCutOffChange((accountId) => {
     if (vault.cutOff(accountId)?.class === "no_headroom") {
       spentHeld.add(accountId);

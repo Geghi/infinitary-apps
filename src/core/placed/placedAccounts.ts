@@ -1,5 +1,4 @@
 import { type AccountView, standingCutOff } from "@shared/accounts";
-import type { CutOffClass } from "@shared/authFailure";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import { catalogEntry } from "@shared/providers";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
@@ -201,9 +200,7 @@ export class PlacedAccounts
     };
   }
 
-  signInWait(
-    machine: string,
-  ): { account: string; provider: string; class: CutOffClass; resetsAt?: number } | undefined {
+  signInWait(machine: string): ReturnType<CrewMachines["signInWait"]> {
     const now = this.options.now();
     const held = heldBySignIn(this.options.saidSignIns?.(machine), now);
     const cutOff = held ? standingCutOff(held, now) : undefined;
@@ -213,6 +210,7 @@ export class PlacedAccounts
           provider: providerWord(held.providerId),
           class: cutOff.class,
           ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
+          ...(cutOff.budget ? { budget: cutOff.budget } : {}),
         }
       : undefined;
   }

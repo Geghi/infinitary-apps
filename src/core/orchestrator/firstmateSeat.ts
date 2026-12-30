@@ -1612,7 +1612,7 @@ export class FirstmateSeat {
         },
         fromIdentity: this.boundSeat.identity,
         by: "captain",
-        ...(pause ? { reason: pause.class } : {}),
+        ...(pause ? { reason: pause.budget ? ("budget_spent" as const) : pause.class } : {}),
       };
     }
     this.captainChoseWaitingMove();

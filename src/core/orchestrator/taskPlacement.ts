@@ -1,5 +1,7 @@
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOffClass } from "@shared/authFailure";
+import type { AccountBudget } from "@shared/budget";
+import { budgetPart } from "@shared/budgetWords";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HERE, PLACE_SAID } from "@shared/deviceNames";
@@ -18,7 +20,15 @@ import { noNewWorkDayLine, noNewWorkWaitLine } from "@shared/deviceUpdateNudge";
 import { GITHUB_COM } from "@shared/forge";
 import { forgeSignInCardId } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
-import { type Said, type SaidPart, said, saidLine, wordedLine, wordSaid } from "@shared/i18n/said";
+import {
+  englishOf,
+  type Said,
+  type SaidPart,
+  said,
+  saidLine,
+  wordedLine,
+  wordSaid,
+} from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
 import { findNamedOffering, namesOffering, offeringKey, type Slot } from "@shared/modelSlots";
 import {
@@ -60,47 +70,61 @@ const FENCED_READER = contractChange("fenced-reader");
 /** How long a project's next task waits for its computer before the feed says so again. */
 export const PLACED_WAIT_DAY_MS = 24 * 60 * 60 * 1000;
 
+/** A computer's own sign-in a cut-off withholds, as its wait lines name it. */
+type HeldSignIn = {
+  provider: string;
+  class: CutOffClass;
+  resetsAt?: number;
+  budget?: AccountBudget;
+};
+
 /**
  * What a project's next task waits for on its computer, beyond the computer
  * itself being in reach: its own sign-in a cut-off withholds, any sign-in
  * at all, or its own sign-in for the host its project lives on.
  */
 export type PlacedWaitFor =
-  | { kind: "cut-off"; provider: string; class: CutOffClass; resetsAt?: number }
+  | ({ kind: "cut-off" } & HeldSignIn)
   | { kind: "no-sign-ins" }
   | { kind: "update" }
   | { kind: "forge"; host: string };
 
 /**
  * The feed's one line when a computer's only sign-in is cut off
- * (docs/helper.md, "Runs on"). A spent allowance is named as that
- * allowance, never as a sign-in.
+ * (docs/helper.md, "Runs on"). A spent allowance or spending budget is
+ * named as what it is, never as a sign-in.
  */
 export function placedCutOffWaitLine(
   subject: string,
   who: string,
-  signIn: { provider: string; class: CutOffClass; resetsAt?: number },
+  signIn: HeldSignIn,
   now: number,
 ): string {
   if (signIn.class !== "no_headroom")
     return `${subject} waits for ${who}'s own ${signIn.provider} sign-in.`;
   const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
   return reset
-    ? `${subject} waits for ${who}'s ${signIn.provider} plan's allowance, which ${reset}.`
-    : `${subject} waits for ${who}'s ${signIn.provider} plan's allowance to reset.`;
+    ? `${subject} waits for ${spentWords(who, signIn)}, which ${reset}.`
+    : `${subject} waits for ${spentWords(who, signIn)} to reset.`;
+}
+
+function spentWords(who: string, { provider, budget }: HeldSignIn): string {
+  return budget
+    ? `${who}'s ${provider} spending budget of ${englishOf(budgetPart(budget))}`
+    : `${who}'s ${provider} plan's allowance`;
 }
 
 /** Start now's refusal for the same wait. */
 export function placedCutOffStartRefusal(
   handle: string,
   who: string,
-  signIn: { provider: string; class: CutOffClass; resetsAt?: number },
+  signIn: HeldSignIn,
   now: number,
 ): string {
   if (signIn.class === "no_headroom") {
     const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
     const when = reset ? `, which ${reset}` : "";
-    return `${handle} waits for ${who}'s ${signIn.provider} plan's allowance${when}. It starts by itself once it resets, and never runs on ${HERE.this} instead.`;
+    return `${handle} waits for ${spentWords(who, signIn)}${when}. It starts by itself once it resets, and never runs on ${HERE.this} instead.`;
   }
   return `${handle} waits for ${who}'s own ${signIn.provider} sign-in, which no longer serves there. It starts by itself once it serves again, and never runs on ${HERE.this} instead.`;
 }

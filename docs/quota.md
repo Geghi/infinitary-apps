@@ -276,17 +276,24 @@ The home turns the period's estimated spend into a reading in an allowance reade
   With a reading, the account's models join the home's quota catalog as a reader's do (`readerCustomModels`, `allowanceRowProviderOf`), and routing weighs them as measured: behind an even pace to the period's end they rank ahead, past it they yield (`docs/routing.md`, "Models no allowance is read for").
   OpenRouter and Amazon Bedrock list each model once for all of a provider's accounts, so their models are measured only while every enabled account of the provider on the home has a budget reading (`payPerUseAccounts` in `buildModelsCatalog`); until then an account without one ranks exactly as one no allowance is read for.
   A copy of a home connection on a computer that runs work is routed there by the home's budget row, laid on the copy where that computer reads no row of its own (`withBudgetRows`, through `DeviceSignIns`' and Automatic placement's `laid`).
-  A spent budget lays the home's own hold, with the moment it began, on the copy's account there until the period's end (`withBudgetRows`), since work placed there reads the copy's cut-off, so a task there waits or stops at a safe point as one on the home does, and the first mate hears of the hold once.
+  A spent budget lays the home's own hold, with the moment it began, on the copy's account there until the period's end, whether or not the home's row has been read since a Save (`withBudgetRows`), since work placed there reads the copy's cut-off, so a task there waits or stops at a safe point as one on the home does, and the first mate hears of the hold once.
 - **When it is compared.**
   One comparison (`compareBudgets` in `homeQuota.ts`) runs as each reply's cost is recorded,
   the first mate's and every crewmate's (`HomeQuota.noteSpend`,
   which the usage ledger's owner calls),
-  at each allowance refresh and as a budget is saved.
+  at each allowance refresh,
+  as a budget is saved,
+  and as any other hold on the account ends,
+  since an account holds one cut-off at a time and a lost sign-in takes the place of its budget's.
   A reply's cost is known only once the reply ends, so the reply that spends the budget, and any other request already sent on the account by then, still counts past it.
 - **The hold.**
   At nothing left, the home records `no_headroom` on the account until the period's end, with the budget that set it (`CutOff.budget`).
   It stops the account's work as "An account that takes no turn" says: a running crewmate stops at its next safe point and carries on once the hold ends, and the first mate finishes its running turn.
-  Only the period's end, or a Save that raises or removes the budget (`AccountVault.setBudget`), ends it.
+  Only the period's end, an allowance reader added to the connection, or a Save that raises or removes the budget or changes its period (`AccountVault.setBudget`), ends it.
+  A reading with more left does not:
+  spend only grows within a period,
+  so a lower sum is one that misses replies,
+  such as those of a computer out of reach since the app started.
   A provider's own refusal,
   a replaced key,
   credits and Keep going on credits do not,
@@ -300,7 +307,7 @@ The home turns the period's estimated spend into a reading in an allowance reade
   which opens the account's budget sheet (`budgetSheetItem`),
   and Wait for the reset,
   with a move to another provider beside them when one can serve.
-  The Activity line, the waiting line under a crewmate's card and the first mate's own notice name the budget the same way.
+  The Activity line, the waiting line under a crewmate's card, the task's own waits, the line of a task that moved off the account or waits on another computer's, and the first mate's own notice name the budget the same way.
   Each saved budget stands on the record with its amount and period, and only a removed one as removed (`accountTrail`).
 - **A reader wins.**
   A custom connection with an allowance reader takes no budget: its reader's reading is its row, and a saved budget waits unused until the reader is removed.

@@ -399,6 +399,7 @@
   "taskWaitBackgroundRunningSince": "Praca w tle, trwa od {time}",
   "taskWaitBackgroundWork": "Praca w tle",
   "taskWaitBacklog": "Czeka na „Uruchom”",
+  "taskWaitBudget": "Budżet {budget} u dostawcy {provider}",
   "taskWaitChainUntil": "Czeka na {on}. {end} czeka do {time}",
   "taskWaitChainUpdate": "Czeka na {on}. {end} czeka na aktualizację aplikacji",
   "taskWaitChainVia": "Czeka na {on}, a to czeka na {end}",

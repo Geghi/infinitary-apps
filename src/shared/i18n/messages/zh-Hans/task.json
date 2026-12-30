@@ -342,6 +342,7 @@
   "taskWaitBackgroundRunningSince": "后台工作，自 {time} 起运行",
   "taskWaitBackgroundWork": "后台工作",
   "taskWaitBacklog": "等待开始",
+  "taskWaitBudget": "{provider} {budget}的预算",
   "taskWaitChainUntil": "正在等待 {on}。{end} 等到 {time}",
   "taskWaitChainUpdate": "正在等待 {on}。{end} 在等待应用更新",
   "taskWaitChainVia": "正在等待 {on}，它在等待 {end}",

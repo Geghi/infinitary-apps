@@ -361,6 +361,7 @@
   "taskWaitBackgroundRunningSince": "Hintergrundarbeit, läuft seit {time}",
   "taskWaitBackgroundWork": "Hintergrundarbeit",
   "taskWaitBacklog": "Wartet auf Starten",
+  "taskWaitBudget": "Budget von {budget} bei {provider}",
   "taskWaitChainUntil": "Wartet auf {on}. {end} wartet bis {time}",
   "taskWaitChainUpdate": "Wartet auf {on}. {end} wartet auf ein App-Update",
   "taskWaitChainVia": "Wartet auf {on}, das auf {end} wartet",
