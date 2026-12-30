@@ -1536,11 +1536,6 @@ The home's own working copies and each computer's that runs work go by the same 
   A contributor review's update the crewmate pushed to the contributor's repository is read from the host's own ref of the pull request's head instead, fetched here before a repair declaration's lineage read (docs/forge.md, "A requested merge").
   A story is prepared for the branch the working copy there has checked out, and at its commit, as one here is (`PlacedCopies.checkoutThere`).
   The home asks a computer for its checkout, or for another branch, only on the current work major; an older computer must update before sending another branch.
-- **One reading for a call.**
-  Each `inf:working-copy:status` starts about 28 programs on the computer holding the copy, and `prepare_change`, `open_change` and `show_merge_card` each need to know several times which commit is checked out.
-  A call reads that once and shares the answer until it settles (`withCopyReadings`, `src/core/workspace/copyReadings.ts`), for a working copy on this Mac too, and brings the branch home only when the commit it read is not already here.
-  A step of the app that can change a working copy drops the task's readings as it begins and as it ends (`changingCopy`): every order that is not a read, except the bundle, and here a rebuild's move to its new branch and an artifact's write.
-  What the crewmate commits meanwhile cannot be seen that way, so the last check before a merge card reads the working copy again (`readAgain`, `ChangePresentations.completion`), and `check_change` and the merge itself share nothing.
 - **Opening, checking and merging** stay this Mac's, with its own sign-in: a crewmate there calls `open_change`, `check_change`, `show_merge_card` and `download_artifact` as one here does, and the home does each (`inf:work:open-change`, `inf:work:check-change`, `inf:work:show-merge-card`, `inf:work:download-artifact`).
   The home serves `show_merge_card` to every computer that takes work on its own major (`takesMergeCardCall`, `src/core/placed/placedSessions.ts`).
   `prepare_change` transfers its inspected media to the home through `inf:work:prepare-change`, gated by `CHANGE_PRESENTATIONS_SINCE`; the home retains the story without publishing it (`docs/forge.md`, "Saved change stories").
