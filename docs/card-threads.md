@@ -380,7 +380,26 @@ The line reads the task's work posture, the typed state the Tasks dot reads (`Wo
 Nothing reads anyone's words.
 
 - `access`: the reply is kept, not sent.
-  The posture carries the typed cut-off (`WorkPosture.hold`: its class, the provider, a spent allowance's reset, and the model a hold for usage credits stands on), so the line names the way back the cut-off contract gives (`docs/quota.md`, "Typed cut-offs"): the reset, on its own; for a model held for usage credits, that the model needs extra usage and goes on once extra usage has room again or the plan resets; signing in again; another login or an updated client for a refusal - and, where the wait can be long, asking the first mate to move the work to another model.
+  The posture carries what holds the account,
+  a typed cut-off,
+  a pause or a used-up allowance (`WorkPosture.hold`:
+  its class,
+  `paused` when the person paused it,
+  the provider,
+  a spent allowance's reset,
+  and the model a hold for usage credits stands on),
+  so the line names the way back (`docs/quota.md`,
+  "Typed cut-offs" and "An account that takes no turn"):
+  the reset,
+  on its own;
+  for a paused account,
+  ending the pause in Settings;
+  for a model held for usage credits,
+  that the model needs extra usage and goes on once extra usage has room again or the plan resets;
+  signing in again;
+  another login or an updated client for a refusal - and,
+  where the wait can be long,
+  asking the first mate to move the work to another model.
   For a task on a computer that runs work the hold also says where that computer's own sign-in is (`where`, "on Mac mini"), and the line names it: "Claude needs you to sign in again on Mac mini."
   It never offers a Retry that cannot clear the hold.
 - `checks`: the author waits for the checks and answers when they finish (the check watch's wake).
@@ -405,7 +424,7 @@ A collapsed thread's latest line shows the same words in place of the newest mes
 The message list keeps the captain's place ("Keeping your place" below).
 While the captain reads at its foot, a message, the waiting line or `working` keeps the foot in view, each on its own: on the first mate's card its busy flag lands a render after the captain's reply, so `working` follows the reply down (INF-1231, `tests/browser/thread-working-reveal.test.tsx`).
 When the hold ends, the checks finish or the author's turn starts, the posture moves and the line with it, with no thread message; the author's answer - a line naming the captain's message in `answers_message` - ends the wait and the line.
-Every input is persisted (the card's hold, the account's cut-off, the task's check watch), so a restart or a reload shows the same line.
+Every input is persisted (the card's hold, what holds the account, the task's check watch), so a restart or a reload shows the same line.
 A first mate card has none: the paused seat writes its own saved line for every message it keeps (`docs/architecture.md` §16, "A paused seat").
 
 The author's side says the same.

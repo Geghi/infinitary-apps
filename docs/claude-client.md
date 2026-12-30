@@ -214,7 +214,17 @@ A reopened task keeps the account it ran on there while that account serves and 
 The account cards and run-out moves there are this Mac's own, one `ClaudeAccountCards` and one `ClaudeRunoutMoves` per computer, read through the computer port (`ComputerSignInsSide.now`, `startClaudeAccountCards`); an account there is named by its key (`accountKey`), and each card says where it is.
 An account there that still uses that computer's Terminal login is asked about once on its own card ("Sign in to … on … once more"), which names the organization its client last signed in under when the computer sends it (`organization` on its row), and whose Sign in starts that account's sign-in there, as its row's Sign in does; the row keeps that Sign in by the same condition as this Mac's (`asksOwnFolderSignIn`), and the card goes once the row reads its own folder, and a sign-in there that leaves it on the Terminal's login raises it again (`DeviceSignIns` `accountSignInEnded`).
 A sign-in card a turn raises, a crewmate's or the first mate's, names the account its turn was served by, by the key its row is found by (`accountKey` for a computer's own), so its Sign in, or Try again for access set up for Claude Code, lands on that account's row with that row's sign-in started; Move to another model stays the default beside it, and a card that knows no account keeps Open settings, landing on Settings → Intelligence (`authDecisionCard`).
-When a spent allowance cuts an account there off (`no_headroom`), each started task there still bound to it moves by itself between turns, with its conversation, to the account of that computer's own with the most room that serves its model and allows its project, ranked by room alone as on this Mac (`compareRunOutRoom`), never to this Mac's or another computer's (`claudeRunOutTarget`, `AccountSelector.runOutTarget`, `TaskMoves.switchAccount`), and its timeline and the feed say so.
+When an account there takes no crew turn for its spent allowance (`no_headroom`;
+`docs/quota.md`,
+"An account that takes no turn"),
+each started task there still bound to it moves by itself between turns,
+with its conversation,
+to the account of that computer's own with the most room that serves its model and allows its project,
+ranked by room alone as on this Mac (`compareRunOutRoom`),
+never to this Mac's or another computer's (`claudeRunOutTarget`,
+`AccountSelector.runOutTarget`,
+`TaskMoves.switchAccount`),
+and its timeline and the feed say so.
 When no account there its project allows has room, the task waits; a switch card names the computer and offers only an account there with room its project allows (`AccountSelector.roomElsewhere`).
 A computer that has said nothing of its sign-ins since a restart keeps its cards until it does, and one the home lets go takes them with it.
 Each sync of the cards and moves, on the tick or after a change to the task record, runs inside one read projection of the task record and the facts it composes (`TaskService.readProjection`), so it narrows each computer's last report at most once, however many tasks wait on a spent account there, and it reads each computer's sign-ins once, however many accounts it asks about.
@@ -232,7 +242,22 @@ then the least recently used.
 Only an account that stopped serving moves work by itself; spend priority, the allowance band and the pin never start a move, and nothing moves back when the old account resets.
 The first mate moves by itself when its own account cannot serve it (run out, signed out, refused, client missing) or runs on credits: at an idle boundary it moves to the account of its provider on All projects with the most room, then one with no reading, then one serving on credits (`FirstmateSeat.climbLadder`, `Flagship.sibling`), never to one a spent allowance still holds.
 What the cut-off turn read and anything else held for the old account is due at once on the new one (`LaneHolds.endOutage`), and the move leaves one feed line.
-Crew work moves by itself when a spent allowance cuts its Claude account off (`no_headroom`): each started task still bound to it moves between turns, with its conversation, to the Claude account with the most room that serves its model and allows its project (`ClaudeRunoutMoves`, `AccountSelector.runOutTarget`, `TaskMoves.switchAccount`; on a computer that runs work, among that computer's own accounts, "On a computer that runs work" above), and its timeline and the feed say so; a task mid-turn moves once its turn ends, and a task whose work is crossing to another computer (`docs/helper.md`, "The work crossing") is tried again at the next sync once the work has crossed.
+Crew work moves by itself when a spent allowance stops its Claude account,
+refused by Claude or read as used up with Keep going on credits off (`no_headroom`;
+`docs/quota.md`,
+"An account that takes no turn"):
+each started task still bound to it moves between turns,
+with its conversation,
+to the Claude account with the most room that serves its model and allows its project (`ClaudeRunoutMoves`,
+`AccountSelector.runOutTarget`,
+`TaskMoves.switchAccount`;
+on a computer that runs work,
+among that computer's own accounts,
+"On a computer that runs work" above),
+and its timeline and the feed say so;
+a task mid-turn moves once its turn ends,
+and a task whose work is crossing to another computer (`docs/helper.md`,
+"The work crossing") is tried again at the next sync once the work has crossed.
 What waited for the spent account's reset goes to the other account at once; a word the cut-off turn already put in the conversation it carries goes as the short retry line, never a second copy (`docs/inbox.md`, "The honest retry").
 When no account its project allows has room, the task waits, and the first mate's card ("Move waiting Claude work to …?") offers only an account with room that the waiting tasks' projects allow and lists the work it moves in two counted groups, the tasks whose lane holds a turn waiting to run (`CrewFacts.servesTurn`), stopped until the reset, then the idle tasks that move along with the click; the captain's click moves each listed task still idle on the spent account to that account on the same model, and a card raised by an earlier version, whose Move carries no task list, moves nothing and says the offer is outdated.
 `ClaudeAccountCards` (`syncSwitch` on a spent active account, and `syncNoActiveProviderSwitch` whenever no account is active) and `claudeSwitchCard` also serve one-active providers (`accountMode: "one_active"`, such as Antigravity): on a run-out (`no_headroom`) with work waiting and another account with room, or whenever no account is active (paused, removed, or resumed without an active pin) with work waiting and an account with room, the card asks "Make B the active Antigravity account?" with `Make B active` and `Keep waiting` (while none is active, one card per provider lists all its waiting work, bound and unbound, and withdraws with "Nothing waits on it now" once an account becomes active).
