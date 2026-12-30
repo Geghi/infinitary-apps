@@ -4,9 +4,10 @@ import { changingCopy, copyReading, readAgain, withCopyReadings } from "./copyRe
 
 // Formal verification, bounded check. Intent (issue #2711): a call shares one reading of a
 // working copy, and that reading must never outlive a step that can change the copy. The rules:
-// an answer is never older than the last change the app finished before the ask; an ask after
-// `readAgain` is never answered from before it; and with nothing between two asks of one call,
-// the second reads nothing. Every order of the events below, up to LENGTH of them, runs on the
+// an answer is never older than the last change the app finished before the ask; an ask is never
+// answered by a reading that began before a change the app has since begun or ended, or before
+// its own call's `readAgain`; and with none of those between two asks of one call, the second
+// reads nothing. Every order of the events below, up to LENGTH of them, runs on the
 // real module; the copy is a count its changes move.
 
 const EVENTS = [
@@ -22,7 +23,7 @@ const EVENTS = [
   "first reads again",
 ] as const;
 type Event = (typeof EVENTS)[number];
-const LENGTH = 5;
+const LENGTH = 6;
 
 /** Lets every settled promise reach whoever waits on it. */
 const settled = async () => {
@@ -58,7 +59,10 @@ async function runningCall() {
   };
 }
 
-type Ask = { by: string; atLeast: number; answer: Promise<number>; read: boolean };
+/** `began` is the event a reading began at. */
+type Reading = { version: number; began: number };
+/** `version` and `began` are the oldest an answer to this ask may be. */
+type Ask = { by: string; oldest: Reading; answer: Promise<Reading> };
 
 async function run(order: readonly Event[]): Promise<void> {
   let version = 0;
@@ -74,7 +78,9 @@ async function run(order: readonly Event[]): Promise<void> {
     ended: await runningCall(),
   };
   await calls.ended.end();
-  const floor: Record<string, number> = { first: 0, second: 0, ended: 0 };
+  let now = 0;
+  /** The last event after which each call must read anew. */
+  const anew: Record<string, number> = { first: 0, second: 0, ended: 0 };
   /** What each call may still share: false once anything could have made its reading old. */
   const shares: Record<string, boolean> = { first: false, second: false, ended: false };
 
@@ -84,13 +90,13 @@ async function run(order: readonly Event[]): Promise<void> {
     await calls[by].step(() => {
       const answer = copyReading("t-1", "checkout", async () => {
         reads++;
-        const seen = version;
+        const seen = { version, began: now };
         const gate = deferred<void>();
         held.push(() => gate.resolve());
         await gate.promise;
         return seen;
       });
-      asks.push({ by, atLeast: Math.max(finished, floor[by] ?? 0), answer, read: false });
+      asks.push({ by, oldest: { version: finished, began: anew[by] ?? 0 }, answer });
     });
     const read = reads > before;
     if (mayShare) expect(read, `${order.join(", ")}: ${by} read again for nothing`).toBe(false);
@@ -99,10 +105,14 @@ async function run(order: readonly Event[]): Promise<void> {
     if (by === "ended") expect(read, `${order.join(", ")}: an ended call shared`).toBe(true);
   };
   const stale = () => {
-    for (const by of Object.keys(shares)) shares[by] = false;
+    for (const by of Object.keys(shares)) {
+      shares[by] = false;
+      anew[by] = now;
+    }
   };
 
   for (const event of order) {
+    now++;
     if (event === "first asks") await ask("first");
     else if (event === "second asks") await ask("second");
     else if (event === "ended asks") await ask("ended");
@@ -123,17 +133,21 @@ async function run(order: readonly Event[]): Promise<void> {
       stale();
     } else {
       await calls.first.step(() => readAgain("t-1"));
-      floor.first = version;
+      anew.first = now;
       shares.first = false;
     }
   }
   for (const answer of held) answer();
   held = [];
-  for (const { by, atLeast, answer } of asks)
-    expect(
-      await answer,
-      `${order.join(", ")}: ${by} was told of an older copy`,
-    ).toBeGreaterThanOrEqual(atLeast);
+  for (const { by, oldest, answer } of asks) {
+    const { version: told, began } = await answer;
+    expect(told, `${order.join(", ")}: ${by} was told of an older copy`).toBeGreaterThanOrEqual(
+      oldest.version,
+    );
+    expect(began, `${order.join(", ")}: ${by} shared across a change`).toBeGreaterThanOrEqual(
+      oldest.began,
+    );
+  }
   change?.end();
   await calls.first.end();
   await calls.second.end();
@@ -159,7 +173,7 @@ describe("a call's shared reading of a working copy", () => {
       await run(order);
       tried++;
     }
-    expect(tried).toBeGreaterThan(10_000);
+    expect(tried).toBeGreaterThan(50_000);
   }, 60_000);
 
   it("keeps no reading that failed or that nothing could answer, and each task's own", async () => {
