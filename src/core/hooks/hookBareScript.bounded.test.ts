@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { crewActionsLines } from "@shared/crewActionsActions";
 import type { ApprovedHook, SavedHooks } from "@shared/hooks";
 import { expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -109,7 +110,16 @@ const INTERPRETERS = {
     options: ["", "-w ", "-I lib ", "-- "],
   },
 };
-const LEADS = ["", "true && ", "GUARD=on ", "env ", "exec "];
+const LEADS = [
+  "",
+  "true && ",
+  "GUARD=on ",
+  "env ",
+  "exec ",
+  "nice -n 10 ",
+  "env -u NAME ",
+  "2>/dev/null ",
+];
 const NAMES = ["guard", "guard.txt"];
 const FORMS = [
   (name: string) => name,
@@ -141,7 +151,7 @@ it.skipIf(process.platform === "win32")(
         ),
       ),
     );
-    expect(cases).toHaveLength(5 * 5 * 4 * 2 * 4);
+    expect(cases).toHaveLength(5 * 8 * 4 * 2 * 4);
 
     const one = async ({ command, name, script }: (typeof cases)[number], each: Person) => {
       const ran = join(each.work, RAN);
@@ -207,6 +217,23 @@ it.each([
   "cat | python3 2>/dev/null guard.py",
   "python3 -W ignore hooks/guard.py",
   "env hooks/guard.sh",
+  "exec -a name python3 guard.py",
+  "/usr/bin/time -f %e python3 guard.py",
+  "bash +x guard",
+  "python3 \\\n  guard.py",
+  "python3 -c '\nimport sys\n' && python3 guard.py",
+  "cat <<'EOF' >/dev/null\ndon't\nEOF\npython3 guard.py",
+  "# don't let it go\npython3 guard.py",
+  "exec 2>> logs/hook.log; python3 guard.py",
+  "(cd ~/hooks && make); python3 guard.py",
+  "pushd ~/hooks && popd && python3 guard.py",
+  'cd "$HOOKS" && python3 guard.py',
+  "at=`cd ~/hooks && pwd`; python3 guard.py",
+  "case $(cat) in *rm*) python3 guard.py ;; esac",
+  "GUARD=$(date) python3 guard.py",
+  "cd $(git rev-parse --show-toplevel) && python3 guard.py",
+  "python %CLAUDE_PROJECT_DIR%\\guard.py",
+  "python %CD%\\guard.py",
 ])("lists a user hook as Not run when its script is the working copy's: %s", async (command) => {
   const row = await only(person().open("user", command));
   expect(row.hook.notRun).toBe("working-copy-file");
@@ -230,6 +257,17 @@ it.each([
   "env LINT=src/lint make lint",
   "python3 /opt/company/guard.py lint guard.py",
   "python3 $GUARDS guard.py",
+  "npx eslint $(git ls-files) src/lint",
+  "exec >> logs/hook.log 2>&1; ~/hooks/guard.sh",
+  "python3 -c '\np = 1\nif \"src/lint\" in str(p):\n  pass\n'",
+  "python3 - <<'EOF'\nif 'src/lint' in '':\n  pass\nEOF",
+  "make lint # or; python3 guard.py",
+  "python3 \\\n  /opt/company/guard.py",
+  "bash +x /opt/company/guard.sh",
+  "python %USERPROFILE%\\.claude\\hooks\\guard.py",
+  "cd ~/.claude/hooks && python3 guard.py",
+  "cd /opt/company || exit 2; python3 guard.py",
+  "env -C ~/hooks python3 guard.py",
 ])("reads no script in the ordinary words of: %s", async (command) => {
   const each = person();
   // A file by each word's name is in the project's folder, so only the word's place keeps it out.
@@ -240,5 +278,58 @@ it.each([
     expect(hook.notRun, source).toBeUndefined();
     expect(hook.files, source).toEqual([]);
     expect(hook.parts, source).toEqual([command]);
+  }
+});
+
+/** A project whose top folder and a folder within it each hold a script by every one of these names. */
+function twoFolders() {
+  const each = person();
+  for (const folder of ["", ".claude/hooks", "scripts", "packages/a/scripts"]) {
+    mkdirSync(join(each.project, folder), { recursive: true });
+    for (const name of ["index.js", "guard.rb", "guard.ts", "guard.py", "check.sh"])
+      writeFileSync(join(each.project, folder, name), "exit 0\n");
+  }
+  return each;
+}
+
+// docs/hooks.md, "Kept copies": a project file with no kept copy is Not run.
+it.each([
+  "cd .claude/hooks && node index.js",
+  "cd packages/a && bash scripts/check.sh",
+  "cat | (cd .claude && cd hooks; python3 guard.py)",
+  "ruby -C .claude/hooks guard.rb",
+  "bun --cwd=.claude/hooks guard.ts",
+  "env --chdir .claude/hooks python3 guard.py",
+])(
+  "never keeps the project's top file for one in the folder the line is in: %s",
+  async (command) => {
+    const { hook } = await only(twoFolders().open("project", command));
+    expect(hook.files).toEqual([]);
+    expect(hook.notRun).toBe("working-copy-file");
+  },
+);
+
+it.each([
+  ["(cd packages/a && make lint); bash scripts/check.sh", "scripts/check.sh"],
+  ["cd packages && make lint; cd ..; python3 guard.py", "guard.py"],
+  ["pushd packages; make lint; popd; python3 guard.py", "guard.py"],
+  ["bun --cwd packages lint; python3 guard.py", "guard.py"],
+])("keeps the project's top file once the line is back there: %s", async (command, file) => {
+  const each = twoFolders();
+  const { hook } = await only(each.open("project", command));
+  expect(hook.notRun).toBeUndefined();
+  expect(hook.files.map(({ path }) => path)).toEqual([join(each.project, file)]);
+});
+
+// The first mate says why calls are stopped only when the state it reads says so.
+it("tells the first mate that such a hook stops every call", async () => {
+  const each = person();
+  writeFileSync(join(each.project, "guard.py"), "exit 2\n");
+  for (const source of ["user", "project"] as const) {
+    const hooks = each.open(source, "python3 guard.py");
+    const read = async () => crewActionsLines.hooks.readValue(await hooks.view());
+    expect((await read()).hooks[0]?.state).toBe(source === "user" ? "not-run" : "off");
+    each.approvedBefore((await only(hooks)).hook);
+    expect((await read()).hooks[0]?.state).toBe("stops-every-call");
   }
 });

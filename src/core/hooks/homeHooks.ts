@@ -75,10 +75,12 @@ function hookName(hook: Pick<FoundHook, "source" | "project" | "command">): stri
 }
 
 /** Why a hook turned on with no copy of the script it names stops its calls, in the words the crewmate reads. */
-function unkeptWords(script: string): string {
+function unkeptWords(script: string, source: FoundHook["source"]): string {
   const name = script.length > 200 ? `${script.slice(0, 199)}…` : script;
+  // Only a project's hook can keep a copy of a project file, so another cannot be turned on again as written.
+  const again = source === "project" || source === "project-local";
   // i18n-exempt: served to the crewmate's model, never shown
-  return `the captain turned it on while Infinitary kept no copy of ${name}, which it runs; in Settings, General, under Hooks, the captain can turn it on again or off`;
+  return `the captain turned it on while Infinitary kept no copy of ${name}, which it runs; in Settings, General, under Hooks, the captain can turn it off, or ${again ? "press Turn on again where its row offers that" : "write the script's full path in its command and then turn it on again"}`;
 }
 
 export function hookRunOf(hook: ApprovedHook): HookRun {
@@ -86,7 +88,7 @@ export function hookRunOf(hook: ApprovedHook): HookRun {
   return {
     id: hook.id,
     name: hookName(hook),
-    ...(unkept !== undefined ? { refuse: unkeptWords(unkept) } : {}),
+    ...(unkept !== undefined ? { refuse: unkeptWords(unkept, hook.source) } : {}),
     event: hook.event,
     matcher: hook.matcher,
     timeout: hook.timeout,

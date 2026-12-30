@@ -76,21 +76,54 @@ A word with no folder in it, such as `guard.py`, counts as a file only where the
   as in `python3 guard.py`,
   `bash -e "guard"` and `bash < guard.sh`.
   The program may be named by its path, with a version (`python3.12`), or as `nodejs` or `py`.
-  It may stand behind a variable (`LINT=1 python3 guard.py`), `env`, `nohup`, `nice`, `exec`, `command`, `time`, `!`, `{` or a word such as `if`.
+  It may stand behind a redirection (`2>/dev/null python3 guard.py`),
+  a variable (`LINT=1 python3 guard.py`),
+  `env`,
+  `nohup`,
+  `nice`,
+  `exec`,
+  `command` or `time` with their options (`nice -n 10 python3 guard.py`),
+  `!`,
+  `{` or a word such as `if`.
+  A line broken after a backslash is read as one line.
 - After `bun` the name needs an ending, as in `bun guard.ts`, since `bun lint` runs a package's script.
 
 Such a name is the project folder's file: a project hook keeps a copy of it, and a user hook, or a project hook whose folder holds no such file, is Not run, as for any project file with no kept copy.
+
+#### After the line changes folder
+
+A line may change folder with `cd`,
+`chdir` or `pushd`,
+or for one program with `env -C`,
+`ruby -C` or `bun --cwd`.
+Infinitary reads the change as made, and undoes it after `popd` or the closing parenthesis it was made in.
+There a relative path or a name alone is never looked up in the project's top folder,
+where another file may have that name:
+
+- In a folder of the project,
+  or one Infinitary cannot tell (`cd "$DIR"`),
+  the script has no kept copy,
+  so `cd .claude/hooks && node index.js` is Not run.
+- In an absolute folder or one under the home folder,
+  as in `cd ~/.claude/hooks && python3 guard.py`,
+  a name alone is not a project file.
+  The hook runs it there with no kept copy, and the row lists no fingerprint for it.
+
+#### Words left as they are
 
 Every other word with no folder is left as it is,
 such as an argument after the script,
 an option's value (`python3 -W ignore`),
 a module after `-m`,
 code after `-c`,
+a word in a comment or in text over several lines, in quotes or after `<<`,
+a path that starts with a variable such as `%USERPROFILE%` (but not `%CLAUDE_PROJECT_DIR%` or `%CD%`),
 and any argument of a program not named above (`npx eslint index.js`).
 Where Infinitary cannot tell whether such a program runs the word as a script,
 the row says nothing about it:
 it lists a fingerprint only for each file it keeps a copy of,
 so a script with no such line has no kept copy.
+A command inside a double-quoted substitution, as in `out="$(python3 guard.py)"` is not read either, nor one between backquotes behind a program's name.
 An option Infinitary does not know is read as one that takes no value.
 A value after it is then read as the script, so the row says Not run, that the command names a project file Infinitary cannot keep a copy of, when the project's folder holds no file by that name.
 
@@ -98,10 +131,16 @@ A hook turned on by a version that did not read its script's name was kept with 
 It stops every call it covers,
 and fails every result after one,
 with words that name the script,
-until the person turns it on again or off (`unkeptScript`);
-its row shows Changed,
-or Removed,
-and says so.
+until the person turns it on again or off (`unkeptScript`).
+Its row says so beside Changed,
+Removed or Not run,
+and names Turn on again only where it has that button:
+for a hook whose command still names a file with no kept copy,
+as every user hook of this kind does,
+it says to turn the hook off,
+or to write the script's full path in its command and turn it on again,
+and for another without the button, to turn it off.
+The first mate reads such a hook as `stops-every-call`.
 
 ### When its source changes
 

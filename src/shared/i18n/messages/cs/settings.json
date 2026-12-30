@@ -1510,6 +1510,8 @@
   "settingsHooksStateOn": "Zapnuto",
   "settingsHooksStateRemoved": "Odebráno",
   "settingsHooksStopsNote": "Schválená kopie níže uvádí skript, jehož kopii si aplikace Infinitary neuchovala. Zastaví každé volání, na které se vztahuje, dokud tento hook znovu nezapnete nebo nevypnete.",
+  "settingsHooksStopsOffNote": "Schválená kopie níže uvádí skript, jehož kopii si aplikace Infinitary neuchovala. Zastaví každé volání, na které se vztahuje, dokud tento hook nevypnete.",
+  "settingsHooksStopsPathNote": "Schválená kopie níže uvádí skript, jehož kopii si aplikace Infinitary neuchovala. Zastaví každé volání, na které se vztahuje, dokud tento hook nevypnete, nebo do jeho příkazu nezapíšete úplnou cestu ke skriptu a znovu ho nezapnete.",
   "settingsHooksTimeLimit": "Časový limit: {seconds} s",
   "settingsHooksTurnOff": "Vypnout",
   "settingsHooksTurnOn": "Zapnout",

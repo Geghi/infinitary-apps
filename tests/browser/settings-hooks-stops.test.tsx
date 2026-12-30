@@ -36,17 +36,36 @@ const ROW: HookRow = {
   stops: true,
 };
 
-test("Hooks says a hook turned on with no copy of its script stops its calls", async () => {
+async function openHooks(row: HookRow) {
   await openSize();
   const bridge = fakeBridge({
     ...freshHome(),
-    "inf:settings:hooks:get": { enabled: true, rows: [ROW], written: [], organization: [] },
+    "inf:settings:hooks:get": { enabled: true, rows: [row], written: [], organization: [] },
   });
   await openWindow(bridge);
   await userEvent.click(page.getByRole("button", { name: "Settings", exact: true }));
+}
+
+const again = () => page.getByRole("button", { name: m.settingsHooksTurnOnAgain() });
+
+test("Hooks says a hook turned on with no copy of its script stops its calls", async () => {
+  await openHooks(ROW);
   await expect.element(page.getByText(m.settingsHooksStopsNote())).toBeVisible();
   await expect.element(page.getByText(m.settingsHooksChangedNote())).not.toBeInTheDocument();
-  await expect
-    .element(page.getByRole("button", { name: m.settingsHooksTurnOnAgain() }))
-    .toBeVisible();
+  await expect.element(again()).toBeVisible();
+});
+
+test("Hooks names no Turn on again where the stopping hook's row has none", async () => {
+  await openHooks({
+    ...ROW,
+    hook: { ...ROW.hook, source: "user", files: [], notRun: "working-copy-file" },
+  });
+  await expect.element(page.getByText(m.settingsHooksStopsPathNote())).toBeVisible();
+  await expect.element(again()).not.toBeInTheDocument();
+});
+
+test("Hooks says to turn off a stopping hook that is no longer where it was found", async () => {
+  await openHooks({ ...ROW, state: "removed" });
+  await expect.element(page.getByText(m.settingsHooksStopsOffNote())).toBeVisible();
+  await expect.element(again()).not.toBeInTheDocument();
 });

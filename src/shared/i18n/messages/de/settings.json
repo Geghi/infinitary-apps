@@ -1444,6 +1444,8 @@
   "settingsHooksStateOn": "An",
   "settingsHooksStateRemoved": "Entfernt",
   "settingsHooksStopsNote": "Die Fassung, die du freigegeben hast, unten, nennt ein Skript, von dem Infinitary keine Kopie behalten hat. Sie stoppt jeden Aufruf, für den sie gilt, bis du diesen Hook wieder einschaltest oder ausschaltest.",
+  "settingsHooksStopsOffNote": "Die Fassung, die du freigegeben hast, unten, nennt ein Skript, von dem Infinitary keine Kopie behalten hat. Sie stoppt jeden Aufruf, für den sie gilt, bis du diesen Hook ausschaltest.",
+  "settingsHooksStopsPathNote": "Die Fassung, die du freigegeben hast, unten, nennt ein Skript, von dem Infinitary keine Kopie behalten hat. Sie stoppt jeden Aufruf, für den sie gilt, bis du diesen Hook ausschaltest oder den vollständigen Pfad des Skripts in seinen Befehl schreibst und ihn wieder einschaltest.",
   "settingsHooksTimeLimit": "Zeitlimit: {seconds} Sek.",
   "settingsHooksTurnOff": "Ausschalten",
   "settingsHooksTurnOn": "Einschalten",

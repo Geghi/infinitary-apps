@@ -425,24 +425,22 @@ function HookEntry({
       </div>
       {hook.notRun ? <div style={QUIET}>{hookNotRunWords(hook.notRun)}</div> : null}
       <HookRuns hook={hook} />
-      {approved && state !== "on" ? (
-        <ApprovedCopy approved={approved} state={state} stops={row.stops ?? false} />
-      ) : null}
+      {approved && state !== "on" ? <ApprovedCopy row={row} approved={approved} /> : null}
       <SettingError error={error ?? null} />
     </div>
   );
 }
 
+/** What ends a hook's stopping, naming Turn on again only where the row has that button. */
+function stopsWords({ hook, state }: HookRow): string {
+  if (hook.notRun === "working-copy-file") return m.settingsHooksStopsPathNote();
+  return hook.notRun || state === "removed"
+    ? m.settingsHooksStopsOffNote()
+    : m.settingsHooksStopsNote();
+}
+
 /** The copy that keeps running while its source changed or went, or that stops its calls. */
-function ApprovedCopy({
-  approved,
-  state,
-  stops,
-}: {
-  approved: ApprovedHook;
-  state: HookRow["state"];
-  stops: boolean;
-}) {
+function ApprovedCopy({ row, approved }: { row: HookRow; approved: ApprovedHook }) {
   return (
     <div
       data-hook-approved=""
@@ -455,9 +453,9 @@ function ApprovedCopy({
       }}
     >
       <div style={QUIET}>
-        {stops
-          ? m.settingsHooksStopsNote()
-          : state === "removed"
+        {row.stops
+          ? stopsWords(row)
+          : row.state === "removed"
             ? m.settingsHooksRemovedNote()
             : m.settingsHooksChangedNote()}
       </div>
