@@ -303,6 +303,9 @@ Initial thread history resolves before a body is born, so a card/pair is not bor
 Stage widths and folded rails resolve without easing; widths never tween.
 The shell stays at the previous height, bounded by current chrome and the stage envelope, until the shown entry is ready, then eases height only over the shared 360ms with the glide (`--ease-out`) and a fixed centre.
 An entry revealed by expiry follows the held shell again while its body is pending, rather than keeping its unseen natural layout, so later body growth cannot move a control during a pointer press.
+It is never shorter than its own layout:
+a card maximized before its body arrives has the whole room at once,
+so it stays inside the window and clear of the stack's arrows however late the body is (`tests/browser/card-maximize-slow-body.test.tsx`).
 The easing ends when its animation finishes, even before the deadline the shell read from the page's clock: the animation's clock can start a frame earlier, and the shown card settles then, so the next successor is prepared (INF-624).
 A press on the card holds it still until the release, so the control under the pointer stays under it, then settles at once.
 The hold starts in the window's capture phase, before any document listener: a document listener's state change can make React commit the card's pending growth, and the shell's watchers move it in a microtask before the next listener runs.

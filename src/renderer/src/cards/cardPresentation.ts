@@ -142,9 +142,10 @@ export function useCardPresentation(
   safety: string,
   ready: boolean,
   onSettled?: (entry: string) => void,
+  revealed = false,
 ) {
-  const latest = useRef({ entry, documentKey, safety, ready });
-  latest.current = { entry, documentKey, safety, ready };
+  const latest = useRef({ entry, documentKey, safety, ready, revealed });
+  latest.current = { entry, documentKey, safety, ready, revealed };
   const onSettledRef = useRef(onSettled);
   onSettledRef.current = onSettled;
   const scheduleRef = useRef<() => void>(() => {});
@@ -238,7 +239,10 @@ export function useCardPresentation(
       });
     const target = boundedShell(natural, chrome, cap);
     if (held.waiting && !current.ready) {
-      shell.style.height = `${boundedShell(visible || target, chrome, cap)}px`;
+      // Shown before its body drew, the card is never shorter than it lays
+      // out: a maximized card's floor is the whole room it has.
+      const height = current.revealed ? Math.max(visible, target) : visible || target;
+      shell.style.height = `${boundedShell(height, chrome, cap)}px`;
       shell.dataset.cardGeometry = "waiting";
       return;
     }
@@ -377,9 +381,9 @@ export function useCardPresentation(
   };
   const present = entry !== null;
   useLayoutEffect(() => {
-    latest.current = { entry, documentKey, safety, ready };
+    latest.current = { entry, documentKey, safety, ready, revealed };
     scheduleRef.current();
-  }, [entry, documentKey, safety, ready]);
+  }, [entry, documentKey, safety, ready, revealed]);
   useLayoutEffect(() => {
     if (!present) return;
     const shell = ref.current;
