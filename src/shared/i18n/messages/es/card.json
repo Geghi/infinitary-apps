@@ -1196,6 +1196,7 @@
   "cardThreadWaitPaused": "Guardado, aún sin enviar: tu cuenta de {provider} está en pausa. Le llega a {who} por sí solo en cuanto termines la pausa en Configuración.",
   "cardThreadWaitReworkAuthor": "Respondido. {who} todavía está actualizando esta tarjeta para la nueva versión, y vuelve a ti cuando termine.",
   "cardThreadWaitReworkChecks": "Respondido. Las comprobaciones se están ejecutando en la nueva versión, y esta tarjeta vuelve a ti cuando terminen.",
+  "cardThreadWaitReworkDecision": "Respondido. Esta tarjeta vuelve a ti cuando su nueva versión esté lista para que decidas.",
   "cardThreadWhoCaptain": "Tú",
   "cardThreadWhoCrewmate": "Tripulante",
   "cardThreadWhoFirstmate": "Oficial",

@@ -1254,6 +1254,7 @@
   "cardThreadWaitPaused": "Uloženo, zatím neodesláno: váš účet {provider} je pozastavený. Jakmile pozastavení v Nastavení ukončíte, dostane zprávu automaticky {who}.",
   "cardThreadWaitReworkAuthor": "Zodpovězeno. {who} ještě tuto kartu upravuje pro novou verzi; až bude hotovo, karta se vám vrátí.",
   "cardThreadWaitReworkChecks": "Zodpovězeno. Na nové verzi běží kontroly a tato karta se vám vrátí, až doběhnou.",
+  "cardThreadWaitReworkDecision": "Zodpovězeno. Tato karta se vám vrátí, až bude její nová verze připravená k vašemu rozhodnutí.",
   "cardThreadWhoCaptain": "Vy",
   "cardThreadWhoCrewmate": "Posádka",
   "cardThreadWhoFirstmate": "Důstojník",

@@ -1080,6 +1080,7 @@
   "cardThreadWaitPaused": "Đã lưu, chưa gửi: tài khoản {provider} của bạn đang tạm dừng. Tin nhắn sẽ tự gửi tới {who} khi bạn kết thúc tạm dừng trong Cài đặt.",
   "cardThreadWaitReworkAuthor": "Đã trả lời. {who} vẫn đang cập nhật thẻ này cho phiên bản mới, và thẻ sẽ quay lại với bạn khi xong.",
   "cardThreadWaitReworkChecks": "Đã trả lời. Các kiểm tra đang chạy trên phiên bản mới, và thẻ này sẽ quay lại với bạn khi chúng hoàn tất.",
+  "cardThreadWaitReworkDecision": "Đã trả lời. Thẻ này sẽ quay lại với bạn khi phiên bản mới sẵn sàng để bạn quyết định.",
   "cardThreadWhoCaptain": "Bạn",
   "cardThreadWhoCrewmate": "Thủy thủ",
   "cardThreadWhoFirstmate": "Thuyền phó",

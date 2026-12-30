@@ -1254,6 +1254,7 @@
   "cardThreadWaitPaused": "Zapisano, jeszcze nie wysłano: twoje konto {provider} jest wstrzymane. {who} dostanie wiadomość automatycznie, gdy zakończysz pauzę w Ustawieniach.",
   "cardThreadWaitReworkAuthor": "Odpowiedź wysłana. {who} nadal aktualizuje tę kartę do nowej wersji – karta wróci do ciebie, gdy to się skończy.",
   "cardThreadWaitReworkChecks": "Odpowiedź wysłana. Kontrole nowej wersji trwają – karta wróci do ciebie, gdy się zakończą.",
+  "cardThreadWaitReworkDecision": "Odpowiedź wysłana. Karta wróci do ciebie, gdy jej nowa wersja będzie gotowa do twojej decyzji.",
   "cardThreadWhoCaptain": "Ty",
   "cardThreadWhoCrewmate": "Załoga",
   "cardThreadWhoFirstmate": "Oficer",
