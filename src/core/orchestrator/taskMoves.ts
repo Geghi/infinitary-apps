@@ -1048,13 +1048,11 @@ export class TaskMoves {
         );
         const level = preview.result.servedBucket ?? preview.result.bucket;
         return {
-          told,
-          target: {
-            model: choice,
-            ...(accountId ? { accountId } : {}),
-            thinkingLevel: this.effortFor(record, choice, level),
-            providerName: toName,
-          },
+          model: choice,
+          ...(accountId ? { accountId } : {}),
+          thinkingLevel: this.effortFor(record, choice, level),
+          providerName: toName,
+          ...(told ? { after: told } : {}),
         };
       };
       const router = this.options.router;
@@ -1062,8 +1060,7 @@ export class TaskMoves {
       if (!prepared) return;
       this.host.clearSignInCard(taskId);
       this.options.inbox.holds.movedProvider(taskId, { keepCrashHold: ask.keepCrashHold === true });
-      await prepared.told;
-      const resumed = await this.host.resumeTask(taskId, "switch-reopen", prepared.target);
+      const resumed = await this.host.resumeTask(taskId, "switch-reopen", prepared);
       if (this.carrying.has(taskId)) this.host.carryOn(resumed);
       else if (deliver) this.host.deliverPendingToTask(resumed);
     } catch (caught) {

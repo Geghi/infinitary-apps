@@ -233,13 +233,13 @@ export async function switchTaskAccount(
     // account way included) answers it.
     const keepCrashHold = ranOut?.asked ? ranOut.asked.keepCrashHold === true : true;
     options.inbox.holds.movedProvider(taskId, { keepCrashHold });
-    await told;
     const resumed = await host.resumeTask(taskId, "switch-reopen", {
       model: targetModel,
       accountId: there?.accountId ?? accountId,
       thinkingLevel: deps.effortFor(record, targetModel, targetSlot),
       providerName: deps.providerName(targetModel.provider),
       ...(oneActive ? { fresh: true as const } : {}),
+      ...(told ? { after: told } : {}),
     });
     if (ranOut?.deliver !== false) host.deliverPendingToTask(resumed);
     return { ok: true, said: said("crewmateSwitchDone", { task, account: label }) };

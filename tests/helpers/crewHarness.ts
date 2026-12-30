@@ -174,15 +174,17 @@ export function fakeCrewmate(options: FakeSessionOptions = {}): FakeCrewmate {
 
 /**
  * A Claude client stops its background tasks as its session is let go, says so with where each
- * one's output is, and only then is gone (`ClaudeRollingSession.close`).
+ * one's output is, and only then is gone (`ClaudeRollingSession.close`), after `closing` when given.
  */
 export function saysStoppedAsItGoes(
   crewmate: FakeCrewmate,
   tasks: { id: string; description: string }[],
+  closing: Promise<void> = Promise.resolve(),
 ): void {
   const goes = crewmate.dispose.getMockImplementation();
   crewmate.dispose.mockImplementation(() => {
-    setImmediate(() => {
+    setImmediate(async () => {
+      await closing;
       crewmate.emit({
         type: "background_work_changed",
         count: 0,

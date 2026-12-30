@@ -868,6 +868,7 @@ export class CrewSessions {
     if (ran) return ran.then(() => this.core.tasks.get(taskId) ?? this.resumeTask(taskId, actor));
     const stays = this.core.options.tasks.stays;
     const open = async (): Promise<TaskRuntime> => {
+      if (move?.after) await move.after;
       for (;;) {
         // An open stay passes in this turn, so a switch to a named model on the first mate's
         // computer can register its crewmate before this returns; any other open waits on the way.

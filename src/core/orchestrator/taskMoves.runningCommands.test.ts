@@ -113,9 +113,9 @@ async function idleOnSpent(extras: SetupExtras = {}) {
   await started;
   await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
   await endTurn(crewmate, taskId, "The suite runs in the background.");
-  const runs = () => {
+  const runs = (closing?: Promise<void>) => {
     crewmate.emit({ type: "background_work_changed", count: 1, tasks: [SUITE] });
-    saysStoppedAsItGoes(crewmate, [SUITE]);
+    saysStoppedAsItGoes(crewmate, [SUITE], closing);
   };
   const lines = () => h.tasks.timeline(taskId).map((event) => event.text);
   return { ...h, taskId, crewmate, moved, runs, lines };
@@ -171,6 +171,45 @@ describe("a move to another Claude account while the task's client runs a comman
     expect(crewmate.promptCalls).toHaveLength(before);
     expect(moved.promptCalls).toHaveLength(1);
     expect(lines().filter((line) => line === STOPPED)).toHaveLength(1);
+  });
+
+  // Goal of the fix for #3600, part 3: the notice reaches the new conversation. An open that ran
+  // ahead of the old client's last word failed the move and opened a conversation without it.
+  it.each([
+    [
+      "a message",
+      (h: Awaited<ReturnType<typeof idleOnSpent>>) =>
+        h.supervisor.steer.steerCrewmate(h.taskId, WORDS),
+    ],
+    [
+      "the lane's sweep",
+      (h: Awaited<ReturnType<typeof idleOnSpent>>) => {
+        h.inbox.enqueue(h.taskId, WORDS);
+        return h.supervisor.watch.sweepTaskLane(h.taskId, Date.now());
+      },
+    ],
+  ])("opens once when %s comes while the old client closes", async (_, comes) => {
+    const h = await idleOnSpent();
+    const opened = h.sessionSpecs.length;
+    let closed = () => {};
+    h.runs(new Promise<void>((done) => (closed = done)));
+
+    const going = h.supervisor.moves.switchAccount(h.taskId, "acct_pro");
+    await vi.waitFor(() => expect(h.crewmate.dispose).toHaveBeenCalled());
+    const came = comes(h);
+    await settle();
+    expect(h.sessionSpecs).toHaveLength(opened);
+
+    closed();
+    expect(await going).toMatchObject({ ok: true });
+    await came;
+    await vi.waitFor(() => expect(h.moved.promptCalls.length).toBeGreaterThan(0));
+    expect(h.sessionSpecs).toHaveLength(opened + 1);
+    expect(h.moved.promptCalls[0]).toContain('"Run the long suite" was stopped');
+    await endTurn(h.moved, h.taskId, "Read it.");
+    await settle();
+    const heard = [...h.moved.promptCalls, ...h.moved.steerCalls].join("\n");
+    expect(heard.split(WORDS)).toHaveLength(2);
   });
 
   it("leaves a job's end that comes as the move begins to the conversation it opens", async () => {
