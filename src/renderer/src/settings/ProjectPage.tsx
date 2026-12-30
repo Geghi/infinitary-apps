@@ -44,6 +44,7 @@ import {
 import { isWorkingBranchName } from "@shared/workingBranch";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { useEffect, useId, useRef, useState } from "react";
+import { sendForAnswer } from "../app/predictedCards";
 import { Button, GroupedPills, Input, Switch } from "../design";
 import { useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
 import { AccountChoice, choosableAccounts } from "./AccountChoice";
@@ -1495,9 +1496,11 @@ function BatchBranchField({ repo }: { repo: RepoView }) {
     setSaving(true);
     setError(null);
     try {
-      await window.infinitary.repos.configure(repo.id, {
-        batchBranch: name === BATCH_BRANCH_PREFIX ? null : name,
-      });
+      await sendForAnswer(() =>
+        window.infinitary.repos.configure(repo.id, {
+          batchBranch: name === BATCH_BRANCH_PREFIX ? null : name,
+        }),
+      );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
