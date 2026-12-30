@@ -446,7 +446,10 @@ export const REFUSED_SETUP = "refused-setup";
 const OPENAI_QUOTA_CODES =
   /^(?:insufficient_quota|credit_balance_exhausted|slow_down|\w+_limit_exceeded)$/;
 
-/** The types the guide gives OpenAI's own passing faults, its HTTP 500 and 503. */
+/**
+ * OpenAI's own passing faults: its Realtime reference names `server_error` among an error event's
+ * types, and its error guide gives an overloaded model's 503 the other.
+ */
 const OPENAI_FAULTS = new Set(["server_error", "service_unavailable_error"]);
 
 /**
