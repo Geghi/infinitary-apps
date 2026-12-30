@@ -131,6 +131,7 @@ Writes check the collection before creating an item, never run a returned creati
 Outside recovery, only two explicit capabilities may unlock: `LinuxSecretCustody.unlock()` invokes the service's unlock flow and its prompt, and `keyringPassword.open` sends a password typed in a window to GNOME Keyring's own password methods ("Opening GNOME Keyring with its password"); each checks the resulting lock state rather than treating a dismissed prompt or a sent password as success.
 The same gesture makes the default keyring when the store has none ("When the store needs setting up").
 Potentially blocking service calls run in Koffi's native worker pool; local memory allocation, decoding and release do not make service calls.
+A keyring that gives no answer is given up on, never waited on for good ("When the keyring does not answer").
 Each operation owns a fresh service proxy, rather than keeping a process-wide encrypted session whose daemon may have restarted.
 The fake-store tests cover locked reads and writes, racing locks, explicit and refused unlocks, native-item replacement and buffer lifetime; a separate native-thread test checks worker identity without opening a credential store.
 The native probe (`linuxSecretCustody.test.ts`) drives a real gnome-keyring on a private session bus: a login keyring that restarted with no password reading `locked`, never absent, and its value once another process unlocks it, a locked login keyring opened by its password and left locked by a wrong one, and a login keyring made with a typed password where the store had none, with no prompt process started.
@@ -229,6 +230,40 @@ After `KEYRING_PROMPT_LIMIT_MS` (three minutes) Unlock cancels it and stops wait
 With no store it runs nothing and answers no.
 The ask card ("Asking to keep a secret") and Settings then hold Set up keyring, or Check again with words naming what to install (GNOME Keyring, or the Secret Service of KWallet or KeePassXC), in Save's or Unlock's place.
 Check again only reads the store again, so a store installed since it was raised is found without a prompt.
+
+#### When the keyring does not answer
+
+A keyring, or the session bus in front of it, can stop answering while its programs still run.
+Each operation on it, opening the bus connection included, has `KEYRING_LIMIT_MS` (30 seconds),
+and one that waits on a person's prompt or typed password has `KEYRING_PROMPT_LIMIT_MS`.
+A write's searches have one limit and its send another whole one,
+since a send cut short has an unknown outcome and stops Secrets until Infinitary restarts.
+At its limit an operation ends as unavailable, its native call is cancelled, nothing more of it is sent,
+and the next one takes its turn (`answeredWithin`).
+A read asks once more on a new connection before it calls the keyring silent;
+a keyring already known to be silent is asked once per read.
+
+Operations take turns in one line (`CustodyLine`).
+Reads of one slot that wait at the same moment share one reading,
+which always starts after the last of them asked and after every write asked before it,
+so custody is still read again at every use.
+A pre-check leaves the line just before its crew command is stopped,
+and one asked from a computer that runs work leaves once the longest a command runs (`PROCESS_BOUND_MS`) has passed;
+a use stays in it, since its answer is kept for its intent.
+
+A use that meets a silent keyring, as it is asked or before it runs, asks again each second for up to five minutes, and goes on by itself once the keyring answers.
+A pre-check, Settings and an Allow on a waiting use's card answer with the silence instead: the card stays, and says the keyring is not answering and to review the use again once it answers.
+Time a use spends waiting on custody is left out of its own time limit (`CustodyWait`).
+A locked or replaced root still ends it at once.
+
+`SecretCustody.silent` says that the store gave no answer the last time it was asked, and `onSilent` tells each change.
+Settings then shows that the keyring is not answering, with Check again in place of Unlock, from the view's `unanswered`;
+a view that something changed under while it waited is drawn again from that silence, without another wait.
+The line an Allow left there about the silence goes once the store answers.
+The feed gets one line, at most once an hour.
+A sealed home reads its credential, not the keyring, so it is never silent.
+`linuxSecretCustody.unit.test.ts` hangs every call of every operation in its turn, the ones that take the keyring's password included; the store's own prompt left unanswered has its own case there.
+`custodyLine.test.ts` runs every order of six reads and writes.
 
 #### Opening GNOME Keyring with its password
 
