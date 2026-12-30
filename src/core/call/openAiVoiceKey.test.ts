@@ -17,7 +17,7 @@ import { home, stopPlaces } from "../secrets/givePlacesTestKit";
 import { openHomeCalls } from "./homeCalls";
 import { openAiVoiceKey } from "./openAiVoiceKey";
 import type { VoiceEvents } from "./voiceSession";
-import { OPENAI_UNKNOWN_KEY, VoiceStandIn } from "./voiceStandIn";
+import { OPENAI_NO_CREDIT, OPENAI_UNKNOWN_KEY, VoiceStandIn } from "./voiceStandIn";
 
 /**
  * A person could not set up GPT-Live: its button opened the custom API form,
@@ -188,6 +188,25 @@ it.each([GPT_LIVE_MODEL, REALTIME])(
     expect(h.settings.getLiveVoiceRefusals()).toEqual([]);
   },
 );
+
+// The review of this change: a new key with no credit reads ready, and its first pick marked GPT-Realtime as unable to
+// call. docs/live-voice.md: a limit is the account's and marks nothing. The later codes are from OpenAI's error guide,
+// the last one with the type a developer read beside it in a GPT-Realtime reply.
+it.each([
+  [GPT_LIVE_MODEL, OPENAI_NO_CREDIT],
+  [REALTIME, OPENAI_NO_CREDIT],
+  [REALTIME, { type: "insufficient_quota", code: "credit_balance_exhausted" }],
+  [REALTIME, { type: "invalid_request_error", code: "rate_limit_exceeded" }],
+])("reads a limit as the account's, never as %s being unable to call: %o", async (model, limit) => {
+  openAi.takesKey = KEY;
+  await voices.setOpenAiKey(KEY);
+  openAi.limitReached = limit;
+  const view = await choose(model);
+  expect(view.check).toEqual({ outcome: "unreachable", reason: "limited" });
+  expect(view.openAiKey).toBe("kept");
+  expect(names(view)).toEqual(BOTH);
+  expect(h.settings.getLiveVoiceRefusals()).toEqual([]);
+});
 
 it("ends the call open on the key and locks the voices once it is removed", async () => {
   await voices.setOpenAiKey(KEY);

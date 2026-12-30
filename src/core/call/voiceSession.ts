@@ -439,6 +439,24 @@ export class VoiceKeyRefused extends Error {}
 /** The provider answered the setup with an error. */
 export const REFUSED_SETUP = "refused-setup";
 
+/**
+ * The limits OpenAI's error guide lists under HTTP 429, as an error event names them. Its type is
+ * `insufficient_quota` for some whatever their code, and another for others, so both are read.
+ */
+const ACCOUNT_LIMIT =
+  /^(?:insufficient_quota|credit_balance_exhausted|slow_down|\w+_limit_exceeded)$/;
+
+/**
+ * An `error` event that answers a realtime or Live setup, by whose fault it names: the key's, the
+ * account's, or else the model's, which alone marks a voice as unable to call.
+ */
+export function setupRefused(error: unknown): Error {
+  const { type = "", code = "" } = providerError(error);
+  if (code === "invalid_api_key") return new VoiceKeyRefused(code);
+  if (ACCOUNT_LIMIT.test(type) || ACCOUNT_LIMIT.test(code)) return new VoiceLimited(code || type);
+  return new VoiceUnreachable(REFUSED_SETUP);
+}
+
 /** The provider could not be reached, or did not answer in time. */
 export class VoiceUnreachable extends Error {}
 
@@ -623,9 +641,7 @@ export async function openRealtimeVoice(input: {
       message.type === "session.updated"
         ? true
         : message.type === "error"
-          ? (message.error as { code?: unknown } | undefined)?.code === "invalid_api_key"
-            ? new VoiceKeyRefused("invalid_api_key")
-            : new VoiceUnreachable(REFUSED_SETUP)
+          ? setupRefused(message.error)
           : false,
     () =>
       socket.send(

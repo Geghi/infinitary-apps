@@ -38,6 +38,18 @@ export const OPENAI_UNKNOWN_KEY = {
   },
 } as const;
 
+/**
+ * OpenAI's own error for a key whose account has no credit left, as another
+ * project read it from GPT-Realtime's address in July 2026, which then closed
+ * the connection with 1013 (github.com/BerriAI/litellm/pull/33608).
+ */
+export const OPENAI_NO_CREDIT = {
+  // i18n-exempt: OpenAI's own words, which the app reads and never shows
+  message: "You exceeded your current quota, please check your plan and billing details.",
+  type: "insufficient_quota",
+  code: "insufficient_quota",
+} as const;
+
 /** The stand-in's fixed speech: a short tone, as 24 kHz 16-bit PCM. */
 const SPEECH = Buffer.alloc(4_800, 1).toString("base64");
 /** The same tone for `seconds`, for a reply long enough to watch or to talk over. */
@@ -92,6 +104,12 @@ export class VoiceStandIn {
   closes = 0;
   /** Refuse the next session with this HTTP status, as xAI does a bad sign-in. */
   refuseWith: number | undefined;
+  /**
+   * Answers each session whose key it takes with this error and closes it, as
+   * OpenAI does for an account at a limit. GPT-Live's own answer to one is
+   * unread, so its address answers as GPT-Realtime's does.
+   */
+  limitReached: { type: string; code: string } | undefined;
   /** Closes each session at its setup with this code instead of accepting it, as xAI does at a quota limit. */
   closeAtSetup: number | undefined;
   /**
@@ -136,15 +154,22 @@ export class VoiceStandIn {
     this.server = server;
     await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
     server.on("connection", (socket, request) => {
+      const turnAway = (error: object, code: number, reason: string) => {
+        socket.send(JSON.stringify({ type: "error", error: { ...error, event_id: null } }));
+        socket.close(code, reason);
+      };
       if (!this.takes(request)) {
         const { body, close } = OPENAI_UNKNOWN_KEY;
-        socket.send(JSON.stringify({ type: "error", error: { ...body.error, event_id: null } }));
-        socket.close(close.code, close.reason);
+        turnAway(body.error, close.code, close.reason);
+        return;
+      }
+      this.headers.push(request.headers);
+      this.urls.push(request.url ?? "");
+      if (this.limitReached) {
+        turnAway(this.limitReached, 1013, this.limitReached.code);
         return;
       }
       this.socket = socket;
-      this.headers.push(request.headers);
-      this.urls.push(request.url ?? "");
       socket.on("message", (data) => this.heard(socket, data.toString()));
       socket.on("close", () => {
         this.closes += 1;

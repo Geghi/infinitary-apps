@@ -2,6 +2,7 @@
 
 A call whose live voice model's account reached its credit or quota limit ends as `limited` (`CallEnd`, `src/shared/liveVoice.ts`), whenever the limit came:
 a provider's 402 or 429 as the call opens,
+the error OpenAI sends in its place on a connection it first accepts (`setupRefused`, `src/core/call/voiceSession.ts`),
 Google's credit or quota close at the setup or partway through the call (`geminiLimited`, `src/core/call/voiceSession.ts`),
 or a quiet call's next session refused for either (`openQuietVoice`'s `limited`, `src/core/call/quietSession.ts`).
 
