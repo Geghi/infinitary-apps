@@ -12,6 +12,7 @@ import { homeDialOptions } from "@core/helper/route";
 import { setUpWork } from "@core/helper/workSetup";
 import type { HostNotifications } from "@core/host";
 import type { Core } from "@core/index";
+import { hostPlatform } from "@core/platform";
 import { ComputerDictation } from "@core/storage/computerDictation";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { JoinOutcome, TakeOverOffer, ThisMac } from "@shared/devices";
@@ -43,6 +44,7 @@ import type { BesideMode, HomeMode, ShellOptions, ViewMode } from "./shellOption
 import { ShellTailscale } from "./shellTailscale";
 import type { AdminConnection } from "./view/adminSteps";
 import { ViewBackend } from "./view/viewBackend";
+import { viewTakeOverWords } from "./view/viewTakeOver";
 import { settingsNowWithLook, WINDOW_LOOK } from "./view/windowLook";
 import { sizeCommands } from "./windowSize";
 import { WorkGrant } from "./workGrant";
@@ -909,7 +911,7 @@ export class Shell {
   async takeOver(firstMate?: string): Promise<{ ok: boolean; text: string }> {
     // Taking over is another computer's work, beside the window that asks.
     if (this.remoteOff() || this.workOff()) return { ok: false, text: this.refusal() };
-    const refused = { ok: false, text: "This Mac cannot take over now." };
+    const refused = { ok: false, text: viewTakeOverWords(hostPlatform()).noOffer };
     if (this.switching) return refused;
     const shown = this.shownView();
     if (firstMate !== undefined && firstMate !== shown?.id) {

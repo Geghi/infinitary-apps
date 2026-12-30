@@ -1946,7 +1946,7 @@ Values sealed before then stay readable to a later break of X25519 in any earlie
 
 ## Taking over
 
-A Mac or Windows PC whose Can run your first mate is on offers Take over under Controlling in Settings -> Devices while the home is out of reach,
+A computer whose Can run your first mate is on offers Take over under Controlling in Settings -> Devices while the home is out of reach,
 and so does one whose Can control is off:
 its window,
 cut from the home,
@@ -1959,7 +1959,25 @@ and a phone can ask it too (below,
 "Taking over";
 contract change `standby-take-over`).
 It says when its copy is from, whether that computer said it went to sleep or that Infinitary quit there, and each other copy as the home last told it, marked as maybe newer when it held more changes.
-Only the captain's click, confirmed with Touch ID or the password on a Mac, or with Windows Hello or the Windows password where Hello is off on a Windows PC, starts it: nothing takes over by itself, and no timer decides.
+Only the captain's click,
+confirmed with Touch ID or the password on a Mac,
+with Windows Hello or the Windows password where Hello is off on a Windows PC,
+or with the person's password through polkit on Linux,
+starts it:
+nothing takes over by itself,
+and no timer decides.
+A Windows PC and a Linux computer confirm it with their own confirmation,
+the one Secrets ask there (`ownAuthentication`,
+`ViewBackend`),
+and a Mac with its approver's;
+each says it in its own system's words (`viewTakeOverWords`,
+`src/main/view/viewTakeOver.ts`).
+Where polkit cannot ask,
+as from an AppImage,
+which installs no policy,
+or a session polkit refuses or that has no authentication agent,
+the click refuses in words that name the package and the session that can,
+and taking over from a phone.
 The window writes the ask in its work folder (`take-over-ask.json`), and that computer's own work answers it (`TakeOverHere`, `src/core/standby/takeOver.ts`).
 Each side hears the other through a watch on that folder and also reads the file again every second, because the system's watch may miss a change.
 The window offers it as `offersTakeOver` says (`ViewTakeOver.offer`).
