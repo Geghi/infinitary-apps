@@ -316,20 +316,27 @@ export function leftOutNotice(leftOut: readonly ValidationScenario[]): string {
  * builder's turn holds.
  */
 export function firstmateGapQuestion(
-  tasks: Pick<TaskService, "get" | "delivery">,
+  tasks: Pick<TaskService, "get" | "delivery"> & {
+    capture: Pick<TaskService["capture"], "taskForCard">;
+  },
   card: EmittedCardInput,
   now: number,
-  asks: ShownQuestion["asks"],
-  /** The task a card already shown asks about, which a revision may leave out. */
-  askedOf: (cardId: string) => string | undefined,
+  cards: { get(id: string): Card | undefined },
 ): { body: string; record: (cardId: string, offer: Card | undefined) => void } | undefined {
   const binding = card.validationDecision;
   if (!binding) {
+    // A revision may leave task_id out, so the shown card says whose request it asks about.
     const cardId = card.id ? resolveFirstmateCardId(card.id) : undefined;
-    const asked = (cardId ? askedOf(cardId) : undefined) ?? card.taskId;
-    refuseDroppedRequest(asked ? tasks.get(asked) : undefined, cardId, card);
+    const shownFor = cardId ? cards.get(cardId)?.taskId : undefined;
+    const asked = shownFor ?? card.taskId;
+    refuseDroppedRequest(
+      asked ? tasks.get(asked) : cardId ? tasks.capture.taskForCard(cardId) : undefined,
+      cardId,
+      card,
+    );
     return undefined;
   }
+  const asks = stackAsks(cards);
   if (!card.taskId)
     throw new Error(
       "Card refused: a validation question names the task whose gaps it accepts. Pass task_id with validation_request.",
