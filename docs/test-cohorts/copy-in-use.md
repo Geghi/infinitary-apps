@@ -9,4 +9,4 @@ on Windows a program works in it,
 and elsewhere the folder that holds it takes no changes,
 which refuses the same rename.
 They also run under Git for Windows in the Windows check's tests job (`.github/windows-tests/copy-in-use.yml`, `copy-in-use-start.yml`, `copy-in-use-move.yml` and `copy-in-use-link.yml`).
-Their budgets are 60 s, 60 s and 120 s per case, for a Windows git's start; the slowest case on a Mac takes 3.3 s, 2.6 s and 5.3 s.
+Their budgets are 60 s, 60 s, 120 s and 120 s per case, for a Windows git's start; the slowest case on a Mac takes 3.3 s, 2.6 s, 2.9 s and 5.7 s.

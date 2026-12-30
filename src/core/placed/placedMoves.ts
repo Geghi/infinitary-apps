@@ -214,8 +214,9 @@ export class PlacedMoves {
    * on the computer it runs on now, this one goes - its conversation there
    * closed for good, what it holds kept there as one commit only so the
    * copy can be removed, the copy removed, then the task's folder there.
-   * Nothing of a copy the first try takes comes here: the work it holds is
-   * the work that moved. One that stays, such as while a program there uses
+   * Nothing of a copy the first try takes comes here, or every ordinary move
+   * would leave a ref: an edit made there after the work was packed goes with
+   * it. One that stays, such as while a program there uses
    * it, may be written to between tries, and that computer's own save goes
    * with the copy, so what it holds is saved here onto the move's own ref
    * (`awayCopyRefFor`) before each later try, and this answers that ref.

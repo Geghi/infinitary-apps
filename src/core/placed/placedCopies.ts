@@ -1156,7 +1156,7 @@ export class PlacedCopies {
       // Placed there again since: the record's own rule applies.
       if (record?.deviceId === deviceId) return;
       // A move to or from that computer removes what it left there itself
-      // (`retireMoved`): its work is the work that moved, never a leftover.
+      // (`retireMoved`): its copy is never a leftover.
       // A move made while it was out of reach left its copy there instead.
       const move = record?.shape?.computer_move;
       if (move && (move.to === deviceId || (move.from === deviceId && !move.away))) return;

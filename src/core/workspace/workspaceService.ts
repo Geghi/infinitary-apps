@@ -1355,8 +1355,10 @@ export class WorkspaceService {
    * many tries and write in it meanwhile, so each try first saves what it
    * holds onto the move's own ref (`awayCopyRefFor`), a copy with nothing
    * unmerged too: that ref is how a later try, after a restart as well, knows
-   * the copy stayed. Answers it once a copy that had stayed is gone. One the first try takes holds only the work
-   * that moved, so its ref goes with it.
+   * the copy stayed. Answers it once a copy that had stayed is gone. When the
+   * first try takes the copy, the ref goes with it, or every ordinary move
+   * would leave one. That try waits until the conversation has opened where
+   * the task moved, so an edit made here after the work was packed goes too.
    */
   async removeMovedCopy(
     workspace: TaskWorkspace,
