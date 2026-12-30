@@ -113,7 +113,8 @@ jobs:
   lane:
     needs: resolve
     if: needs.resolve.outputs.mode == 'upload' || needs.resolve.outputs.mode == 'hand'
-    # Every part of the Android lane, journeys included, at the resolved source; the upload waits for all of it.
+    # Every part of the Android lane at the resolved source, the journeys and the join on each older Android version
+    # included; the upload waits for all of it.
     name: Requested Play upload · Android checks
     uses: ./.github/workflows/android.yml
     # GitHub starts no job of a called workflow that asks for more than this grant, even one its condition skips:
@@ -125,6 +126,7 @@ jobs:
       trigger: Requested Play upload
       ref: ${{ needs.resolve.outputs.source_commit }}
       journeys: true
+      older_android: true
 
   bundle:
     name: Requested Play upload · Build and sign the bundle
