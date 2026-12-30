@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AdminKey, AdminOffer } from "@shared/adminStep";
+import type { AdminOffer } from "@shared/adminStep";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -64,7 +64,7 @@ async function firstMate(options: Parameters<typeof startSshServer>[0] = {}) {
       terminal: { command: `echo ran > ${shellWord(ran)}`, on: ["this-mac"] },
       platform: process.platform === "linux" ? "linux" : "darwin",
       user: server.address.split("@")[0]!,
-      key: { type, publicKey, line: "" } as AdminKey,
+      key: { type, publicKey, line: "" } as AdminOffer["step"]["key"],
     },
   };
   const press = (
