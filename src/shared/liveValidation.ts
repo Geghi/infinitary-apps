@@ -645,6 +645,12 @@ export function changedShownCheck(
 export type ValidationAllowance = {
   card: string;
   at: number;
+  /**
+   * When the captain gave the words of the standing direction this yes is, or
+   * rests on; absent on any other yes. `at` is when the yes was saved, which
+   * can be long after.
+   */
+  heardAt?: number;
   revision?: number;
   /** The checks this yes lists, when its card listed them; it covers no other. */
   checks?: readonly ListedCheck[];
@@ -679,12 +685,12 @@ export function yesListsCheck(
 
 /**
  * The newest unanswered request for this same check, by `yesListsCheck`'s
- * match, whose card still offers its approval. `asks` says whether a card does.
+ * match, whose card still asks it. `asks` says whether a card does.
  */
 export function waitingCheckQuestion(
   state: LiveValidation,
   scenario: ValidationScenario,
-  asks: (cardId: string, action: string) => boolean,
+  asks: (decision: NonNullable<ValidationPermission["decision"]>) => boolean,
 ): { request: string; card: string; at: number } | undefined {
   let newest: { request: string; card: string; at: number } | undefined;
   for (const { request, scenario: shown, state: now, decision, at } of state.permissions) {
@@ -693,7 +699,7 @@ export function waitingCheckQuestion(
       request.kind === "check" &&
       now === "requested" &&
       decision &&
-      asks(decision.card, decision.action) &&
+      asks(decision) &&
       yesListsCheck([listedCheck(shown)], scenario) &&
       (!newest || wentUp > newest.at)
     )

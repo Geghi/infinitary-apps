@@ -186,8 +186,8 @@ export function recordValidation(
     decision?: { offer: string; lifecycle?: string };
     /** Current directions, standing override and kept yeses for this task. */
     allowances?: readonly (ValidationAllowance & Pick<CaptainAllowance, "words">)[];
-    /** Whether a card on the stack still offers an action; absent, a bound question counts as waiting. */
-    asks?: (cardId: string, action: string) => boolean;
+    /** Whether a card on the stack still asks what a decision was bound to; absent, a bound question counts as waiting. */
+    asks?: Parameters<typeof waitingCheckQuestion>[2];
     /** The task's project and branch now, which a publication approval is tied to. */
     publication?: BranchPublication;
   },
@@ -486,27 +486,30 @@ export function recordValidation(
         // and the approval rests on that yes while it is kept.
         if (yes) {
           // Outside request #3225: a direction the captain gave before they were
-          // asked about this check is not their answer to that question.
-          const waiting = yes.card.startsWith("d:")
-            ? waitingCheckQuestion(state, scenario, context.asks ?? (() => true))
-            : undefined;
-          if (waiting && yes.at <= waiting.at)
+          // asked about this check is not their answer to that question,
+          // whenever it was saved and whatever rests on it.
+          const waiting =
+            yes.heardAt === undefined
+              ? undefined
+              : waitingCheckQuestion(state, scenario, context.asks ?? (() => true));
+          const answeredAt = yes.heardAt ?? yes.at;
+          if (waiting && answeredAt <= waiting.at)
             // i18n-exempt: served only to the crewmate as its report tool's refusal
             fail(
-              `The check ${scenario.id} is already asked as request ${waiting.request} on card ${waiting.card}, which still waits for the captain's click, and ${yes.card} was heard before that question went up, so it is not their answer. Leave the check to their click on that card; only a direction heard from the captain after it went up can approve the check meanwhile.`,
+              `The check ${scenario.id} is already asked as request ${waiting.request} on card ${waiting.card}, which still waits for the captain's click, and ${yes.card} rests on words heard before that question went up, so it is not their answer. Leave the check to their click on that card; only a direction heard from the captain after it went up can approve the check meanwhile.`,
             );
           const approval: ValidationPermission = {
             request,
             scenario,
             state: "approved",
             at: context.at,
-            answer: { at: yes.at, action: "kept-yes", label: yes.words },
+            answer: { at: answeredAt, action: "kept-yes", label: yes.words },
             yes: yes.card,
             allowanceSnapshot,
           };
           if (yes.checks && !yesListsCheck(yes.checks, scenario))
             fail(unlistedCheck(yes.card, yes.checks, scenario));
-          if (newerNo(state, approval, yes.at))
+          if (newerNo(state, approval, answeredAt))
             fail(
               `The captain declined this check after that yes; ask again through ${appTool("emit_card")}.validation_request.`,
             );

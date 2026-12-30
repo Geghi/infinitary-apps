@@ -28,20 +28,45 @@ export type ValidationBinding = {
   checks?: string[];
 };
 
+/** Where a request was last asked: the card, the offer of it that showed the request, and its approval. */
+export type ShownDecision = NonNullable<ValidationPermission["decision"]>;
+
 /**
  * The card a validation question goes up as: its id once shown, when it
  * revises one, and whether a card on the stack still offers an action.
  */
 export type ShownQuestion = {
   id: string | undefined;
-  asks: (cardId: string, action: string) => boolean;
+  asks: (decision: ShownDecision) => boolean;
   /** Whether a card is the asker's own, which it may revise or close. */
   owns: (cardId: string) => boolean;
 };
 
-/** Whether a card on the stack still offers an action. */
+/**
+ * Whether a card on the stack still asks what a decision was bound to: the
+ * same offer, as the click gate reads it (`CardActions`), still with its
+ * approval. A list revised to leave a check out binds only the rest anew.
+ */
 export function stackAsks(cards: { get(id: string): Card | undefined }): ShownQuestion["asks"] {
-  return (cardId, action) => cards.get(cardId)?.actions.some((item) => item.id === action) ?? false;
+  return ({ card, offer, action }) => {
+    const up = cards.get(card);
+    return up?.offerId === offer && up.actions.some((item) => item.id === action);
+  };
+}
+
+/** The unanswered requests a card was put up to ask about. */
+export function waitingRequestsOn(
+  task: Pick<TaskRecord, "delivery"> | undefined,
+  cardId: string,
+): ValidationPermission[] {
+  return (task?.delivery?.liveValidation?.permissions ?? []).filter(
+    (item) => item.state === "requested" && item.decision?.card === cardId,
+  );
+}
+
+/** Requests as a refusal names them, such as `check request ask-1`. */
+export function requestNames(waiting: readonly ValidationPermission[]): string {
+  return waiting.map(({ request }) => `${request.kind} request ${request.id}`).join(", ");
 }
 
 export function validationRequestsOf(
@@ -76,14 +101,12 @@ export function refuseDroppedRequest(
   card: Pick<EmittedCardInput, "validationDecision"> & { actions: readonly unknown[] },
 ): void {
   if (!cardId || card.validationDecision || card.actions.length === 0) return;
-  const waiting = (task?.delivery?.liveValidation?.permissions ?? []).filter(
-    (item) => item.state === "requested" && item.decision?.card === cardId,
-  );
+  const waiting = waitingRequestsOn(task, cardId);
   const action = waiting[0]?.decision?.action;
   if (!action) return;
   throw new Error(
     // i18n-exempt: served only to the agent whose card is refused
-    `Card refused: card ${cardId} still asks the captain about ${waiting.map(({ request }) => `${request.kind} request ${request.id}`).join(", ")}, unanswered, and this revision leaves validation_request out, so the app would refuse every click on it. Send it again with validation_request naming ${waiting.length > 1 ? "them" : "it"} and the approval's action (${action} on the card now), or with no actions to withdraw the question; ask anything else on a card with a new id. The card is unchanged.`,
+    `Card refused: card ${cardId} still asks the captain about ${requestNames(waiting)}, unanswered, and this revision leaves validation_request out, so the app would refuse every click on it. Send it again with validation_request naming ${waiting.length > 1 ? "them" : "it"} and the approval's action (${action} on the card now), or with no actions to withdraw the question; ask anything else on a card with a new id. The card is unchanged.`,
   );
 }
 
@@ -121,7 +144,7 @@ export function refuseValidationBinding(
   for (const id of requests) {
     const asked = permissions.find((item) => item.request.id === id && item.state === "requested");
     const decision = asked?.decision;
-    if (decision && decision.card !== shown.id && shown.asks(decision.card, decision.action))
+    if (decision && decision.card !== shown.id && shown.asks(decision))
       throw new Error(
         `Card refused: ${id} is already asked on card ${decision.card}, which is still up, and the captain answers it there.${shown.owns(decision.card) ? ` That card is yours: revise it, or close it and ask ${asked?.request.kind === "gap" ? "the gap" : "it"} here.` : ""}`,
       );
@@ -436,7 +459,7 @@ function gapRoute(
   for (const item of state?.permissions ?? []) {
     if (item.request.kind !== "gap" || item.state !== "requested" || !state) continue;
     if (!standingGap(state, item)) continue;
-    if (item.decision && asks(item.decision.card, item.decision.action)) {
+    if (item.decision && asks(item.decision)) {
       onOpenCards.push(`${item.request.id} on ${item.decision.card}`);
       continue;
     }

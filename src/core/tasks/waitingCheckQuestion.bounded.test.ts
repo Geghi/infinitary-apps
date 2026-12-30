@@ -9,8 +9,10 @@
  * card that offers it no longer, declined or approved with its yes taken
  * back; asked about the same check, the same check planned under another id,
  * or another check; on a card shown once, asked again under the same id,
- * moved to another card, or asked as a second request on a second card; with a direction heard at every moment around those,
- * the moments themselves included.
+ * moved to another card, or asked as a second request on a second card; with
+ * the direction's words given at every moment around those, the moments
+ * themselves included, and the direction named itself, saved then or later,
+ * or through an override resting on it.
  */
 import type { LiveValidation, ValidationScenario } from "@shared/liveValidation";
 import { expect, it } from "vitest";
@@ -37,15 +39,20 @@ const SHOWN_AGAIN_AT = 30;
 const NAMED_AT = 40;
 const HEARD = [5, 10, 15, 20, 21, 25, 30, 31, 35];
 
+const NAMED = ["at-once", "saved-later", "override"] as const;
+
 type Case = {
   about: keyof typeof ASKED;
   question: (typeof QUESTIONS)[number];
   shown: (typeof SHOWN)[number];
   heard: number;
+  named: (typeof NAMED)[number];
 };
 const CASES: Case[] = (Object.keys(ASKED) as (keyof typeof ASKED)[]).flatMap((about) =>
   QUESTIONS.flatMap((question) =>
-    SHOWN.flatMap((shown) => HEARD.map((heard) => ({ about, question, shown, heard }))),
+    SHOWN.flatMap((shown) =>
+      HEARD.flatMap((heard) => NAMED.map((named) => ({ about, question, shown, heard, named }))),
+    ),
   ),
 );
 
@@ -104,7 +111,7 @@ function asked({ about, question, shown }: Case): LiveValidation {
 }
 
 it("tries every question, card and moment", () => {
-  expect(CASES).toHaveLength(3 * 6 * 4 * 9);
+  expect(CASES).toHaveLength(3 * 6 * 4 * 9 * 3);
 });
 
 it("approves from a direction except one no newer than the waiting question", () => {
@@ -112,6 +119,7 @@ it("approves from a direction except one no newer than the waiting question", ()
     const up = one.shown === "moved" || one.shown === "twice" ? SHOWN_AGAIN_AT : FIRST_SHOWN_AT;
     const refused = one.question === "waiting" && one.about !== "other" && one.heard <= up;
     const state = asked(one);
+    const card = one.named === "override" ? "standing" : "d:d-accounts";
     const name = () =>
       recordValidation(
         state,
@@ -122,14 +130,19 @@ it("approves from a direction except one no newer than the waiting question", ()
             id: "from-direction",
             head,
             scenario: CHECK.id,
-            allowance: "d:d-accounts",
+            allowance: card,
           },
         },
         {
           ...ctx,
           at: NAMED_AT,
           allowances: [
-            { card: "d:d-accounts", words: "Use my account.", at: one.heard, revision: 1 },
+            {
+              card,
+              words: "Use my account.",
+              at: one.named === "at-once" ? one.heard : NAMED_AT - 1,
+              heardAt: one.heard,
+            },
           ],
           asks: () => one.question !== "off-card",
         },
@@ -138,7 +151,7 @@ it("approves from a direction except one no newer than the waiting question", ()
     try {
       answer = name();
     } catch (error) {
-      answer = String(error).includes("was heard before that question went up")
+      answer = String(error).includes("rests on words heard before that question went up")
         ? "refused"
         : String(error);
     }
