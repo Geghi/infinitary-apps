@@ -433,11 +433,25 @@ function HookEntry({
   );
 }
 
-/** What the approved copy does and what ends it, naming Turn on again only where the row has that button. */
-function approvedWords({ hook, state, stops }: HookRow): string {
+/**
+ * What the approved copy does and what ends it, naming Turn on again only
+ * where the row has that button. A program has no copy, so a hook whose
+ * program changed stops its calls instead.
+ */
+function approvedWords({ hook, state, stops, approved }: HookRow): string {
   if (state === "removed")
     return stops ? m.settingsHooksStopsOffNote() : m.settingsHooksRemovedNote();
-  if (!hook.notRun) return stops ? m.settingsHooksStopsNote() : m.settingsHooksChangedNote();
+  if (!hook.notRun) {
+    if (stops) return m.settingsHooksStopsNote();
+    // A program the source's new command no longer names may be unchanged where
+    // it is; one the same command names but no longer finds is gone.
+    const programChanged = approved?.files.some(({ program, path, sha256 }) => {
+      if (!program) return false;
+      const now = hook.files.find((file) => file.path === path);
+      return now ? now.sha256 !== sha256 : hook.command === approved.command;
+    });
+    return programChanged ? m.settingsHooksProgramChangedNote() : m.settingsHooksChangedNote();
+  }
   if (!stops) return m.settingsHooksKeptNote();
   return hook.notRun === "working-copy-file"
     ? m.settingsHooksStopsPathNote()
