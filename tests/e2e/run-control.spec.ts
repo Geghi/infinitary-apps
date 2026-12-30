@@ -50,7 +50,7 @@ import { MCP_NOTES_NAME } from "./scenarios/mcpNotes";
 import { launchSecrets, secretsEntry } from "./secretsHarness";
 import { settingRow, settingsSection } from "./settings";
 import { showCard, shownCard } from "./stack";
-import { pressKey, runFromSearch } from "./windowKeys";
+import { pressKey, runFromSearch, untilFocused } from "./windowKeys";
 
 /**
  * INF-1228's approved plan, piece 6, the captain's answer control=all:
@@ -372,6 +372,8 @@ test("another computer controls a first mate started by a command: its Settings,
     // INF-1339: Automation opens by its command too.
     await runFromSearch(app, page, "settings.automation");
     await expect(settingsSection(page, "automation")).toBeVisible();
+    // The command puts focus on this button after the section shows, so a key sent sooner loses its place.
+    await untilFocused(settingsSection(page, "automation").locator("[data-automation-new]"));
     const tabs = page.getByRole("tab");
     for (const id of [
       "general",
