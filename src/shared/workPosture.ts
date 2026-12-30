@@ -2,11 +2,12 @@ import { z } from "zod";
 import { CUT_OFF_CLASSES } from "./authFailure";
 
 /**
- * The typed cut-off behind a paused-for-access posture, when one stands on
- * the task's account (the cut-off contract, docs/quota.md "Typed
- * cut-offs"): its class, the provider as the captain names it, and the
- * reset a spent allowance carries. A card thread's waiting line names the
- * way back from it (docs/card-threads.md, "The waiting line").
+ * What holds the task's account behind a paused-for-access posture: a typed
+ * cut-off (docs/quota.md, "Typed cut-offs"), a pause or a used-up allowance
+ * ("An account that takes no turn" there). It carries its class, the provider
+ * as the captain names it, and the reset a spent allowance carries. A card
+ * thread's waiting line names the way back from it (docs/card-threads.md,
+ * "The waiting line").
  */
 export const accountHoldSchema = z.object({
   class: z.enum(CUT_OFF_CLASSES),

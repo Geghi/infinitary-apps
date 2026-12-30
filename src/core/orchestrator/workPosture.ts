@@ -18,7 +18,7 @@ export type PostureFacts = Witnesses & {
   clientJobs: number | undefined;
   observable: boolean;
   blocked: boolean;
-  /** The typed cut-off behind `accountHeld`, as the waiting line names it. */
+  /** What holds the account behind `accountHeld`, as the waiting line names it. */
   hold?: AccountHold;
   /** Its lane is failing at the provider: retried on its own, or stuck (docs/inbox.md). */
   atProvider?: "retrying" | "stuck";
@@ -267,10 +267,11 @@ export class WorkPostures {
   }
 
   /**
-   * The typed cut-off on the account the hold witness reads
-   * (`IdleLadder.cutOffHolds`), as a card thread's waiting line names it:
-   * its class, the provider, a spent allowance's reset, and the model a
-   * hold for usage credits stands on.
+   * What holds the task's account, as the hold witness reads it
+   * (`IdleLadder.cutOffHolds`) and a card thread's waiting line names it: a
+   * typed cut-off, a pause or a used-up allowance, with its class, the
+   * provider, a spent allowance's reset, and the model a hold for usage
+   * credits stands on.
    */
   private holdOf(record: TaskRecord): AccountHold | undefined {
     const held = this.host.heldBy(record);

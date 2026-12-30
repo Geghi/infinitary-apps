@@ -454,7 +454,13 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
   Work tied to no project, and the first mate's own moves, use only accounts on All projects.
 - Each pick records every account it weighed, why each was passed over and why the winner won (`account-candidates`), with the computer named for a computer that runs work's pick and each account by its key there.
 - A resume's check and a pick ask the accounts one lookup at a time, and a computer that runs work's pool reads its last report anew for each, narrowing it against the kept models in settings: each run of a resume's or a pick's lookups shares one read projection of the task record and the facts it composes (`AccountSelectorOptions.readFacts`, `TaskService.readProjection`), so it narrows that report once, however many accounts the computer holds.
-- What stops a task's turns reads the computer it runs on, too: a cut-off or a hold on its model there holds its lane (`AccountServeability`, over that computer's rows), and a task waiting for an allowance's reset goes on once that computer's own sign-ins have room (`quotaGateWhere`).
+- What stops a task's turns reads the computer it runs on,
+  too:
+  a cut-off,
+  a hold on its model there,
+  or that account's own pause or used-up allowance holds its lane (`AccountServeability`,
+  over that computer's rows),
+  and a task waiting for an allowance's reset goes on once that computer's own sign-ins have room (`quotaGateWhere`).
   The reset gate reads that computer's pool built for the task, as routing builds it, so only an account whose Use on allows the task's project clears it, on every computer (`QuotaGateReads.allows`).
   A provider's gate counts only those accounts' readings.
   A level's gate reads each model's catalog row, which is the best of every account's readings; once an account the task's Use on leaves out holds a reading of that model's provider, the accounts it lets in judge the model by the catalog's own rule for that model (`effectiveFromProvider`), and none of them measured yet stays eligible.

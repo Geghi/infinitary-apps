@@ -630,6 +630,7 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   A lane is held for one of several reasons:
   a cut-off on its account,
   its account paused,
+  its account's allowance used up,
   its computer out of reach,
   an update,
   a move to another computer,
@@ -666,7 +667,12 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   Each writes one `sort` row per task it names, with its facts (`rule:provider-cut-off`, `rule:provider-back`).
   A hold on one model goes out the same way, once per held model, with `model` in both wakes' facts and the model beside the account in their once-names (`<account>#<model>`), naming only the tasks on that model; its end - at its reset, or when a reading shows usage credits again - makes those lanes' kept rows due and delivers them.
 - **When it runs.**
-  On every tick, when a turn records a cut-off, when the vault records or clears one (`AccountVault.onCutOffChange`), and when a computer that runs work says anything new of its sign-ins (`DeviceSignIns`), so a held lane goes on the moment a fact changes rather than at the next tick.
+  On every tick,
+  when a turn records a cut-off,
+  when the vault records or clears one or an account is paused or resumed (`AccountVault.onCutOffChange`),
+  when an account's switches or reading change (`CrewSupervisor.reconcileCutOffs`),
+  and when a computer that runs work says anything new of its sign-ins (`DeviceSignIns`),
+  so a held lane goes on the moment a fact changes rather than at the next tick.
 - **Nothing moves a crewmate to another model on its own.**
   The first mate decides any re-routing with its own tools:
   a follow-up on another model for a refused or lost sign-in,

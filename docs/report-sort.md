@@ -855,8 +855,13 @@ read after the gate:
 the crewmate's own turn reads as moving,
 so nothing climbs - not even the thread nudge,
 which nothing could answer yet - while a card the first mate owes is still owed and its reminders still come.
-The account speaks for its lanes: one `provider-cut-off` wake when a typed cut-off pauses them and one `provider-back` when it ends, each once per cut-off even across a restart, each recorded as a `sort` row per task it names (`rule:provider-cut-off`, `rule:provider-back`) with its facts.
-The still-down wake stays quiet while a cut-off stands.
+The account speaks for its lanes:
+one `provider-cut-off` wake when a typed cut-off,
+a pause or a used-up allowance holds them and one `provider-back` when that ends,
+each once per hold even across a restart,
+each recorded as a `sort` row per task it names (`rule:provider-cut-off`,
+`rule:provider-back`) with its facts.
+The still-down wake stays quiet while the hold stands.
 
 **Nor is a computer out of reach.**
 A task whose crewmate runs on a computer that runs work, while that computer is out of reach or back and not yet caught up, is its own witness (`outOfReach`, `CrewFacts.outOfReach`), read where `accountHeld` is: its turn goes on there unseen, so nothing climbs and the quiet watchdog skips it, while a card the first mate owes is still owed.

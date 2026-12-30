@@ -15,7 +15,10 @@ import { seatTool } from "../axi/appToolWords";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import type { KindWords, TypedWake, WakeFacts, WakeTask } from "./wakes";
 
-/** Why an account holds its crew work: a typed cut-off, or the person paused it. */
+/**
+ * Why an account holds its crew work: a typed cut-off's class, which a used-up reading shares
+ * (`no_headroom`), or the person paused it.
+ */
 export type HeldClass = CutOffClass | "paused";
 
 /** What a spent allowance's wake says of one task it pauses (`CrewRenewals.spentMove`). */
