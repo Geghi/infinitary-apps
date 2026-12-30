@@ -435,9 +435,10 @@ Tu terminal vuelve a mostrar el comando y solo lo ejecuta cuando pulsas Return; 
 Cómo terminó vuelve al hilo de la tarjeta con el final de su salida, y un paso que se completa cuando su comando tiene éxito se completa solo.
 Si el paso indica el Mac o el ordenador Linux de tu primer oficial, también puedes elegir **Ejecutar por SSH** en una ventana de otro ordenador.
 Comprueba el ordenador, la cuenta y el comando, escribe la contraseña de administrador si hace falta y elige **Ejecutar comando**.
-Solo sudo recibe esa contraseña, no el comando ni tu primer oficial.
+Solo el inicio de sesión de ese ordenador y sudo reciben esa contraseña, no el comando ni tu primer oficial.
 La tarjeta sabe si el comando se ejecutó correctamente, pero no recibe su salida.
-Necesitas una clave SSH que te permita iniciar sesión desde este ordenador y Sesión remota en el Mac o un servidor SSH en Linux.
+Ese ordenador necesita Sesión remota en un Mac o un servidor SSH en Linux.
+Infinitary inicia sesión con una clave SSH que ese ordenador ya acepte y, si no acepta ninguna, con la contraseña que escribiste; desde un PC con Windows necesitas la clave.
 Si el equipo de destino usa Windows, estás en el teléfono o no tienes SSH, elige **Copiar** y ejecuta el comando por tu cuenta.
 Si ejecutaste el comando por tu cuenta, elige **Lo ejecuté por mi cuenta** en la tarjeta, en cualquier ventana o en tu teléfono, y el paso se completa con tu palabra.
 Cuando un tripulante necesita un paso así antes de que se apruebe nada, como un informe del disco que solo un administrador puede ejecutar, la propia tarjeta del paso aparece enseguida, y la tarjeta del tripulante dice que ya está a la vista.
