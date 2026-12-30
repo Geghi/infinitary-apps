@@ -208,7 +208,7 @@ describe("a move to another Claude account while the task's client runs a comman
     expect(h.moved.promptCalls[0]).toContain('"Run the long suite" was stopped');
     await endTurn(h.moved, h.taskId, "Read it.");
     await settle();
-    const heard = [...h.moved.promptCalls, ...h.moved.steerCalls].join("\n");
+    const heard = [...h.moved.promptCalls, ...h.moved.steers.map(({ text }) => text)].join("\n");
     expect(heard.split(WORDS)).toHaveLength(2);
   });
 
