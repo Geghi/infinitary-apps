@@ -716,6 +716,12 @@ The server refusing the lasting key, or refusing a request again with a key just
 Signing in again keeps the action switches, ends Always allow on each action, and forgets the earlier sign-in once the new one is kept.
 Sign in again pressed twice keeps the later press's sign-in: the earlier one, once its wait ended, takes back only its own keys and pending sign-in, never the later one's, however late its browser or its server answers.
 Removing the server revokes its keys at the sign-in where it offers revocation (RFC 7009) and forgets them in Secrets either way.
+A revocation does not take the registered app off every service's list, and Notion kept listing such entries.
+So after Remove, and after Sign in again on a row signed in before, Settings says where to clear Infinitary at the service (`src/renderer/src/settings/mcpLeftover.ts`).
+For Notion's address it names Disconnect under Manage workspace clients in Notion's MCP settings, since Remove under Enabled clients left such entries listed.
+For any other service it names the connected apps page, by the row's name.
+Sign in again says each sign-in may be listed once, and to clear the older entries by removing every Infinitary entry there and signing in again once.
+X's removal keeps its own note ("X"), and Sign in again on X or Slack, which uses the person's own app again, says nothing.
 
 ### An app of the person's own
 

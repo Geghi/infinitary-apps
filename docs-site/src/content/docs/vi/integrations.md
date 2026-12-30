@@ -235,6 +235,8 @@ Infinitary giữ đăng nhập trong [Bí mật](/vi/secrets/) và tự gia hạ
 Khi dịch vụ kết thúc đăng nhập, hàng hiển thị **cần đăng nhập lại**, kèm **Đăng nhập lại** trên hàng và trong menu của nó.
 Đăng nhập lại giữ nguyên công tắc của từng thao tác, và đặt mọi thao tác về lại **Hỏi bạn**.
 Gỡ bỏ máy chủ sẽ quên đăng nhập, và kết thúc nó tại dịch vụ nếu dịch vụ cho phép.
+Dịch vụ có thể vẫn liệt kê Infinitary trong các ứng dụng đã kết nối sau khi bạn gỡ máy chủ hoặc đăng nhập lại, vì mỗi lần đăng nhập thêm Infinitary vào đó một lần.
+Khi đó phần cài đặt cho biết nơi gỡ nó, chẳng hạn **Settings**, **Notion MCP**, **Manage workspace clients** trong Notion.
 
 #### Slack {#slack}
 

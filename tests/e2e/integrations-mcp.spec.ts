@@ -551,7 +551,8 @@ test("a crewmate's asks to one connection fold into one card, and a row unticked
  *   the page's address, with Open the page again taking the keyboard; that
  *   button opens the same page again, and once the browser comes back the
  *   row opens on the server's tools, its lasting key in Secrets and in no
- *   file.
+ *   file. Sign in again from the row's menu, and then Remove, each leave a
+ *   note saying where the service may still list Infinitary (INF-6515).
  * - Data: the stand-in notes server behind its sign-in
  *   (`tests/helpers/mcpSignInStandIn.ts`), both on this computer.
  * - Completion signal: the row's tools, and the stand-in's record of one
@@ -637,6 +638,41 @@ test("an MCP server that asks for a sign-in signs in from Settings by keys", asy
         .join("\n");
       for (const key of [...stand.lasting, ...stand.access]) expect(written).not.toContain(key);
       expect(JSON.stringify(view)).not.toContain([...stand.lasting][0]);
+    });
+
+    // Each sign-in registers Infinitary anew, and the service may go on listing the earlier
+    // registration (INF-6515): the note names where the person clears it.
+    const tab = settingsSection(page, "integrations");
+    const row = tab.locator('[data-integration-row="mcp-notes"]');
+    const label = m.settingsIntegrationsActionsLabel({ name: MCP_NOTES_NAME });
+    const menuItem = async (name: string) => {
+      await pressKey(row.getByRole("button", { name: label }), "Enter");
+      await pressKey(
+        page.getByRole("menu", { name: label }).getByRole("menuitem", { name }),
+        "Enter",
+      );
+    };
+    const note = tab.locator("[data-integration-mcp-leftover]");
+
+    await test.step("Sign in again says the service may list Infinitary once for each sign-in", async () => {
+      await expect(note).toHaveCount(0);
+      await menuItem(m.settingsIntegrationsSignInAgain());
+      await expect.poll(async () => (await opened()).length, { timeout: 30_000 }).toBe(3);
+      await stand.browse((await opened())[2] ?? "");
+      await expect(note).toHaveAttribute("data-integration-mcp-leftover", "signed-in-again", {
+        timeout: 30_000,
+      });
+      await expect(note).toHaveText(
+        m.integrationsMcpLeftoverSignedInAgain({ name: MCP_NOTES_NAME }),
+      );
+      expect(stand.clients.size).toBe(2);
+    });
+
+    await test.step("Remove says where to remove Infinitary at the service", async () => {
+      await menuItem(INTEGRATIONS_MCP_WORDS.remove);
+      await expect(row).toHaveCount(0);
+      await expect(note).toHaveAttribute("data-integration-mcp-leftover", "removed");
+      await expect(note).toHaveText(m.integrationsMcpLeftoverRemoved({ name: MCP_NOTES_NAME }));
     });
   } finally {
     await launched?.close();
