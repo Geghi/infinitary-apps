@@ -7,7 +7,11 @@ and on a request with `older_android` (`docs/testing.md`, "The Android check on 
 Android 10 through 15 (API 29 to 35,
 12L included),
 one job each.
-Nothing ran those versions when two faults that closed the app on Android 10 through 12L reached a build: calls those versions lack, and a graphics driver that refuses a context with no surface.
+Nothing ran those versions when two faults that closed the app reached a build:
+calls Android 10 through 12L lack,
+which closed it at the join link,
+and a graphics driver that refuses a context with no surface,
+which closes Home on the emulators through Android 14.
 
 Each job runs `JoinActivityJourney` alone, since closing on the way into Home is what those faults did and one emulator per version is what the check costs.
 The runner tells that journey to end by holding Home open for 30 seconds with the crew drawn on its empty stage,
