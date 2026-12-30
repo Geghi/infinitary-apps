@@ -38,8 +38,9 @@ export const keptJobSchema = z.object({
   removeFailed: keptRemoveFailedSchema.optional(),
   /**
    * Kept when its task left that computer while still open, as a move off it
-   * does: the task's own close decides it as it decides the keeps the task
-   * holds then (`untilClose`, `settle`).
+   * does, or was carried on by one that did not take it over there: `task`'s
+   * own close decides it as it decides the keeps the task holds then
+   * (`untilClose`, `settle`).
    */
   untilClose: z.literal(true).optional(),
 });
@@ -72,8 +73,8 @@ export class KeptJobs {
   /**
    * Records the jobs one close kept. A close order answered again carries
    * the same jobs, so a job already recorded on that computer, by its kept
-   * folder, is not recorded twice. `untilClose` when the task is still open
-   * and its own close decides them.
+   * folder, is not recorded twice. `untilClose` when a close still to come
+   * decides them: the task's own, or that of the open task carrying it on.
    */
   record(
     jobs: NonNullable<LeftoversReport["kept"]>,

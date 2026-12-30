@@ -73,7 +73,9 @@ export type LeftoverSweep = {
   /**
    * What the close does with the task's keeps (docs/leftover-programs.md, "A
    * job the captain asked to keep"): keep them running, or run their removes
-   * after the stops. Absent, they are removed.
+   * after the stops. Absent, they are removed. With `handTo`, "keep" leaves
+   * them running here instead of handing them on, for a task that may run
+   * on another computer; anything else hands them on with the stops.
    */
   keeps?: "keep" | "remove";
   holders?: HolderOptions;
@@ -203,7 +205,16 @@ export async function sweepLeftovers(input: LeftoverSweep): Promise<LeftoversRep
   // Its record closed before this sweep, so its key already opens nothing;
   // its stops carry the branches it created on, wherever they run next.
   if (input.taskId) stampGitBranches(input.taskFolder, input.taskId, takeGitCreated(input.taskId));
-  // A task carried on hands its stops and keeps to the task that goes on, and runs none.
+  // A merged or answered close, or one that leaves the job to a close still to
+  // come, keeps the job running, its folder kept: taken before the hand-over,
+  // which would take it along.
+  const kept: NonNullable<LeftoversReport["kept"]> =
+    input.keeps === "keep"
+      ? takeKeeps(input.taskFolder)
+          .map(({ cwd: _cwd, at: _at, ...job }) => job)
+          .reverse()
+      : [];
+  // A task carried on hands its stops, and any keeps left, to the task that goes on, and runs none.
   const handed = input.handTo
     ? handOverStops(input.taskFolder, input.handTo.folder)
     : { stops: 0, keeps: 0 };
@@ -217,33 +228,27 @@ export async function sweepLeftovers(input: LeftoverSweep): Promise<LeftoversRep
       : {};
   const ran: { stop: TaskStop; outcome: StopOutcome }[] = [];
   const removes: { stop: TaskStop; outcome: StopOutcome }[] = [];
-  let kept: LeftoversReport["kept"] = [];
   if (!input.handTo) {
     for (const stop of takeStops(input.taskFolder, { inside: false }))
       ran.push({ stop, outcome: await runStop(stop, input.taskFolder, timeMs) });
-    const keeps = takeKeeps(input.taskFolder);
-    // A merged or answered close, or one of a task still open, as after a
-    // move off this computer, leaves the job running, its folder kept.
-    if (input.keeps === "keep") kept = keeps.map(({ cwd: _cwd, at: _at, ...job }) => job).reverse();
-    // Any other close removes it, once, after the stops, in its kept folder as
+    // Any other close removes a job, once, after the stops, in its kept folder as
     // Kept running's Remove does, never in the shell's folder the keep was
     // recorded in, usually the working copy. A remove kept unfinished keeps
     // that folder, so a cleanup look's rerun runs it there too.
-    else
-      for (const keep of keeps) {
-        const stop: TaskStop = {
-          id: keep.id,
-          label: keep.label,
-          command: keep.remove,
-          cwd: keep.folder,
-          at: keep.at,
-        };
-        const outcome = await runKeptCommand(keep.label, keep.remove, keep.folder, timeMs);
-        // A job removed cleanly takes its kept folder; a failed remove keeps both for a later look.
-        // A folder the job left read-only is made writable once; one still not gone stays, never stopping the close.
-        if (outcome.outcome === "ran") await removeUnlocking(keep.folder);
-        removes.push({ stop, outcome });
-      }
+    for (const keep of takeKeeps(input.taskFolder)) {
+      const stop: TaskStop = {
+        id: keep.id,
+        label: keep.label,
+        command: keep.remove,
+        cwd: keep.folder,
+        at: keep.at,
+      };
+      const outcome = await runKeptCommand(keep.label, keep.remove, keep.folder, timeMs);
+      // A job removed cleanly takes its kept folder; a failed remove keeps both for a later look.
+      // A folder the job left read-only is made writable once; one still not gone stays, never stopping the close.
+      if (outcome.outcome === "ran") await removeUnlocking(keep.folder);
+      removes.push({ stop, outcome });
+    }
   }
   const stops = [...inside, ...ran.map((entry) => entry.outcome)];
   const keepsReport = {
@@ -409,20 +414,56 @@ const closed = (record: TaskRecord): boolean =>
   record.status === "done" || record.status === "dropped";
 
 /**
+ * What decides a closed task's kept jobs, at the home and on every computer
+ * that runs work (docs/leftover-programs.md, "A task carried on by another").
+ */
+export type KeepsDecision = {
+  /** The open task that carries the work on, whose own close decides them. */
+  next?: TaskRecord;
+  /** What this close does with them: kept while `next` is open, else as the deciding close says. */
+  keeps: "keep" | "remove";
+};
+
+/**
+ * A task closed for its own reason decides its jobs itself. A superseded one
+ * leaves them to the task that goes on - its stronger-model retry, or the
+ * task it was carried on by, followed through each that was superseded in
+ * turn - and one already closed has decided them by its own reason. With no
+ * task that goes on, they are removed.
+ */
+export function keepsDecision(
+  tasks: Pick<TasksPart, "get" | "graph">,
+  record: TaskRecord,
+): KeepsDecision {
+  const seen = new Set<string>();
+  let last = record;
+  while (closed(last) && last.closedReason === "superseded" && !seen.has(last.id)) {
+    seen.add(last.id);
+    const retry = tasks.graph.escalatedTo(last.id).at(-1);
+    const next = retry ? tasks.get(retry) : tasks.graph.carrierOf(last.id);
+    if (!next) break;
+    last = next;
+  }
+  if (closed(last)) return { keeps: keepsAtClose(last.closedReason) };
+  return { ...(last.id !== record.id ? { next: last } : {}), keeps: "keep" };
+}
+
+/**
  * The open task that carries a superseded task's work on, which takes its
- * stops (docs/leftover-programs.md, "A task carried on by another"): its
- * stronger-model retry, or the task it was carried on by, followed to the
- * newest. A closed successor would never run them, so none is answered and
- * the stops run at this close.
+ * stops (docs/leftover-programs.md, "A task carried on by another"). A
+ * closed successor would never run them, so none is answered and the stops
+ * run at this close.
  */
 export function openSuccessor(
-  tasks: Pick<TasksPart, "graph">,
+  tasks: Pick<TasksPart, "get" | "graph">,
   record: TaskRecord,
 ): TaskRecord | undefined {
-  if (!closed(record) || record.closedReason !== "superseded") return undefined;
-  const retry = tasks.graph.escalatedTo(record.id).at(-1);
-  const carrier = tasks.graph.carrierOf(retry ?? record.id);
-  return carrier && carrier.id !== record.id && !closed(carrier) ? carrier : undefined;
+  return keepsDecision(tasks, record).next;
+}
+
+/** A task that has not started and has no computer yet; one running at the home has started. */
+export function unplaced(record: Pick<TaskRecord, "status" | "deviceId">): boolean {
+  return record.status === "open" && !record.deviceId;
 }
 
 export type LeftoverProgramsOptions = {
@@ -570,12 +611,15 @@ export class LeftoverPrograms {
     const record = tasks.get(taskId);
     if (!record) return;
     const taskFolder = join(crewmatesDir, taskId);
-    const carrier = openSuccessor(tasks, record);
-    // A successor on another computer cannot run them there: they run here.
+    const { next, keeps } = keepsDecision(tasks, record);
+    // A next task on another computer cannot run the stops there: they run here.
     const handTo =
-      carrier && !carrier.deviceId
-        ? { folder: join(crewmatesDir, carrier.id), key: carrier.key || carrier.id }
+      next && !next.deviceId
+        ? { folder: join(crewmatesDir, next.id), key: next.key || next.id }
         : undefined;
+    // One that runs here takes the kept jobs too. Any other finds them running
+    // here, listed under this computer until its own close decides them.
+    const takesKeeps = handTo !== undefined && next !== undefined && !unplaced(next);
     // Only a task here has its folders here; one on another computer has them swept there.
     const folders = record.deviceId
       ? []
@@ -601,7 +645,7 @@ export class LeftoverPrograms {
         : {}),
       folders,
       ...(handTo ? { handTo } : {}),
-      keeps: keepsAtClose(record.closedReason),
+      keeps: takesKeeps ? "remove" : keeps,
       holders: {
         ...(record.startedAt !== null ? { startedAt: record.startedAt } : {}),
         ownedElsewhere: ownedByOtherTask(taskId, (owner) => {
@@ -633,7 +677,12 @@ export class LeftoverPrograms {
     );
     // The line already names each kept job, so a record that cannot be written loses no word of it.
     try {
-      this.keptJobs.record(report.kept ?? [], { computer: null, task: taskId, key: record.key });
+      this.keptJobs.record(report.kept ?? [], {
+        computer: null,
+        task: taskId,
+        key: record.key,
+        ...(next ? { untilClose: true as const } : {}),
+      });
       for (const home of leftWith)
         if (home.computer)
           this.keptJobs.record(home.keeps, {
@@ -652,18 +701,19 @@ export class LeftoverPrograms {
   }
 
   /**
-   * Decides the jobs a closed task left running on computers it moved off
-   * while still open (`KeptJobs.untilClose`), one decision at a time per
-   * task. Its close sweep asks, and so does a close order there answered
-   * after the task closed (`PlacedCloses.closeThere`), whose jobs that sweep
-   * could not see yet.
+   * Decides the jobs a closed task left running for a close to decide
+   * (`KeptJobs.untilClose`): on a computer it moved off while still open, or
+   * where it ran when another task carried its work on. One decision at a
+   * time per task. Its close sweep asks, and so does a close order there
+   * answered after the task closed (`PlacedCloses.closeThere`), whose jobs
+   * that sweep could not see yet.
    */
   decideKept(taskId: string): Promise<void> {
     const next = (this.deciding.get(taskId) ?? Promise.resolve())
       .then(async () => {
         const record = this.options.tasks.get(taskId);
         if (!record || !closed(record)) return;
-        await this.closeKeptElsewhere(record, openSuccessor(this.options.tasks, record));
+        await this.closeKeptRunning(record);
       })
       .catch((caught: unknown) =>
         this.options.log?.(
@@ -693,26 +743,22 @@ export class LeftoverPrograms {
   }
 
   /**
-   * The jobs the task left running on a computer it moved off while still
-   * open (`KeptJobs.untilClose`), decided as its close decides the keeps it
-   * holds (docs/leftover-programs.md, "A job the captain asked to keep"):
-   * a task carried on hands them to the task that goes on, wherever that
-   * runs; a merged or answered close keeps them; any other runs each one's
-   * remove where it runs, and one that did not finish stays under Kept
-   * running with how it went.
+   * The task's jobs still waiting for a close (`KeptJobs.untilClose`), decided
+   * as `keepsDecision` says: an open task that carries the work on gets them,
+   * wherever it runs, and its own close decides them; a keeping close leaves
+   * them running for good; any other runs each one's remove where it runs,
+   * and one that did not finish stays under Kept running with how it went.
    */
-  private async closeKeptElsewhere(
-    record: TaskRecord,
-    carrier: TaskRecord | undefined,
-  ): Promise<void> {
+  private async closeKeptRunning(record: TaskRecord): Promise<void> {
     const jobs = this.keptJobs.untilClose(record.id);
     if (jobs.length === 0) return;
-    if (carrier) {
-      this.keptJobs.settle(jobs, { task: carrier.id, key: carrier.key || carrier.id });
+    const { next, keeps } = keepsDecision(this.options.tasks, record);
+    if (next) {
+      this.keptJobs.settle(jobs, { task: next.id, key: next.key || next.id });
       return;
     }
     const remove = this.options.removeKept;
-    if (remove && keepsAtClose(record.closedReason) === "remove")
+    if (remove && keeps === "remove")
       for (const job of jobs) {
         let said: string | undefined;
         // One that throws, such as a job the captain removed meanwhile, keeps
