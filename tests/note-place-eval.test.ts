@@ -33,7 +33,13 @@ describe("note place evaluation preparation", () => {
       const round = host.tasks.list().find((task) => task.title === "Outside intake round")?.key;
       // A run card's words reach the first mate between a reader's marks (docs/agents-reach.md, "An
       // unsafe data reader"); these cases read the place the words name.
-      return { prompt: withoutReaderMarks(host.prompt), round };
+      const fences = [...host.prompt.matchAll(/\bfence=([0-9a-f]{16})\b/g)].map((mark) => mark[1]);
+      return {
+        prompt: withoutReaderMarks(host.prompt),
+        round,
+        fences,
+        namedApart: Object.values(host.ids),
+      };
     } finally {
       await host.close();
     }
@@ -69,6 +75,20 @@ describe("note place evaluation preparation", () => {
     );
     expect(prompt).not.toContain("What happens with #406?");
   });
+
+  // INF-23755: a run card's words reach the first mate between marks whose fences are drawn anew for
+  // each card and process, and a live run is refused when its turn is not its run sheet's.
+  const servesChoice = evaluation.cases.filter(
+    ({ turn }) => turn.kind === "runCard" && !turn.choiceForgotten,
+  );
+  it.each(servesChoice.map(({ id }) => id))(
+    "names each fence %s serves apart from its turn",
+    async (id) => {
+      const { fences, namedApart } = await served(id);
+      expect(fences.length).toBeGreaterThan(0);
+      expect(namedApart).toEqual(expect.arrayContaining(fences));
+    },
+  );
 });
 
 describe("note place scorer", () => {
