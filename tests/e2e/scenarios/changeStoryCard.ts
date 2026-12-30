@@ -31,6 +31,14 @@ export const CAREFUL_TITLE = "fix(meter): bill the true value";
 export const PUSHED_TITLE = "fix(meter): send the true value";
 export const OLD_WORDS_TITLE = "fix(meter): show the true reading";
 export const STORY_OPEN = "The gauge beside the meter still reads high.";
+/** A change that leaves two findings open: one nobody has, and one a task filed earlier holds. */
+export const FOUND_STORY_MARKER = "end the meter change with two findings open";
+export const FOUND_STORY_TITLE = "fix(meter): show the used units";
+export const FOUND_NEW_OPEN = "The needle sticks at zero after a restart.";
+export const FOUND_HELD_OPEN = "The meter's log rotates a day late.";
+export const FOUND_NEW_TASK = "Free the stuck needle";
+export const FOUND_HELD_TASK = "Rotate the meter's log on time";
+
 export const NO_RULE_REASON =
   "This change corrects one number, so no rule must hold in every case.";
 
@@ -102,9 +110,36 @@ const change = (body: string, title: string, after: string[] = []) =>
     ].join(" && "),
   );
 
+/**
+ * The first mate woken by the report whose story leaves the two findings
+ * open: it files the one nobody has and names the task that holds the other,
+ * each time with the change the ask names. An ask naming none is answered
+ * with none.
+ */
+function answerFindings(body: string, asked: string): ScriptedCall[] {
+  const change = asked.match(/found_on ([\w-]+)/)?.[1];
+  const holder = body.match(/Planned ([\w-]+) \\+"Rotate the meter/)?.[1];
+  if (!holder) throw new Error("The first mate never filed the task that holds a finding.");
+  return [
+    {
+      name: "create_task",
+      args: {
+        title: FOUND_NEW_TASK,
+        goal: "The needle moves after a restart.",
+        ...(change ? { found_on: change } : {}),
+      },
+    },
+    ...(change ? [{ name: "update_task" as const, args: { task: holder, found_on: change } }] : []),
+  ];
+}
+
 export const changeStoryCard: Scenario =
   () =>
-  ({ body, isFirstmate, wantsStream }) => {
+  ({ body, isFirstmate, wantsStream, latestUserTail, hasToolResults }) => {
+    if (isFirstmate && wantsStream && latestUserTail.includes(FOUND_NEW_OPEN))
+      return hasToolResults
+        ? { text: "Both findings have a task." }
+        : { calls: answerFindings(body, latestUserTail) };
     if (isFirstmate || !wantsStream) return undefined;
     const run = (story: object) => mergeShellCall(body, served(body, story));
     const story = (title: string, extra: object = {}) => ({ title, ...STORY, ...extra });
@@ -131,6 +166,10 @@ export const changeStoryCard: Scenario =
       [PUSHED_MARKER]: [
         () => change(body, PUSHED_TITLE, ["git push --quiet origin HEAD"]),
         () => run(story(PUSHED_TITLE)),
+      ],
+      [FOUND_STORY_MARKER]: [
+        () => change(body, FOUND_STORY_TITLE),
+        () => run(story(FOUND_STORY_TITLE, { unfinished: [FOUND_NEW_OPEN, FOUND_HELD_OPEN] })),
       ],
       [OLD_WORDS_MARKER]: [
         () => change(body, OLD_WORDS_TITLE),
