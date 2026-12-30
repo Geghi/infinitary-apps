@@ -364,6 +364,7 @@ export class CardService {
     this.unsubscribeTasks();
     this.unsubscribeMessages?.();
     this.order.dispose();
+    this.factsRefresh.stop();
     this.push.dispose();
     if (this.heldRecheck) clearImmediate(this.heldRecheck);
     this.heldRecheck = undefined;
@@ -377,6 +378,11 @@ export class CardService {
    */
   refreshSettleFacts(taskIds?: readonly string[]): void {
     this.factsRefresh.refresh(taskIds);
+  }
+
+  /** The same for every open card, over turns `turn` runs one by one (`CardFactsRefresh`). */
+  refreshSettleFactsInTurns(turn: <R>(run: () => R) => R): Promise<void> {
+    return this.factsRefresh.refreshInTurns(turn);
   }
 
   /**
