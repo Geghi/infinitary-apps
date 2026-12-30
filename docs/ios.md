@@ -13,8 +13,8 @@ The visual rules live in the design skill's `components/devices/PhoneView.prompt
 Settings → Devices → **A phone** on the Mac opens a panel in two steps,
 one locally generated QR code at a time:
 **Get the app**,
-a code the phone's camera opens the App Store listing with (`APP_STORE_PAGE` in `src/shared/sitePages.ts`),
-beside one for the Google Play listing (`GOOGLE_PLAY_PAGE`),
+a code of the website's page for phones (`GET_APP_PAGE` in `src/shared/sitePages.ts`),
+which sends an iPhone or iPad to the App Store listing (`APP_STORE_PAGE`) and an Android phone to Google Play's (`GOOGLE_PLAY_PAGE`),
 then **Join**,
 the same one-use computer link's code,
 Copy link and Stop it.
@@ -23,11 +23,12 @@ Every build of the Mac app offers **A phone**, installed and development alike (
 The panel explains whether its link prefers a detected private-network address, with local fallbacks, or offers local addresses only.
 Both devices need a permitted private-network route, and the computer must stay awake with Infinitary open; a detected address proves neither reachability nor the service that supplied it.
 MagicDNS discovery and broader VPN or IPv6-only private-address discovery are not included.
-`infinitary link --phone` says where the phone gets Infinitary, the App Store and Google Play, with each listing's address.
+`infinitary link --phone` says where the phone gets Infinitary, with that same page's address.
 A phone can scan that code, paste its link or open an `infinitary://join` link, then confirms the address of the Mac it is joining.
 Scan the code and Paste its link read the text first (`JoinText` in `InfinitaryKit`): any `infinitary:` text goes to the link reader, whose damaged and unsupported words stay its own, so every link it accepted before is still offered.
-Infinitary's own download address (the App Store and Google Play codes Get the app shows,
-and the downloads page) is named instead:
+Infinitary's own download address (the page Get the app's code opens,
+either store's listing,
+or the downloads page) is named instead:
 a scanned one says it gets the app and that the code to scan is under Join after I have the app,
 and a pasted one says to copy the link under Join.
 Any other scanned code says it joins no computer, and the scanner shows those words over the camera and keeps looking until an `infinitary:` code; any other pasted text keeps the damaged-link words.

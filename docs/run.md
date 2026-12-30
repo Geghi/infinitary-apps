@@ -252,11 +252,9 @@ The words above the link are the ones Settings -> Devices shows (`LINK_SAY`, `sr
 For a phone,
 after those words and just above the code,
 it prints where the phone gets Infinitary:
-the App Store sentence with the listing's address (`settingsDevicesPanelPhoneAppStore`,
-`APP_STORE_PAGE` in `src/shared/sitePages.ts`),
-and under it the Google Play sentence with that listing's address (`settingsDevicesPanelPhoneGooglePlay`,
-`GOOGLE_PLAY_PAGE`),
-which Settings -> Devices shows as codes instead of words (`phoneAppStores`).
+one sentence with the address of the website's page that sends each phone to its own store (`settingsDevicesPanelPhoneGetApp`,
+`GET_APP_PAGE` in `src/shared/sitePages.ts`),
+which Settings -> Devices shows as a code instead of words.
 On Linux and Windows, when this computer's own firewall may keep the other computer out, it then prints what Settings -> Devices says of it, two lines and the one line to run, such as `sudo ufw allow 47623/tcp` (`firewallWords`; `docs/devices.md`, "A home's firewall"); a server started by a command has no window to show it.
 The phone's code is drawn from the same modules as the one in Settings -> Devices (`phoneCodeModules`, `src/shared/phoneCode.ts`), in half blocks, black on white whatever the terminal's own colors, with the margin a camera needs.
 `--json` prints one object instead, `schemaVersion` 1, `for` (`computer` or `phone`), `link` and `expiresAt`; it draws no code and reads no firewall.
