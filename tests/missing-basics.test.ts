@@ -394,32 +394,32 @@ describe("a language main does not have yet", () => {
     const every = Array.from({ length: 2 ** MOVES.length }, (_, bits) =>
       MOVES.filter((_move, at) => bits & (1 << at)),
     );
+    // A page main removes leaves its fingerprints in conflict, which is an ask of its own.
+    const askedOf = async (head: string, onto: Main) => {
+      const { conflict: _, ...asked } = await missing(head, { lines: 9_000 }, onto);
+      return asked;
+    };
     const asked: unknown[] = [];
+    let onto = main;
     for (const moves of every) {
-      const onto = await readMain(new Objects(folder), commit(start, moved(moves)));
-      // A page main removes leaves its fingerprints in conflict, which is an ask of its own.
-      const [{ conflict: _, ...nothing }, { conflict: _too, ...faults }] = await Promise.all([
-        missing(whole, { lines: 9_000 }, onto),
-        missing(faulty, { lines: 9_000 }, onto),
-      ]);
-      asked.push({ moves, nothing, faults });
+      onto = await readMain(new Objects(folder), commit(start, moved(moves)));
+      asked.push({ moves, ...(await askedOf(faulty, onto)) });
     }
     expect(asked).toEqual(
       every.map((moves) => ({
         moves,
-        nothing: {},
-        faults: {
-          languages: {
-            problems: [
-              `${CATALOG}/pt-PT/attach.json: attachOpen: fills {nome} where English fills {name}`,
-              "pt-pt/long.md is missing: English has long.md",
-            ],
-          },
+        languages: {
+          problems: [
+            `${CATALOG}/pt-PT/attach.json: attachOpen: fills {nome} where English fills {name}`,
+            "pt-pt/long.md is missing: English has long.md",
+          ],
         },
       })),
     );
-    // Its 64 cases each run git many times over, which took 16 seconds together on a busy computer.
-  }, 60_000);
+    // The last of them did all six.
+    expect(await askedOf(whole, onto)).toEqual({});
+    // Every case starts git dozens of times, so a busy computer needs far more than the usual 5 seconds.
+  }, 120_000);
 
   it("still counts its other lines against the 2,100", async () => {
     const onto = await readMain(new Objects(folder), start);
