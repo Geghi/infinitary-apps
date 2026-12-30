@@ -590,7 +590,7 @@ export class SecretsSettings {
     const there = this.options.homeName?.() ?? HOME.the;
     // What an Allow said of a silent store is over once the store answers.
     if (
-      availability === "available" &&
+      !owner.protected.silent() &&
       this.message === m.secretsApprovalUnanswered({ computer: there })
     )
       this.message = null;

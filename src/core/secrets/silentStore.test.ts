@@ -204,19 +204,29 @@ describe("telling the person that the keyring is not answering", () => {
 
   // Intent: the live proof of issue #3433, where Settings went on saying that
   // the keyring is not answering, after an Allow it could not serve, once it answered.
-  it("drops the line an Allow left in Settings once the keyring answers", async () => {
-    const f = fixture({ joined: { homeName: () => "Lab server" } });
-    await f.put("release-key");
-    const w = await scriptFolder();
-    await ask(f, w, "task-1", "u1", ["/bin/sh", w.script]);
-    silence(f.custody, true);
-    await f.click(SECRETS_WORDS.once, f.up()[0]);
-    const line =
-      "This use is still waiting. The keyring on Lab server is not answering. Once it answers, review this use again.";
-    expect((await f.settings.view()).message).toBe(line);
-    silence(f.custody, false);
-    expect((await f.settings.view()).message).toBeNull();
-  });
+  it.each([
+    { back: "open", availability: "available" },
+    { back: "locked", availability: "locked" },
+  ] as const)(
+    "drops the line an Allow left in Settings once the keyring answers $back",
+    async (answer) => {
+      const f = fixture({ joined: { homeName: () => "Lab server" } });
+      await f.put("release-key");
+      const w = await scriptFolder();
+      await ask(f, w, "task-1", "u1", ["/bin/sh", w.script]);
+      silence(f.custody, true);
+      await f.click(SECRETS_WORDS.once, f.up()[0]);
+      const line =
+        "This use is still waiting. The keyring on Lab server is not answering. Once it answers, review this use again.";
+      expect((await f.settings.view()).message).toBe(line);
+      silence(f.custody, false);
+      f.custody.state = answer.back;
+      expect(await f.settings.view()).toMatchObject({
+        availability: answer.availability,
+        message: null,
+      });
+    },
+  );
 
   // Intent: the live proof of issue #3433, where uses that ended while Settings
   // waited each sent it back for another whole wait, until the keyring answered.
