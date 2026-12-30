@@ -443,8 +443,8 @@ export class CrewSupervisor {
         if (standingAuthorization(options.tasks.get(taskId)?.delivery)?.waiting?.on === "questions")
           this.settling.locks.retryWhenFree(taskId);
       },
-      closeAnsweredTask: (card, resolved, by, carried) =>
-        this.settling.declared.closeAnsweredTask(card, resolved, by, carried),
+      closeAnsweredTask: (...answer) => this.settling.declared.closeAnsweredTask(...answer),
+      newerMessages: this.facts.newerMessages,
       settleFacts: (taskId, part, target) => this.settleFacts.strip(taskId, part, target),
       theirMark: (card) => this.settleFacts.theirMark(card),
       withTheirStory: (card) =>
