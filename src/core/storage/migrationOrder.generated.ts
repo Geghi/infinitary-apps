@@ -19,6 +19,7 @@ import { migration as endedCardDraftsStep } from "./migration-steps/ended-card-d
 import { migration as ownLevelsStep } from "./migration-steps/own-levels";
 import { migration as projectBatchBranchStep } from "./migration-steps/project-batch-branch";
 import { migration as cloudSandboxesStep } from "./migration-steps/cloud-sandboxes";
+import { migration as sharedCopiesStep } from "./migration-steps/shared-copies";
 
 export const MIGRATION_STEPS: readonly Migration[] = [
   cardRowEndingsStep,
@@ -40,4 +41,5 @@ export const MIGRATION_STEPS: readonly Migration[] = [
   ownLevelsStep,
   projectBatchBranchStep,
   cloudSandboxesStep,
+  sharedCopiesStep,
 ];
