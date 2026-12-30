@@ -581,8 +581,9 @@ export class WorkspaceService {
         this.options.workingBranch?.(repoDir),
       );
       const batch = await nearestAncestor(repoDir, headSha, batchBases);
-      const under =
-        batch && (await batchCountBase(repoDir, { batch, head: headSha, main, ownEarlier }));
+      const under = batch
+        ? await batchCountBase(repoDir, { batch, head: headSha, main, ownEarlier })
+        : undefined;
       const base = await stackedBase(repoDir, {
         head: headSha,
         main,
