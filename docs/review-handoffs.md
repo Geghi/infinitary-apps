@@ -56,7 +56,7 @@ A later turn whose assignment changed is served only the difference (`renderRevi
    is said as rewritten with the `git range-diff` that lines the two versions up,
    each from what it was read from,
    which for a change built on a batch version is that version,
-   with the word that another change's work only one of them shows is out of scope,
+   with the word that another change's work only the read version shows is out of scope,
    and with the same command from the branch work goes into for a working copy that lacks it;
    a range the host could not read is said with the `git log` and `git diff` that read it.
    Then the checklist's count at the new head and the paths that entered or left it.

@@ -483,13 +483,16 @@ type ChangeRange = {
 };
 
 /**
- * Said beside a range-diff of two versions, wherever its sides start: a rebase
- * that replays the work under a change gives its commits new ids, so they show
- * past any commit that holds the ones they replay.
+ * Said beside a range-diff from an `earlier` version, wherever its sides
+ * start: a rebase that replays the work under a change gives its commits new
+ * ids, so they show past any commit that holds the ones they replay. Never
+ * said of the later version: another change's commit that only it shows would
+ * merge with this change.
  */
-// i18n-exempt: served to the reviewer crewmate in its brief and handoff, stays English
-export const ANOTHERS_WORK_SHOWN =
-  "a commit or path of another change that only one of the two versions shows was under that one, and is out of scope";
+export function goneWithEarlier(earlier: string): string {
+  // i18n-exempt: served to the reviewer crewmate in its brief and handoff, stays English
+  return `a commit or path of another change that only ${earlier} shows was under it there, and is out of scope`;
+}
 
 /**
  * The change at `head`, from where it left `from` or from its own `start`.
@@ -547,7 +550,7 @@ export function reviewBriefParts(
   const whole = changeRange(facts.headSha, from);
   const assigned = facts.onBatch
     ? // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-      `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It is built on a batch or practice version, which also carries other changes that are reviewed on their own, so the change under review is only its difference from ${facts.onBatch}, which holds those other changes and not this one (git diff ${range.diff}); a path only another change touched is out of scope; if ${facts.onBatch} is not in this working copy, say so and read each listed path with git diff ${whole.diff} -- <path> instead, where another change's edits to it show too`
+      `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It is built on a batch or practice version, which also carries other changes that are reviewed on their own, so the change under review is only its difference from ${facts.onBatch}, which holds those other changes and not this one (git diff ${range.diff}); a path only those other changes touched is out of scope; if ${facts.onBatch} is not in this working copy, say so and read each listed path with git diff ${whole.diff} -- <path> instead, where another change's edits to it show too`
     : facts.builtOn
       ? `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It started on ${facts.builtOn.head}, the version of ${facts.builtOn.task} whose merge the captain approved on its own, so the change under review is only its difference against that version (git diff ${range.diff}); a path only ${facts.builtOn.task} changed is out of scope`
       : `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit against ${against} yourself (git diff ${range.diff})`;
@@ -566,11 +569,11 @@ export function reviewBriefParts(
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   const gone = partUnder
     ? `; a commit of ${partUnder.task} it shows as removed is the part under this change, which moved to ${partUnder.head}, and is out of scope`
-    : `; ${ANOTHERS_WORK_SHOWN}`;
+    : `; ${goneWithEarlier(passed ?? facts.headSha)}`;
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   const missingStart =
     facts.onBatch || facts.passedFrom
-      ? ` If only a commit these commands start at is not here, start them at ${from}: git range-diff ${passedWhole.commits} ${whole.commits}, and git diff ${passedWhole.diff} -- <path> with git diff ${whole.diff} -- <path>; other changes' commits and edits show there too, and are out of scope.`
+      ? ` If only a commit these commands start at is not here, start them at ${from}: git range-diff ${passedWhole.commits} ${whole.commits}, and git diff ${passedWhole.diff} -- <path> with git diff ${whole.diff} -- <path>; the other changes that commit holds show there too, and are out of scope.`
       : "";
   // INF-2672: a review at the very version whose code passed reads only the live proof.
   const proofRead =

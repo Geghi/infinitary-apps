@@ -429,7 +429,8 @@ describe("a review round on a change built on a waiting batch version", () => {
       expect(
         lined.split("\n").map((line) => line.replace(/^.*?: +\S+ (.) .+?: +\S+ /, "$1 ")),
       ).toEqual(["< feat: add the readings", "= fix: trim the meter words"]);
-      expect(words).toMatch(/^a commit or path of another change .* is out of scope$/);
+      // Never of the head: another change's commit that only it shows would merge with this one.
+      expect(words).toMatch(new RegExp(`only ${passed} shows .* is out of scope$`));
     } finally {
       repo.dispose();
     }
