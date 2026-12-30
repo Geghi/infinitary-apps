@@ -14,6 +14,10 @@
  * carried row was either read by its conversation, which is then not served
  * its words again, or not; the rule holds both ways. What is told is worked
  * out by reading the facts in order, apart from the fold.
+ *
+ * Each order also arrives one notice at a time with a fold after each, as the
+ * sweeps of an idle task's lane fold it, with every choice of the folds after
+ * which a turn carried all that waited.
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
@@ -115,22 +119,26 @@ describe("the standing notices, folded", () => {
   const inbox = new InboxStore(db, { now: () => 1_000 });
   afterAll(() => db.close());
 
-  function check(order: readonly Make[], carried: number): string[] {
-    const ids = order.map((make, at) => inbox.enqueue("t1", { facts: make(at) }));
-    const tried = ids.filter((_, at) => carried & (1 << at));
-    inbox.markDelivered(tried);
-    inbox.release(tried);
-    const before = inbox.allFor("t1");
-    foldStandingNotices(inbox, "t1", Number.POSITIVE_INFINITY);
+  const facts = (rows: readonly InboxRow[]) => rows.map((row) => row.facts);
+  const fold = () => foldStandingNotices(inbox, "t1", Number.POSITIVE_INFINITY);
+  /** A turn carried `ids` and handed them back unsettled. */
+  const carry = (ids: readonly number[]) => {
+    inbox.markDelivered([...ids]);
+    inbox.release([...ids]);
+  };
+
+  /** The rows a turn carried, and what those turns read, oldest first. */
+  type Folded = { tried: ReadonlySet<number>; heard: readonly (WakeFacts | undefined)[] };
+  function check(order: readonly Make[], carried: number, folded: () => Folded): string[] {
+    const { tried, heard } = folded();
     const after = inbox.allFor("t1");
     inbox.deleteFor("t1");
-    const facts = (rows: readonly InboxRow[]) => rows.map((row) => row.facts);
-    const heard = before.filter((row) => tried.includes(row.id));
-    const all = known(facts(before));
-    const name = `${JSON.stringify(facts(before))}, carried ${carried.toString(2)}`;
+    const told = order.map((make, at) => make(at));
+    const all = known(told);
+    const name = `${JSON.stringify(told)}, carried ${carried.toString(2)}`;
     return [
       ...(known(facts(after)) === all ? [] : [`${name}: served whole`]),
-      ...(known(facts([...heard, ...after.filter((row) => !tried.includes(row.id))])) === all
+      ...(known([...heard, ...facts(after.filter((row) => !tried.has(row.id)))]) === all
         ? []
         : [`${name}: carried rows already read`]),
       ...(carried === 0 && new Set(facts(after).map(about)).size !== after.length
@@ -139,21 +147,47 @@ describe("the standing notices, folded", () => {
     ];
   }
 
+  const WAYS = {
+    "folded once": (order: readonly Make[], carried: number): Folded => {
+      const ids = order.map((make, at) => inbox.enqueue("t1", { facts: make(at) }));
+      const tried = new Set(ids.filter((_, at) => carried & (1 << at)));
+      carry([...tried]);
+      const heard = facts(inbox.allFor("t1").filter((row) => tried.has(row.id)));
+      fold();
+      return { tried, heard };
+    },
+    "folded after each arrival": (order: readonly Make[], carried: number): Folded => {
+      const tried = new Set<number>();
+      const heard: (WakeFacts | undefined)[] = [];
+      for (const [at, make] of order.entries()) {
+        inbox.enqueue("t1", { facts: make(at) });
+        fold();
+        if (!(carried & (1 << at))) continue;
+        const waiting = inbox.allFor("t1").filter((row) => !tried.has(row.id));
+        carry(waiting.map((row) => row.id));
+        heard.push(...facts(waiting));
+        for (const row of waiting) tried.add(row.id);
+      }
+      return { tried, heard };
+    },
+  };
+
   for (const [name, of, length] of [
     ["all kinds", Object.values(KINDS).flat(), 3],
     ["the policies", KINDS.policies, 4],
     ["the allowed list", KINDS.allowed, 4],
     ["overrides", KINDS.overrides, 4],
   ] as const)
-    it(`tell the same as every order of ${length} of ${name}`, () => {
-      const wrong: string[] = [];
-      db.transaction(() => {
-        for (const order of orders(of, length))
-          for (let carried = 0; carried < 1 << length; carried += 1)
-            wrong.push(...check(order, carried));
-      })();
-      expect(wrong.slice(0, 3)).toEqual([]);
-    });
+    for (const [way, folded] of Object.entries(WAYS))
+      it(`tell the same as every order of ${length} of ${name}, ${way}`, () => {
+        const wrong: string[] = [];
+        db.transaction(() => {
+          for (const order of orders(of, length))
+            for (let carried = 0; carried < 1 << length; carried += 1)
+              wrong.push(...check(order, carried, () => folded(order, carried)));
+        })();
+        expect(wrong.slice(0, 3)).toEqual([]);
+      });
 
   it("leave a set-aside row, one that holds its lane, one whose attempts are spent, a message and one past a send's own row as they are", () => {
     const facts = policies("# Careful")(1);
