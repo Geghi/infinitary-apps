@@ -12,7 +12,10 @@ import type { AccountHold, WorkPosture } from "./workPosture";
  * showing what it showed.
  */
 export type ThreadWait =
-  /** A typed cut-off stands on the task's account: the reply is kept, not sent. */
+  /**
+   * The task's account holds its work, by a typed cut-off, a pause or a used-up allowance: the
+   * reply is kept, not sent.
+   */
   | { on: "account"; hold?: AccountHold }
   /** The author waits for the checks on its change; their end wakes it. */
   | { on: "checks" }
@@ -113,6 +116,8 @@ function heldWords(hold: AccountHold | undefined, who: string, now: number): str
   // A task on another Mac waits on that Mac's own sign-in, which is where
   // the captain signs in again.
   const there = hold.where ? ` ${hold.where}` : "";
+  if (hold.paused)
+    return `${m.cardThreadWaitPaused({ provider: `${provider}${there}`, who })} ${SOONER}`;
   switch (hold.class) {
     case "no_headroom": {
       if (hold.model) return `${m.cardThreadWaitModelCredits({ provider, who })} ${SOONER}`;

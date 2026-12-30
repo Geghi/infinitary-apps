@@ -15,6 +15,12 @@ import { seatTool } from "../axi/appToolWords";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import type { KindWords, TypedWake, WakeFacts, WakeTask } from "./wakes";
 
+/**
+ * Why an account holds its crew work: a typed cut-off's class, which a used-up reading shares
+ * (`no_headroom`), or the person paused it.
+ */
+export type HeldClass = CutOffClass | "paused";
+
 /** What a spent allowance's wake says of one task it pauses (`CrewRenewals.spentMove`). */
 export type SpentMove = {
   /** The task's key, which update_task takes. */
@@ -125,14 +131,15 @@ export type OutageFacts =
     }
   | {
       /**
-       * A typed cut-off stands on an account (the cut-off contract): the
-       * crewmates on it wait, their guidance kept. Once per cut-off.
+       * An account holds its crew work: a typed cut-off stands on it, or it
+       * is paused or used up (docs/quota.md, "An account that takes no
+       * turn"). The crewmates on it wait, their guidance kept. Once per hold.
        */
       kind: "provider-cut-off";
       /** The provider as the captain names it (the catalog's name). */
       provider: string;
-      class: CutOffClass;
-      /** When the cut-off began, epoch ms: what makes two cut-offs two facts. */
+      class: HeldClass;
+      /** When the hold began, epoch ms: what makes two holds two facts. */
       since: number;
       /** When a spent allowance returns, epoch ms (`no_headroom` only). */
       resetsAt?: number;
@@ -428,7 +435,7 @@ export function heldModelOf(key: string): { accountId: string; model: string } |
 
 export function providerCutOffWake(
   account: { id: string; provider: string; model?: string; limit?: string },
-  cutOff: { class: CutOffClass; since: number; resetsAt?: number },
+  cutOff: { class: HeldClass; since: number; resetsAt?: number },
   tasks: readonly WakeTask[],
   options: {
     /** Whether a task moves by itself to another account: named as moving, not waiting. */
@@ -528,7 +535,7 @@ function pausedText(tasks: CutOffFacts["tasks"]): string {
  * allowance comes back by itself, so its words give the goal and what weighs
  * on it, and leave to the first mate how long a wait is too long.
  */
-function pausedWays(cutOff: CutOffClass): string {
+function pausedWays(cutOff: HeldClass): string {
   if (cutOff !== "no_headroom")
     // i18n-exempt: served to the first mate, never shown to a person
     return "Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.";
@@ -570,6 +577,9 @@ function cutOffCause(facts: Pick<CutOffFacts, "class" | "provider">): string {
       return `${facts.provider} needs the captain to sign in again`;
     case "no_headroom":
       return `${facts.provider} has used up this plan's allowance`;
+    case "paused":
+      // i18n-exempt: served to the first mate, never shown to a person
+      return `The captain paused the ${facts.provider} account in Settings`;
   }
 }
 
@@ -598,6 +608,9 @@ function cutOffWayBack(facts: CutOffFacts, timeZone?: string): string {
         // i18n-exempt: served to the first mate, never shown to a person
         return `until a reading shows ${facts.limit !== undefined ? "room in that limit" : "usage credits"} again or it resets${resetText(facts, timeZone)}`;
       return `before it resets${resetText(facts, timeZone)}`;
+    case "paused":
+      // i18n-exempt: served to the first mate, never shown to a person
+      return "until the captain ends the pause";
   }
 }
 
