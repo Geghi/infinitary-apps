@@ -17,6 +17,7 @@ import {
   type AuthorityChange,
   type Evaluation,
   ProtectedAuthority,
+  type StandbyLockEntry,
 } from "./authority";
 import type { SourceOutput } from "./bringOutput";
 import { BrokeredUses, type BrokerUseDescription } from "./brokeredUses";
@@ -1389,15 +1390,19 @@ export class ProtectedSecrets implements SecretsBackend {
         }
         return saved;
       } catch (error) {
-        // The native head may have moved; reopening must reconcile the pending record.
-        this.retired = true;
-        this.unsettled = true;
-        // Retired, this owner runs nothing more; no one ended the task
-        // allowances, so the next start finds them saved.
-        this.endReadAccess();
+        this.uncertainWrite();
         throw error;
       }
     });
+  }
+
+  /** A record write that threw: the native head may have moved, so reopening must reconcile the pending record. */
+  private uncertainWrite(): void {
+    this.retired = true;
+    this.unsettled = true;
+    // Retired, this owner runs nothing more; no one ended the task
+    // allowances, so the next start finds them saved.
+    this.endReadAccess();
   }
 
   check(input: UseCheckInput, asker?: UseAsker, leave?: AbortSignal): Promise<UseCheck> {
@@ -1522,8 +1527,31 @@ export class ProtectedSecrets implements SecretsBackend {
     return this.sealing.sealedState();
   }
 
-  sealForStandbys<T>(seal: (files: RecoveryFiles, home: string) => T): Promise<T | "unavailable"> {
+  sealForStandbys<T>(
+    seal: (files: RecoveryFiles, home: string, locks: StandbyLockEntry[]) => T,
+  ): Promise<T | "unavailable"> {
     return this.sealing.sealForStandbys(seal);
+  }
+
+  standbyLocks(): StandbyLockEntry[] | "unset" | undefined {
+    return this.sealing.standbyLocks();
+  }
+
+  /**
+   * The copies' confirmed locks replaced, in turn with the other writes; true
+   * once saved. No read access ends: the rules and devices stay as they were.
+   */
+  saveStandbyLocks(locks: readonly StandbyLockEntry[]): Promise<boolean> {
+    return this.change(async () => {
+      const ready = this.ready;
+      if (!ready || this.recovering || this.retired || !(await this.custodyCurrent())) return false;
+      try {
+        return (await ready.authority.saveStandbyLocks(locks)) === "stored";
+      } catch (error) {
+        this.uncertainWrite();
+        throw error;
+      }
+    });
   }
 
   confirmMove(
