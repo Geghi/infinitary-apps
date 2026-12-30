@@ -66,7 +66,14 @@ import {
 } from "./mcpActions";
 import type { McpIntegrationOptions } from "./mcpIntegrationOptions";
 import { mcpProgramKeys, namedRefs } from "./mcpProgramKeys";
-import { McpConnectError, McpSignedOutError, unavailableWords, wordsOf } from "./mcpRefusals";
+import {
+  connectError,
+  loggedWhy,
+  McpConnectError,
+  McpSignedOutError,
+  unavailableWords,
+  wordsOf,
+} from "./mcpRefusals";
 import { isAddress, mcpSignIns, type PendingSignIn } from "./mcpSignIns";
 import { mcpOwnAppPlace } from "./ownAppPlace";
 import { findProgram } from "./program";
@@ -416,7 +423,7 @@ export function mcpIntegration(
     try {
       made = transport();
     } catch (error) {
-      throw new McpConnectError(wordsOf(error, link));
+      throw connectError(error, link);
     }
     try {
       if (made instanceof StreamableHTTPClientTransport) {
@@ -434,9 +441,7 @@ export function mcpIntegration(
       } else await link.client.connect(made);
     } catch (error) {
       await link.client.close().catch(() => undefined);
-      throw (
-        (id ? signedOutBy(id, error, turn) : undefined) ?? new McpConnectError(wordsOf(error, link))
-      );
+      throw (id ? signedOutBy(id, error, turn) : undefined) ?? connectError(error, link);
     }
     return link;
   };
@@ -560,7 +565,13 @@ export function mcpIntegration(
       | undefined;
     if (!started) throw new McpConnectError(keptWords(used, server.name, keys));
     if ("started" in started) return started.started;
-    if ("failed" in started) throw new McpConnectError(started.failed);
+    if ("failed" in started)
+      throw new McpConnectError(
+        started.failed,
+        undefined,
+        // The words can quote the program's stderr, which stays out of the log.
+        new Error("its program did not answer when started with its keys"),
+      );
     throw new McpConnectError(
       `${server.name} did not start: its program changed as it was starting. Try again.`,
     );
@@ -579,7 +590,7 @@ export function mcpIntegration(
     try {
       runs = parseRuns(server.runs);
     } catch (error) {
-      throw new McpConnectError(wordsOf(error));
+      throw connectError(error);
     }
     if (runs.kind === "program" && Object.keys(runs.keys).length > 0)
       return startKept(server, runs);
@@ -607,7 +618,7 @@ export function mcpIntegration(
         throw new McpConnectError(
           `${server.name} refused the sign-in you just made. Check that the account you signed in with can use it.`,
         );
-      throw link ? new McpConnectError(unlisted(error, link)) : error;
+      throw link ? new McpConnectError(unlisted(error, link), undefined, error) : error;
     }
   };
 
@@ -865,7 +876,7 @@ export function mcpIntegration(
           network = (await readMcpDestination(reachOf(address), options.resolve, restrict())).mode;
         }
       } catch (error) {
-        throw new McpConnectError(wordsOf(error));
+        throw connectError(error);
       }
       // Its values go into Secrets first, so the line it saves names them.
       adding.set(id, { name, runs: typed, ...(network ? { network } : {}) });
@@ -914,7 +925,7 @@ export function mcpIntegration(
           } catch (error) {
             await link.client.close().catch(() => undefined);
             if (challenge && address) throw error;
-            throw new McpConnectError(wordsOf(error, link));
+            throw connectError(error, link);
           }
         } catch (error) {
           // A server that asks for a sign-in: the person signs in in their browser.
@@ -955,11 +966,16 @@ export function mcpIntegration(
           ]);
         } catch (error) {
           await link.client.close().catch(() => undefined);
-          throw new McpConnectError(wordsOf(error, link));
+          throw connectError(error, link);
         }
         kept = [];
         installLink(id, link);
         return id;
+      } catch (error) {
+        console.warn(
+          `[integrations] could not connect the MCP server ${name}: ${loggedWhy(error)}`,
+        );
+        throw error;
       } finally {
         await dropPending(id, network ?? "public", mine);
         adding.delete(id);
@@ -1074,11 +1090,12 @@ export function mcpIntegration(
     check: async (id) => {
       await stop(id);
       await linkOf(id)
-        .then(
-          (linked) => linked(),
-          () => undefined,
-        )
-        .catch(() => undefined);
+        .then((linked) => linked())
+        .catch((error) =>
+          console.warn(
+            `[integrations] could not connect the saved MCP server ${nameOf(id)} (${id}): ${loggedWhy(error)}`,
+          ),
+        );
       options.changed();
     },
 
