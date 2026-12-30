@@ -243,22 +243,32 @@ describe("the proxy and certificate authority in the person's own Claude Code se
     },
   );
 
-  it("keep that password out of what a sign-in or status run hands back", async () => {
-    const home = homeWith({ HTTPS_PROXY: `http://${SIGN_IN}@bad host:1` });
-    const client = join(home, "client");
-    // The real client's own words (measured on 2.1.234); run bare, its
-    // sign-in status asks the computer's Keychain.
-    writeFileSync(
-      client,
-      `#!/bin/sh\nprintf 'Invalid proxy URL in HTTPS_PROXY: "%s" cannot be parsed as a URL.' "$HTTPS_PROXY" >&2\nexit 1\n`,
-    );
-    chmodSync(client, 0o755);
-    vi.stubEnv("INFINITARY_CLAUDE_CLI", client);
-    const ran = await runClaude(["auth", "status"], join(home, ".claude"));
-    expect(ran.stderr).toBe(
-      'Invalid proxy URL in HTTPS_PROXY: "[proxy address]" cannot be parsed as a URL.',
-    );
-  });
+  // ALL_PROXY reaches a client from the environment the app was started with (docs/helper/carried-proxy.md).
+  it.each([
+    { name: "HTTPS_PROXY", inSettings: true },
+    { name: "ALL_PROXY", inSettings: false },
+    { name: "all_proxy", inSettings: false },
+  ])(
+    "keep the password of a $name out of what a sign-in or status run hands back",
+    async ({ name, inSettings }) => {
+      const address = `http://${SIGN_IN}@bad host:1`;
+      const home = homeWith(inSettings ? { [name]: address } : undefined);
+      if (!inSettings) vi.stubEnv(name, address);
+      const client = join(home, "client");
+      // The real client's own words for HTTPS_PROXY (measured on 2.1.234); run
+      // bare, its sign-in status asks the computer's Keychain.
+      writeFileSync(
+        client,
+        `#!/bin/sh\nprintf 'Invalid proxy URL in ${name}: "%s" cannot be parsed as a URL.' "$${name}" >&2\nexit 1\n`,
+      );
+      chmodSync(client, 0o755);
+      vi.stubEnv("INFINITARY_CLAUDE_CLI", client);
+      const ran = await runClaude(["auth", "status"], join(home, ".claude"));
+      expect(ran.stderr).toBe(
+        `Invalid proxy URL in ${name}: "[proxy address]" cannot be parsed as a URL.`,
+      );
+    },
+  );
 
   it("leave a crewmate's usage reports to the app's own receiver, which no proxy reaches", async () => {
     const ran = await turn("crewmate", { ...proxy.settings, NO_PROXY: "git.example.com" });
