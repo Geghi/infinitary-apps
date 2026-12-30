@@ -25,7 +25,10 @@ const MAIL = "zqmailed";
 const POST = "zqposted";
 const X_CLIENT = "TjBxV2Y3ZkRrM2pMaHNKcWVYcGo6MTpjaQ";
 const DAY = 24 * 60 * 60 * 1000;
-const NOTES = [outsideDataDeletedNote(GOOGLE_DATA_KEPT.what), outsideDataDeletedNote(X_CONTENT)];
+const NOTES = [
+  outsideDataDeletedNote(GOOGLE_DATA_KEPT.what),
+  outsideDataDeletedNote(X_CONTENT),
+] as const;
 
 // Integration budget (docs/test-cohorts/kept-files-outside-words.md): real git and loopback transport.
 vi.setConfig({ testTimeout: 10_000 });
