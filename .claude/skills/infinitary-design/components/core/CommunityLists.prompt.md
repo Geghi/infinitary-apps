@@ -89,6 +89,7 @@ The item's page holds the same line and parts under a `SectionLabel` "Your copy"
 
 A listing of theirs that matches none of their items is a row of its own, "Shared as version {version}.
 Which of your panels is it?", with a select of their items and "None of these" in the buttons' place.
+A pick stays shown with `WorkingMark` before the select until the answer; the select keeps its focus and takes no second pick (`Switch.prompt.md`).
 A match they chose offers a ghost `sm` Button "Unlink".
 
 **The way in from Runbooks and Panels.**

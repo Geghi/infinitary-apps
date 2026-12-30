@@ -309,8 +309,13 @@ test("a listing no item matches asks which it is, and the choice can be taken ba
   let view: CopiesView = { items: [plain], unmatched: [asking] };
   await openMine(() => view);
   const asked: CopyChangeRequest[] = [];
-  bridge.answer("inf:settings:listings:link", (request) => {
+  let judge = () => {};
+  const judged = new Promise<void>((done) => {
+    judge = done;
+  });
+  bridge.answer("inf:settings:listings:link", async (request) => {
     asked.push(request);
+    await judged;
     view =
       request.act === "match" && request.item !== null
         ? { items: [shared("computers", { stands: "in-step", chosen: true })], unmatched: [] }
@@ -320,7 +325,19 @@ test("a listing no item matches asks which it is, and the choice can be taken ba
   const id = "community-unmatched-panel-infinitary-panel-computers";
   const row = await shown(`[data-setting="${id}"]`);
   expect(line(row)).toBe("Shared as version 1.0.0. Which of your panels is it?");
-  await userEvent.selectOptions(row.querySelector("select") as HTMLSelectElement, "Computers");
+  const picker = row.querySelector("select") as HTMLSelectElement;
+  picker.focus();
+  await userEvent.selectOptions(picker, "Computers");
+  // Only the first mate's computer can judge a match, so the pick stays and says it is working
+  // (primitives/predicted-changes.md, the working class).
+  await expect.poll(() => row.querySelector("[data-working]")?.textContent).toBe("Working...");
+  expect(picker.value).toBe("computers");
+  expect(picker.getAttribute("aria-busy")).toBe("true");
+  expect(document.activeElement).toBe(picker);
+  await userEvent.selectOptions(picker, "None of these");
+  expect(picker.value).toBe("computers");
+  expect(asked).toHaveLength(1);
+  judge();
   await expect.poll(async () => line(await mineRow("computers"))).toBe("Shared as version 1.0.0.");
   expect(document.querySelector(`[data-setting="${id}"]`)).toBeNull();
 

@@ -2,8 +2,9 @@ import * as m from "@shared/i18n/messages.generated";
 import type { LinkedItem, UnmatchedListing } from "@shared/sharedCopies";
 import { useState } from "react";
 import { Button } from "../design/core/Button";
+import { WorkingMark } from "../design/core/WorkingMark";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
-import { SettingRow } from "./settingRows";
+import { ROW_GAP, SettingRow } from "./settingRows";
 
 /**
  * A listing of the person's that none of their items is linked to, such as
@@ -31,14 +32,16 @@ export function UnmatchedRow({
   off: string | undefined;
   match: (item: string | null) => Promise<boolean>;
 }) {
-  const [saving, setSaving] = useState(false);
+  /** The option just picked, shown until the first mate's computer has judged it. */
+  const [picked, setPicked] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const { kind, name, version, none } = listing;
   const choose = async (value: string) => {
-    if (value === "") return;
-    setSaving(true);
+    if (value === "" || picked !== null) return;
+    setPicked(value);
+    setFailed(false);
     setFailed(!(await match(value === NONE ? null : value)));
-    setSaving(false);
+    setPicked(null);
   };
   const line = none
     ? kind === "panel"
@@ -58,22 +61,27 @@ export function UnmatchedRow({
       }
       error={failed ? m.communityCopyNotSaved() : null}
       control={
-        <select
-          aria-label={m.communityMatchNamed({ name })}
-          value={none ? NONE : ""}
-          disabled={saving || off !== undefined}
-          title={off}
-          onChange={(event) => void choose(event.target.value)}
-          style={{ ...FIRSTMATE_SELECT_STYLE, fontFamily: "var(--font-ui)" }}
-        >
-          {!none && <option value="">{m.communityMatchChoose()}</option>}
-          {items.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-          <option value={NONE}>{m.communityMatchNone()}</option>
-        </select>
+        <div style={{ display: "flex", alignItems: "center", gap: ROW_GAP }}>
+          {picked !== null && <WorkingMark />}
+          <select
+            aria-label={m.communityMatchNamed({ name })}
+            value={picked ?? (none ? NONE : "")}
+            aria-busy={picked !== null || undefined}
+            aria-disabled={picked !== null || undefined}
+            disabled={off !== undefined}
+            title={off}
+            onChange={(event) => void choose(event.target.value)}
+            style={{ ...FIRSTMATE_SELECT_STYLE, fontFamily: "var(--font-ui)" }}
+          >
+            {!none && <option value="">{m.communityMatchChoose()}</option>}
+            {items.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+            <option value={NONE}>{m.communityMatchNone()}</option>
+          </select>
+        </div>
       }
     />
   );
