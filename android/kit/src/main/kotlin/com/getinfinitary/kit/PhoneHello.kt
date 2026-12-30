@@ -42,6 +42,8 @@ internal object PhoneHello {
         // Which stop a waiting automation rule has, so Settings names Use on for one it keeps out, and each
         // integration row's Use on, which the settings pages read.
         PhoneContract.integrationUseOn,
+        // An event rule's event as facts, which Settings words in the phone's language.
+        PhoneContract.automationEventFact,
         // A held page's dialog, which this phone draws and answers over the page.
         PhoneContract.browserDialogs,
     )
