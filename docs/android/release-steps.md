@@ -35,6 +35,7 @@ Google gives no time for when testers got a build, so its time with them counts 
 Send `soaking` as soon as Publish is pressed.
 
 **A fix alone** is the stopped build's source plus one commit, compared by the two builds' `android-v` tags.
+An upload that failed made no tag and changes nothing here.
 Name the stopped build in `replaces` on `closed` and on `publishable`; any other replacement waits the full day.
 
 ## Pass and stop
@@ -74,8 +75,12 @@ Managed publishing stays on, so an approved change to the closed test or product
 No API presses it or tells whether Managed publishing is on, so read both in Play Console, Publishing overview.
 Publish sends every approved change at once:
 
-- Press it only after a `publishable` request says it may be pressed, and only when the overview lists that build alone.
-- When the overview lists something else, take that out first.
+- Press it only after a `publishable` request says it may be pressed.
+- `closed` and `production` each send the store listing with the build, and the listing has no testers' version.
+  Before the testers' Publish, take the listing out, so the overview lists that build alone; `production` sends it again.
+  At everyone's Publish, the listing sent with the build goes with it.
+- When the overview lists anything else, take that out first.
+- When a change waits for Send for review, press that: Google reviews nothing before it.
 
 Google does not say whether a halt or a resume also waits for Publish.
 Read it in Play Console at the first real halt, and write the answer here.

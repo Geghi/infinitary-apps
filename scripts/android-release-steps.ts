@@ -91,6 +91,7 @@ type Stage = "none" | "pending" | "live" | "halted";
 
 const DRAFT = "RELEASE_LIFECYCLE_STATE_DRAFT";
 const APPROVED = "RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED";
+const UNSENT = "RELEASE_LIFECYCLE_STATE_NOT_SENT_FOR_REVIEW";
 const REJECTED = "RELEASE_LIFECYCLE_STATE_NOT_APPROVED";
 
 const listedStates = (view: TrackView, build: string) =>
@@ -138,7 +139,10 @@ export type Records = {
 type StepRun = Run & { created_at: string; run_started_at?: string };
 type StepJob = { name: string; conclusion: string | null; completed_at: string | null };
 
-/** The records from GitHub's API. Each is read only when a step asks for it, so a halt waits for none. */
+/**
+ * The records from GitHub's API. Each is read only when a step asks for it, so a halt of a build people already get
+ * commits without waiting for one; a halt that takes the build out of a review asks which earlier build was stopped.
+ */
 export function githubRecords(env: Environment, request: typeof fetch = fetch): Records {
   const api = env.GITHUB_API_URL || "https://api.github.com";
   const read = async <T>(path: string): Promise<T> => {
@@ -188,10 +192,11 @@ export function githubRecords(env: Environment, request: typeof fetch = fetch): 
       const all = await runs();
       const versions = [stopped, build].map((code) => {
         const upload = all.find((run) => String(run.run_number) === code);
-        const version = /^Infinitary for Android (\d+\.\d+\.\d+) — (?!move build )/.exec(upload?.display_title ?? "")?.[1];
-        // A version uploaded twice keeps the first build's tag, which then names another build's source.
-        const uploads = all.filter((run) => version && run.display_title.startsWith(`Infinitary for Android ${version} — `) && !run.display_title.includes(" — move build "));
-        return uploads.length === 1 ? version : undefined;
+        const version = /^Infinitary for Android (\d+\.\d+\.\d+) — internal track$/.exec(upload?.display_title ?? "")?.[1];
+        // The tag job comes last, so only an upload that passed tagged its source. A version that passed twice keeps the
+        // first build's tag, which then names another build's source.
+        const tagged = all.filter((run) => run.conclusion === "success" && run.display_title === `Infinitary for Android ${version} — internal track`);
+        return tagged.length === 1 && tagged[0] === upload ? version : undefined;
       });
       if (versions.includes(undefined)) return { alone: false, why: "no android-v tag names each build's source alone" };
       let compared: { status?: string; ahead_by?: number };
@@ -237,15 +242,33 @@ async function withdrawn(view: TrackView, track: Change["track"], records: Recor
   return { track, releases: [back(top, "completed")] };
 }
 
+/**
+ * Why a stopped build cannot be named as the one a build replaces, or null when it can. A stop outlives its replacement
+ * in the records, and must not let a later ordinary build cancel a review or take the shorter time.
+ */
+async function notReplaceable(play: PlayView, records: Records, replaces: string): Promise<string | null> {
+  if (!(await isStopped(play, records, replaces))) return `Build ${replaces} was not halted, so nothing replaces it. Request halted for it first.`;
+  const newer = publishedOn(play.production)[0];
+  return newer && Number(newer) > Number(replaces) ? `Build ${newer} already replaced build ${replaces} for everyone.` : null;
+}
+
+/** What a build that is on a track, and that people do not have yet, waits for there. */
+function waitsFor(view: TrackView, build: string): string {
+  const states = listedStates(view, build);
+  return states.includes(APPROVED) ? "Google approved it, and Publish waits for a publishable request in Play Console"
+    : states.includes(REJECTED) ? "Google did not approve it"
+    : states.includes(UNSENT) ? "it was never sent to Google's review: press Send for review in Play Console, Publishing overview"
+    : "Google has not finished reviewing it";
+}
+
 const REVIEW = "Google reviews it before testers get it. Once it is approved, request publishable, press Publish in Play Console, then request soaking.";
 
 async function closed(play: PlayView, records: Records, { build, replaces }: StepRequest): Promise<Outcome & { send: boolean }> {
   if (await isStopped(play, records, build)) throw new Error(`Build ${build} is halted. Send a new build that replaces it, or resume it when the captain asks.`);
   const newestPublic = publishedOn(play.production)[0];
   if (newestPublic && Number(newestPublic) >= Number(build)) throw new Error(`Everyone already has build ${newestPublic}, so phones would never take build ${build}.`);
-  if (replaces && !(await isStopped(play, records, replaces))) {
-    throw new Error(`Build ${replaces} was not halted, so nothing replaces it. Request halted for it first.`);
-  }
+  const refused = replaces ? await notReplaceable(play, records, replaces) : null;
+  if (refused) throw new Error(refused);
   for (const other of onTheWay(play)) {
     if (other === build || other === replaces) continue;
     throw new Error(`Build ${other} is between testers and everyone, and only one build is at a time. Finish it, or request halted for it and name it as the build this one replaces.`);
@@ -253,7 +276,7 @@ async function closed(play: PlayView, records: Records, { build, replaces }: Ste
   const stage = stageOn(play.closed, build);
   if (stage === "live") return { send: false, changes: [], said: `Testers already have build ${build}. Request soaking next.` };
   if (stage === "pending" && !listedStates(play.closed, build).includes(REJECTED)) {
-    return { send: false, changes: [], said: `Play already holds build ${build} for testers. ${REVIEW}` };
+    return { send: false, changes: [], said: `Play already holds build ${build} for testers, and ${waitsFor(play.closed, build)}. ${REVIEW}` };
   }
   // Publish in Play Console sends every approved change at once, so a stopped build left there would go public with it.
   const left = replaces && stageOn(play.production, replaces) === "pending";
@@ -263,12 +286,7 @@ async function closed(play: PlayView, records: Records, { build, replaces }: Ste
 function testersHave(play: PlayView, build: string): void {
   const stage = stageOn(play.closed, build);
   if (stage === "live") return;
-  const states = listedStates(play.closed, build);
-  const why = stage === "none" ? "the closed test does not hold it"
-    : states.includes(APPROVED) ? "Google approved it, and Publish waits for a publishable request in Play Console"
-    : states.includes(REJECTED) ? "Google did not approve it"
-    : "Google has not finished reviewing it";
-  throw new Error(`Testers do not have build ${build}: ${why}.`);
+  throw new Error(`Testers do not have build ${build}: ${stage === "none" ? "the closed test does not hold it" : waitsFor(play.closed, build)}.`);
 }
 
 async function notStopped(play: PlayView, records: Records, build: string): Promise<void> {
@@ -280,7 +298,7 @@ async function production(play: PlayView, records: Records, { build }: StepReque
   const stage = stageOn(play.production, build);
   if (stage === "live") return { send: false, changes: [], said: `Everyone already has build ${build}.` };
   if (stage === "pending" && !listedStates(play.production, build).includes(REJECTED)) {
-    return { send: false, changes: [], said: `Play already holds build ${build} for its public review.` };
+    return { send: false, changes: [], said: `Play already holds build ${build} for everyone, and ${waitsFor(play.production, build)}.` };
   }
   testersHave(play, build);
   const other = onTheWay(play).find((code) => code !== build);
@@ -294,7 +312,9 @@ async function publishable(play: PlayView, records: Records, { build, replaces, 
   if (stageOn(play.production, build) === "live") return { said: `Everyone already has build ${build}, so there is nothing to publish.` };
   if (choice === "none" && stageOn(play.production, build) === "none" && listedStates(play.closed, build).includes(APPROVED)) {
     await notStopped(play, records, build);
-    return { said: `Publish may be pressed now to give testers build ${build}. First check in Play Console that Publishing overview lists only this build. Request soaking right after.` };
+    const waiting = buildsOn(play.production).find((code) => stageOn(play.production, code) === "pending");
+    if (waiting) throw new Error(`Do not press Publish for build ${build}: it would send build ${waiting}, which waits on production, to everyone too. Take that one out first, by a halted request or in Play Console.`);
+    return { said: `Publish may be pressed now to give testers build ${build}. First read Publishing overview in Play Console: take out the store listing this build came with, which its production request sends again, and anything else but this build. Request soaking right after.` };
   }
   const missing: string[] = [];
   const need = async (check: () => Promise<void> | void) => {
@@ -306,13 +326,16 @@ async function publishable(play: PlayView, records: Records, { build, replaces, 
   };
   await need(() => notStopped(play, records, build));
   await need(() => testersHave(play, build));
-  if (!listedStates(play.production, build).includes(APPROVED)) missing.push(`Google has not approved build ${build} for everyone.`);
+  if (!listedStates(play.production, build).includes(APPROVED)) {
+    missing.push(`Google has not approved build ${build} for everyone: ${stageOn(play.production, build) === "none" ? "production does not hold it" : waitsFor(play.production, build)}.`);
+  }
   const other = onTheWay(play).find((code) => code !== build);
   if (other) missing.push(`Build ${other} is between testers and everyone too, and Publish would send both.`);
   let hours: number = SOAK_HOURS.build;
   let kind = "";
   if (replaces) {
-    const fix = (await isStopped(play, records, replaces)) ? await records.fixAlone(build, replaces) : { alone: false, why: `no halted request names build ${replaces}` };
+    const refused = await notReplaceable(play, records, replaces);
+    const fix = refused ? { alone: false, why: refused } : await records.fixAlone(build, replaces);
     if (fix.alone) hours = SOAK_HOURS.fixAlone;
     kind = fix.alone ? ` as a fix alone on build ${replaces}` : `, not the ${SOAK_HOURS.fixAlone} h of a fix alone: ${fix.why}`;
   }
@@ -326,7 +349,7 @@ async function publishable(play: PlayView, records: Records, { build, replaces, 
   if (choice === "none") missing.push("The captain has not chosen Publish for it.");
   if (missing.length > 0) throw new Error(`Do not press Publish for build ${build}.\n${missing.join("\n")}`);
   return {
-    said: `Publish may be pressed now for build ${build}, on the captain's choice${short ? `, which accepts that the testers' time is short. ${time}` : `. ${time}`} First check in Play Console that Publishing overview lists only this build.`,
+    said: `Publish may be pressed now for build ${build}, on the captain's choice${short ? `, which accepts that the testers' time is short. ${time}` : `. ${time}`} First check that Publishing overview in Play Console lists only this build and the store listing sent with it.`,
   };
 }
 

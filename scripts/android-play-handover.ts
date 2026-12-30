@@ -62,6 +62,7 @@ export function standInPlay(tracks: PlayState["tracks"] = {}, { haltWaits = fals
   let open: { id: string; state: PlayState } | undefined;
   let committed: PlayState = { listings: {}, tracks };
   let inReview: string | undefined;
+  let unsent = false;
   let served: Record<string, Served[]> = Object.fromEntries(
     Object.entries(tracks).map(([track, releases]) => [
       track,
@@ -90,7 +91,7 @@ export function standInPlay(tracks: PlayState["tracks"] = {}, { haltWaits = fals
       releaseName: name, track, activeArtifacts: [{ versionCode: Number(code) }], releaseLifecycleState: `RELEASE_LIFECYCLE_STATE_${state}`,
     });
     const waiting = releasesOn(committed, track).flatMap(({ name, versionCodes = [], status }) =>
-      status === "completed" ? versionCodes.map(String).filter((code) => !now.some((build) => build.code === code)).map((code) => release(code, inReview ? "IN_REVIEW" : "APPROVED_NOT_PUBLISHED", name)) : [],
+      status === "completed" ? versionCodes.map(String).filter((code) => !now.some((build) => build.code === code)).map((code) => release(code, unsent ? "NOT_SENT_FOR_REVIEW" : inReview ? "IN_REVIEW" : "APPROVED_NOT_PUBLISHED", name)) : [],
     );
     return [...waiting, ...now.slice(from).reverse().map((build) => release(build.code, "PUBLISHED", build.name))];
   }
@@ -112,7 +113,7 @@ export function standInPlay(tracks: PlayState["tracks"] = {}, { haltWaits = fals
       state.tracks[track] = [...releases, { name: fallback.name, versionCodes: [fallback.code], status: "completed" }];
     }
     if (inReview) canceled.push(inReview);
-    [committed, inReview, open] = [state, id, undefined];
+    [committed, inReview, open, unsent] = [state, id, undefined, false];
     serve(committed, "internal", true);
     if (!haltWaits) for (const track of ["alpha", "production"]) serve(committed, track, false);
     return { status: 200, json: { id } };
@@ -183,13 +184,15 @@ export function standInPlay(tracks: PlayState["tracks"] = {}, { haltWaits = fals
     openEdit: () => open?.id,
     committed: () => committed,
     inReview: () => inReview,
-    /** Something else on the account sends a change for review, such as one saved in Play Console. */
-    startReview: (what: string) => void (inReview = what),
+    /** Play Console sends changes for review, such as a listing saved there or a commit held for it. */
+    startReview: (what: string) => void ([inReview, unsent] = [what, false]),
+    /** The last commit waits for Send for review in Play Console, as one sent with changesNotSentForReview does. */
+    holdForSend: () => void ([inReview, unsent] = [undefined, true]),
     /** Google finishes its review. */
     decide: () => void (inReview = undefined),
     /** Someone presses Publish in Play Console: every change Google approved reaches people. */
     publish: () => {
-      if (!inReview) for (const track of ["alpha", "production"]) serve(committed, track, true);
+      if (!inReview && !unsent) for (const track of ["alpha", "production"]) serve(committed, track, true);
     },
     /** Someone halts or resumes a build people have, in Play Console. */
     console: (track: string, code: string, status: "halted" | "completed") => {
@@ -202,9 +205,9 @@ export function standInPlay(tracks: PlayState["tracks"] = {}, { haltWaits = fals
     /** The build new phones get from a track. */
     current: (track: string) => current(track)?.code,
     /** Everything the stand-in holds, and `restore` to return to it. */
-    save: () => structuredClone({ open, committed, inReview, served, canceled: [...canceled] }),
-    restore: (state: { open: typeof open; committed: PlayState; inReview: string | undefined; served: Record<string, Served[]>; canceled: string[] }) => {
-      ({ open, committed, inReview, served } = structuredClone(state));
+    save: () => structuredClone({ open, committed, inReview, unsent, served, canceled: [...canceled] }),
+    restore: (state: { open: typeof open; committed: PlayState; inReview: string | undefined; unsent: boolean; served: Record<string, Served[]>; canceled: string[] }) => {
+      ({ open, committed, inReview, unsent, served } = structuredClone(state));
       canceled.splice(0, canceled.length, ...state.canceled);
     },
   };
@@ -482,9 +485,12 @@ async function checkSteps() {
   const runs: StepRun[] = Object.entries(versions).map(([code, version]) => ({
     id: Number(code), run_number: Number(code), display_title: `Infinitary for Android ${version} — internal track`, conclusion: "success", created_at: new Date(0).toISOString(),
   }));
+  // An upload that failed made no tag, so it takes nothing from the version's next one.
+  runs.push({ ...runs.at(-2)!, id: 4240, run_number: 4240, conclusion: "failure" });
   const certificate = makeCertificate(work);
   const play = await startPlay(certificate, { internal: ["4242", "4243", "4244", "4245"].map(completed), alpha: [completed("4241")], production: [completed("4241")] }, (path) => {
     if (path === RUNS_PATH) return { total_count: runs.length, workflow_runs: runs };
+    if (path === "/compare/android-v0.1.0...android-v0.1.2") return { status: "ahead", ahead_by: 2 };
     // Build 4244 is build 4243 plus one commit.
     if (path === "/compare/android-v0.1.1...android-v0.1.2") return { status: "ahead", ahead_by: 1 };
     const [, id, jobs] = /^\/actions\/runs\/(\d+)(\/jobs)?$/.exec(path) ?? [];
@@ -615,7 +621,11 @@ async function checkSteps() {
     const fixed = await ask("soaking", "4244", "Testers have build 4244");
     await ask("production", "4244", "Managed publishing holds it");
     decides();
-    event("Six hours pass.", () => (fixed.completed_at = new Date(Date.now() - 6 * HOUR).toISOString()));
+    event("Five hours pass.", () => (fixed.completed_at = new Date(Date.now() - 5 * HOUR).toISOString()));
+    await ask("publishable", "4244", "5 h 0 min of 6 h as a fix alone on build 4243", { refused: true, REPLACES: "4243", ...publish });
+    event("One more hour passes.", () => (fixed.completed_at = new Date(Date.now() - 6 * HOUR).toISOString()));
+    // Over build 4242 it holds two commits, so it is no fix alone of that one.
+    await ask("publishable", "4244", "6 h 0 min of 24 h, not the 6 h of a fix alone", { refused: true, REPLACES: "4242", ...publish });
     await ask("publishable", "4244", "6 h 0 min of 6 h as a fix alone on build 4243", { REPLACES: "4243", ...publish });
     publishes();
     gives("4244", "4244");

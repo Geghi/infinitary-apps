@@ -57,6 +57,19 @@ function release({ haltWaits = false } = {}) {
     conclusion: "success",
     created_at: new Date(START).toISOString(),
   }));
+  // As version 0.3.0's uploads ran on GitHub: ones that failed or were cancelled before the one that passed.
+  for (const [id, conclusion] of [
+    [11, "cancelled"],
+    [12, "failure"],
+  ] as const) {
+    uploads.unshift({
+      ...uploads[0]!,
+      id,
+      run_number: id,
+      conclusion,
+      display_title: "Infinitary for Android 0.3.0 — internal track",
+    });
+  }
   const world = { now: START, runs: uploads };
   const requests: { method: string; path: string; body?: unknown }[] = [];
   const call: PlayCall = playCaller("token", (async (url: string, init?: RequestInit) => {
@@ -156,7 +169,16 @@ function release({ haltWaits = false } = {}) {
     approve();
     world.now += hours * HOUR;
   }
-  return { play, world, requests, ask, approve, toApproved, haltWaits };
+  /** Someone releases a build to testers in Play Console, which leaves this workflow no run. */
+  function sendInConsole(build: string) {
+    const send = (method: string, path: string, body = "{}") =>
+      play.answer({ method, path: `${API}${path}`, query: new URLSearchParams() }, body);
+    send("POST", "/edits");
+    const edit = `/edits/${play.openEdit()}`;
+    send("PUT", `${edit}/tracks/alpha`, JSON.stringify({ releases: [completed(build)] }));
+    send("POST", `${edit}:commit`);
+  }
+  return { play, world, requests, ask, approve, toApproved, sendInConsole, haltWaits };
 }
 
 describe("the steps from testers to everyone", () => {
@@ -206,9 +228,57 @@ describe("the steps from testers to everyone", () => {
     await expect(ask("publishable", "19")).resolves.toContain("to give testers build 19");
     play.publish();
     await expect(ask("publishable", "19", { choice: "publish" })).rejects.toThrow(
-      /Google has not approved build 19 for everyone\.\nNo soaking request/,
+      /Google has not approved build 19 for everyone: production does not hold it\.\nNo soaking request/,
     );
     await expect(ask("closed", "20")).rejects.toThrow("Build 19 is between testers and everyone");
+  });
+
+  // The review of the release steps: a testers' Publish must not send a waiting public build without the captain.
+  it("refuses the testers' Publish while another build waits to go public", async () => {
+    const { ask, toApproved, play, sendInConsole } = release();
+    await toApproved("19", 1);
+    sendInConsole("20");
+    play.decide();
+    await expect(ask("publishable", "20")).rejects.toThrow(
+      "it would send build 19, which waits on production, to everyone too",
+    );
+  });
+
+  // The review of the release steps: Google reviews nothing before Send for review is pressed.
+  it("says a build was never sent for review, on every step that waits for one", async () => {
+    const { ask, approve, play } = release();
+    const unsent = "never sent to Google's review: press Send for review";
+    await ask("closed", "19");
+    play.holdForSend();
+    await expect(ask("closed", "19")).resolves.toContain(unsent);
+    await expect(ask("soaking", "19")).rejects.toThrow(unsent);
+    play.startReview("the testers' build");
+    approve();
+    play.publish();
+    await ask("production", "19");
+    play.holdForSend();
+    await expect(ask("production", "19")).resolves.toContain(unsent);
+    await expect(ask("publishable", "19", { choice: "publish" })).rejects.toThrow(unsent);
+  });
+
+  // The review of the release steps: a stop its replacement already ended lets no later build cancel a review or wait less.
+  it("takes no replacement of a stopped build that a newer public one replaced", async () => {
+    const { ask, approve, play, toApproved } = release();
+    await toApproved("19", 1);
+    await ask("halted", "19");
+    await toApproved("20", 6, "19");
+    play.publish();
+    play.canceled.length = 0;
+    play.startReview("a store listing");
+    await expect(ask("closed", "21", { replaces: "19" })).rejects.toThrow(
+      "Build 20 already replaced build 19 for everyone",
+    );
+    expect(play.canceled).toEqual([]);
+    approve();
+    await toApproved("21", 6);
+    await expect(ask("publishable", "21", { choice: "publish", replaces: "19" })).rejects.toThrow(
+      "not the 6 h of a fix alone: Build 20 already replaced build 19",
+    );
   });
 
   it("counts what was done in Play Console", async () => {
@@ -429,8 +499,10 @@ describe("a dry run", () => {
 // Formal verification, a bounded check on the release's own step code: every order of the events below that reaches a
 // new state, for an ordinary build 19 and its fix 20 over a public 18, against the stand-in for Play. The rules, from
 // the approved plan: no build is public before the captain's Publish, nor before testers had it for its set time unless
-// that click accepts it; a halted build reaches nobody new until its resume is asked; one build at a time is between
-// testers and everyone; only a replacement after a stop cancels a review.
+// that click accepts it; a halted build reaches nobody new until its resume is asked; the commands put one build at a
+// time between testers and everyone; only a replacement after a stop cancels a review. One exception to the second: after
+// a halt Google serves the build before, which can be one stopped earlier, and the halted request then names it. The check
+// also assumes that whoever presses Publish read Publishing overview first and saw no waiting resume there.
 describe("the release rules, over every order of steps, reviews, Console presses and hours", () => {
   type World = ReturnType<typeof release>;
   type Ghost = {
@@ -438,6 +510,8 @@ describe("the release rules, over every order of steps, reviews, Console presses
     asked: Record<string, boolean>;
     since: Record<string, number>;
     wasPublic: string[];
+    /** Builds released to testers in Play Console, past the commands' one build at a time. */
+    byConsole: string[];
   };
   type Said = { published?: "publish" | "early"; googlePicked?: boolean } | void;
   type Event = { name: string; run: (world: World, ghost: Ghost) => Promise<Said> };
@@ -561,6 +635,15 @@ describe("the release rules, over every order of steps, reviews, Console presses
       ),
     ]),
     {
+      name: "Console sends 20 to testers",
+      run: async ({ play, sendInConsole }, ghost) => {
+        const held = JSON.stringify(play.committed().tracks.alpha).includes('"20"');
+        if (held || play.inReview() || ghost.stopped["20"]) return;
+        sendInConsole("20");
+        ghost.byConsole = ["20"];
+      },
+    },
+    {
       name: REPLACING,
       run: async (w) => void (await quietly(w.ask("closed", "20", { replaces: "19" }))),
     },
@@ -610,7 +693,8 @@ describe("the release rules, over every order of steps, reviews, Console presses
     const newestPublic = Math.max(18, ...ghost.wasPublic.map(Number));
     const onTheWay = new Set(
       [...committed, after[0]!].filter(
-        (build) => Number(build) > newestPublic && !ghost.stopped[build],
+        (build) =>
+          Number(build) > newestPublic && !ghost.stopped[build] && !ghost.byConsole.includes(build),
       ),
     );
     expect(
@@ -651,9 +735,10 @@ describe("the release rules, over every order of steps, reviews, Console presses
         served,
         facts,
         ghost.wasPublic,
+        ghost.byConsole,
       ]);
     };
-    const start: Ghost = { stopped: {}, asked: {}, since: {}, wasPublic: [] };
+    const start: Ghost = { stopped: {}, asked: {}, since: {}, wasPublic: [], byConsole: [] };
     type State = {
       play: ReturnType<typeof w.play.save>;
       now: number;

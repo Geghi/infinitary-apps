@@ -340,6 +340,7 @@ export async function commitEdit(call: PlayCall, editId: string, what: string, b
       // review by itself and names this parameter, which leaves them for Send for review in Play Console.
       if (!(error instanceof PlayRefusal && error.status === 400 && error.reason.includes("changesNotSentForReview"))) throw error;
       await call("POST", `${commit}&changesNotSentForReview=true`);
+      console.log(`Play holds ${what} without a review: press Send for review in Play Console, Publishing overview.`);
     }
   } catch (error) {
     await call("DELETE", `/edits/${editId}`).catch(() => undefined);
