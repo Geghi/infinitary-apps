@@ -11,6 +11,18 @@
       "provenance": {
         "origin": "change"
       }
+    },
+    {
+      "id": "kept-job-stays-removed",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A kept job you removed stays removed",
+      "body": "A job you removed or forgot under Kept running no longer comes back to the list after the app restarts, when it ran on another computer.",
+      "noPicture": "No screen changes: the list no longer brings back a job that was taken off it.",
+      "noDocsSite": "The Automation page already says how to remove a kept job; this fix makes the removal last.",
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []
