@@ -142,7 +142,7 @@ So copy no folder of theirs over it, and undo nothing GitHub gained.
 
    When it says the version drops or alters a change GitHub gained or the captain made, put that change back.
    A change the captain made after you started counts too: start again from step 1 to take it in.
-   Only when the version should differ on purpose, name the file with `--settles`; the card shows it, and what is left of the captain's change waits for a later version.
+   Only when the version should differ on purpose, name the file with `--settles`; the card shows it, and a change of the captain's the version drops waits for a later one.
 7. Title the card "Share <name> <version>", and say in one or two sentences what people get.
    Say that a reply changes the number or the note. Name a clash and what you propose in a sentence of its own.
    The app draws the number, the note, what changed, what is kept from GitHub, what is left out and the files; repeat none of it.

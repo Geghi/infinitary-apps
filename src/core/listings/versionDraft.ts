@@ -11,6 +11,7 @@ import {
   withVersionNote,
 } from "@shared/versionNotes";
 import { type ListingRefusal, treeFiles } from "../plugins/listingCheck";
+import { sameFile } from "./fileMerge";
 import { commitsOf, commitsTold, githubSince, lossIn } from "./githubChanges";
 import { bytesIn } from "./ownCopy";
 import type { DraftHost, DraftInput, LastShare } from "./shareDraft";
@@ -183,8 +184,10 @@ export async function onGitHubs(
           })
         : undefined;
     if (gained && !lost) keeps.push(path);
-    if (left) behind.push(path);
-    const how = lost ?? (left && !gained ? "behind" : left && "clash");
+    // A change that went out in other words is shared, and called back it would clash at every later version.
+    const drops = left === "undone" || (left && sameFile(path, draft, await theirs.now(path)));
+    if (drops) behind.push(path);
+    const how = lost ?? (drops && !gained ? "behind" : left && "clash");
     const said = words.get(path);
     // A place both changed may be settled with nothing lost, and the card tells of it all the same.
     if (said && (how || changed)) settled.push({ path, how: how ?? "clash", words: said });

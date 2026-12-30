@@ -82,7 +82,7 @@ export type DraftHost = {
 export type Drafted =
   | {
       share: ShareAskFacts;
-      /** Files whose change in the captain's own the share drops or alters. */
+      /** Files whose change in the captain's own the share drops. */
       behind?: readonly string[];
     }
   | { refusals: ListingRefusal[] };

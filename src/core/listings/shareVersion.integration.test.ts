@@ -245,7 +245,8 @@ describe("a new version of a shared panel", () => {
 
     const words =
       "You made it repaint every ten seconds, and someone every sixty. This version does every twenty.";
-    const html = await strip(await draft(folder, { settles: [{ path: "panel.tsx", words }] }));
+    const answer = await draft(folder, { settles: [{ path: "panel.tsx", words }] });
+    const html = await strip(answer);
     expect(under(html, "Changed on both sides")).toContain(words);
     // What the version drops of theirs is told of there alone.
     expect(under(html, "Kept from GitHub")).toContain("Say how to add it, by ana-r");
@@ -253,6 +254,40 @@ describe("a new version of a shared panel", () => {
     // The file itself opens whole, once, as it will be; no other side of it is on the card.
     expect(html).toContain("}, 20_000);");
     for (const [, line] of [FASTER, SLOWER]) expect(html).not.toContain(line);
+
+    // "Sharing moves both": the proposed line is the change's answer, so nothing asks about it again.
+    expect((await click(answer)).ok).toBe(true);
+    world.listed = [world.hub.accept(101)];
+    expect((await world.copies.view(false)).items[0]?.copy?.stands).toBe("in-step");
+    const next = await start("later");
+    expect(next.changedInTheirs.files).toEqual([]);
+    expect(next.clashes).toBeUndefined();
+    expect((await draft(numbered(next.folder, "1.0.2"))).refused).toBeUndefined();
+  });
+
+  it("calls a manifest's fact left behind where GitHub's stands, whatever the version's number", async () => {
+    await sharedClock();
+    const called = (text: string, title: string) =>
+      `${JSON.stringify({ ...JSON.parse(text), title }, null, 2)}\n`;
+    const manifest = "manifest.json";
+    writeFileSync(own(manifest), called(read(own(manifest)), "Tokyo seconds"));
+    await turn("Names the clock for its seconds.");
+    const theirs = called(published()[manifest] as string, "Tokyo for travelers");
+    onGitHub({ [manifest]: theirs }, "Name who it is for");
+
+    const { folder, clashes } = await start();
+    expect(clashes?.map(({ path }) => path)).toEqual([manifest]);
+    const words =
+      "You named it for its seconds, and someone for travelers. This version keeps theirs.";
+    const answer = await draft(numbered(folder, "1.0.1"), {
+      settles: [{ path: manifest, words }],
+    });
+    expect(under(await strip(answer), "Changed on both sides")).toContain(words);
+    expect((await click(answer)).ok).toBe(true);
+    expect((await world.copies.view(false)).items[0]?.copy).toMatchObject({
+      stands: "yours",
+      yours: { files: [manifest] },
+    });
   });
 
   // "Nothing is picked silently": the approved plan's words on a clash.
@@ -314,7 +349,8 @@ describe("a new version of a shared panel", () => {
     expect(under(await strip(await draft(folder, { settles })), left)).toContain(words);
 
     edit(join(folder, "panel.tsx"), [SLOWER[1], FASTER[1]]);
-    expect(await strip(await draft(folder, { settles }))).toContain(words);
+    const brought = await strip(await draft(folder, { settles }));
+    expect(under(brought, "Changed on both sides")).toContain(words);
   });
 
   it("leaves a change made after the version was started for a later one, and says so", async () => {

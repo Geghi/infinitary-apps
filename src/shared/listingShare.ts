@@ -99,7 +99,7 @@ export type SharedFile = {
 
 /**
  * `undone`: a version drops or takes back part of what GitHub gained; `clash`: both sides changed the same place;
- * `behind`: only the person's own changed, and the version drops or alters part of it.
+ * `behind`: only the person's own changed, and the version drops part of it.
  */
 export type SettledHow = "undone" | "clash" | "behind";
 

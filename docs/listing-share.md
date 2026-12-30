@@ -78,8 +78,9 @@ file by file by git's hash,
 never with the other copy,
 since a share may leave a change out on purpose.
 The app's own stamp on a panel's manifest (`origin.taskId`) is no change.
-After a share each copy's files are its new saved state, but a file whose change in the person's own the version dropped or altered keeps its earlier one (`ownBehind`, `src/core/listings/ownCopy.ts`),
+After a share each copy's files are its new saved state, but a file whose change in the person's own the version dropped keeps its earlier one (`ownBehind`, `src/core/listings/ownCopy.ts`),
 so Mine still says theirs changed and the next version meets that change again.
+A change that went out in other words, such as one line proposed for a clash, is shared, and its file is level.
 
 | It says | When | Buttons |
 | --- | --- | --- |

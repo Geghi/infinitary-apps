@@ -48,6 +48,13 @@ export const isManifest = (path: string) => path === "manifest.json" || path ===
 
 export const sameFact = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Whether two sides hold one file alike: a manifest by its facts, since every version raises its number. */
+export function sameFile(path: string, a: FileSide, b: FileSide): boolean {
+  if (sameBytes(a, b)) return true;
+  const facts = isManifest(path) ? manifestFacts(a) : undefined;
+  return facts !== undefined && sameFact(facts, manifestFacts(b));
+}
+
 function mergeManifests({ base, ours, theirs }: FileSides): Merged | undefined {
   const [was, held, brought] = [base, ours, theirs].map(manifestFacts);
   if (!was || !held || !brought || !ours) return undefined;
