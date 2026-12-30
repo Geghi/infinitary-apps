@@ -677,7 +677,7 @@ async function buildServices(
     dir: (taskId) => crewmateCardPicturesDir(paths, taskId),
     ...(host.mediaProbe ? { probe: host.mediaProbe } : {}),
   });
-  const { workflowEvidence, batches, changeDelivery, githubGateway } = startHomeChangeDelivery({
+  const { changeDelivery, githubGateway, ...ownBatches } = startHomeChangeDelivery({
     step,
     holdUpdates: () => holdUpdates(),
     tasks,
@@ -1024,8 +1024,7 @@ async function buildServices(
     integrations,
     githubGateway,
     panelAsks,
-    workflowEvidence,
-    batches,
+    ...ownBatches,
     forgeFor,
     leftoverPrograms,
     step,
@@ -1159,6 +1158,7 @@ async function buildServices(
     projectRunbooks,
     projectPanels,
     workspace,
+    batchNames: ownBatches.batchNames,
   });
   // A sign-in where projects live, as the captain meets it (PR 1.2), and
   // the first read of every sign-in, below the UI.
@@ -1312,7 +1312,7 @@ async function buildServices(
     repos,
     supervisor,
     tasks,
-    batches,
+    batches: ownBatches.batches,
     knowledge,
     scheduler,
     letRowsWait,
@@ -1736,7 +1736,7 @@ async function buildServices(
     projectChanges,
     settingPress,
     teamQueueLeft,
-    batches,
+    ...ownBatches,
     workspace,
     forges: forgeSignIns,
     integrations,
