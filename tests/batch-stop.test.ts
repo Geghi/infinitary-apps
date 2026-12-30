@@ -669,7 +669,7 @@ describe("batch-checks.yml stops at a failed code check", () => {
   /** The watch's own step in one attempt of a run whose jobs GitHub lists as `listed`: its outputs, and the pages it asked for. */
   const watchStep = async (
     listed: unknown[],
-    { attempt = "1", refuses = (_perPage: number) => false } = {},
+    { attempt = "1", refuses = (_perPage: number): boolean => false } = {},
   ) => {
     const { github, asked } = withPagedJobs(
       {
