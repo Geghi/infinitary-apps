@@ -1800,6 +1800,7 @@
   "settingsLiveVoiceOpenaiKeyNote": "Infinitary 將金鑰保存在機密中，只傳送給 OpenAI，用來檢查金鑰和開啟每次通話。",
   "settingsLiveVoiceOpenaiKeyPlaceholder": "你的 OpenAI API 金鑰",
   "settingsLiveVoiceOpenaiKeyRejected": "OpenAI 拒絕了金鑰 · 更換金鑰以使用這些聲音",
+  "settingsLiveVoiceOpenaiKeyStoodIn": "OpenAI 拒絕了在這裡新增的金鑰 · 通話使用你已儲存的 OpenAI 連線",
   "settingsLiveVoiceOpenaiKeyTitle": "新增用於即時語音的 OpenAI 金鑰",
   "settingsLiveVoicePaceFaster": "較快",
   "settingsLiveVoicePaceSlower": "較慢",

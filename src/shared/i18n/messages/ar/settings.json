@@ -1990,6 +1990,7 @@
   "settingsLiveVoiceOpenaiKeyNote": "يحتفظ Infinitary بالمفتاح في الأسرار ولا يرسله إلا إلى OpenAI، للتحقق منه وفتح كل مكالمة.",
   "settingsLiveVoiceOpenaiKeyPlaceholder": "مفتاح OpenAI API الخاص بك",
   "settingsLiveVoiceOpenaiKeyRejected": "رفضت OpenAI المفتاح · استبدله لاستخدام هذه الأصوات",
+  "settingsLiveVoiceOpenaiKeyStoodIn": "رفضت OpenAI المفتاح المضاف هنا · تستخدم المكالمات اتصالك المحفوظ بـ OpenAI",
   "settingsLiveVoiceOpenaiKeyTitle": "إضافة مفتاح OpenAI للصوت المباشر",
   "settingsLiveVoicePaceFaster": "أسرع",
   "settingsLiveVoicePaceSlower": "أبطأ",

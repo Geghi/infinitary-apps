@@ -1914,6 +1914,7 @@
   "settingsLiveVoiceOpenaiKeyNote": "Infinitary przechowuje klucz w Sekretach i wysyła go tylko do OpenAI, aby go sprawdzić i otworzyć każde połączenie.",
   "settingsLiveVoiceOpenaiKeyPlaceholder": "Twój klucz API OpenAI",
   "settingsLiveVoiceOpenaiKeyRejected": "OpenAI odrzuciło klucz · zastąp go, aby używać tych głosów",
+  "settingsLiveVoiceOpenaiKeyStoodIn": "OpenAI odrzuciło klucz dodany tutaj · połączenia głosowe używają zapisanego połączenia z OpenAI",
   "settingsLiveVoiceOpenaiKeyTitle": "Dodaj klucz OpenAI do głosu na żywo",
   "settingsLiveVoicePaceFaster": "Szybciej",
   "settingsLiveVoicePaceSlower": "Wolniej",

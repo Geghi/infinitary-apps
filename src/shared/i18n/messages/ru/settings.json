@@ -1914,6 +1914,7 @@
   "settingsLiveVoiceOpenaiKeyNote": "Infinitary хранит ключ в Секретах и отправляет его только в OpenAI — чтобы проверить его и открыть каждый звонок.",
   "settingsLiveVoiceOpenaiKeyPlaceholder": "Ваш ключ API OpenAI",
   "settingsLiveVoiceOpenaiKeyRejected": "OpenAI отклонила ключ · замените его, чтобы использовать эти голоса",
+  "settingsLiveVoiceOpenaiKeyStoodIn": "OpenAI отклонила ключ, добавленный здесь · звонки идут через ваше сохранённое подключение к OpenAI",
   "settingsLiveVoiceOpenaiKeyTitle": "Добавить ключ OpenAI для живого голоса",
   "settingsLiveVoicePaceFaster": "Быстрее",
   "settingsLiveVoicePaceSlower": "Медленнее",

@@ -1,6 +1,10 @@
+import { join } from "node:path";
 import { expect, type Locator, test } from "@playwright/test";
 import { VoiceStandIn } from "../../src/core/call/voiceStandIn";
 import * as m from "../../src/shared/i18n/messages.generated";
+import { OPENAI_CONNECTION_KEY, seedOpenAiConnection } from "../helpers/openAiConnection";
+import { scratchDir } from "../helpers/scratchDirs";
+import { seedAccountRegistry } from "./accountFixtures";
 import { customApiForm } from "./customApi";
 import type { LaunchedApp } from "./launch";
 import { resizeWindow } from "./layout";
@@ -36,28 +40,49 @@ async function press(control: Locator): Promise<void> {
   await pressKey(control, "Enter");
 }
 
+/** Pictures for the change's review, both themes, which CI keeps with the run. */
+async function shots({ app, page }: LaunchedApp, name: string, region: Locator): Promise<void> {
+  for (const theme of ["light", "dark"] as const) {
+    await themed(app, page, theme);
+    await regionShot(region, test.info().outputPath(`evidence/${name}-${theme}.png`));
+  }
+  await themed(app, page);
+}
+
+/** Settings at Intelligence, with Live voice's list and OpenAI's row in it. */
+async function openLiveVoice({ app, page }: LaunchedApp) {
+  await pressWindowKey(app, ",", ["meta"]);
+  await press(page.locator('[role="tab"][id$="-tab-subscriptions"]'));
+  const group = page.locator('[data-slot-group="live-voice"]');
+  return { group, row: group.locator('[data-live-voice-source="openai"]') };
+}
+
+/** Picks one of OpenAI's ready voices through its approval screen and test call. */
+async function pick({ page }: LaunchedApp, row: Locator, model: string): Promise<void> {
+  const choice = choiceOf(row, model);
+  await press(choice);
+  const approval = page.getByRole("dialog", { name: m.settingsLiveVoiceTurnOnTitle({ model }) });
+  await press(approval.getByRole("button", { name: m.settingsLiveVoiceTurnOn(), exact: true }));
+  await expect(choice).toHaveAttribute("aria-checked", "true");
+}
+
+const choiceOf = (row: Locator, model: string) =>
+  row.getByRole("radio", {
+    name: m.settingsLiveVoiceLine({ model, provider: "OpenAI" }),
+    exact: true,
+  });
+
 test("an OpenAI key alone sets up GPT-Live, picked through its approval and test call", async () => {
   test.setTimeout(180_000);
   openAi = new VoiceStandIn();
   openAi.takesKey = KEY;
   await openAi.start();
   launched = await launchSecrets({ env: { INFINITARY_LIVE_VOICE_OPENAI_URL: openAi.openAi } });
-  const { app, page } = launched;
+  const home = launched;
+  const { app, page } = home;
   await resizeWindow(app, page, { width: 1280, height: 1000 });
-  /** Pictures for the change's review, both themes, which CI keeps with the run. */
-  const shots = async (name: string, region: Locator) => {
-    for (const theme of ["light", "dark"] as const) {
-      await themed(app, page, theme);
-      await regionShot(region, test.info().outputPath(`evidence/${name}-${theme}.png`));
-    }
-    await themed(app, page);
-  };
 
-  await pressWindowKey(app, ",", ["meta"]);
-  const tab = page.locator('[role="tab"][id$="-tab-subscriptions"]');
-  await press(tab);
-  const group = page.locator('[data-slot-group="live-voice"]');
-  const row = group.locator('[data-live-voice-source="openai"]');
+  const { group, row } = await openLiveVoice(home);
   const step = row.locator('[data-live-voice-unlock="openai"]');
   const dialog = page.getByRole("dialog", {
     name: m.settingsLiveVoiceOpenaiKeyTitle(),
@@ -74,11 +99,11 @@ test("an OpenAI key alone sets up GPT-Live, picked through its approval and test
 
   await test.step("the step asks for the key alone", async () => {
     await expect(step).toHaveText(m.settingsLiveVoiceUnlockOpenai());
-    await shots("group-locked-after", group);
-    await shots("row-after", row);
+    await shots(home, "group-locked-after", group);
+    await shots(home, "row-after", row);
     await press(step);
     await expect(dialog.locator("input, select, textarea")).toHaveCount(1);
-    await shots("dialog-after", dialog);
+    await shots(home, "dialog-after", dialog);
     await pressKey(dialog.locator("input"), "Escape");
     await expect(dialog).toBeHidden();
   });
@@ -88,31 +113,21 @@ test("an OpenAI key alone sets up GPT-Live, picked through its approval and test
     await expect(row).toContainText(m.settingsLiveVoiceOpenaiKeyRejected());
     await expect(step).toHaveText(m.settingsLiveVoiceReplaceOpenaiKey());
     await expect(row.getByRole("radio")).toHaveCount(0);
-    await shots("row-refused-after", row);
+    await shots(home, "row-refused-after", row);
   });
 
-  const choice = (model: string) =>
-    row.getByRole("radio", {
-      name: m.settingsLiveVoiceLine({ model, provider: "OpenAI" }),
-      exact: true,
-    });
   await test.step("a good key offers both voices with no chat model added", async () => {
     await keep(KEY);
-    await expect(choice("GPT-Live 1.2")).toBeVisible();
-    await expect(choice("GPT-Realtime-2.1")).toBeVisible();
-    await shots("group-after", group);
+    await expect(choiceOf(row, "GPT-Live 1.2")).toBeVisible();
+    await expect(choiceOf(row, "GPT-Realtime-2.1")).toBeVisible();
+    await shots(home, "group-after", group);
   });
 
   await test.step("a pick goes through its approval and one test call on that key", async () => {
-    await press(choice("GPT-Live 1.2"));
-    const approval = page.getByRole("dialog", {
-      name: m.settingsLiveVoiceTurnOnTitle({ model: "GPT-Live 1.2" }),
-    });
-    await press(approval.getByRole("button", { name: m.settingsLiveVoiceTurnOn(), exact: true }));
-    await expect(choice("GPT-Live 1.2")).toHaveAttribute("aria-checked", "true");
+    await pick(home, row, "GPT-Live 1.2");
     expect(openAi?.urls).toEqual(["/v1/live/sessions"]);
     expect(openAi?.headers.map((headers) => headers.authorization)).toEqual([`Bearer ${KEY}`]);
-    await shots("row-picked-after", row);
+    await shots(home, "row-picked-after", row);
     await heroShot(app, page, {
       region: group,
       name: "openai-key-for-live-voice",
@@ -129,6 +144,54 @@ test("an OpenAI key alone sets up GPT-Live, picked through its approval and test
     await expect(modelRow("gpt-live-1.2")).toContainText(
       m.accountsCustomApiLiveVoice({ model: "gpt-live-1.2" }),
     );
-    await shots("form-model-after", modelRow("gpt-live-1.2"));
+    await shots(home, "form-model-after", modelRow("gpt-live-1.2"));
   });
+});
+
+// "OpenAI connections already saved keep unlocking the voices", and the review of this change: a call on a kept key
+// OpenAI stopped taking failed each time beside a working connection, and nothing on the ready row said why.
+test("a call moves to the saved connection when OpenAI stops taking the key, and the row says so", async () => {
+  test.setTimeout(180_000);
+  openAi = new VoiceStandIn();
+  openAi.takesKey = KEY;
+  await openAi.start();
+  const userDataDir = scratchDir("infinitary-live-voice-openai-key-");
+  const { providerId } = seedOpenAiConnection(join(userDataDir, "accounts"), "acct-openai");
+  seedAccountRegistry(userDataDir, [
+    {
+      id: "acct-openai",
+      providerId,
+      kind: "api_key",
+      label: "OpenAI",
+      enabled: true,
+      createdAt: Date.parse("2026-08-01T00:00:00Z"),
+    },
+  ]);
+  launched = await launchSecrets({
+    userDataDir,
+    env: { INFINITARY_LIVE_VOICE_OPENAI_URL: openAi.openAi },
+  });
+  const home = launched;
+  const { app, page } = home;
+  await resizeWindow(app, page, { width: 1280, height: 1000 });
+  // The connection already unlocks the row, whose dialog is then not offered, so the key is kept by the dialog's own call.
+  await page.evaluate((key) => window.infinitary.models.setLiveVoiceOpenAiKey(key), KEY);
+  const signIns = () => openAi?.headers.map((headers) => headers.authorization);
+
+  const { row } = await openLiveVoice(home);
+  await pick(home, row, "GPT-Live 1.2");
+  expect(signIns()).toEqual([`Bearer ${KEY}`]);
+  await expect(row).not.toContainText(m.settingsLiveVoiceOpenaiKeyStoodIn());
+
+  openAi.takesKey = OPENAI_CONNECTION_KEY;
+  await pressKey(page.locator("body"), "Escape");
+  await pressWindowKey(app, "C", ["meta", "alt"]);
+  await expect.poll(signIns).toEqual([`Bearer ${KEY}`, `Bearer ${OPENAI_CONNECTION_KEY}`]);
+  await pressWindowKey(app, "C", ["meta", "alt"]);
+  await expect.poll(() => openAi?.closes).toBe(2);
+
+  await openLiveVoice(home);
+  await expect(row).toContainText(m.settingsLiveVoiceOpenaiKeyStoodIn());
+  await expect(choiceOf(row, "GPT-Live 1.2")).toHaveAttribute("aria-checked", "true");
+  await shots(home, "row-stood-in-after", row);
 });

@@ -1800,6 +1800,7 @@
   "settingsLiveVoiceOpenaiKeyNote": "Infinitary giữ khóa trong Bí mật và chỉ gửi nó đến OpenAI, để kiểm tra khóa và mở từng cuộc gọi.",
   "settingsLiveVoiceOpenaiKeyPlaceholder": "Khóa API OpenAI của bạn",
   "settingsLiveVoiceOpenaiKeyRejected": "OpenAI đã từ chối khóa · thay khóa để dùng các giọng này",
+  "settingsLiveVoiceOpenaiKeyStoodIn": "OpenAI đã từ chối khóa thêm ở đây · cuộc gọi dùng kết nối OpenAI đã lưu của bạn",
   "settingsLiveVoiceOpenaiKeyTitle": "Thêm khóa OpenAI cho giọng nói trực tiếp",
   "settingsLiveVoicePaceFaster": "Nhanh hơn",
   "settingsLiveVoicePaceSlower": "Chậm hơn",

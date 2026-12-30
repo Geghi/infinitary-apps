@@ -1876,6 +1876,7 @@
   "settingsLiveVoiceOpenaiKeyNote": "Infinitary guarda la clave en Secretos y solo la envía a OpenAI, para comprobarla y abrir cada llamada.",
   "settingsLiveVoiceOpenaiKeyPlaceholder": "Tu clave de API de OpenAI",
   "settingsLiveVoiceOpenaiKeyRejected": "OpenAI rechazó la clave · reemplázala para usar estas voces",
+  "settingsLiveVoiceOpenaiKeyStoodIn": "OpenAI rechazó la clave añadida aquí · las llamadas usan tu conexión de OpenAI guardada",
   "settingsLiveVoiceOpenaiKeyTitle": "Agregar una clave de OpenAI para voz en vivo",
   "settingsLiveVoicePaceFaster": "Más rápido",
   "settingsLiveVoicePaceSlower": "Más lento",

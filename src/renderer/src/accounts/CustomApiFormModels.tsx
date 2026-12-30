@@ -249,6 +249,11 @@ export function CustomApiFormModels({
                       </svg>
                     </IconButton>
                   )}
+                  {callsShown && isOpenAiLiveVoice(model.id) && (
+                    <p className="fm-custom-hint fm-custom-row-note" data-custom-live-voice>
+                      {m.accountsCustomApiLiveVoice({ model: name })}
+                    </p>
+                  )}
                   <CustomProfileSizes
                     contextId={`${id}-model-${index}-context`}
                     name={name}
@@ -315,11 +320,6 @@ export function CustomApiFormModels({
                       onChange={(change) => describeModel(model.uiId, change)}
                     />
                   </fieldset>
-                  {callsShown && isOpenAiLiveVoice(model.id) && (
-                    <p className="fm-custom-hint fm-custom-row-note" data-custom-live-voice>
-                      {m.accountsCustomApiLiveVoice({ model: name })}
-                    </p>
-                  )}
                   {rowError && rowError.at !== "reasoning" && rowError.at !== "cache" && (
                     <p role="alert" className="fm-custom-field-error fm-custom-row-error">
                       {rowError.text}

@@ -16,6 +16,7 @@ import { CALL_SETUP } from "../prompts/liveVoiceCall";
 import { home, stopPlaces } from "../secrets/givePlacesTestKit";
 import { openHomeCalls } from "./homeCalls";
 import { openAiVoiceKey } from "./openAiVoiceKey";
+import type { VoiceEvents } from "./voiceSession";
 import { OPENAI_UNKNOWN_KEY, VoiceStandIn } from "./voiceStandIn";
 
 /**
@@ -92,6 +93,15 @@ const choose = (model: string) =>
     pick: { source: "openai", model } as LiveVoicePick,
     approve: LIVE_VOICE_APPROVAL_VERSION,
   });
+const SILENT: VoiceEvents = {
+  audio: () => {},
+  cut: () => {},
+  heard: () => {},
+  said: () => {},
+  work: () => {},
+  usage: () => {},
+  closed: () => {},
+};
 const signIns = () => openAi.headers.map((headers) => headers.authorization);
 
 it.each([
@@ -146,19 +156,44 @@ it("opens a saved connection's voices with no key, beside a refused one and afte
   expect(new Set(signIns())).toEqual(new Set([`Bearer ${OPENAI_CONNECTION_KEY}`]));
 });
 
+// The review of this change: "openOpenAi() never marks a refused key", so a call on a key OpenAI stopped taking failed
+// each time beside a working connection, until Settings next asked.
+it.each([GPT_LIVE_MODEL, REALTIME])(
+  "opens a call to %s on the saved connection when OpenAI no longer takes the key, and says so",
+  async (model) => {
+    connect();
+    openAi.takesKey = KEY;
+    await voices.setOpenAiKey(KEY);
+    expect((await choose(model)).check).toEqual({ outcome: "passed" });
+
+    openAi.takesKey = OPENAI_CONNECTION_KEY;
+    const { session, accountId } = await voices.open(CALL_SETUP, SILENT);
+    session.close();
+    expect(accountId).toBe("openai");
+    expect(signIns().at(-1)).toBe(`Bearer ${OPENAI_CONNECTION_KEY}`);
+    expect(voices.view()).toMatchObject({ openAiKey: "rejected", state: "ready" });
+  },
+);
+
+// OpenAI refuses a key with a 401 on GPT-Live's address and with an error event on GPT-Realtime's.
+it.each([GPT_LIVE_MODEL, REALTIME])(
+  "reads a refused key as the key's fault, never as %s being unable to call",
+  async (model) => {
+    openAi.takesKey = KEY;
+    await voices.setOpenAiKey(KEY);
+    openAi.takesKey = "sk-made-up-other-key";
+    const view = await choose(model);
+    expect(view.check).toEqual({ outcome: "unreachable", reason: "sign-in" });
+    expect(row(view)).toMatchObject({ state: "locked", reason: "key-rejected" });
+    expect(h.settings.getLiveVoiceRefusals()).toEqual([]);
+  },
+);
+
 it("ends the call open on the key and locks the voices once it is removed", async () => {
   await voices.setOpenAiKey(KEY);
   await choose(REALTIME);
   const closed = vi.fn();
-  await voices.open(CALL_SETUP, {
-    audio: () => {},
-    cut: () => {},
-    heard: () => {},
-    said: () => {},
-    work: () => {},
-    usage: () => {},
-    closed,
-  });
+  await voices.open(CALL_SETUP, { ...SILENT, closed });
   const view = await voices.removeOpenAiKey();
   await vi.waitFor(() => expect(closed).toHaveBeenCalled());
   expect(view.openAiKey).toBe("none");

@@ -82,7 +82,7 @@ A pick is kept only after two things:
    So is one whose provider answers the opening request with HTTP 400 or 404, or refuses the setup's fields, since it does not know the model or what the call asks of it (`guard`, `src/core/call/liveVoiceModels.ts`).
    Gemini refuses by closing with code 1007: Google's transcribe, robotics and extended-thinking models close at the setup, whose fields they refuse, and its translate models close at the call's first typed note, so a 1007 close at either moment marks the model too (`GEMINI_REFUSED`, `src/core/call/voiceSession.ts`).
    Google closes with 1007 for a missing or malformed token as well, which the token minted for that one session just before it opens is not.
-   HTTP 401 or 403 reads as a sign-in problem and 402 or 429 as a limit; neither marks the model.
+   HTTP 401 or 403 reads as a sign-in problem, as does the `invalid_api_key` error GPT-Realtime sends on a connection it first accepts, and 402 or 429 as a limit; none of them marks the model.
    Gemini closes with 1011 both for an internal error and for a key whose project has no prepaid credit left or used up its quota, at the setup or partway through a session, and only the close's words tell them apart: words that name the credit or the quota read as a limit wherever the close comes, even after the voice spoke, and mark nothing (`geminiLimited`, `src/core/call/voiceSession.ts`).
    A test call whose tries end or run out with neither, and a provider closing the connection during setup with any other code, mark nothing: a quota close or an expired token reads the same way, so they say nothing about the model.
    The line under the tried voice's row says what the newest test call came to and names that model, never the earlier pick a failed one keeps (`liveVoiceCheckLine`, `src/shared/liveVoice.ts`).
@@ -750,7 +750,7 @@ say words of its own,
 press a move on the cards (`press`),
 read the tools the session offered (`tools`),
 send a real Live session's messages again (`replays`),
-take one key alone and answer OpenAI's model list as it does (`takesKey`),
+take only the keys it is given and refuse any other as OpenAI does, by its model list and by each voice's own shape (`takesKey`, `OPENAI_UNKNOWN_KEY`),
 send an `error` event (`sendsError`) or close the session with a close code and reason of its own (`hangUp`).
 On the Live protocol it speaks only once audio reaches it, and answers that audio with silence, as OpenAI does.
 `NovaVoiceStandIn` (`src/core/call/novaVoiceStandIn.ts`) answers Nova's stream in AWS's own wire format, so the shipped AWS client signs and reads it.

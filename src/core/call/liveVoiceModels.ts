@@ -74,6 +74,7 @@ import {
   type Socket,
   type VoiceClosed,
   type VoiceEvents,
+  VoiceKeyRefused,
   VoiceLimited,
   VoiceRefused,
   type VoiceSession,
@@ -240,6 +241,19 @@ export class NoVoice extends Error {
   }
 }
 
+/** Whether no session opened for this reason. */
+const unreachableFor = (
+  error: unknown,
+  reason: Extract<LiveVoiceCheck, { outcome: "unreachable" }>["reason"],
+): boolean =>
+  error instanceof NoVoice &&
+  typeof error.why === "object" &&
+  "reason" in error.why &&
+  error.why.reason === reason;
+
+/** What opens OpenAI's voices: a connection, by its account, or the key kept for Live voice, which has none. */
+type OpenAiWay = { accountId?: string; open(voice: OpenAiVoice): Promise<Socket> };
+
 /** A voice that confirms held buttons is one whose provider names each turn. */
 const namesTurns = (pick: LiveVoicePick): Pick<OpenedVoice, "namesTurns"> =>
   liveVoiceMoves(pick) === "full" ? { namesTurns: true } : {};
@@ -346,9 +360,7 @@ export class LiveVoiceModels {
   }
 
   /** What opens OpenAI's voices now: the key kept for Live voice, else the first connection with one. */
-  private openAiWay():
-    | { accountId?: string; open(voice: OpenAiVoice): Promise<Socket> }
-    | undefined {
+  private openAiWay(): OpenAiWay | undefined {
     const { key, accounts, socket } = this.options.openAi;
     if (key && this.openAiKey() === "kept") return { open: (voice) => key.socket(voice) };
     const accountId = accounts()[0];
@@ -699,11 +711,7 @@ export class LiveVoiceModels {
       detector,
       events,
       ...(this.options.quietTimes ? { times: this.options.quietTimes } : {}),
-      limited: (error) =>
-        error instanceof NoVoice &&
-        typeof error.why === "object" &&
-        "reason" in error.why &&
-        error.why.reason === "limited",
+      limited: (error) => unreachableFor(error, "limited"),
     });
     if (!first) throw new NoVoice({ outcome: "unreachable", reason: "network" });
     return { ...first, session: this.restyled(session) };
@@ -858,33 +866,45 @@ export class LiveVoiceModels {
   ): Promise<OpenedVoice> {
     const way = this.openAiWay();
     if (!way) throw new NoVoice({ outcome: "unreachable", reason: "no-account" });
-    const { accountId, open } = way;
-    const session = await this.guard(async () =>
-      model === GPT_LIVE_MODEL
-        ? openGptLiveVoice({
-            socket: await open({ protocol: "live" }),
-            model,
-            setup,
-            events,
-            ...(carry ? { carry } : {}),
-            fields,
-          })
-        : openRealtimeVoice({
-            socket: await open({ protocol: "realtime", model }),
-            dialect: OPENAI_REALTIME,
-            setup,
-            events,
-            ...(carry ? { carry } : {}),
-            fields,
-          }),
-    );
-    return {
-      session,
-      model: { provider: "openai", id: model },
-      ...(accountId ? { accountId } : {}),
-      ...namesTurns({ source: "openai", model }),
-      ...(liveVoiceMoves({ source: "openai", model }) === "talks" ? { talks: true } : {}),
+    const openedOn = async ({ accountId, open }: OpenAiWay): Promise<OpenedVoice> => {
+      const session = await this.guard(async () =>
+        model === GPT_LIVE_MODEL
+          ? openGptLiveVoice({
+              socket: await open({ protocol: "live" }),
+              model,
+              setup,
+              events,
+              ...(carry ? { carry } : {}),
+              fields,
+            })
+          : openRealtimeVoice({
+              socket: await open({ protocol: "realtime", model }),
+              dialect: OPENAI_REALTIME,
+              setup,
+              events,
+              ...(carry ? { carry } : {}),
+              fields,
+            }),
+      );
+      return {
+        session,
+        model: { provider: "openai", id: model },
+        ...(accountId ? { accountId } : {}),
+        ...namesTurns({ source: "openai", model }),
+        ...(liveVoiceMoves({ source: "openai", model }) === "talks" ? { talks: true } : {}),
+      };
     };
+    try {
+      return await openedOn(way);
+    } catch (error) {
+      if (way.accountId) throw error;
+      // Between Settings' own checks, a call is the first to meet a kept key OpenAI stopped taking
+      // or Secrets lost, and a connection then opens it (docs/live-voice/openai-key.md, "Beside a connection").
+      if (unreachableFor(error, "sign-in")) await this.refreshOpenAi();
+      const next = this.openAiKey() === "kept" ? undefined : this.openAiWay();
+      if (!next) throw error;
+      return openedOn(next);
+    }
   }
 
   private async openOpenRouter(
@@ -1010,6 +1030,8 @@ export class LiveVoiceModels {
     } catch (error) {
       if (error instanceof VoiceLimited)
         throw new NoVoice({ outcome: "unreachable", reason: "limited" }, { cause: error });
+      if (error instanceof VoiceKeyRefused)
+        throw new NoVoice({ outcome: "unreachable", reason: "sign-in" }, { cause: error });
       // Any other close during setup may be a provider ending a session for
       // quota or an expired token, so it says nothing about the model.
       if (error instanceof VoiceRefused)

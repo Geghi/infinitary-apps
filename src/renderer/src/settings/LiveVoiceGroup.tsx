@@ -511,6 +511,13 @@ export function LiveVoiceGroup({
               menu={keyMenuOf(entry)}
               data={{ "data-live-voice-source": entry.source, "data-state": entry.state }}
             >
+              {entry.source === "openai" &&
+                entry.state === "ready" &&
+                view.openAiKey === "rejected" && (
+                  <span style={{ ...NOTE_STYLE, color: "var(--warn)" }}>
+                    {m.settingsLiveVoiceOpenaiKeyStoodIn()}
+                  </span>
+                )}
               {entry.state === "ready" ? (
                 entry.voices.length ? (
                   entry.voices.map((voice) => {

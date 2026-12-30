@@ -429,6 +429,13 @@ export class VoiceRefused extends Error {
 /** The provider ended the setup because the account reached a limit, such as its credit or quota. */
 export class VoiceLimited extends Error {}
 
+/**
+ * The provider said in an error event that it does not know the key, as
+ * GPT-Realtime does on a connection it first accepts; GPT-Live refuses the
+ * connection itself with a 401.
+ */
+export class VoiceKeyRefused extends Error {}
+
 /** The provider answered the setup with an error. */
 export const REFUSED_SETUP = "refused-setup";
 
@@ -616,7 +623,9 @@ export async function openRealtimeVoice(input: {
       message.type === "session.updated"
         ? true
         : message.type === "error"
-          ? new VoiceUnreachable(REFUSED_SETUP)
+          ? (message.error as { code?: unknown } | undefined)?.code === "invalid_api_key"
+            ? new VoiceKeyRefused("invalid_api_key")
+            : new VoiceUnreachable(REFUSED_SETUP)
           : false,
     () =>
       socket.send(

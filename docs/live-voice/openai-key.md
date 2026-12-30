@@ -21,7 +21,7 @@ The broker opens the connection itself, so a call holds the open connection and 
 | What OpenAI answered | The row |
 | --- | --- |
 | It takes the key | ready |
-| 401 | not connected, asking to replace the key (`key-rejected`) |
+| 401 | not connected, asking to replace the key (`key-rejected`); with a connection, ready, and a line says calls use that connection ("Beside a connection") |
 | 401 naming a missing scope | ready: the key is limited to some requests and may not list models, which a call never asks for |
 | Anything else, or no answer | ready, since none of it is about the key; the pick's test call says what a voice cannot do |
 
@@ -30,12 +30,20 @@ Replace and Remove sit in the menu on OpenAI's row while a key is kept, a refuse
 ## Beside a connection
 
 A custom API saved for OpenAI's own address with a key still makes both voices ready (`docs/live-voice.md`, "OpenAI").
-With both, calls use the key kept here, and a connection's when OpenAI refused it.
+With both, calls use the key kept here, and a connection's when OpenAI refuses it or Secrets no longer holds it.
+A call can be the first to find that out, since nothing asks OpenAI between one look at Settings and the next.
+So a session refused on the kept key asks OpenAI about the key again, and once OpenAI refuses it there too, opens on the connection (`openOpenAi`, `src/core/call/liveVoiceModels.ts`).
+The key then reads as refused, and calls go straight to the connection until it is replaced, Settings finds it taken again or the app restarts.
 Removing one leaves the other in use.
+
+OpenAI refuses a key in two shapes.
+GPT-Live's address answers the connection with a 401.
+GPT-Realtime's accepts it, sends an `invalid_api_key` error and closes.
+Neither says anything about the model, so neither marks it unable to call.
 
 A computer that cannot keep a key, or a first mate's computer from before this one, has no key of its own to offer, so **Add an OpenAI key** opens the custom API form there, filled in for OpenAI.
 
-A live voice typed as a model in the custom API form shows a line under it saying it is no chat model and where Live voice is (`isOpenAiLiveVoice`, `src/shared/liveVoice.ts`).
+A live voice typed as a model in the custom API form shows a line right under its ID saying it is no chat model and where Live voice is (`isOpenAiLiveVoice`, `src/shared/liveVoice.ts`).
 The line refuses nothing: Save's own check decides.
 
 ## An older window

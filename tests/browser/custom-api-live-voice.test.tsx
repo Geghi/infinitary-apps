@@ -80,6 +80,17 @@ test("a live voice typed as a model says it belongs in Live voice, and a chat mo
   ]);
 });
 
+// The review of this change: the hint drew under every other field of the row, "far from the ID it is about".
+test("the hint draws right under the model's ID, before the row's other fields", async () => {
+  useShellStore.setState({ callsShown: true });
+  await typedAsModel("gpt-live-1.2");
+  const row = await shown('[data-custom-model-row="gpt-live-1.2"]');
+  const box = (selector: string) => row.querySelector(selector)?.getBoundingClientRect();
+  const hint = box("[data-custom-live-voice]");
+  expect(hint?.top).toBeGreaterThanOrEqual(box("input")?.bottom ?? Number.POSITIVE_INFINITY);
+  expect(hint?.bottom).toBeLessThanOrEqual(box("select")?.top ?? 0);
+});
+
 test("a build without calls, which has no Live voice, sends nobody there", async () => {
   useShellStore.setState({ callsShown: false });
   expect(await typedAsModel("gpt-live-1.2")).toEqual([undefined]);

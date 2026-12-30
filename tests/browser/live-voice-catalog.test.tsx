@@ -204,6 +204,32 @@ test("OpenAI's row for a key OpenAI refused says so, and replaces or removes it"
   expect(bridge.requests("inf:live-voice:key:remove")).toEqual([]);
 });
 
+// The review of this change: with a connection beside a refused key, "the row says ready, and nothing says the key kept
+// here was refused". One line says so, and only while the key stands refused.
+test("OpenAI's ready row says when a connection stands in for a key OpenAI refused", async () => {
+  const beside = (openAiKey: LiveVoiceView["openAiKey"]): LiveVoiceView => ({
+    ...GROK_ONLY,
+    openAiKey,
+    sources: GROK_ONLY.sources?.map((entry) =>
+      entry.source === "openai"
+        ? { source: "openai", state: "ready", voices: entry.voices }
+        : entry,
+    ),
+  });
+  const said = async (openAiKey: LiveVoiceView["openAiKey"]) => {
+    redrawn(beside(openAiKey));
+    await shown('[data-live-voice-voice="openai/gpt-live-1.2"]');
+    return text('[data-live-voice-source="openai"]').includes(
+      "OpenAI refused the key added here · calls use your saved OpenAI connection",
+    );
+  };
+  expect([await said("rejected"), await said("kept"), await said("none")]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});
+
 test("the Gemini key dialog stays open with what went wrong until the key is kept", async () => {
   let refuse = true;
   bridge.answer("inf:live-voice:key:set", () => {

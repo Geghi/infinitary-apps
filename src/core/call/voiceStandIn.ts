@@ -18,11 +18,14 @@ import {
  */
 
 /**
- * OpenAI's own answer to a key it does not know, as its model list gave it on
- * 2026-12-29 for a made-up key.
+ * OpenAI's own answer to a key it does not know, as it gave it on 2026-12-29
+ * for a made-up key: its model list and GPT-Live's address answer with this
+ * status, while GPT-Realtime's accepts the connection, sends the error as an
+ * event and closes it.
  */
 export const OPENAI_UNKNOWN_KEY = {
   status: 401,
+  close: { code: 3000, reason: "invalid_request_error.invalid_api_key" },
   body: {
     error: {
       // i18n-exempt: OpenAI's own words, which the app reads and never shows
@@ -64,10 +67,11 @@ export class VoiceStandIn {
   /** The setup each session opened with, in order: a session's later `session.update` is only in `received`. */
   readonly setups: Record<string, unknown>[] = [];
   private readonly setUp = new WeakSet<WebSocket>();
+  /** The headers and address of each session whose key it took. */
   readonly headers: Record<string, string | string[] | undefined>[] = [];
   readonly urls: string[] = [];
-  /** The one key OpenAI's model list and sessions take here; while unset, they take any. */
-  takesKey: string | undefined;
+  /** The key, or keys, OpenAI's model list and sessions take here; while unset, they take any. */
+  takesKey: string | ReadonlySet<string> | undefined;
   /** Each read of OpenAI's model list, which the app asks whether a key is taken. */
   readonly keyChecks: { path: string; signIn: string | undefined }[] = [];
   private http: Server | undefined;
@@ -123,7 +127,8 @@ export class VoiceStandIn {
       server: http,
       verifyClient: ({ req }, done) => {
         if (this.refuseWith) done(false, this.refuseWith);
-        else if (!this.takes(req)) done(false, OPENAI_UNKNOWN_KEY.status);
+        else if (!this.takes(req) && !req.url?.startsWith("/v1/realtime"))
+          done(false, OPENAI_UNKNOWN_KEY.status);
         else if (this.acceptWaitMs) setTimeout(() => done(true), this.acceptWaitMs);
         else done(true);
       },
@@ -131,6 +136,12 @@ export class VoiceStandIn {
     this.server = server;
     await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
     server.on("connection", (socket, request) => {
+      if (!this.takes(request)) {
+        const { body, close } = OPENAI_UNKNOWN_KEY;
+        socket.send(JSON.stringify({ type: "error", error: { ...body.error, event_id: null } }));
+        socket.close(close.code, close.reason);
+        return;
+      }
       this.socket = socket;
       this.headers.push(request.headers);
       this.urls.push(request.url ?? "");
@@ -156,7 +167,9 @@ export class VoiceStandIn {
   }
 
   private takes(request: IncomingMessage): boolean {
-    return !this.takesKey || request.headers.authorization === `Bearer ${this.takesKey}`;
+    if (!this.takesKey) return true;
+    const key = request.headers.authorization?.split(" ")[1] ?? "";
+    return typeof this.takesKey === "string" ? key === this.takesKey : this.takesKey.has(key);
   }
 
   /** OpenAI's model list, which says whether it takes a key and opens no session. */

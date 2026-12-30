@@ -17,7 +17,8 @@ import { OPENAI_UNKNOWN_KEY, VoiceStandIn } from "./voiceStandIn";
  * connection"): OpenAI's voices can be picked exactly while a key OpenAI
  * takes is kept for Live voice or a connection with a key is on; a call opens
  * with the kept key, or with the connection's when there is none or OpenAI
- * refused it; and no other key ever opens one.
+ * refuses it, even when that call is the first to find out; and no other key
+ * ever opens one.
  *
  * Every order of up to four events below runs on the real list, key owner and
  * session opening. Secrets is an in-memory stand-in that runs the real
@@ -30,8 +31,11 @@ const EVENTS = [
   "keepRefused", // the person keeps a key OpenAI refuses
   "remove", // the person removes the key
   "connection", // a saved connection goes on, or off again
-  "revoke", // OpenAI stops taking the kept key, and Settings asks again
-  "forget", // Secrets loses the entry, and Settings asks again
+  "revoke", // OpenAI stops taking the kept key, and nobody asks it
+  "forget", // Secrets loses the entry, and nobody asks for it
+  "restart", // the home starts again, with what it saved
+  "ask", // Settings asks how OpenAI's voices stand
+  "call", // a call opens and ends
 ] as const;
 type Event = (typeof EVENTS)[number];
 
@@ -52,7 +56,7 @@ function expectedOf(order: readonly Event[]): Expected {
     else if (event === "keepRefused") key = { value: `sk-made-up-refused-${step}`, taken: false };
     else if (event === "remove" || event === "forget") key = undefined;
     else if (event === "connection") connected = !connected;
-    else if (key) key = { ...key, taken: false };
+    else if (event === "revoke" && key) key = { ...key, taken: false };
   }
   return {
     state: !key ? "none" : key.taken ? "kept" : "rejected",
@@ -82,7 +86,7 @@ const SILENT: VoiceEvents = {
   closed: () => {},
 };
 
-/** The home's own list and key over Secrets and OpenAI, after `order`. */
+/** The home after `order`. */
 async function after(order: readonly Event[]) {
   const settings = new SettingsStore(db);
   settings.setLiveVoiceOpenAiKey(undefined);
@@ -92,8 +96,36 @@ async function after(order: readonly Event[]) {
     approvals: { openai: LIVE_VOICE_APPROVAL_VERSION },
   });
   const entries = new Map<string, Buffer>();
-  const taken = new Set<string>();
+  const taken = new Set([CONNECTION_KEY]);
+  openAi.takesKey = taken;
   let connected = false;
+  const started = () => homeOver(settings, entries, taken, () => connected);
+  let voices = started();
+  for (const [step, event] of order.entries()) {
+    if (event === "keepTaken") {
+      taken.add(`sk-made-up-taken-${step}`);
+      await voices.setOpenAiKey(`sk-made-up-taken-${step}`);
+    } else if (event === "keepRefused") await voices.setOpenAiKey(`sk-made-up-refused-${step}`);
+    else if (event === "remove") await voices.removeOpenAiKey();
+    else if (event === "connection") connected = !connected;
+    else if (event === "revoke") {
+      taken.clear();
+      taken.add(CONNECTION_KEY);
+    } else if (event === "forget") entries.clear();
+    else if (event === "restart") voices = started();
+    else if (event === "ask") await voices.refresh();
+    else await opensWith(voices);
+  }
+  return voices;
+}
+
+/** One start of the home over what it saved: its settings and its Secrets entries. */
+function homeOver(
+  settings: SettingsStore,
+  entries: Map<string, Buffer>,
+  taken: ReadonlySet<string>,
+  connected: () => boolean,
+): LiveVoiceModels {
   let broker: SecretBroker | undefined;
   const key = openAiVoiceKey({
     settings,
@@ -123,7 +155,7 @@ async function after(order: readonly Event[]) {
       },
     },
   });
-  const voices = new LiveVoiceModels({
+  return new LiveVoiceModels({
     settings,
     keys: {
       has: () => false,
@@ -142,7 +174,7 @@ async function after(order: readonly Event[]) {
     },
     openAi: {
       key,
-      accounts: () => (connected ? ["openai"] : []),
+      accounts: () => (connected() ? ["openai"] : []),
       socket: (_account, voice) =>
         openOpenAiVoiceSocket({
           voice,
@@ -155,23 +187,9 @@ async function after(order: readonly Event[]) {
     geminiUrl: "http://127.0.0.1:9",
     recordUsage: () => {},
   });
-  for (const [step, event] of order.entries()) {
-    if (event === "keepTaken") {
-      taken.add(`sk-made-up-taken-${step}`);
-      await voices.setOpenAiKey(`sk-made-up-taken-${step}`);
-    } else if (event === "keepRefused") await voices.setOpenAiKey(`sk-made-up-refused-${step}`);
-    else if (event === "remove") await voices.removeOpenAiKey();
-    else if (event === "connection") connected = !connected;
-    else {
-      if (event === "revoke") taken.clear();
-      else entries.clear();
-      await voices.refresh();
-    }
-  }
-  return voices;
 }
 
-/** The key the next call's connection carries, or none when no call opens. */
+/** The key the next call opens with, or none when no call opens. */
 async function opensWith(voices: LiveVoiceModels): Promise<string | undefined> {
   const before = openAi.headers.length;
   try {
@@ -191,21 +209,26 @@ it(`opens OpenAI's voices with the right key after every order of up to ${BOUND}
     for (const order of orders(length)) {
       const voices = await after(order);
       const expected = expectedOf(order);
-      const view = voices.view();
+      const opened = await opensWith(voices);
+      const met = voices.view();
+      await voices.refresh();
       expect(
         {
-          state: view.openAiKey,
-          pickable: view.models.map((model) => model.name),
-          opensWith: await opensWith(voices),
+          opensWith: opened,
+          // What the call itself found out, before Settings asks.
+          kept: met.openAiKey === "kept",
+          pickable: met.models.map((model) => model.name),
+          state: voices.view().openAiKey,
         },
         order.join(", "),
       ).toEqual({
-        state: expected.state,
-        pickable: expected.opensWith ? ["GPT-Live 1.2", "GPT-Realtime-2.1"] : [],
         opensWith: expected.opensWith,
+        kept: expected.state === "kept",
+        pickable: expected.opensWith ? ["GPT-Live 1.2", "GPT-Realtime-2.1"] : [],
+        state: expected.state,
       });
       run += 1;
     }
-  // 1 + 6 + 36 + 216 + 1,296 orders.
-  expect(run).toBe(1_555);
+  // 1 + 9 + 81 + 729 + 6,561 orders.
+  expect(run).toBe(7_381);
 }, 120_000);
