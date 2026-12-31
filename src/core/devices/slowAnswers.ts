@@ -1,3 +1,4 @@
+import { CARDS_DELTA_CHANNEL } from "@shared/cardChanges";
 import { ownChannel } from "@shared/codeNames";
 import { REPLACED_PUSH_CHANNEL } from "@shared/connection";
 import { invokeContract, PUSH_CHANNELS } from "@shared/ipc";
@@ -74,7 +75,11 @@ type Ask = {
   writtenAt: number;
 };
 
-const FRAME_NAMES: ReadonlySet<string> = new Set([...PUSH_CHANNELS, REPLACED_PUSH_CHANNEL]);
+const FRAME_NAMES: ReadonlySet<string> = new Set([
+  ...PUSH_CHANNELS,
+  CARDS_DELTA_CHANNEL,
+  REPLACED_PUSH_CHANNEL,
+]);
 
 /** Longer than any frame's opening, up to its channel or request id. */
 const OPENING_BYTES = 160;
