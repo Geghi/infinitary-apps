@@ -138,7 +138,15 @@ describe("interactiveUnlock", () => {
     "authority-head": kind,
     "task-uses-head": kind,
     "project-uses-head": kind,
+    "standby-locks-head": kind,
   });
+  const slots = [
+    "root",
+    "authority-head",
+    "task-uses-head",
+    "project-uses-head",
+    "standby-locks-head",
+  ];
   const unlock = (interactive: Answers, silent: Answers) =>
     interactiveUnlock(custody(interactive).store, custody(silent).store)();
 
@@ -146,12 +154,7 @@ describe("interactiveUnlock", () => {
     const trusted = custody({ ...all("value"), "authority-head": "locked" });
     const silent = custody(all("value"));
     expect(await interactiveUnlock(trusted.store, silent.store)()).toBe(false);
-    expect(trusted.reads).toEqual([
-      "root",
-      "authority-head",
-      "task-uses-head",
-      "project-uses-head",
-    ]);
+    expect(trusted.reads).toEqual(slots);
     expect(trusted.handed.every((bytes) => bytes.every((byte) => byte === 0))).toBe(true);
   });
 
@@ -164,7 +167,7 @@ describe("interactiveUnlock", () => {
   it("stays locked when the dialog handed each value once but the silent reads still refuse", async () => {
     const silent = custody(all("locked"));
     expect(await interactiveUnlock(custody(all("value")).store, silent.store)()).toBe(false);
-    expect(silent.reads).toEqual(["root", "authority-head", "task-uses-head", "project-uses-head"]);
+    expect(silent.reads).toEqual(slots);
     // Always Allow on one dialog only: the other item still refuses a silent read.
     expect(await unlock(all("value"), { ...all("value"), "authority-head": "locked" })).toBe(false);
   });

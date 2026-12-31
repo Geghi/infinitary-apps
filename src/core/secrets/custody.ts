@@ -17,12 +17,15 @@ import { hostPlatform } from "../platform";
  * `task-uses-head` does for the saved task allowances what `authority-head`
  * does for the rules (`savedYeses.ts`), and `project-uses-head` does it for the
  * saved project yeses; each is absent until the first one.
+ * `standby-locks-head` marks the locks confirmed for the computers that keep a
+ * copy, for the time an older version drops their list (`confirmedLocks.ts`).
  */
 export type CustodySlot =
   | "root"
   | "authority-head"
   | "task-uses-head"
   | "project-uses-head"
+  | "standby-locks-head"
   | "post-quantum"
   | "forge-sign-ins";
 
