@@ -46558,6 +46558,9 @@
               "type": "boolean",
               "const": true
             },
+            "hasThread": {
+              "type": "boolean"
+            },
             "answeredBy": {
               "type": "string",
               "enum": [
@@ -49274,6 +49277,9 @@
               "appNote": {
                 "type": "boolean",
                 "const": true
+              },
+              "hasThread": {
+                "type": "boolean"
               },
               "answeredBy": {
                 "type": "string",
@@ -58713,6 +58719,9 @@
                 "appNote": {
                   "type": "boolean",
                   "const": true
+                },
+                "hasThread": {
+                  "type": "boolean"
                 },
                 "answeredBy": {
                   "type": "string",
@@ -224234,6 +224243,9 @@
             "appNote": {
               "type": "boolean",
               "const": true
+            },
+            "hasThread": {
+              "type": "boolean"
             },
             "answeredBy": {
               "type": "string",
