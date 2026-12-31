@@ -15,7 +15,6 @@ import type {
 } from "@shared/afterMerge";
 import { formatDurationShort } from "@shared/durationWords";
 import { INTEGRATION_APPROVAL_WORDS } from "@shared/integrations";
-import { BROUGHT_IN } from "@shared/listingShare";
 import { appTool, inSeatCommands, seatTool } from "../axi/appToolWords";
 import type { FixStopped, FixWaitStage, FixWaitState } from "../batches/fixWait";
 import { behindNotePlain, type LineBehind } from "../batches/lineBehind";
@@ -28,6 +27,7 @@ import type { SecretAnswerFacts } from "../secrets/requesters";
 import type { EndedUseReceipt } from "../secrets/requests";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import type { SettleRefusal } from "../tasks/taskGraph";
+import { bringAnsweredWords } from "./bringWakes";
 import {
   approvalOwner,
   type MergeIssuer,
@@ -1600,26 +1600,9 @@ function pickWords(facts: Pick<WriteAnswered, "offer" | "choice">): string {
 // i18n-exempt: a wake served to the crewmate's model
 const SHARE_ASK_AGAIN = "To ask again, draft the share again and show its new card.";
 
-/** A click that only brings changes in changes files here and sends nothing, so its words never speak of sending. */
-function bringAnsweredWords(
-  { ask, call, outcome, why, finish }: Omit<WriteAnswered, "kind" | "also">,
-  again: string,
-): string {
-  // i18n-exempt: a wake served to the crewmate's model
-  const lead = `[fm-op] the captain's click on ask ${ask} (${call})`;
-  if (outcome === "unknown")
-    // i18n-exempt: a wake served to the crewmate's model
-    return `${lead} stopped partway${because(why)} Run ${finish}: it goes on from where it stopped, brings nothing in twice and needs no new click.`;
-  if (outcome === "refused")
-    // i18n-exempt: a wake served to the crewmate's model
-    return `${lead} did not bring GitHub's changes in${because(why)} To ask again, run ${again} and show its new card.`;
-  // i18n-exempt: a wake served to the crewmate's model
-  return `${lead} went through, once. ${BROUGHT_IN}`;
-}
-
 function writeAnsweredWords(facts: Omit<WriteAnswered, "kind" | "also">): string {
   if (facts.web) return webAnsweredWords(facts);
-  if (facts.again) return bringAnsweredWords(facts, facts.again);
+  if (facts.again) return bringAnsweredWords(facts, facts.again, because(facts.why));
   const allowed = facts.allowed
     ? ` The captain chose ${INTEGRATION_APPROVAL_WORDS.task}: your later calls of ${facts.call} on ${facts.place} for ${facts.allowed} run at once without a card for this task and any task that takes over its work.`
     : "";
