@@ -2523,7 +2523,7 @@
   "settingsProjectsRowRunsInCloud": "commandes dans une sandbox cloud",
   "settingsProjectsRunsIn": "S’exécute dans",
   "settingsProjectsRunsInCloud": "Sandbox cloud",
-  "settingsProjectsRunsInCloudNote": "Où les équipiers exécutent leurs commandes. Dans une sandbox cloud, les commandes atteignent le réseau et une copie des fichiers de la tâche, pas votre ordinateur. Les modèles dont les outils propres ne fonctionnent que sur l’ordinateur, comme ceux de Claude, n’y prennent aucune tâche. Les tâches déjà démarrées gardent ce qu’elles ont.",
+  "settingsProjectsRunsInCloudNote": "Où les équipiers exécutent leurs commandes. Dans une sandbox cloud, les commandes atteignent le réseau et une copie des fichiers de la tâche, pas votre ordinateur. Les modèles Antigravity ne peuvent pas y travailler. Les tâches déjà démarrées gardent ce qu’elles ont.",
   "settingsProjectsRunsInContainer": "Conteneur local",
   "settingsProjectsRunsInDescription": "Où les équipiers exécutent leurs commandes. Dans un conteneur ou une machine virtuelle, les commandes atteignent le réseau ainsi que la copie et les dossiers de la tâche, pas les autres fichiers de l’ordinateur. L’app qui s’en charge doit être installée et lancée sur chaque ordinateur qui exécute ses tâches, sinon elles ne démarrent pas. La première machine virtuelle d’un ordinateur télécharge son système, souvent des dizaines de gigaoctets. Les modèles Antigravity ne peuvent travailler ni dans un conteneur ni dans une machine virtuelle. Les tâches déjà commencées restent telles quelles.",
   "settingsProjectsRunsInGuest": "Machine virtuelle",

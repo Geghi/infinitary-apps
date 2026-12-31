@@ -186,7 +186,7 @@ Una tarea que ya empezó se queda con su proveedor.
 
 La clave de API se queda en [Secretos](/es/secrets/), en la computadora donde vive tu primer oficial, así que esa computadora ejecuta estas tareas.
 Por ahora tiene que ser una Mac o una computadora con Linux.
-Los modelos cuyas herramientas propias solo funcionan en la computadora, como los de Claude, no toman tareas allí.
+Los modelos de Antigravity no pueden trabajar allí.
 
 ## Centrarse en un proyecto {#focus-on-one-project}
 

@@ -662,7 +662,7 @@ export class TaskMoves {
     // Routing answers a named model whatever it can enter (`Router`), and a task moved to one
     // that cannot would lose its conversation for a new one that never opens.
     const runsIn = savedRunsIn(record.runsIn);
-    if (runsIn && !providerEnters(servedProviderOf(choice.provider), runsIn)) {
+    if (runsIn && !providerEnters(servedProviderOf(choice.provider))) {
       const { text, said: why } = saidLine(notEntered(runsIn));
       return { refused: text, said: why };
     }

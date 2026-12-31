@@ -186,7 +186,7 @@ A task that has started stays with its provider.
 
 The API key stays in [Secrets](/secrets/) on the computer where your first mate lives, so that computer runs these tasks.
 It has to be a Mac or a Linux computer for now.
-Models whose own tools work only on the computer, such as Claude's, take no tasks there.
+Antigravity models cannot work there.
 
 ## Focus on one project
 
