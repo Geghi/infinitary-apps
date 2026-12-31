@@ -9,6 +9,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { refuseWrites } from "../../../tests/helpers/refusedWrites";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 import type { PiModelRef } from "../routing/routingEngine";
 import { UsageStore } from "../storage/usageStore";
 import { Ticker } from "./ticker";
@@ -37,9 +38,10 @@ const noSpace = () =>
 
 fakeCrewTimersEachTest();
 
-const open: Array<() => void> = [];
+const open = new Set<() => void>();
 afterEach(() => {
-  for (const close of open.splice(0)) close();
+  for (const close of open) close();
+  open.clear();
   vi.restoreAllMocks();
 });
 
@@ -89,10 +91,11 @@ function world() {
   const disk = refuseWrites(crew.db);
   const ticker = new Ticker({ timers: { repeat: () => 0, cancel: () => {} } });
   crew.supervisor.watch.startWatchdog(ticker, () => () => {});
-  open.push(() => {
+  const close = () => {
     disk.restore();
     crew.supervisor.watch.stopWatchdog();
-  });
+  };
+  open.add(close);
   const settle = async (times = 4) => {
     for (let n = 0; n < times; n += 1) await tick();
   };
@@ -100,6 +103,20 @@ function world() {
     ...crew,
     disk,
     settle,
+    /**
+     * One case of many is over. The console's spies keep each error they were given and a timer
+     * keeps what it would run, so both go too, or the case's crew and database would stay
+     * (docs/test-cohorts/long-tests-close-databases.md).
+     */
+    async done() {
+      close();
+      open.delete(close);
+      await crew.supervisor.disposeAll();
+      vi.clearAllTimers();
+      vi.restoreAllMocks();
+      crew.db.close();
+      await freeSpentMemory();
+    },
     opening,
     live: () => {
       const last = sessions.at(-1);
@@ -359,7 +376,7 @@ async function eachRefusal(
   await attempt(() => act(counted));
   await counted.settle();
   const commits = counted.disk.seen.commits;
-  counted.disk.restore();
+  await counted.done();
   expect(commits).toBeGreaterThan(part ?? 0);
   const wrong: string[] = [];
   for (let n = 1 + (part ?? 0); n <= commits; n += part === undefined ? 1 : PARTS)
@@ -377,7 +394,7 @@ async function eachRefusal(
         wrong.push(`${at}: ${caught instanceof Error ? caught.message.split("\n")[0] : caught}`);
       }
       all = w.disk.seen.refused < row;
-      w.disk.restore();
+      await w.done();
     }
   expect(wrong).toEqual([]);
 }
@@ -690,7 +707,7 @@ describe("a write of a crewmate's record the disk refuses", () => {
       await recovers(w);
       expect(stuck(w)).toBeUndefined();
       expect(toldInterrupted(w), `${passes} passes on a full disk`).toBe(1);
-      w.disk.restore();
+      await w.done();
     }
   });
 
