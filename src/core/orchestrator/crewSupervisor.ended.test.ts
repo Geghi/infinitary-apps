@@ -53,7 +53,7 @@ const PLAN = {
   asking: true,
   actions: [
     { id: "approve", label: "Approve and build", default: true },
-    { id: "defer", label: "Save and defer" },
+    { id: "defer", label: "Save and defer", follows: "Its author takes it from here." },
   ],
 };
 
@@ -263,8 +263,13 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
       title: "The meter reads kWh",
       body: "<p>The meter reads kilowatt-hours.</p>",
       actions: [
-        { id: "build", label: "Approve and build", default: true },
-        { id: "defer", label: "Save and defer" },
+        {
+          id: "build",
+          label: "Approve and build",
+          follows: "Its author takes it from here.",
+          default: true,
+        },
+        { id: "defer", label: "Save and defer", follows: "Its author takes it from here." },
       ],
     } as never);
     const card = supervisor.cards.shown("card-fm-meter-plan");
@@ -334,7 +339,14 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
       title: "Plan: add the Gemini sign-in",
       meta: "crewmate",
       body: `${plan}${steps}${folds}`,
-      actions: [{ id: "build", label: "Approve and build", default: true }],
+      actions: [
+        {
+          id: "build",
+          label: "Approve and build",
+          follows: "Its author takes it from here.",
+          default: true,
+        },
+      ],
       status: "ready",
       createdAt: 1,
       seen: true,
