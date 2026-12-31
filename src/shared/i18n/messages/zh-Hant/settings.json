@@ -2403,7 +2403,7 @@
   "settingsProjectsRowRunsInCloud": "指令在雲端沙盒中執行",
   "settingsProjectsRunsIn": "執行環境",
   "settingsProjectsRunsInCloud": "雲端沙盒",
-  "settingsProjectsRunsInCloudNote": "船員執行指令的地方。在雲端沙盒中，指令可以存取網路和任務檔案的副本，而不能存取你的電腦。自帶工具只能在電腦上使用的模型（例如 Claude 的模型）不會在那裡接任務。已經開始的任務保持不變。",
+  "settingsProjectsRunsInCloudNote": "船員執行指令的地方。在雲端沙盒中，指令可以存取網路和任務檔案的副本，而不能存取你的電腦。Antigravity 模型無法在那裡工作。已經開始的任務保持不變。",
   "settingsProjectsRunsInContainer": "本機容器",
   "settingsProjectsRunsInDescription": "船員執行指令的地方。在容器或虛擬機器中，指令只能存取網路以及任務自己的副本和資料夾，不能存取電腦上的其他檔案。執行該專案任務的每台電腦都必須安裝並執行對應的 App，否則任務不會開始。每台電腦的第一個虛擬機器會下載其系統，通常有數十 GB。Antigravity 模型無法在容器或虛擬機器中工作。已開始的任務維持不變。",
   "settingsProjectsRunsInGuest": "虛擬機器",
