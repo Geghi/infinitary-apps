@@ -612,6 +612,7 @@ describe("ipc contract", () => {
       "inf:browser:take",
       "inf:browser:unwatch",
       "inf:browser:watch",
+      "inf:browsers:any-device",
       "inf:browsers:frame-mount",
       "inf:browsers:frame-unmount",
       "inf:browsers:invite",
