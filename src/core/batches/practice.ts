@@ -17,7 +17,6 @@ import {
   type CombineInput,
   combine as combineChanges,
   deleteRef,
-  fetchDefault,
   LEFT_OUT_WORDS,
   mergedBaseIn,
   PRACTICE_REF_PREFIX,
@@ -51,7 +50,7 @@ import {
   stackPracticeKey,
   stackStands,
 } from "./stackPractice";
-import { stackRefsStand } from "./stackReplay";
+import { fetchDefault, stackRefsStand } from "./stackReplay";
 import {
   keepTip,
   keptTip,
@@ -683,6 +682,7 @@ export class BatchPractice {
       repoDir: repo.path,
       defaultBranch,
       ref: PRACTICE_BASE_REF,
+      belowUi: true,
       ...(repo.origin ? { remote: repo.origin } : {}),
     });
     const onto = plan.trial?.head ?? plan.open?.head ?? main;
@@ -696,7 +696,13 @@ export class BatchPractice {
     );
     const refsCurrent =
       lastStack < 0 ||
-      (await stackRefsStand(repo.path, repo.origin ?? "origin", refs.slice(0, lastStack + 1)));
+      (await stackRefsStand(
+        repo.path,
+        repo.origin ?? "origin",
+        refs.slice(0, lastStack + 1),
+        undefined,
+        true,
+      ));
     return { target: plan.target, defaultBranch, main, onto, refsCurrent, formed };
   }
 

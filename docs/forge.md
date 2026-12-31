@@ -4704,11 +4704,19 @@ a new title alone goes on with it (`standingPush`).
 While new batches are paused, a new batch's kept push waits as the line does, unless an answer asked for it (`BatchRecord.goesUp`).
 A fetch or a branch listing of a combine cut at the limit is tried once more before it ends the pass (`readRemote`, `src/core/batches/stackReplay.ts`).
 
+On a Mac the app runs its git below the UI (`atUtilityQos`, `src/core/utilityQos.ts`),
+where a busy Mac can hold a fetch back past that limit with a second of work done.
+So a pass's fetches, listings and batch pushes run at a program's usual priority, still below the drawing's (`readRemote`, `pushBatch`).
+A practice run's stay below the UI, since nothing waits on them (`CombineInput.scratch`), and so does all git with no time limit.
+The limit itself is the same for both:
+a longer one would leave a pass as slow and hold the project's turn longer for a host that never answers.
+
 Evidence:
 `src/core/batches/batches.presses.test.ts` (a push that lands after the limit,
 one that never lands,
 one the app closed on),
-`batches.presses.bounded.test.ts` and `combine.test.ts` ("goes on when one read is cut and the next one answers").
+`batches.presses.bounded.test.ts` and `combine.test.ts` ("goes on when one read is cut and the next one answers"),
+and `passPriority.git.test.ts` (which git runs below the UI).
 
 ### Leftover batch branches
 
