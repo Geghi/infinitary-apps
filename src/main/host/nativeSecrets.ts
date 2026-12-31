@@ -178,9 +178,9 @@ export function approverCustodyForMoves(input: Parameters<typeof nativeApprover>
 export type DarwinSecretsHost = {
   /**
    * The custody's keychain file in fresh child processes
-   * (`createElectronKeychainFile`), whose unlock may still show macOS's unlock
-   * dialog: the app's own process touched the store silently first, so it
-   * never can (docs/architecture.md, "The latch").
+   * (`createElectronKeychainFile`), whose unlock can always show macOS's unlock
+   * dialog: in the app's own process, what touched the store first decides that
+   * (docs/architecture.md, "The latch").
    */
   keychainFile: KeychainFile;
   /** The keychain file custody opens: the account's own login keychain unless a check names another. */
@@ -317,9 +317,9 @@ function whyNotUnlocked(
  * only while the slots stay unread: the person may have unlocked it elsewhere.
  *
  * After a failed unlock of a store read as locked, the slots are read silently
- * only, a guard in case the latch does not hold in this process: an unlock
- * dialog inside securityd's access list request can abort securityd when the
- * asking process ends before the answer, and leave the login keychain locked.
+ * only. A read with dialogs allowed can open the unlock dialog here too, inside
+ * securityd's access list request, and an answer to it, or the end of the asking
+ * process, can abort securityd and leave the login keychain locked.
  */
 export function darwinUnlock(
   keychainPath: string,

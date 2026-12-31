@@ -134,6 +134,8 @@ An item the app creates trusts only the program that created it, so another prog
 That is the operating system's program identity, not a promise that a reusable development runtime distinguishes every script it can load.
 Production custody proof must use the packaged, integrity-checked app with its code-loading and debugging fuses, not infer that boundary from a scratch runtime's successful Keychain calls.
 Every read and write is silent unless the caller asks for interaction: a locked keychain answers `locked`, never a dialog the person did not ask for.
+Turning the Keychain's dialogs off is not enough for that in the app's own process, where Chromium's https checks touch the login keychain with dialogs allowed:
+so a silent call reads the keychain's lock first and never reaches an item while it is locked (`silentWhileLocked`; [architecture](architecture.md), "The latch").
 
 The Linux Secret Service adapter [`../src/main/host/linuxSecretCustody.ts`](../src/main/host/linuxSecretCustody.ts) keeps each slot as an item of the schema `app.infinitary.Secrets`, creating it in the default collection through libsecret on the session bus and replacing an existing item in its original collection.
 It refuses libsecret's file backend.
@@ -308,7 +310,7 @@ Only a run on the person's own data folder gets it: a run on an isolated folder 
 The custody name is one per flavor (`SECRETS_CUSTODY_NAMES`): `Infinitary Secrets` for the release and for `pnpm dev` on the person's own data, and `Infinitary Secrets (development)` for the local dev bundle and every isolated run from source.
 Renaming one loses every secret that flavor kept, because its sealed files then sit beside no root.
 On macOS the app composes the Keychain custody on the account's own login keychain, LocalAuthentication and an Unlock gesture in two parts.
-First a silent Keychain process reads that file's lock, and when it is locked, or its lock cannot be read, a fresh one unlocks that same file by its path with macOS's own dialog: the app's own process touched the store silently first, so it can never show that dialog itself ([architecture](architecture.md), "The latch").
+First a silent Keychain process reads that file's lock, and when it is locked, or its lock cannot be read, a fresh one unlocks that same file by its path with macOS's own dialog: in the app's own process, what touched the store first decides whether that dialog can show ([architecture](architecture.md), "The latch").
 Unlock never searches for the store holding an item, so it opens the file custody uses even when another keychain holds an item of the same name.
 Then one read of each slot in the app's own process, with the Keychain's dialog allowed, lets the person trust the app with an item again, a dialog the latch does not cover.
 Only the dialog's Always Allow trusts the app from then on:
@@ -339,10 +341,9 @@ or a value handed once that a silent read is still refused;
 errSecAuthFailed (-25293) is none,
 since macOS answers it for a rejected password and for a refusal with nothing on screen alike.
 After a failed unlock of a file read as locked,
-the slots are read silently only,
-a guard in case the latch does not hold in the app's process:
-an unlock dialog opened there would sit inside securityd's own access list request,
-and ending the asking process under it can abort securityd,
+the slots are read silently only:
+a read with dialogs allowed can open the unlock dialog in the app's process too, inside securityd's own access list request,
+and answering it, or ending the asking process under it, can abort securityd,
 which leaves the login keychain locked.
 Each Unlock writes one log line with the status codes of the lock, the unlock and each slot's two reads, never a value.
 The login keychain's lock is kept per session, so the store is unlocked only for a run in the account's logged-in session, where the log in unlocked it.
