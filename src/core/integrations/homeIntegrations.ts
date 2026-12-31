@@ -404,7 +404,11 @@ export function startHomeIntegrations(options: {
       rowsChanged = run;
     },
     moveKeys: async () => {
-      await Promise.all([googleBinding?.moveKeys(), mcpBinding.moveKeys()]);
+      await Promise.all([
+        googleBinding?.moveKeys(),
+        mcpBinding.moveKeys(),
+        discordBinding.moveKeys(),
+      ]);
     },
   };
 }
