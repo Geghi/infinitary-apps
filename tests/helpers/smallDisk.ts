@@ -28,6 +28,15 @@ export function smallDisk(folder: string) {
     room -= fits.length;
     if (fits.length < bytes.length) throw refusal("write");
   };
+  // Not through Node's own `appendFileSync`, which calls the replaced `writeFileSync` and would take the room twice.
+  const written = (to: fs.PathOrFileDescriptor, flag: string, bytes: Buffer) => {
+    const fd = typeof to === "number" ? to : real.openSync(to as string, flag);
+    try {
+      if (bytes.length > 0) fs.writeSync(fd, bytes);
+    } finally {
+      if (fd !== to) real.closeSync(fd);
+    }
+  };
   const giveBack = (path: string, syscall: string, change: () => void) => {
     if (keepsHalf) throw refusal(syscall);
     const before = fs.statSync(path).size;
@@ -45,14 +54,14 @@ export function smallDisk(folder: string) {
       real.closeSync(fd);
     },
     writeFileSync: (...args: Parameters<typeof fs.writeFileSync>) => {
-      const [to, data, options] = args;
+      const [to, data] = args;
       if (typeof to === "number" ? !opened.has(to) : !ours(to)) return real.writeFileSync(...args);
-      take(data, (bytes) => real.writeFileSync(to, bytes, options));
+      take(data, (bytes) => written(to, "w", bytes));
     },
     appendFileSync: (...args: Parameters<typeof fs.appendFileSync>) => {
-      const [to, data, options] = args;
+      const [to, data] = args;
       if (!ours(to)) return real.appendFileSync(...args);
-      take(data, (bytes) => real.appendFileSync(to, bytes, options));
+      take(data, (bytes) => written(to, "a", bytes));
     },
     truncateSync: (path: string, size?: number) => {
       if (!ours(path)) return real.truncateSync(path, size);

@@ -43,8 +43,9 @@ const assistant = (content: object[], stopReason: string) => ({
   timestamp: 2,
 });
 
+// Made anew each time: a picture is left in the first file that holds it.
 /** What the conversation says before its file exists, then each line that writes to the file. */
-const SETUP = [{ type: "text" as const, text: "The drawing to follow." }, picture("A")];
+const setup = () => [{ type: "text" as const, text: "The drawing to follow." }, picture("A")];
 const lines = () =>
   [
     { role: "user", content: [{ type: "text", text: "Fix the “hinge” 🦊." }], timestamp: 1 },
@@ -84,7 +85,7 @@ describe("a conversation's line the disk refuses partway", () => {
   /** A conversation whose first `count` lines are written, and its file. */
   function conversation(folder: string, count: number) {
     const session = SessionManager.create(folder, folder);
-    session.appendCustomMessageEntry("drawing", SETUP, true);
+    session.appendCustomMessageEntry("drawing", setup(), true);
     for (const line of lines().slice(0, count)) session.appendMessage(line);
     return { session, file: session.getSessionFile() as string };
   }
@@ -120,7 +121,7 @@ describe("a conversation's line the disk refuses partway", () => {
           for (const line of lines().slice(at)) session.appendMessage(line);
           const said = read(SessionManager.open(file, folder, folder));
           expect(said.slice(1)).toEqual(JSON.parse(JSON.stringify(lines())));
-          expect(said[0]).toMatchObject({ content: SETUP });
+          expect(said[0]).toMatchObject({ content: setup() });
           expect(read(session)).toEqual(said);
         } catch (caught) {
           wrong.push(
