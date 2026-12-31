@@ -111,6 +111,8 @@ export function home(
     path?: string;
     /** When the batches' clock starts (epoch ms): git refuses to date a commit in 1970's first minutes. */
     startsAt?: number;
+    /** The project's host, where a test's git is real (`GitBatchHost`). */
+    forge?: BatchHostForge;
   } = {},
 ) {
   const db = freshDatabase();
@@ -123,7 +125,7 @@ export function home(
     origin: "https://github.com/acme/meter.git",
     delivery: "queue-pr",
   });
-  const forge = new BatchHostForge();
+  const forge = options.forge ?? new BatchHostForge();
   let clock = options.startsAt ?? 10_000;
   const tick = () => {
     clock += 1;
@@ -187,6 +189,8 @@ export function home(
           if (id !== null) heard.steered.push({ taskId, wake: wake as TypedWake });
           return id;
         },
+        allOfKind: (kind) => store.allOfKind(kind),
+        withdraw: (ids) => store.withdraw(ids),
       },
       late: () => ({
         settling: {
@@ -249,6 +253,8 @@ export function home(
     board,
     approvals,
     approve,
+    /** What each lane still has to be handed. */
+    undelivered: (recipient: string) => store.allFor(recipient),
     enqueue: (change: Parameters<Batches["enqueue"]>[1]) => batches.enqueue(REPO, change),
     pass: () => batches.pass(REPO),
     /** One pass, with `act` run while it waits on the host for the batch's pull request. */
@@ -280,3 +286,20 @@ export function home(
     },
   };
 }
+
+type Home = ReturnType<typeof home>;
+
+/** The app's minute look at its batches. */
+export const look = (at: Home) => at.heard.ticks.find((tick) => tick.name === "batches")?.run(0);
+
+/** What the first mate was told of an approved fix that stopped. */
+export const fixTold = (at: Home) =>
+  at.heard.told.flatMap(({ wake }) =>
+    wake.facts.kind === "batch-fix-stopped" ? [wake.facts] : [],
+  );
+
+/** What a crewmate was told of one, and which task's. */
+export const fixSteered = (at: Home) =>
+  at.heard.steered.flatMap(({ taskId, wake }) =>
+    wake.facts.kind === "batch-fix-stopped" ? [{ taskId, facts: wake.facts }] : [],
+  );

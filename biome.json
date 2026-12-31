@@ -567,6 +567,7 @@
         "!src/core/orchestrator/ownChangeLines.test.ts",
         "!src/core/orchestrator/inPlaceWork.folders.test.ts",
         "!src/core/orchestrator/intake.git.test.ts",
+        "!src/core/orchestrator/ownBatches.fixWait.git.test.ts",
         "!src/core/orchestrator/repositoryMoves.git.test.ts",
         "!src/core/projectFiles/applyTurns.git.test.ts",
         "!src/core/projectFiles/githubRebaseApproval.git.test.ts",
