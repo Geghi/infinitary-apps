@@ -339,7 +339,7 @@
     {
       "name": "silence",
       "path": "src/core/silence",
-      "about": "The guard outside a server that wakes one the system paused, and restarts it only when nothing in it runs",
+      "about": "The guard outside a server that wakes one the system paused, restarts it only when nothing in it runs, and stops the largest crew program it may when a Mac is about to run out of memory",
       "group": "The app's upkeep"
     },
     {
@@ -1815,6 +1815,11 @@
       "from": "placed",
       "to": "shared",
       "why": "reads what each computer speaks"
+    },
+    {
+      "from": "placed",
+      "to": "silence",
+      "why": "reads when each crew program on a Mac started"
     },
     {
       "from": "plugins",
@@ -3314,17 +3319,17 @@
     {
       "from": "silence",
       "to": "placed",
-      "why": "reads, resumes and ends a program on Windows"
+      "why": "reads, resumes and ends a program on Windows, and follows the crew programs the memory limit may stop"
     },
     {
       "from": "silence",
       "to": "the system",
-      "why": "reads processor time and wakes or ends the server"
+      "why": "reads processor time and wakes or ends the server, and on a Mac reads memory and ends a runaway crew program"
     },
     {
       "from": "silence",
       "to": "connection",
-      "why": "tells a home that knows the request"
+      "why": "tells a home that knows the request, of a restart or a stopped program"
     },
     {
       "from": "helper",
@@ -3339,7 +3344,7 @@
     {
       "from": "main",
       "to": "silence",
-      "why": "starts the guard beside the first mate's run"
+      "why": "starts the guard beside the first mate's run, and on a Mac beside its window"
     },
     {
       "from": "connection",

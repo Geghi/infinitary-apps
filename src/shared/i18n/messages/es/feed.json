@@ -240,6 +240,7 @@
   "feedMacosUnanswered": "Infinitary finalizó {program}: macOS pidió acceso en {computer} ({place}) y nadie respondió allí",
   "feedMacosUnansweredAny": "Infinitary finalizó {program}: macOS pidió un permiso en {computer} y nadie respondió allí",
   "feedMacosUnheard": "Infinitary ya no puede saber si macOS tiene una respuesta",
+  "feedMemoryLimitStopped": "Infinitary detuvo {program} en {computer}: casi sin memoria",
   "feedMerged": "Fusionada",
   "feedMergesOnItsOwn": "fusiona por su cuenta",
   "feedMicrophoneStopped": "Infinitary detuvo {program}: intentó usar el micrófono",

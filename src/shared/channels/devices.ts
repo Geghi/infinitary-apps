@@ -68,6 +68,7 @@ import {
 import { schedulerAnswerSchema } from "../loadScheduler";
 import { macPromptSchema, macQuestionSchema } from "../macosQuestions";
 import { managedPolicySchema } from "../managedPolicy";
+import { memoryStoppedSchema } from "../memoryStopped";
 import { nearbyMacsViewSchema } from "../nearbyMacs";
 import { phonePushAnswerSchema, phonePushRegistrationSchema } from "../phonePush";
 import { computerDirectedSchema } from "../placement";
@@ -508,6 +509,16 @@ export const deviceChannels = {
       }),
     ]),
     response: z.strictObject({ ok: z.literal(true) }),
+  },
+  // A computer that runs work says its guard stopped a program of the crew's
+  // before the computer ran out of memory (docs/run.md, "The hard memory limit").
+  // `kept` is false until the home has it for good, and the computer says it again.
+  "inf:work:memory-stopped": {
+    effect: "change",
+    surface: "core",
+    reach: "work",
+    request: z.tuple([memoryStoppedSchema]),
+    response: z.strictObject({ kept: z.boolean() }),
   },
   // A computer that runs work says its administrator's policy whole as it
   // reaches the home and on each change (docs/managed-policy.md, "On every computer").

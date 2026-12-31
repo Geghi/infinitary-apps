@@ -249,6 +249,7 @@
   "feedMacosUnanswered": "Infinitary zakończył program {program}: macOS na komputerze {computer} zapytał o dostęp ({place}) i nikt tam nie odpowiedział",
   "feedMacosUnansweredAny": "Infinitary zakończył program {program}: macOS na komputerze {computer} poprosił o uprawnienie i nikt tam nie odpowiedział",
   "feedMacosUnheard": "Infinitary nie może już sprawdzić, czy macOS ma odpowiedź",
+  "feedMemoryLimitStopped": "Infinitary zatrzymał {program} na komputerze {computer}: pamięć prawie wyczerpana",
   "feedMerged": "Scalone",
   "feedMergesOnItsOwn": "scala samodzielnie",
   "feedMicrophoneStopped": "Infinitary zatrzymał {program}: program próbował użyć mikrofonu",

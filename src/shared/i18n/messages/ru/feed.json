@@ -249,6 +249,7 @@
   "feedMacosUnanswered": "Infinitary завершил программу {program}: macOS на компьютере {computer} запросила доступ ({place}), и никто там не ответил",
   "feedMacosUnansweredAny": "Infinitary завершил программу {program}: macOS на компьютере {computer} запросила разрешение, и никто там не ответил",
   "feedMacosUnheard": "Infinitary больше не может узнать, получила ли macOS ответ",
+  "feedMemoryLimitStopped": "Infinitary остановил {program} на компьютере {computer}: память почти закончилась",
   "feedMerged": "Слита",
   "feedMergesOnItsOwn": "сливает сам",
   "feedMicrophoneStopped": "Infinitary остановил {program}: программа пыталась использовать микрофон",

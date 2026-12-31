@@ -223,6 +223,7 @@ export const DESKTOP_SUITES = [
   "managed-task-browser.spec.ts",
   "mcp-loopback-policy.spec.ts",
   "mcp-server-policy.spec.ts",
+  "memory-limit.spec.ts",
   "merge-card-files.spec.ts",
   "merge-card-since-seen.spec.ts",
   "merge-card-words.spec.ts",

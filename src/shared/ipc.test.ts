@@ -1052,6 +1052,7 @@ describe("ipc contract", () => {
       "inf:work:job-exit",
       "inf:work:knowledge",
       "inf:work:media",
+      "inf:work:memory-stopped",
       "inf:work:open-change",
       "inf:work:persistent",
       "inf:work:persistent-note",

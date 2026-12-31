@@ -121,7 +121,7 @@ The move runs in this order, and writes its record, `folder-move.json`, before e
    Electron's own `chromium/`,
    `service.log`,
    `work.log`,
-   the guard's `guard.log` and `silence-guard.json`,
+   the guard's `guard.log`, `silence-guard.json` and `memory-stops.json`,
    the route and its lock,
    `running.lock`,
    the display's key,
