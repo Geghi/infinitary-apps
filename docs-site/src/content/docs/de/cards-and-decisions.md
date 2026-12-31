@@ -168,6 +168,7 @@ Warten zwei Notizen, zeigt **Chat** **2 Notizen senden** und sendet sie zusammen
 Der Verfasser der Karte liest jede Notiz mit dem Teil, auf den sie zeigt, und mit ihrer Stelle in Worten: die Option oder Zeile mit den gewählten Wörtern, die Frage oder Überschrift darüber und auf der Karte einer Automatisierung die Aufgabe, in deren Zeile sie stehen.
 So erreicht eine Notiz auf einem Wort, das die Karte oft sagt, trotzdem die eine Frage, die du meinst.
 Dein erster Offizier gibt eine Notiz nur an die Aufgabe oder den Punkt weiter, den diese Stelle nennt; kann die Stelle mehrere meinen, fragt er dich im Verlauf der Karte, welchen du meinst, bevor er die Notiz weitergibt.
+Er kann eine Notiz später wieder nachschlagen, mit der Stelle, an der du sie geschrieben hast, auch eine, die du mit einer Schaltfläche der Karte gesendet hast.
 
 ### Auf ein Bild zeigen {#pointing-at-a-picture}
 

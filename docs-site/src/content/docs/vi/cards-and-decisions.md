@@ -168,6 +168,7 @@ Khi có hai ghi chú đang chờ, **TrÃ² chuyá»n** đổi thành **Gửi 2
 Người viết thẻ đọc từng ghi chú cùng với phần mà nó chỉ vào, và với vị trí của nó bằng lời: lựa chọn hoặc dòng chứa những từ bạn đã chọn, câu hỏi hoặc tiêu đề phía trên, và trên thẻ của một tự động hóa là việc có dòng chứa những từ đó.
 Vì vậy, một ghi chú trên một từ mà thẻ lặp lại nhiều lần vẫn đến đúng câu hỏi bạn muốn nói.
 Thuyền phó của bạn chỉ chuyển ghi chú đến nhiệm vụ hoặc mục mà vị trí đó nêu tên; khi vị trí có thể chỉ nhiều mục, nó hỏi bạn trong chuỗi trao đổi của thẻ xem bạn muốn nói mục nào trước khi chuyển ghi chú.
+Sau này nó có thể xem lại một ghi chú, cùng với nơi bạn đã viết, kể cả ghi chú bạn gửi kèm một nút của thẻ.
 
 ### Chỉ vào một bức ảnh {#pointing-at-a-picture}
 
