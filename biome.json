@@ -538,6 +538,7 @@
         "!src/core/placed/windowsCrew.integration.test.ts",
         "!src/core/placed/windowsProcesses.integration.test.ts",
         "!src/core/silence/guardProcess.integration.test.ts",
+        "!src/core/silence/memoryGuard.integration.test.ts",
         "!src/core/runbooks/cleanupProcessReads.integration.test.ts",
         "!src/core/orchestrator/automaticSignInWait.integration.test.ts",
         "!src/core/orchestrator/firstmateInterrupt.integration.test.ts",

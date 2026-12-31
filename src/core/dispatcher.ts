@@ -1565,6 +1565,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       silencesHeard.from(actor.deviceId, request as InvokeRequest<"inf:work:silent">[0]);
       return { ok: true } as InvokeResponse<C>;
     }
+    if (channel === "inf:work:memory-stopped")
+      return {
+        kept: services.memoryStops.heard(
+          actor.deviceId,
+          request as InvokeRequest<"inf:work:memory-stopped">[0],
+        ),
+      } as InvokeResponse<C>;
     if (channel === "inf:work:tailscale") {
       const [status, network] = parseInvokeRequest("inf:work:tailscale", rawArgs);
       deviceTailscale.reportedFromWork(actor.deviceId, status, network);

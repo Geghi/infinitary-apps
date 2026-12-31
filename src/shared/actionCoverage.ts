@@ -699,6 +699,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "other-computer",
     "A computer's own server woken or restarted by its guard, told to its home; no one asks it in the app",
   ],
+  "inf:work:memory-stopped": [
+    "other-computer",
+    "A program a computer's guard stopped, told to its home; no one asks it in the app",
+  ],
   "inf:work:policy": [
     "other-computer",
     "A computer's administrator policy, told to its home; no one changes it in the app",
