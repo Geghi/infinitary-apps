@@ -90,7 +90,9 @@ a window on the computer that keeps the copy reads it there (`docs/card-authorin
 and for every other the home reads its own copy in pieces,
 and a copy on a computer that runs work is set aside there with `inf:files:snapshot`,
 checked against the card's size and sha256,
-read with `inf:files:read` and let go with `inf:files:release` once the last piece is served or after two minutes with no piece asked (`CardFileReads`,
+read with `inf:files:read`,
+each part asked for while the one before it is still being served,
+and let go with `inf:files:release` once the last piece is served or after two minutes with no piece asked (`CardFileReads`,
 `src/core/files/cardFileReads.ts`).
 The home keeps nothing of it: each piece goes on to the window that asked, which saves it into Downloads on its own computer, or to the phone that asked, which shows it while its viewer is open.
 The home asks only for a copy whose name is that file's kept name, by the path rules of the computer that keeps it.

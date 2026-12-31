@@ -35,6 +35,13 @@ type Reading = {
   snapshot: Promise<FileSnapshot>;
   /** The last piece read from that computer, which serves several smaller pieces. */
   held?: { offset: number; data: Buffer };
+  /**
+   * The piece after it, asked of that computer while the held one is still
+   * being served, so the two trips a file makes overlap instead of taking
+   * turns. It settles to nothing when that read failed: the piece that needs
+   * it asks again, so a link that dropped and came back meanwhile costs no Save.
+   */
+  ahead?: { offset: number; data: Promise<Buffer | undefined> };
   timer?: ReturnType<typeof setTimeout>;
 };
 
@@ -157,7 +164,11 @@ export class CardFileReads {
     }
     let held = reading.held;
     if (!held || offset < held.offset || offset + length > held.offset + held.data.length) {
-      const data = await this.options.router.readThere(machine, snapshot.id, offset);
+      const { ahead } = reading;
+      reading.ahead = undefined;
+      const data =
+        (ahead?.offset === offset ? await ahead.data : undefined) ??
+        (await this.options.router.readThere(machine, snapshot.id, offset));
       if (data.length < length) {
         await this.release(key);
         throw new Error(`The copy of ${file.name} stopped short; save it again.`);
@@ -165,6 +176,12 @@ export class CardFileReads {
       held = { offset, data };
       reading.held = held;
     }
+    const next = held.offset + held.data.length;
+    if (next < file.bytes && reading.ahead?.offset !== next)
+      reading.ahead = {
+        offset: next,
+        data: this.options.router.readThere(machine, snapshot.id, next).catch(() => undefined),
+      };
     const from = offset - held.offset;
     const piece = Buffer.from(held.data.subarray(from, from + length));
     if (offset + length >= file.bytes) await this.release(key);
