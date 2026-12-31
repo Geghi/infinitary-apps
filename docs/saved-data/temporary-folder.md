@@ -27,5 +27,5 @@ It never lets the check pass, never changes the saved work, never offers a reset
   or a saved file itself cannot be read,
   the window names that folder or file and the system's reason with no button (`pathFaultRefusal`),
   and a run prints the title and the reason and exits 1.
-  Both do so before asking for the lock, which a full folder may still grant, unless the app is already open there.
+  Where no folder works, both do so before asking for the lock, which a full folder may still grant, unless the app is already open there.
   A lock that failed for lack of a temporary folder is told from one another program holds by the holder the lock names (`lockHeldByAnother`, `src/main/runCommand.ts`).
