@@ -387,8 +387,8 @@ describe("a batch whose push the time limit cut", () => {
   );
 
   // Intent: a push the host refuses is forgotten, and a Start now says why at once (docs/forge.md,
-  // "A push that is cut"), whichever exit code git ends the refusal with. Each is what git 2 or
-  // OpenSSH wrote for it.
+  // "A push that is cut"), whichever exit code git ends the refusal with. The words are
+  // git's, OpenSSH's, GitHub's and GitLab's own.
   it.each([
     {
       refused: "at the first request",
@@ -401,6 +401,18 @@ describe("a batch whose push the time limit cut", () => {
       refused: "for its key",
       code: 128,
       reason: "git@github.com: Permission denied (publickey).",
+      after: ["fatal: Could not read from remote repository."],
+    },
+    {
+      refused: "for a key that only reads",
+      code: 128,
+      reason: "ERROR: The key you are authenticating with has been marked as read only.",
+      after: ["fatal: Could not read from remote repository."],
+    },
+    {
+      refused: "by a host that marks its lines",
+      code: 128,
+      reason: "remote: ERROR: You are not allowed to push code to this project.",
       after: ["fatal: Could not read from remote repository."],
     },
     {
@@ -419,7 +431,9 @@ describe("a batch whose push the time limit cut", () => {
     await home.pass();
     expect(home.record().pushing).toBeUndefined();
     expect(shown(home).starting).toBeUndefined();
-    expect(shown(home).startFailed?.reason).toContain(refusal.reason.replace("git@", ""));
+    expect(shown(home).startFailed?.reason).toContain(
+      refusal.reason.replace(/^git@|^remote: /, ""),
+    );
   });
 
   it("keeps the combined batch while the branch cannot be read back after a refusal", async () => {

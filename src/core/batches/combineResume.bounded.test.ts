@@ -265,9 +265,10 @@ describe("a combine that goes on after a failed read", () => {
     const combining = resumed(combine, combineKey);
     downFrom(at, 5);
     await expect(combining({ ...input, at: AT })).rejects.toThrow();
-    // The listing is each try's first call, and it alone drops.
+    // A try with a kept place lists first, so each of these drops one try's listing alone.
     dropCalls(at, [0]);
     await expect(combining({ ...input, at: AT })).rejects.toThrow();
+    dropCalls(at, [0]);
     expect(await combining({ ...input, at: LATER })).toEqual(begunLater);
   });
 

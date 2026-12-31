@@ -4692,7 +4692,8 @@ Git ends those and a refusal with the same exit codes,
 so its words tell them apart:
 a ref it names as rejected,
 any 4xx answer,
-or a sign-in or key that is missing or not let in is a refusal (`unanswered`).
+a sign-in or key that is missing or not let in,
+or an `ERROR:` line from the host, as over SSH, is a refusal (`unanswered`).
 The log then says that the answer is not known yet and what the next pass does.
 A push the host refuses is forgotten, and the next pass combines again over what the host holds.
 A kept push is forgotten too once it no longer stands for the line and the open batch:

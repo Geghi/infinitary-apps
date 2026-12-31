@@ -105,13 +105,13 @@ export type PushOwner = {
 };
 
 /**
- * Git's words for a host that answered and refused: each ref it names, any 4xx, and a sign-in
- * or key that is missing or not let in. Git ends these and a dropped connection with the same
- * exit codes.
+ * Git's words for a host that answered and refused: each ref it names, any 4xx, a sign-in or
+ * key that is missing or not let in, and the `ERROR:` line hosts write over SSH. Git ends these
+ * and a dropped connection with the same exit codes.
  */
 const REFUSED =
   // i18n-exempt: git's, SSH's and the host's own words, matched and never shown
-  /^ ! \[(remote )?rejected\]|The requested URL returned error: 4\d\d\b|repository '[^']+' not found|^ERROR: (Repository not found|Permission to \S+ denied)|Permission denied \(|Authentication failed for|could not read (Username|Password) for/m;
+  /^ ! \[(remote )?rejected\]|The requested URL returned error: 4\d\d\b|repository '[^']+' not found|^(remote: )?ERROR:|Permission denied \(|Authentication failed for|could not read (Username|Password) for/m;
 
 /**
  * Whether the host never said what it did with a push: the time limit or a signal cut it, git
