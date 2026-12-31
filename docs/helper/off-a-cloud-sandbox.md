@@ -21,7 +21,7 @@ Then `ComputerMoves.leaveSandbox` goes in this order:
    a git repository in the working copy that is no submodule and that git does not ignore,
    a submodule with changes, or with commits, branches or saved work that its remote does not have,
    and in the task's folders a link, a git folder or a name on two lines.
-   A sandbox answers that just before it stops, and the answer stands beside `home` in `environment.json` until a command runs in it again.
+   A sandbox answers that just before it stops, and the answer is the value of `home` in `environment.json` until a command runs in it again.
    So one that stopped with its work home is not started to be left, even while its account is paused or has used up its limit.
    It starts only for a file `keep` names, or when it has no such answer.
 2. **The record says that it moved**, from where and why, and its commands run from then on where the project's Runs in says.
