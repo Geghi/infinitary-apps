@@ -21,6 +21,7 @@ import { FACT_GAP } from "@shared/factGap";
 import { CustomApiError } from "./customApiPolicy";
 import type { CustomApiProtocol, CustomModelLimits } from "./customApiProtocol";
 import { createCatalogRuntime, withHonestReasoning } from "./modelRuntime";
+import { isOpenRouterAddress } from "./openRouterApp";
 
 /** No provider URL heuristics, credentials or ambient configuration enter a custom request. */
 export const CUSTOM_PI_BASE = "http://firstmate-custom.invalid/v1";
@@ -260,15 +261,6 @@ export function customCapabilities(
   )
     snapshot.compat = { ...compat, thinkingFormat: "openai", supportsReasoningEffort: true };
   return snapshot;
-}
-
-function isOpenRouterAddress(address: string): boolean {
-  try {
-    const host = new URL(address).hostname.toLowerCase();
-    return host === "openrouter.ai" || host.endsWith(".openrouter.ai");
-  } catch {
-    return false;
-  }
 }
 
 /**

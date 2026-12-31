@@ -486,6 +486,11 @@ A Pi-served session - the seat, a crewmate or a question - is a Pi `AgentSession
   the same words as every other API-key sign-in).
   Amazon Bedrock serves Claude models through the built-in agent after connecting a named AWS profile or a Bedrock API key with an AWS region, sent straight to AWS or through the organization's own address; with that address it may connect with no key (§1).
   Browser sign-in opens `openrouter.ai/auth`, exchanges the returned authorization with `POST openrouter.ai/api/v1/auth/keys`, and listens on a local loopback callback while sign-in is underway.
+  Every request to OpenRouter that a model answers names Infinitary in the headers its app rankings count by (`src/core/pi/openRouterApp.ts`):
+  `HTTP-Referer: https://getinfinitary.com`, which is the app's identity there, `X-OpenRouter-Title: Infinitary` and `X-OpenRouter-Categories: personal-agent`.
+  The runtime factory puts them in place of Pi's own on every request Pi sends, and a custom connection at OpenRouter and live voice send the same ones.
+  When the person's own headers, on a custom connection or in `models.json`, name any app, theirs are sent alone.
+  The `User-Agent` stays Pi's, and no other provider receives these headers.
   The standing rule (captain, 2026-09-24, widened 2026-11-11 and 2026-12-11): supported subscriptions are only those that run through Pi; Claude, Antigravity and Cursor (through Grok Build, crew only) are the three exceptions (`docs/principles.md`).
   Antigravity runs crewmates only, never the first mate, on the person's installed program as Google ships it, signed in by that program under its catalog entry `google-antigravity` (`docs/antigravity-client.md`).
   A provider off for now keeps its chip, greyed out as coming soon, and its stored accounts are skipped like a retired provider's until it is on again (`isComingSoonProvider`); no provider is off now (`setComingSoonProviders`), and a person whose computer holds a sign-in for one gets one card asking them to move (`syncComingSoonCards`), which comes down once the provider is on again.
