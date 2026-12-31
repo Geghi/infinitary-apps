@@ -178,21 +178,21 @@ export class HomeHooks {
   }
 
   /** An approved hook with what its kept copies load that was not kept with them. */
-  private withMissing({ missing: _missing, ...hook }: ApprovedHook): ApprovedHook {
+  private async withMissing({ missing: _missing, ...hook }: ApprovedHook): Promise<ApprovedHook> {
     const files = hook.files.flatMap((file) => {
       const data = this.keptData({ sha256: file.sha256, name: basename(file.path) });
       return data ? [{ at: file.at ?? file.path, data, exec: file.exec }] : [];
     });
     // Without places each copy lies in a folder of its own, where it finds no other.
     const missing = hook.files.some((file) => file.at !== undefined)
-      ? loadedFiles(files, () => undefined).missing
-      : loadsApart(files);
+      ? (await loadedFiles(files, async () => undefined)).missing
+      : await loadsApart(files);
     return missing.length > 0 ? { ...hook, missing } : hook;
   }
 
-  private viewOf(found: readonly FoundHookFiles[]): HooksView {
+  private async viewOf(found: readonly FoundHookFiles[]): Promise<HooksView> {
     const saved = this.options.saved.get();
-    const approvedHooks = saved.approved.map((hook) => this.withMissing(hook));
+    const approvedHooks = await Promise.all(saved.approved.map((hook) => this.withMissing(hook)));
     const approved = new Map(approvedHooks.map((hook) => [hook.id, hook]));
     const rows: HookRow[] = found.map(({ data: _data, ...hook }) => {
       const kept = approved.get(hook.id);

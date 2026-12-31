@@ -403,7 +403,7 @@ describe("a person's hook", () => {
     expect(after.fail?.words).toContain("type check failed: 3 errors");
   });
 
-  // SCR-65: a guard whose script loads another file failed on every crewmate
+  // A guard whose script loads another file failed on every crewmate
   // call from its kept copy, which exits 1 and stops nothing.
   it("runs a script that loads another file by a relative path, from kept copies of both", async () => {
     const { command, guard, shared } = envGuard();
@@ -484,20 +484,26 @@ export { rules } from "./rules.mjs";
     expect((await hooks.view()).rows[0]?.hook.missing).toEqual(["shell-quote", "./rules.mjs"]);
   });
 
-  // The review of SCR-65: copies go to other computers, so a link may not lead them outside.
-  it.skipIf(process.platform === "win32")("keeps no copy of a file a link leads outside to", () => {
-    const outside = join(root, "outside.cjs");
-    writeFileSync(outside, "module.exports = 'private';\n");
-    const { command, shared } = envGuard();
-    rmSync(shared);
-    symlinkSync(outside, shared);
-    const loaded = hookCommandFiles(command, { home });
-    expect(loaded.files.map((file) => basename(file.path))).toEqual(["block-env-read.js"]);
-    expect(loaded.missing).toEqual(["../../.codex/hooks/protect-env.cjs"]);
-    symlinkSync(outside, join(work, "guard.cjs"));
-    const named = hookCommandFiles(`node ${join(work, "guard.cjs")}`, { home, project: work });
-    expect(named).toMatchObject({ files: [], unkept: true });
-  });
+  // Copies go to other computers, so a link may not lead them outside.
+  it.skipIf(process.platform === "win32")(
+    "keeps no copy of a file a link leads outside to",
+    async () => {
+      const outside = join(root, "outside.cjs");
+      writeFileSync(outside, "module.exports = 'private';\n");
+      const { command, shared } = envGuard();
+      rmSync(shared);
+      symlinkSync(outside, shared);
+      const loaded = await hookCommandFiles(command, { home });
+      expect(loaded.files.map((file) => basename(file.path))).toEqual(["block-env-read.js"]);
+      expect(loaded.missing).toEqual(["../../.codex/hooks/protect-env.cjs"]);
+      symlinkSync(outside, join(work, "guard.cjs"));
+      const named = await hookCommandFiles(`node ${join(work, "guard.cjs")}`, {
+        home,
+        project: work,
+      });
+      expect(named).toMatchObject({ files: [], unkept: true });
+    },
+  );
 
   it("stops the call rather than write a copy outside the hook's folder", async () => {
     const { command } = envGuard();
@@ -544,22 +550,22 @@ export { rules } from "./rules.mjs";
     ]);
   });
 
-  it("keeps what a script loads when the command names the script by two paths", () => {
+  it("keeps what a script loads when the command names the script by two paths", async () => {
     const file = (at: string, text: string) => ({ at, data: Buffer.from(text), exec: false });
     const guard = file("/h/guard.js", "require('./rules.js')");
-    const { loaded } = loadedFiles([guard, guard], (at) =>
+    const { loaded } = await loadedFiles([guard, guard], async (at) =>
       at === "/h/rules.js" ? file(at, "") : undefined,
     );
     expect(loaded.map((each) => each.at)).toEqual(["/h/rules.js"]);
   });
 
-  it("reads no more files than it keeps, and asks for a missing one once", () => {
+  it("reads no more files than it keeps, and asks for a missing one once", async () => {
     const names = Array.from({ length: HOOK_LOADED_MAX + 6 }, (_, index) => `./r${index}.js`);
     const text = ["./gone.js", "./gone.js", ...names].map((name) => `require('${name}');`).join("");
     const asked: string[] = [];
-    const { loaded, missing } = loadedFiles(
+    const { loaded, missing } = await loadedFiles(
       [{ at: "/h/guard.js", data: Buffer.from(text), exec: false }],
-      (at) => {
+      async (at) => {
         asked.push(at);
         return at.includes("gone") ? undefined : { at, data: Buffer.from(""), exec: false };
       },

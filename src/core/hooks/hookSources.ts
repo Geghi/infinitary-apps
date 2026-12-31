@@ -92,10 +92,10 @@ function timeoutOf(raw: unknown): { timeout: number; notRun?: HookNotRun } {
  * The hooks one settings file's `hooks` key holds, in Claude Code's shape:
  * `{ [event]: [{ matcher, hooks: [{ type, command, timeout }] }] }`.
  */
-export function readHooksKey(
+export async function readHooksKey(
   hooks: unknown,
   from: { source: HookSource; project?: HookProject; origin?: string; home: string },
-): FoundHookFiles[] {
+): Promise<FoundHookFiles[]> {
   const found: FoundHookFiles[] = [];
   const events = record(hooks);
   if (!events) return found;
@@ -119,7 +119,7 @@ export function readHooksKey(
         const limit = timeoutOf(hook.timeout);
         const read =
           type === "command" && command !== "" && !long
-            ? hookCommandFiles(command, {
+            ? await hookCommandFiles(command, {
                 home: from.home,
                 ...(from.project ? { project: from.project.path } : {}),
               })
@@ -201,11 +201,11 @@ export async function findHooks(input: {
     const resolved = await (input.resolve ?? resolveSettings)({ settingSources: ["user"] });
     for (const tier of resolved.sources.filter((each) => each.source === "user"))
       found.push(
-        ...readHooksKey((tier.settings as Json | undefined)?.hooks, {
+        ...(await readHooksKey((tier.settings as Json | undefined)?.hooks, {
           source: "user",
           home: input.home,
           ...(tier.path ? { origin: tier.path } : {}),
-        }),
+        })),
       );
   } catch {
     // Unread settings list no hook: a hook nobody saw never runs.
@@ -217,11 +217,11 @@ export async function findHooks(input: {
     ] as const) {
       const origin = join(project.path, ".claude", file);
       found.push(
-        ...readHooksKey(json(origin)?.hooks, { source, project, origin, home: input.home }),
+        ...(await readHooksKey(json(origin)?.hooks, { source, project, origin, home: input.home })),
       );
     }
   for (const written of input.written) {
-    const [hook] = readHooksKey(
+    const [hook] = await readHooksKey(
       {
         [written.event]: [
           {

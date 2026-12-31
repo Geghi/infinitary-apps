@@ -39,22 +39,22 @@ const ENDINGS = ["", ".js", ".json", "/index.js", "/index.json", ".ts", "/index.
  * writes it: a file `read` does not answer, or a package. `read` is asked
  * for a path once, and for none once `HOOK_LOADED_MAX` files are loaded.
  */
-export function loadedFiles(
+export async function loadedFiles(
   named: readonly ScriptFile[],
-  read: (at: string) => ScriptFile | undefined,
-): { loaded: ScriptFile[]; missing: string[]; linked: boolean } {
+  read: (at: string) => Promise<ScriptFile | undefined>,
+): Promise<{ loaded: ScriptFile[]; missing: string[]; linked: boolean }> {
   const files = new Map(named.map((file) => [file.at, file]));
   const missing = new Set<string>();
   let linked = false;
   // Two of the command's words can name one script, so the files start at the paths, not the words.
   const start = files.size;
   const absent = new Set<string>();
-  const find = (target: string): ScriptFile | undefined => {
+  const find = async (target: string): Promise<ScriptFile | undefined> => {
     for (const at of ENDINGS.map((ending) => target + ending)) {
       const known = files.get(at);
       if (known) return known;
       if (absent.has(at) || files.size >= start + HOOK_LOADED_MAX) continue;
-      const found = read(at);
+      const found = await read(at);
       if (found) return found;
       absent.add(at);
     }
@@ -69,7 +69,7 @@ export function loadedFiles(
         if (!placeless) missing.add(load);
         continue;
       }
-      const found = find(posix.join(posix.dirname(file.at), load));
+      const found = await find(posix.join(posix.dirname(file.at), load));
       if (!found) {
         missing.add(load);
         continue;
@@ -81,8 +81,9 @@ export function loadedFiles(
 }
 
 /** What each of `files` loads by itself, for copies that do not lie where they load each other. */
-export function loadsApart(files: readonly ScriptFile[]): string[] {
-  return [...new Set(files.flatMap((file) => loadedFiles([file], () => undefined).missing))];
+export async function loadsApart(files: readonly ScriptFile[]): Promise<string[]> {
+  const each = await Promise.all(files.map((file) => loadedFiles([file], async () => undefined)));
+  return [...new Set(each.flatMap(({ missing }) => missing))];
 }
 
 /** Each path below the deepest folder that holds them all. */

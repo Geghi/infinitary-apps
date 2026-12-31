@@ -115,7 +115,7 @@ test("Hooks lists exactly what would run, runs nothing until Turn on, and shows 
   }
 });
 
-// SCR-65: a hook whose script loads something no copy is kept of fails and
+// A hook whose script loads something no copy is kept of fails and
 // stops nothing, so its row says so before and after the person turns it on.
 test("a hook whose script loads a file with no kept copy says so in its row", async () => {
   const app = await launchApp({

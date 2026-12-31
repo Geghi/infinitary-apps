@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { constants } from "node:fs";
+import { type FileHandle, open, realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, posix, resolve, sep, win32 } from "node:path";
 import { HOOK_FILE_MAX_BYTES, HOOK_PLACE, type HookFile, type HookPart } from "@shared/hooks";
 import { hostPlatform } from "../platform";
@@ -155,61 +156,78 @@ const under = (path: string, folder: string) =>
 
 const slashed = (path: string) => (sep === "\\" ? path.replaceAll("\\", "/") : path);
 
-function real(path: string): string {
-  try {
-    return realpathSync(path);
-  } catch {
-    return path;
-  }
+/** The home and the project's folder, each where its links lead; one that cannot be resolved holds nothing. */
+async function rootsOf(places: HookPlaces): Promise<string[]> {
+  const roots: string[] = [];
+  for (const folder of [places.home, places.project])
+    if (folder !== undefined)
+      try {
+        roots.push(await realpath(folder));
+      } catch {}
+  return roots;
 }
 
-/** Whether a path's links lead to a place under the home or the project's folder. */
-function leadsInside(path: string, places: HookPlaces): boolean {
-  const target = real(path);
-  return [places.home, ...(places.project !== undefined ? [places.project] : [])].some((folder) =>
-    under(target, real(folder)),
-  );
-}
+type ReadFile = { data: Buffer; exec: boolean; target: string };
 
-/** A file's bytes; `within` refuses one whose links lead outside those folders, before it is read. */
-function readFile(
+/**
+ * A file's bytes and `target`, where its links lead; one that leads outside
+ * `roots`, when given, is not read. A link can change between the check and
+ * the read, so the bytes come from the opened file, and only while the
+ * checked target still names that file.
+ */
+async function readFile(
   path: string,
-  within?: HookPlaces,
-): { data: Buffer; exec: boolean } | "large" | "outside" | undefined {
+  roots?: readonly string[],
+): Promise<ReadFile | "large" | "outside" | undefined> {
+  let file: FileHandle | undefined;
   try {
-    const stat = statSync(path);
-    if (!stat.isFile()) return undefined;
-    if (within && !leadsInside(path, within)) return "outside";
-    if (stat.size > HOOK_FILE_MAX_BYTES) return "large";
-    return { data: readFileSync(path), exec: (stat.mode & 0o111) !== 0 };
+    const target = await realpath(path);
+    if (roots && !roots.some((root) => under(target, root)))
+      return (await stat(target)).isFile() ? "outside" : undefined;
+    // Without waiting, or opening a named pipe would last until something writes to it.
+    file = await open(target, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+    const opened = await file.stat({ bigint: true });
+    if (!opened.isFile()) return undefined;
+    const named = await stat(target, { bigint: true });
+    const same = named.ino === opened.ino && named.dev === opened.dev;
+    if (!same || (await realpath(target)) !== target) return "outside";
+    if (opened.size > HOOK_FILE_MAX_BYTES) return "large";
+    return { data: await file.readFile(), exec: (opened.mode & 0o111n) !== 0n, target };
   } catch {
     return undefined;
+  } finally {
+    await file?.close();
   }
 }
 
 type KeptFile = HookFile & { data: Buffer };
 
 /**
- * `named` with each file they load by a relative path under the home or the
- * project's folder, each at its place among them, and what they load that
- * no copy is kept of. Node reads a script's relative paths from where its
- * links lead, so places come from real paths. A loaded path whose links
- * lead outside those folders gets no copy, as one written outside them.
+ * `named`, whose links lead to `targets`, with each file they load by a
+ * relative path under the home or the project's folder, each at its place
+ * among them, and what they load that no copy is kept of. Node reads a
+ * script's relative paths from where its links lead, so places come from
+ * real paths. A loaded path whose links lead outside those folders gets no
+ * copy, as one written outside them.
  */
-function withLoaded(
+async function withLoaded(
   named: readonly KeptFile[],
-  places: HookPlaces,
-): { files: KeptFile[]; missing: string[] } {
-  const scripts = named.map((file) => ({ ...file, at: slashed(real(file.path)) }));
-  const { loaded, missing, linked } = loadedFiles(scripts, (at) => {
-    const read = readFile(resolve(at), places);
-    return typeof read === "object" ? { at, ...read } : undefined;
+  targets: readonly string[],
+  roots: readonly string[],
+): Promise<{ files: KeptFile[]; missing: string[] }> {
+  const scripts = named.map((file, index) => ({
+    ...file,
+    at: slashed(targets[index] ?? file.path),
+  }));
+  const { loaded, missing, linked } = await loadedFiles(scripts, async (at) => {
+    const read = await readFile(resolve(at), roots);
+    return typeof read === "object" ? { at, data: read.data, exec: read.exec } : undefined;
   });
   if (!linked) return { files: [...named], missing };
   const at = placesIn([...scripts, ...loaded].map((file) => file.at));
   // A name another system reads as a path of its own has no place a copy can take.
   if (!at.every((place) => HOOK_PLACE.test(place)))
-    return { files: [...named], missing: loadsApart(scripts) };
+    return { files: [...named], missing: await loadsApart(scripts) };
   const files = [
     ...named,
     ...loaded.map((file) => ({
@@ -224,10 +242,10 @@ function withLoaded(
 }
 
 /** The files a command names and those they load, and its parts, each file read now. */
-export function hookCommandFiles(
+export async function hookCommandFiles(
   command: string,
   places: HookPlaces,
-): {
+): Promise<{
   files: KeptFile[];
   parts: HookPart[];
   large: boolean;
@@ -235,8 +253,10 @@ export function hookCommandFiles(
   missing: string[];
   /** A word names a file from the project's folder that has no kept copy, so it would run from the working copy. */
   unkept: boolean;
-} {
+}> {
   const files: KeptFile[] = [];
+  const targets: string[] = [];
+  const roots = await rootsOf(places);
   const parts: HookPart[] = [];
   let large = false;
   let unkept = false;
@@ -248,7 +268,7 @@ export function hookCommandFiles(
     // A link under the home is the person's own; one in a project can come from anyone who writes there.
     const read =
       path !== undefined && (inProject || under(path, places.home))
-        ? readFile(path, inProject ? places : undefined)
+        ? await readFile(path, inProject ? roots : undefined)
         : undefined;
     if (read === "large") large = true;
     if (!path || typeof read !== "object") {
@@ -265,13 +285,14 @@ export function hookCommandFiles(
         exec: read.exec,
         data: read.data,
       });
+      targets.push(read.target);
       index = files.length - 1;
     }
     parts.push({ file: index });
     at = start + word.length;
   }
   if (at < command.length) parts.push(command.slice(at));
-  return { ...withLoaded(files, places), parts, large, unkept };
+  return { ...(await withLoaded(files, targets, roots)), parts, large, unkept };
 }
 
 /**

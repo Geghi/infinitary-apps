@@ -90,7 +90,7 @@ describe("a computer that cannot run the person's hooks", () => {
     expect(refusal?.stillRequired?.()).toBe(false);
   });
 
-  // SCR-65: without the change the script fails to load its other file there and stops nothing.
+  // Without the change the script fails to load its other file there and stops nothing.
   it("is refused a hook whose script loads another file until it can lay the copies out", () => {
     const copy = { sha256: "a".repeat(64), exec: false };
     const loads: HookRun = {
