@@ -427,14 +427,25 @@ function HookEntry({
       </div>
       {hook.notRun ? <div style={QUIET}>{hookNotRunWords(hook.notRun)}</div> : null}
       <HookRuns hook={hook} />
-      {approved && state !== "on" ? <ApprovedCopy approved={approved} state={state} /> : null}
+      {approved && state !== "on" ? <ApprovedCopy row={row} approved={approved} /> : null}
       <SettingError error={error ?? null} />
     </div>
   );
 }
 
-/** The copy that keeps running while its source changed or went. */
-function ApprovedCopy({ approved, state }: { approved: ApprovedHook; state: HookRow["state"] }) {
+/** What the approved copy does and what ends it, naming Turn on again only where the row has that button. */
+function approvedWords({ hook, state, stops }: HookRow): string {
+  if (state === "removed")
+    return stops ? m.settingsHooksStopsOffNote() : m.settingsHooksRemovedNote();
+  if (!hook.notRun) return stops ? m.settingsHooksStopsNote() : m.settingsHooksChangedNote();
+  if (!stops) return m.settingsHooksKeptNote();
+  return hook.notRun === "working-copy-file"
+    ? m.settingsHooksStopsPathNote()
+    : m.settingsHooksStopsOffNote();
+}
+
+/** The copy that keeps running while its source changed or went, or that stops its calls. */
+function ApprovedCopy({ row, approved }: { row: HookRow; approved: ApprovedHook }) {
   return (
     <div
       data-hook-approved=""
@@ -446,9 +457,7 @@ function ApprovedCopy({ approved, state }: { approved: ApprovedHook; state: Hook
         borderInlineStart: "2px solid var(--warn)",
       }}
     >
-      <div style={QUIET}>
-        {state === "removed" ? m.settingsHooksRemovedNote() : m.settingsHooksChangedNote()}
-      </div>
+      <div style={QUIET}>{approvedWords(row)}</div>
       <HookRuns hook={approved} />
     </div>
   );

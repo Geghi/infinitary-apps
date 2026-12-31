@@ -31,7 +31,7 @@ import {
   UNMANAGED,
 } from "@shared/managedPolicy";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
-import { keptCopyPath } from "./hookCommand";
+import { keptCopyPath, unkeptScript } from "./hookCommand";
 import { type FoundHookFiles, findHooks, type HookProject } from "./hookSources";
 import { organizationRows, organizationRuns } from "./organizationHooks";
 
@@ -74,10 +74,21 @@ function hookName(hook: Pick<FoundHook, "source" | "project" | "command">): stri
   return `${from}: ${command}`;
 }
 
+/** Why a hook turned on with no copy of the script it names stops its calls, in the words the crewmate reads. */
+function unkeptWords(script: string, source: FoundHook["source"]): string {
+  const name = script.length > 200 ? `${script.slice(0, 199)}…` : script;
+  // Only a project's hook can keep a copy of a project file, so another cannot be turned on again as written.
+  const again = source === "project" || source === "project-local";
+  // i18n-exempt: served to the crewmate's model, never shown
+  return `the captain turned it on while Infinitary kept no copy of ${name}, which it runs; in Settings, General, under Hooks, the captain can turn it off, or ${again ? "press Turn on again where its row offers that" : "write the script's full path in its command and then turn it on again"}`;
+}
+
 export function hookRunOf(hook: ApprovedHook): HookRun {
+  const unkept = unkeptScript(hook);
   return {
     id: hook.id,
     name: hookName(hook),
+    ...(unkept !== undefined ? { refuse: unkeptWords(unkept, hook.source) } : {}),
     event: hook.event,
     matcher: hook.matcher,
     timeout: hook.timeout,
@@ -173,18 +184,20 @@ export class HomeHooks {
   private viewOf(found: readonly FoundHookFiles[]): HooksView {
     const saved = this.options.saved.get();
     const approved = new Map(saved.approved.map((hook) => [hook.id, hook]));
+    const stops = (kept: ApprovedHook) =>
+      unkeptScript(kept) !== undefined ? { stops: true as const } : {};
     const rows: HookRow[] = found.map(({ data: _data, ...hook }) => {
       const kept = approved.get(hook.id);
       if (!kept) return { hook, state: "off" };
       return kept.fingerprint === hook.fingerprint && !hook.notRun
         ? { hook, state: "on" }
-        : { hook, state: "changed", approved: kept };
+        : { hook, state: "changed", approved: kept, ...stops(kept) };
     });
     const ids = new Set(found.map((hook) => hook.id));
     for (const kept of saved.approved)
       if (!ids.has(kept.id)) {
         const { approvedAt: _at, ...hook } = kept;
-        rows.push({ hook, state: "removed", approved: kept });
+        rows.push({ hook, state: "removed", approved: kept, ...stops(kept) });
       }
     const policy = this.policy();
     return {
