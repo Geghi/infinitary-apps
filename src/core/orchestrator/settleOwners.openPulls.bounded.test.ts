@@ -238,9 +238,13 @@ async function taskWithPulls({ opened = true } = {}) {
         await world.settle.reportCardSettle(TASK, "merge-pr");
       }),
     mergeCall: () => settling(() => world.settle.settleTaskDetailed(TASK, "merge-pr", true)),
-    doneClose: (deliveredIn?: string) =>
+    doneClose: (deliveredIn?: string, captainWords?: string) =>
       settling(() =>
-        world.done.close(TASK, { why: "merged", ...(deliveredIn ? { deliveredIn } : {}) }),
+        world.done.close(TASK, {
+          why: "merged",
+          ...(deliveredIn ? { deliveredIn } : {}),
+          ...(captainWords ? { captainWords } : {}),
+        }),
       ),
     status: () => world.tasks.get(TASK)?.status,
   };
@@ -415,6 +419,26 @@ describe("a pull request the record never named", () => {
       expect(task.status()).not.toBe("done");
     }
   });
+
+  // docs/task-record.md, "One close as done": the record says it is still open.
+  it.each(["#7", "#8"])(
+    "is recorded as left open when the captain closes the task anyway as done in %s",
+    async (deliveredIn) => {
+      const task = await taskWithPulls();
+      task.forge.merge(7);
+      task.forge.add(FIRST_BRANCH);
+      const closed = await task.doneClose(deliveredIn, "Close it anyway.");
+      expect(closed.text).toMatch(/#8 is (still )?open/);
+      expect(task.status()).toBe("done");
+      const facts = task.world.tasks
+        .timeline(TASK)
+        .flatMap((event) => deliveryFactsOf(event.data ?? undefined));
+      expect(facts).toContainEqual(
+        expect.objectContaining({ basis: "checked", text: expect.stringMatching(/#8 is .*open/) }),
+      );
+      expect(facts.filter((fact) => fact.basis === "unread")).toEqual([]);
+    },
+  );
 
   it("closes the task while it is open only from a branch that is not the task's", async () => {
     const task = await taskWithPulls();

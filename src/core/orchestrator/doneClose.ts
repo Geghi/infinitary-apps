@@ -516,9 +516,17 @@ export class DoneClose {
         : why === "merged" && !named
           ? record.delivery?.prNumber
           : undefined;
+    const onBranches = await openPullsOf(this.host, record);
+    const listedOpen = new Set(onBranches.open.map((pull) => pull.number));
+    // The host's answer by branch comes first: a number the record names
+    // nowhere cannot be read by itself (`pullState`).
+    const pullNow = async (number: number) =>
+      listedOpen.has(number)
+        ? ({ state: "open", merged: false } as const)
+        : this.readPull(record, number);
     let namedOpen = false;
     if (namedPull !== undefined) {
-      const pull = await this.readPull(record, namedPull);
+      const pull = await pullNow(namedPull);
       namedOpen = pull?.state === "open" && !pull.merged;
       const change = changeName(record, namedPull);
       if (!pull) add("pull-request", "unread", said("recordDeliveredPullUnread", { change }));
@@ -561,7 +569,6 @@ export class DoneClose {
       }
     }
     // The task's own pull requests: left open, and the record says so.
-    const onBranches = await openPullsOf(this.host, record);
     const own = ownPullNumbers(record, {
       tasks: this.host.tasks,
       batch: this.batchOf(record)?.open?.number,
@@ -569,17 +576,12 @@ export class DoneClose {
     });
     for (const branch of onBranches.unread)
       add("pull-request", "unread", said("recordDeliveredBranchPullsUnread", { branch }));
-    // Its number alone cannot be read while the record names it nowhere
-    // (`pullState`), so the host's answer by branch is what says it is open.
-    const listedOpen = new Set(onBranches.open.map((pull) => pull.number));
     for (const number of own) {
       if (number === namedPull) {
-        if (namedOpen || listedOpen.has(number)) read.ownOpen.push(number);
+        if (namedOpen) read.ownOpen.push(number);
         continue;
       }
-      const pull = listedOpen.has(number)
-        ? ({ state: "open", merged: false } as const)
-        : await this.readPull(record, number);
+      const pull = await pullNow(number);
       const change = changeName(record, number);
       if (!pull) {
         add("pull-request", "unread", said("recordDeliveredOwnPullUnread", { change }));
