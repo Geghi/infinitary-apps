@@ -13,7 +13,6 @@ import { assignedToFirstmate } from "@shared/routingPolicy";
 import { appTool, inSeatCommands, seatTool } from "../axi/appToolWords";
 import { repairUnanswered } from "../batches/line";
 import type { ForgePull } from "../forge/forge";
-import { openedByTask, otherChangeNumbers } from "../storage/changeProjection";
 import { mergeResult } from "../storage/mergeReceipt";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
@@ -561,17 +560,13 @@ export class DoneClose {
         );
       }
     }
-    // The task's own pull requests: left open, and the record says so. One
-    // open from its branches counts though its record never named it, unless
-    // the task only reviewed it.
+    // The task's own pull requests: left open, and the record says so.
+    const onBranches = await openPullsOf(this.host, record);
     const own = ownPullNumbers(record, {
       tasks: this.host.tasks,
       batch: this.batchOf(record)?.open?.number,
+      onBranches: onBranches.open,
     });
-    const reviewed = new Set(otherChangeNumbers(record));
-    const onBranches = await openPullsOf(this.host, record);
-    for (const { number } of onBranches.open)
-      if (!reviewed.has(number) || openedByTask(record, number)) own.add(number);
     for (const branch of onBranches.unread)
       add("pull-request", "unread", said("recordDeliveredBranchPullsUnread", { branch }));
     for (const number of own) {

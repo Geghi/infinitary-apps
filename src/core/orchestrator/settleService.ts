@@ -37,6 +37,7 @@ import type { MergeIssuer } from "./mergeIssuerWords";
 import { type GateHold, type LastLookRefusal, reasonOf } from "./mergeOutcome";
 import { openPullsOf } from "./openPulls";
 import { asksAbout, openReviewQuestions } from "./reviewCard";
+import { ownPullNumbers } from "./reviewCopy";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
 import type { SettleLease, SettleLocks } from "./settleLocks";
 import { closeActor, SettleReports, settleFeedSaid } from "./settleReports";
@@ -853,11 +854,23 @@ export class SettleService {
    * The first of the task's pull requests, besides `except`, that reads open
    * where the project lives, else the first that cannot be read; undefined
    * when every one reads closed or merged and none is open from its
-   * branches. Without a way to read them, each one is unread.
+   * branches. Without a way to read them, each one is unread. A branch that
+   * merged with the project's batch, under no number of its own, counts only
+   * the task's own (`ownPullNumbers`), as its close as done does.
    */
   async openChangeAmong(record: TaskRecord, except?: number): Promise<OtherOpenChange | undefined> {
     const readPull = this.host.readPull;
-    const numbers = this.pullNumbersOf(record);
+    const onBranches = await openPullsOf(this.host, record);
+    const numbers =
+      except === undefined
+        ? ownPullNumbers(record, {
+            tasks: this.host.tasks,
+            batch: record.repoId
+              ? this.host.repos.get(record.repoId)?.batch?.open?.number
+              : undefined,
+            onBranches: onBranches.open,
+          })
+        : this.pullNumbersOf(record);
     if (except !== undefined) numbers.delete(except);
     let unread: OtherOpenChange | undefined;
     for (const number of numbers) {
@@ -865,8 +878,9 @@ export class SettleService {
       if (pull?.number !== number) unread ??= { number, unread: true };
       else if (pull.state === "open" && !pull.merged) return { number, unread: false };
     }
-    const onBranches = await openPullsOf(this.host, record);
-    const open = onBranches.open.find((pull) => pull.number !== except);
+    const open = onBranches.open.find((pull) =>
+      except === undefined ? numbers.has(pull.number) : pull.number !== except,
+    );
     if (open) return { number: open.number, unread: false };
     const [branch] = onBranches.unread;
     return unread ?? (branch === undefined ? undefined : { branch, unread: true });

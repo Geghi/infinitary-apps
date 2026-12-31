@@ -2267,7 +2267,9 @@ and the one its working copy has checked out unless that is another task's or on
 The merged number and the name the answer prints are one pull request's:
 a saved slot whose number and link disagree is read by its link wherever the record is read (`oneRequest`,
 `src/core/storage/changeProjection.ts`).
-A pushed branch that merges with the project's batch, under no number of its own, asks the same before its task closes.
+A pushed branch that merges with the project's batch, under no number of its own, asks before its task closes too,
+of the task's own pull requests alone (`ownPullNumbers`, `src/core/orchestrator/reviewCopy.ts`, the close as done's rule),
+so one its crewmate only read does not keep the task open.
 Evidence: `src/core/orchestrator/settleOwners.openPulls.bounded.test.ts`.
 A first mate merge card on a task with a saved story is bound to the published story (`CrewSupervisor.bindFirstmateOffer`), so its click passes the same story gate as the crewmate's merge card; before the story is published it is refused.
 Evidence: `tests/e2e/request-merge.spec.ts` and `tests/e2e/declared-close.spec.ts`.

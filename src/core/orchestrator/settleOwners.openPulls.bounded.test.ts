@@ -359,6 +359,17 @@ describe("a task whose pushed branch merges with the project's batch", () => {
     expect(task.status()).not.toBe("done");
   });
 
+  // The close as done's rule: a pull request it only reviewed or checked never holds its close.
+  it("closes while someone else's pull request it only read is open", async () => {
+    const task = await taskWithPulls({ opened: false });
+    const { number } = task.forge.add("fix/someone-else");
+    await task.check({ pull: number });
+    await task.backToOwn();
+    expect(task.world.tasks.get(TASK)?.delivery?.mergeReviews).toMatchObject([{ number }]);
+    await task.batchMerge();
+    expect(task.world.tasks.get(TASK)).toMatchObject({ status: "done", closedReason: "merged" });
+  });
+
   it("closes with none open", async () => {
     const task = await taskWithPulls({ opened: false });
     await task.batchMerge();
