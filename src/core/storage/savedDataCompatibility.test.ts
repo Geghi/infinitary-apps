@@ -165,9 +165,10 @@ describe.runIf(process.getuid?.() !== 0)("a private copy that cannot be made", (
     let copy = "";
     try {
       const tasks = readDatabaseSnapshot(path, (db) => {
+        const count = db.prepare("SELECT count(*) AS n FROM tasks").get();
         copy = dirname(db.name);
         chmodSync(copy, 0o555);
-        return db.prepare("SELECT count(*) AS n FROM tasks").get();
+        return count;
       });
       expect(tasks).toEqual({ n: 0 });
       expect(readdirSync(copy)).toContain("snapshot.db");
