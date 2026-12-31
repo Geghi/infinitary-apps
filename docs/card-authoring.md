@@ -567,7 +567,13 @@ The button carries `data-inf-log`, the log's address, `app-frame://logs/` and it
 A press on the button, by pointer or key, asks the frame bridge to open the log (the `log` message, `src/shared/plugins/frameScript.ts`), and the window opens it only when the card's own body names that address (`logSources`).
 The log reader opens over the whole window, the way a picture opens in the picture viewer (`LogReader`, `src/renderer/src/design/cards/LogReader.tsx`; the design skill's `components/cards/PictureViewer.prompt.md`, "A proof log"): the line's words and the size in its header, the log's text below in the mono face, Esc or its close button to leave.
 The address is a name, not a place any frame loads: the frame scheme serves nothing there, and the window's policy lets nothing connect to it.
-The reader asks the core for the log by its kept name, `<taskId>-<its sha256>.txt` (or `.log`, `.json`), which the core reads from that task's `cards` folder and answers as base64 (`inf:cards:log`, `src/core/dispatcher/cardMedia.ts`); a name of any other shape is refused.
+The reader asks the core for the log by its kept name,
+`<taskId>-<its sha256>.txt` (or `.log`,
+`.json`),
+which the core reads from that task's `cards` folder and answers as base64 of the text in UTF-8 (`inf:cards:log`,
+`src/core/dispatcher/cardMedia.ts`);
+a name of any other shape is refused.
+A transcript kept as UTF-16 or with a byte order mark is decoded for that answer, so every reader shows it, and the kept file and its digest stay as they were.
 A paired view's reader asks the home the same read (`docs/view.md`), and the phone asks it too and shows the text in a sheet of its own (`CardLogView`, `ios/Infinitary/InfinitaryApp/CardLogView.swift`).
 Pictures and recordings in the table keep their disclosure and open in the picture viewer, as before.
 
