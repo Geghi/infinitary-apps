@@ -18,7 +18,7 @@ vi.mock("../../src/panels/now/panel.css", () => ({ default: "" }));
  * list, so whatever stands past the list's end is cut off.
  */
 
-const project = (id: string, key: string, tags: string[]): PanelProject =>
+const project = (id: string, key: string, tags: PanelProject["tags"]): PanelProject =>
   ({
     id,
     key,
@@ -29,10 +29,18 @@ const project = (id: string, key: string, tags: string[]): PanelProject =>
     counts: { needsYou: 0, waitingOnYou: 0, open: 0, active: 0, doneRecent: 0 },
   }) as unknown as PanelProject;
 
+const CLEANUP = {
+  id: "tag-1",
+  name: "cleanup",
+  description: "Work that tidies the code",
+  revision: 1,
+  tasks: 1,
+};
+
 const BOARD: PanelTaskBoard = {
   seq: 1,
   at: 1,
-  projects: [project("p1", "INF", ["cleanup"]), project("p2", "WEB", [])],
+  projects: [project("p1", "INF", [CLEANUP]), project("p2", "WEB", [])],
   tasks: [],
 };
 
