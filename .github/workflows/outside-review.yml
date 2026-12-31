@@ -16,11 +16,12 @@ name: outside-review
 # pull request event and never checks out a pull request's code; the list reads
 # it from git as text, and the checks job lays it over main's files as data,
 # where scripts/intake/review/load-guard.mjs refuses to load any of it as code;
-# every job runs on GitHub's hosted Ubuntu with no cache; only the post job can
-# write, on main alone, with no agent and no plan token; that token is a secret
-# of the intake-agents environment, which admits only main, and only the three
-# agent steps read it; the agents run with no shell, no web tool and no write
-# tool (scripts/intake/shadow/agent.mjs).
+# every job runs on GitHub's hosted Ubuntu, and the checks job alone uses a
+# cache, for pnpm and before it fetches the change; only the post job can write,
+# on main alone, with no agent and no plan token; that token is a secret of the
+# intake-agents environment, which admits only main, and only the three agent
+# steps read it; the agents run with no shell, no web tool and no write tool
+# (scripts/intake/shadow/agent.mjs).
 
 on:
   workflow_dispatch:

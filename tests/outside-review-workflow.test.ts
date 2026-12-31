@@ -22,6 +22,7 @@ import {
 import { loadYamlFile, workflowValue } from "./helpers/releaseWorkflows";
 
 type Step = {
+  name?: string;
   if?: string;
   uses?: string;
   run?: string;
@@ -57,13 +58,11 @@ describe("the workflow that reviews outside pull requests", () => {
     expect(workflow.concurrency).toEqual({ group: "outside-review", "cancel-in-progress": false });
   });
 
-  it("checks out main alone, on GitHub's own Ubuntu, with a time cap and no cache", () => {
+  it("checks out main alone, on GitHub's own Ubuntu, with a time cap", () => {
     for (const [id, job] of jobs) {
       expect(job["runs-on"], id).toBe("ubuntu-24.04");
       expect(job["timeout-minutes"], id).toBeGreaterThan(0);
       for (const step of job.steps) {
-        expect(step.uses ?? "", id).not.toMatch(/^actions\/cache/);
-        expect(step.with?.cache, id).toBeUndefined();
         expect(step.run ?? "", id).not.toMatch(/\$\{\{/);
         if (!step.uses?.startsWith("actions/checkout@")) continue;
         expect(step.with?.ref, id).toBeUndefined();
@@ -71,6 +70,20 @@ describe("the workflow that reviews outside pull requests", () => {
         expect(step.with?.["persist-credentials"], id).toBe(false);
       }
     }
+  });
+
+  // Only the jobs named here may reach a cache, which an earlier run can have written. An action of
+  // this repository's own can hold one unseen, so each counts as one.
+  it("uses a cache in the checks job alone, for pnpm, before the change is on the machine", () => {
+    const reaches = (step: Step) =>
+      /^\.|cache/i.test(step.uses ?? "") || step.with?.cache !== undefined;
+    expect(
+      jobs.flatMap(([id, { steps }]) => steps.filter(reaches).map(({ uses }) => `${id} ${uses}`)),
+    ).toEqual(["checks ./.github/actions/pnpm"]);
+    const steps = workflow.jobs.checks!.steps;
+    const fetched = steps.findIndex((step) => step.name === "Fetch the version as git objects");
+    expect(fetched).toBeGreaterThan(-1);
+    expect(steps.findIndex(reaches)).toBeLessThan(fetched);
   });
 
   it("gives a write to the posting job alone, on main alone, and only once something is to be said", () => {
