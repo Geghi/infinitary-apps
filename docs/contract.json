@@ -6967,6 +6967,12 @@
                     ]
                   }
                 },
+                "jobs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "workflowsOn": {
                   "type": "string"
                 },
@@ -10637,6 +10643,12 @@
                         "event",
                         "name"
                       ]
+                    }
+                  },
+                  "jobs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
                     }
                   },
                   "workflowsOn": {
@@ -14732,6 +14744,12 @@
                   ]
                 }
               },
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "workflowsOn": {
                 "type": "string"
               },
@@ -18270,6 +18288,12 @@
                     "event",
                     "name"
                   ]
+                }
+              },
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
                 }
               },
               "workflowsOn": {
@@ -35028,6 +35052,12 @@
                     "event",
                     "name"
                   ]
+                }
+              },
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
                 }
               },
               "workflowsOn": {
