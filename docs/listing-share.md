@@ -252,7 +252,9 @@ A panel that cannot be drawn, for its own code or where the app opens no window,
   the item's id or the repository's name,
   except the login the share goes under.
 
-The registry's own check does not ask for the pictures (`docs/public-ci.md`, "The registry"), so a panel listed without them stays listed.
+The public registry also checks for both pictures on a first panel listing or a new version (`docs/public-ci.md`, "The registry").
+If either is missing, it tells the author to update Infinitary and share again.
+Already-listed versions without pictures stay listed, and a take-back needs no picture.
 
 A word the person means to be public passes once named with `--public`, and the card lists it.
 A key never passes, and no answer quotes one.
