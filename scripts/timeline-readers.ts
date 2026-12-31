@@ -123,6 +123,7 @@ export const LASTING_KEYS: Readonly<Record<string, Keeps>> = {
   closedAt: "beside",
   deviceId: "beside",
   ledger: "beside",
+  leftoversOrder: "beside",
   queued: "beside",
   reviewSha: "beside",
   startPolicyChanged: "beside",
