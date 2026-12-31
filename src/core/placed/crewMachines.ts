@@ -535,8 +535,8 @@ export type CrewMachines = {
   ): Promise<LandingCheck> | undefined;
   /** Removes the copy a move off that computer left there while it was out of reach (`PlacedCopies.removeAwayCopy`). */
   removeAwayCopy?(machine: string, taskId: string): Promise<void>;
-  /** Removes a working copy a move left there (`PlacedCopies.retireMoved`); `stay` names the move on each try. */
-  retireMoved?(machine: string, taskId: string, stay: number): Promise<void>;
+  /** Removes a working copy a move left there (`PlacedCopies.retireMoved`); `stay` names the move on each try. Answers the ref here that holds what a copy that had stayed held. */
+  retireMoved?(machine: string, taskId: string, stay: number): Promise<string | undefined>;
   /**
    * Refuses a move's commit while the task's conversation on the computer
    * it leaves is still held here. Nothing is set aside: the commit begins
