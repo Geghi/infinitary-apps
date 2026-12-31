@@ -3968,6 +3968,62 @@ Every answer names the held or waiting version it answers (`BatchAnswer`, `inf:r
 A merge the host refused is never sent again at that version: Try again makes a new one.
 A batch GitHub removed from its own merge queue holds the same way, with GitHub's removal as its reason ("The host's merge queue").
 
+### An approved fix that stops moving
+
+An approved fix in line for its held batch is watched from its place in line until the batch has its next version (`FixWaits`, `src/core/batches/fixWait.ts`).
+This is a notice about the pass that should take the fix,
+not another reading of a stalled batch:
+`batchHoldState` still counts a fix that joins next as something moving,
+and "Joins next" stays on the panel.
+
+A wait is one hold of one version, one fix at one version and one approval of it (`waitKey`), read from the project's record, so nothing new is saved.
+Checks that run again and fail again at the same version start a new hold, and so a new wait.
+It starts at the first look or pass that finds the fix due,
+and ends when the batch moves,
+the approval is withdrawn or another version replaces it;
+the save that ends it takes back its notices that were not delivered yet, whoever they wait for.
+A fix whose early run failed is not due, since it waits for an answer, and none is due while an earlier fix's next version is still to come (`fixLeft`).
+Of several due fixes the first in line is the one watched and named, since one pass takes them all.
+
+A pass moves the fix through four steps: waiting, reading, combining and pushing.
+Only a step further than any before counts as movement, so passes that come and go at the same step do not, and neither does another request for one.
+Reading the checks of a fix's early run that has not passed counts as movement too.
+
+- A pass that fails while the fix is due tells its owners at once, with the step it failed at and one line of why, which names no sign-in and no local path (`failureReason`).
+- A sign-in the host refused, a busy host and a push whose answer is unknown are not told at once; they wait for the limit below, and that notice names the reason.
+- Five minutes with no movement (`FIX_WAIT_QUIET_MS`) tells them at the next look, whatever the cause.
+  Once a failed pass was told, those minutes count from the last failure: passes that go on failing add nothing, while a pass that then never ends, or none starting, is told.
+
+That second notice says which of four things the look found:
+
+- something still runs at the project's record, such as a git read that never ends, and for how long (`BatchTurns.doing`); the app starts nothing beside it and does not end it;
+- a push or merge was sent and its answer is not known, or the branch could not be read, so nothing is assumed;
+- nothing runs, and the batch's branch holds a version the record does not name;
+- nothing runs, and the branch holds a version the record names.
+
+When nothing runs, the branch is read where the project lives before anything is asked, once for each wait, outside every turn and for at most 30 seconds (`FIX_WAIT_READ_MS`).
+Only in the last case,
+with the fix still approved,
+the batch still at the project's address,
+the queue still empty and no failure from the last pass,
+the look asks for one ordinary pass,
+which takes its turn like any other.
+It never presses Try again, runs a check again, resumes a paused project or approves anything.
+
+The first mate and the batch's repair,
+or the fix's own crewmate where no open repair is recorded,
+each hear the `batch-fix-stopped` wake (`renderBatchFixStopped`,
+`src/core/orchestrator/deliveryWakes.ts`) once for each wait and each of the two causes,
+across looks and restarts,
+since the inbox keeps its once key.
+So each cause can follow the other, and neither repeats.
+A restart starts the five minutes again.
+The look runs in the "batches" tick before that tick asks for its passes,
+so it reads the queue as the last ones left it;
+the tick's own request usually comes before the look's branch reading ends,
+and then the look finds the queue busy and asks for nothing.
+`ownBatches.fixWait.bounded.test.ts` checks these rules over every order of three events from three starts.
+
 ### A change sent back
 
 A send-back, from a repair, Settings or the first mate, keeps the captain's approval, as a failed batch of one does (INF-5097, the captain's answer Keep).
