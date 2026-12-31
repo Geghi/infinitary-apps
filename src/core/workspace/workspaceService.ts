@@ -23,6 +23,7 @@ import { processRoots } from "../placed/processRoots";
 import { projectFolderChanges } from "../projectFiles/readFolder";
 import { renameUnlocking } from "../removePastRefusals";
 import { atUtilityQos } from "../utilityQos";
+import { nearestAncestor } from "./ancestry";
 import {
   defaultBranchName,
   isAncestor,
@@ -38,7 +39,6 @@ import {
   git,
   gitFailure,
   inheritWorktreeRemotes,
-  nearestAncestor,
   readFilesTree,
   releaseTaskRemote,
   taskRemoteName,
