@@ -704,11 +704,47 @@ describe.skipIf(process.platform === "win32")("a task that leaves its cloud sand
     }
   });
 
-  it("asks a sandbox that stopped with its work home for what no reading carried", async () => {
+  // The approved plan: a sandbox stays only if the files and commits cannot arrive. Found in review: a
+  // stopped one had to start to be left, which a paused account or a used-up limit refuses.
+  it("leaves a sandbox that stopped with its work home without starting it, whatever its account allows", async () => {
+    const { cwd, evidence, app, enter } = await withLibrary();
+    const inside = await run(enter, `echo own >page.html\n${held(evidence)}`, cwd);
+    await leaseEnds();
+    barred = "the account is paused";
+    // A file no reading brought is only in the sandbox.
+    await expect(app.bringHome(TASK, ["out"])).rejects.toThrow("the account is paused");
+    await app.bringHome(TASK);
+    expect(await here(cwd, evidence)).toBe(inside);
+    expect(existsSync(join(cwd, LIBRARY, ".git"))).toBe(true);
+    await app.leaveCloud(TASK);
+    await app.deleteLeft(TASK);
+    expect(machineStarts()).toEqual([]);
+    expect(standIn.machines.size).toBe(0);
+  });
+
+  it("names the repository a stopped sandbox holds without starting it, and asks again once a command ran", async () => {
+    const { task, cwd, enter } = await sandbox();
+    await run(enter, "mkdir kit; git -C kit init -q", cwd);
+    await leaseEnds();
+    barred = "the account is paused";
+    const next = environments();
+    await expect(next.bringHome(TASK)).rejects.toThrow("holds kit, a repository of its own");
+    expect(machineStarts()).toEqual([]);
+    barred = undefined;
+    const again = await next.open(task);
+    await run(again.enter, "rm -rf kit", cwd);
+    await next.bringHome(TASK);
+  });
+
+  it("asks a stopped sandbox itself when it did not answer before it stopped", async () => {
     const { cwd, app, enter } = await sandbox();
     await run(enter, "mkdir kit; git -C kit init -q", cwd);
     await leaseEnds();
+    // As a version before the question noted it, and one whose question was cut off.
+    const file = join(root, "tasks", TASK, "environment.json");
+    writeFileSync(file, JSON.stringify({ ...record(), home: true }));
     await expect(app.bringHome(TASK)).rejects.toThrow("holds kit, a repository of its own");
+    expect(machineStarts()).toHaveLength(1);
   });
 
   it("has a clean submodule here again, and leaves a repository git ignores", async () => {

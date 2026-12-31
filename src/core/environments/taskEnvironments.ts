@@ -36,6 +36,7 @@ import {
   takeOverInside,
 } from "../workspace/insideCopy";
 import { syncTaskClone, withCloneTurn } from "../workspace/taskClone";
+import { UnsupportedWork } from "../workspace/workMove";
 import { pathExists } from "../workspace/worktreeLink";
 import type { CloudHosts, Hosts } from "./cloudDriver";
 import type { MachineHooks } from "./cloudMachines";
@@ -59,9 +60,15 @@ type Kept = At & {
   spec: HostSpec;
   /** The working copy and these folders are inside, and count there. Until it is written, those on this computer do. */
   entered?: { kept: readonly string[]; lent: readonly string[] };
-  /** All that only it held came here, and no command ran in it since (`#rest`). */
-  home?: boolean;
+  /**
+   * All that a reading carries came here, and no command ran in it since
+   * (`#rest`). What none carries was asked then too, while the machine still
+   * ran; `true` alone says that this has no answer.
+   */
+  home?: true | Uncarried;
 };
+/** What a move off it needs to know of its working copy: the submodules to check out here, or why the work must stay. */
+type Uncarried = { submodules?: string[]; stays?: string };
 const KEPT_FILE = "environment.json";
 /** The same record of a cloud sandbox its task has left, until it is deleted. */
 const LEFT_FILE = "environment-left.json";
@@ -486,7 +493,7 @@ export class TaskEnvironments {
       path,
       start: (command) => host().exec(id, command),
       address: (options) => host().gitAddress(id, path, options),
-      ...(home ? { home } : {}),
+      ...(home ? { home: true } : {}),
     };
   }
 
@@ -566,21 +573,37 @@ export class TaskEnvironments {
    * holds of the work did not arrive or cannot, such as a repository of its
    * own in the working copy, for a merge or the like under way in it,
    * and for one that is gone with work in it: the task's next turn there opens
-   * another from what is here, and can move.
+   * another from what is here, and can move. One that stopped with its work
+   * home starts only for `keep`, or when it was not asked before it stopped,
+   * since the account may start none now.
    */
   bringHome(taskId: string, keep: readonly string[] = []): Promise<void> {
     return this.#inTurn(taskId, async () => {
       const kept = await readKept(this.#keptFile(taskId));
       if (kept?.runtime !== CLOUD) return;
-      // Its record without `home`: what no reading carries is asked of the sandbox itself, which wakes for it.
-      const { home: _, ...whole } = kept;
-      let submodules: string[] = [];
-      if ((await this.#bringAll(taskId, whole, keep)) === "gone") {
-        if (keep.length || (kept.entered && !kept.home)) throw new Error(WORDS.sandboxGone);
-      } else submodules = await submodulesInside(this.#copyIn(whole), kept.entered?.kept ?? []);
+      let held = kept.home;
+      if (keep.length || typeof held !== "object") {
+        // Without `home`, so that the sandbox itself is read.
+        const { home: _, ...whole } = kept;
+        if ((await this.#bringAll(taskId, whole, keep)) === "brought")
+          held = await this.#uncarried(whole);
+        else if (keep.length || (kept.entered && !kept.home)) throw new Error(WORDS.sandboxGone);
+      }
+      const { stays, submodules = [] } = typeof held === "object" ? held : {};
+      if (stays !== undefined) throw new UnsupportedWork(stays);
       const cwd = kept.entered && kept.spec.workspace?.path;
       if (cwd) await withCloneTurn(cwd, () => takeOverInside(cwd, submodules));
     });
+  }
+
+  /** What no reading of the sandbox carries (`submodulesInside`). */
+  async #uncarried(kept: Kept): Promise<Uncarried> {
+    try {
+      return { submodules: await submodulesInside(this.#copyIn(kept), kept.entered?.kept ?? []) };
+    } catch (error) {
+      if (error instanceof UnsupportedWork) return { stays: error.message };
+      throw error;
+    }
   }
 
   /**
@@ -643,17 +666,24 @@ export class TaskEnvironments {
     const file = this.#keptFile(taskId);
     const kept = await readKept(file);
     if (kept?.id !== id || !kept.entered || kept.home) return;
+    let home: NonNullable<Kept["home"]>;
     this.#resting.add(id);
     try {
       const copy = this.#copyIn(kept);
       await this.#filesIn(taskId, kept).bringKept();
       await syncTaskClone(copy.path, { copy, whole: true });
+      home = await this.#uncarried(kept).catch((error: unknown) => {
+        // The work is here all the same, so a close need not start the machine again.
+        // i18n-exempt: a log line
+        this.#options.log?.(`${id}: ${String(error)}`);
+        return true;
+      });
     } finally {
       this.#resting.delete(id);
     }
     await this.#records.run(id, async () => {
       const now = await readKept(file);
-      if (now?.id === id && still()) await writeKept(file, { ...now, home: true });
+      if (now?.id === id && still()) await writeKept(file, { ...now, home });
     });
   }
 
