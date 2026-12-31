@@ -50,6 +50,7 @@ import { freshDatabase } from "./database";
  */
 
 export const REPO = "repo-meter";
+export const METER_ORIGIN = "https://github.com/acme/meter.git";
 export const MAIN_AT_START = "9d1c7e2a4b6f8091a3c5e7d9f1b3a5c7e9d1f3b5";
 /** The merges a GitHub project allows by default, as its settings read answers them. */
 export const EVERY_WAY: MergeWays = { squash: true, rebase: true, merge: true };
@@ -537,8 +538,9 @@ export function setup(
     names?: () => Pick<BatchNames, "forBatch" | "merged">;
     /** What a waiting change sits on, as the app reads it from the change's branch. */
     unnamedBase?: BatchesOptions["unnamedBase"];
-    /** Real git writes each combine, in a project the test keeps, in place of the stand-in's. */
+    /** Real git writes each combine in place of the stand-in's, in the project's folder at `path`. */
     combine?: (input: CombineInput) => Promise<Combined>;
+    path?: string;
     /** A migrated database the test opened and closes itself, for one that sets up many homes. */
     db?: ReturnType<typeof freshDatabase>;
   } = {},
@@ -548,8 +550,8 @@ export function setup(
   seedProject(db, {
     id: REPO,
     name: "meter",
-    path: "/code/meter",
-    origin: "https://github.com/acme/meter.git",
+    path: opts.path ?? "/code/meter",
+    origin: METER_ORIGIN,
     delivery: "queue-pr",
   });
   const { host, forge } = standInHost(ways);

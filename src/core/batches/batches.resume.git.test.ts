@@ -1,6 +1,6 @@
 import type { BatchChange } from "@shared/batches";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { failed, REPO, running, setup } from "../../../tests/helpers/batchesHarness";
+import { failed, METER_ORIGIN, REPO, running, setup } from "../../../tests/helpers/batchesHarness";
 import {
   AT,
   answersInTurn,
@@ -37,6 +37,10 @@ afterEach(() => vi.restoreAllMocks());
 /** A held batch of `MEMBERS` changes on real git, and its fix, declared and not approved yet. */
 async function heldBatch(reading?: (combines: number) => void) {
   const at = host();
+  // Git reaches the project's own address through the calls the tests drop.
+  dropCalls(at, []);
+  const address = run(at.home, "remote", "get-url", "origin");
+  run(at.home, "config", `url.${address}.insteadOf`, METER_ORIGIN);
   const part = (n: number) =>
     change(at, {
       taskId: `task-part${n}`,
@@ -45,18 +49,18 @@ async function heldBatch(reading?: (combines: number) => void) {
       approvedAt: 1_000 + n,
     });
   const members = Array.from({ length: MEMBERS }, (_, n) => part(n));
-  /** What each combine was asked, on this project's folder. */
+  /** What each combine was asked. */
   const asked: CombineInput[] = [];
   const home = setup(undefined, {
     unnamedBase: async () => {
       reading?.(asked.length);
       return undefined;
     },
-    combine: ({ remote: _address, ...input }) => {
-      const here = { ...input, repoDir: at.home, timeoutMs: SOON };
-      asked.push(here);
+    path: at.home,
+    combine: (input) => {
+      asked.push(input);
       // The stand-in's clock starts in 1970, which git reads as no date.
-      return combine({ ...here, at: here.at < AT ? AT + here.at : here.at });
+      return combine({ ...input, at: AT + input.at, timeoutMs: SOON });
     },
   });
   home.host.branches.set("main", run(at.bare, "rev-parse", "main"));
@@ -146,7 +150,7 @@ describe("a held batch whose fix's combine meets a slow host", () => {
     answersInTurn(at, "[ $((n % 6)) -ge 3 ]", "exit 1");
     let joined = 0;
     const joins = (input: CombineInput[]) => {
-      if (input.length > joined) void home.approve(joining(joined++));
+      if (input.length + log().length > joined) void home.approve(joining(joined++));
     };
     void home.approve(fix);
     await vi.waitFor(
@@ -165,14 +169,13 @@ describe("a held batch whose fix's combine meets a slow host", () => {
   });
 
   it("combines from the first change after the app restarted between the tries", async () => {
-    const { at, home, fix, asked } = await heldBatch();
-    dropCalls(at, [3, 4, 5]);
-    const passed = home.approve(fix);
-    await vi.waitFor(() => expect(asked).toHaveLength(1));
-    await passed;
+    const { at, home, fix, asked, log } = await heldBatch();
+    dropCalls(at, [3, 4]);
+    await home.approve(fix);
+    await vi.waitFor(() => expect(log()).toHaveLength(1), { timeout: 20_000 });
     await home.restart();
     await home.pass();
-    expect(asked.at(-1)?.changes).toHaveLength(MEMBERS + 1);
+    expect(asked.map(({ changes }) => changes.length)).toEqual([MEMBERS + 1, MEMBERS + 1]);
     expectWhole(at, home);
   });
 });
