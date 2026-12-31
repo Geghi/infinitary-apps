@@ -275,9 +275,6 @@ type Other = keyof typeof OTHERS;
  */
 const DROPS_UNNAMED: readonly Other[] = ["git repack -a -d"];
 
-/** How often to look whether another git got to where it waits, and for how long on a busy computer. */
-const STARTS = { interval: 10, timeout: 30_000 };
-
 class Beside {
   private readonly race = scratchDir("infinitary-cleanup-beside-race-");
   private readonly program: ChildProcess;
@@ -296,7 +293,7 @@ class Beside {
   /** Resolves with the other half done, or at its end where it had nothing to hold at. */
   async halfDone(): Promise<boolean> {
     const held = () => existsSync(join(this.race, "held"));
-    await vi.waitFor(() => expect(held() || this.over).toBe(true), STARTS);
+    await vi.waitFor(() => expect(held() || this.over).toBe(true), { interval: 10 });
     return held();
   }
 
@@ -715,7 +712,7 @@ describe("the app's git cleanup that ends midway", () => {
         // Until this ends it writes nothing.
         program.stdin?.write(options?.input ?? "");
         const begun = () => existsSync(trace) && readFileSync(trace, "utf8").includes("cmd_name");
-        await vi.waitFor(() => expect(begun()).toBe(true), STARTS);
+        await vi.waitFor(() => expect(begun()).toBe(true), { interval: 10 });
         throw new Error("the app quit");
       },
     }).catch(() => {});
