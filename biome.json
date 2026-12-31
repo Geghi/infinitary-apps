@@ -1135,6 +1135,7 @@
         "!tests/release-workflows-verify-evidence.test.ts",
         "!tests/release-workflows-windows-actions.test.ts",
         "!tests/cut-confirm.bounded.test.ts",
+        "!tests/release-zip-rerun.bounded.test.ts",
         "!tests/cut-second-look.test.ts",
         "!tests/release-publication.test.ts",
         "!tests/release-windows-zip.test.ts",
