@@ -148,7 +148,10 @@ such as `bash -c '...'` or `node -e '...'`,
 is kept as text and runs as written,
 with `args` or as a line,
 so a file it names has no kept copy and is read as it is when the hook runs.
-A shell's code whose first command runs a file from the project's folder, such as `bash -c '.claude/hooks/guard.sh'` or `bash -c 'python3 guard.py'`, is Not run, since the crewmate's working copy holds that file.
+A shell's code whose first command runs a file from the project's folder,
+such as `bash -c '.claude/hooks/guard.sh'` or `bash -c 'python3 guard.py'`,
+is Not run,
+since the crewmate's working copy holds that file.
 A variable set before that command, such as `LOG=/tmp/guard.log`, is not the file it runs.
 
 A file that counts and is a native program,
