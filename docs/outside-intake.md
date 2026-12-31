@@ -1723,10 +1723,30 @@ Just before each start it reads GitHub again and starts the version only while a
 - both required checks passed on that version;
 - GitHub lists all its files, and none is or was in `.github/`;
 - no other open pull request has the same branch;
-- fewer than two other outside versions are running, none of them by the same author;
-- fewer than 40 other outside versions started in the last 24 hours, whoever started them.
+- fewer than three other outside versions are running, none of them by the same author;
+- fewer than 60 other outside versions started in the last 24 hours, whoever started them.
 
-Such a start waits for none of the project's own runs, since each outside version takes at most 12 of GitHub's Macs at once (`docs/public-ci.md`, "Starting a reviewed version").
+Such a start waits for none of the project's own runs, since each outside version takes at most 9 of GitHub's Macs at once (`docs/public-ci.md`, "Starting a reviewed version").
+
+**A version's Linux checks run first.**
+Its `ci`, `docs-site` and `contributors` runs, which take no Mac, start together, and its `contributors-mac` run starts only once all of them passed, reruns included.
+That second step reads every condition above again, and waits in the same line and place.
+A version whose Linux checks fail takes no Mac.
+
+**A crew update takes no Mac again** when a version it leads from passed every check, its Mac jobs among them.
+Once the update's Linux checks passed,
+the script deletes its Mac run,
+which nobody allowed,
+so the update reads as having passed everything;
+the batch still runs every check after the maintainer's click.
+An update of a version that never passed on Macs runs both steps.
+
+**A version pushed before its checks were split** has no `contributors-mac` run: its one `contributors` run holds every Mac job, up to 22 at once.
+Its other runs start first, and that one once they passed.
+At most two outside versions run while one of these does.
+When one waits only because two others run, the third place stays free for it, so newer versions do not pass it without end.
+Any new push or crew update gives a pull request the two runs.
+
 A rerun, and any start the crew makes by hand, still waits until no run of the project's own batch (`infinitary-batch/...`),
 main check (`main.yml`,
 which queues the alpha last) or release (`release.yml`) is queued or running,
@@ -1799,7 +1819,7 @@ While `GITHUB_STARTS` is false,
 the round drafts,
 for the send task's follow-up,
 one rerun for each of that version's newest runs of `ci`,
-`contributors` and `docs-site` with a failed job,
+`contributors`, `contributors-mac` and `docs-site` with a failed job,
 `POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs`,
 and no reply,
 since the note's comment already told the author.
@@ -2057,7 +2077,8 @@ When the newest `outside-start.yml` run failed naming this pull request,
 GitHub refused the start:
 the crewmate checks each condition of "Check starts" itself and,
 once all hold,
-approves each run waiting on that version (`POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`) with the same `allowance` and no card.
+approves each run waiting on that version (`POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`) with the same `allowance` and no card,
+`contributors-mac` only once every other run passed.
 With no covering yes for the comment, it shows the run card instead.
 
 If it would merge the version as it stands but the version changes `.github/`,
@@ -2072,6 +2093,7 @@ which opens with "The outside pull request (#N)" ("The outside request first") a
 
 Its actions are Run its checks (the default), Ask for changes and Not now.
 The maintainer's click on Run its checks is the yes for those runs: the crewmate approves each run waiting on the version the card showed (`POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`) and nothing else, and a newer push needs a new review and a new card.
+It approves the runs that take no Mac first and `contributors-mac` only once all of those passed ("Check starts").
 While a run of the project's own batch (a branch named `infinitary-batch/...`), of `main.yml` or of its alpha release (`release.yml`) is queued or in progress,
 and is no lost run ("Check starts"),
 the crewmate watches that run with `read_workflow` and `watch: true`, since the run is not its own task's (`docs/forge.md`, "The run watch"), and approves only once it ends,
@@ -2175,8 +2197,9 @@ When both hold, the review's crewmate:
    It approves runs by hand (`POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`) only where GitHub starts none:
    the pull request changes `.github/` and the maintainer's click allowed the reviewed version's checks,
    `GITHUB_STARTS` is false on `main`, or GitHub refused the start.
-   Then it approves each run waiting on the update's version, with no new run card, once every other condition of "Check starts" holds,
+   Then it approves each run waiting on the update's version, `contributors-mac` last and only once the others passed, with no new run card, once every other condition of "Check starts" holds,
    and only when a pass, a run card's click or a merge click that covers the update (below) already allowed it.
+   It approves that Mac run even when the reviewed version passed on Macs, since only GitHub's own start deletes one.
    A check that fails because of the update is the crew's to fix,
    and the fix goes out as one push that starts by the same rule;
    one that fails because of the author's change sends the pull request back to its author ("Check starts").
@@ -2429,7 +2452,15 @@ It checks each draft:
     for a bug,
     that the published release the reply names holds the commit,
     by `release-holds.mjs` and one `github_read` ("The thank-you send task").
-- **A rerun**: the write is `POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs` on a run of `ci`, `contributors` or `docs-site` for the newest version of a pull request from another copy of the project, labeled `accepted` and not `waiting on author`; that run finished with a failed job; the hidden first line of the failed-check note's comment names that version and `waits=main` (`docs/public-ci.md`, "The failed-check note"); and `main`'s newest finished run of `main.yml` that checked something concluded `success` ("What a round reads").
+- **A rerun**:
+  the write is `POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs` on a run of `ci`,
+  `contributors`,
+  `contributors-mac` or `docs-site` for the newest version of a pull request from another copy of the project,
+  labeled `accepted` and not `waiting on author`;
+  that run finished with a failed job;
+  the hidden first line of the failed-check note's comment names that version and `waits=main` (`docs/public-ci.md`,
+  "The failed-check note");
+  and `main`'s newest finished run of `main.yml` that checked something concluded `success` ("What a round reads").
   A rerun answers no outside act, so the one-reply test under every write applies to replies only.
   A batch or alpha run queued or in progress ("The review") is a wait,
   not a question:
