@@ -13,9 +13,8 @@ import { useFirstMatePlace } from "../devices/useFirstMatePlace";
 /**
  * A project's Runs on (design skill `components/devices/RunsOn`;
  * docs/helper.md, "Runs on"): where its next task starts, this Mac, a
- * computer that runs work or a cloud sandbox. Settings -> Projects draws it only on the Mac
- * where Firstmate lives, once such a computer is on the list; with none, a
- * project's row is as it was.
+ * computer that runs work or a cloud sandbox. Settings -> Projects draws it
+ * only where there is such a place to choose.
  */
 
 /**
