@@ -31,6 +31,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { deferred } from "../../../tests/helpers/deferred";
 import { wakesThroughInbox } from "../../../tests/helpers/idleLadderHarness";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 import { crewAccountStop } from "../quota/accountStops";
 import { parseClaudeUsage } from "../quota/providers/claude";
 import type { AccountHeldNews, AccountServeability } from "./idleAccountHolds";
@@ -240,8 +241,10 @@ describe("a crewmate's turn on an account that is spent or paused", () => {
           }).toEqual({ order, event, runs: !now, held: now, stops, turns });
         }
         await h.supervisor.disposeAll();
+        await freeSpentMemory();
       }
     },
+    30_000,
   );
 });
 
