@@ -100,7 +100,7 @@ test("Close as done on a started task's record asks once, closes it on the capta
     await runFromSearch(app, page, "task.close-done");
     await expect(confirm).toBeVisible();
     const yes = recordBar(page).locator("[data-record-close-done-confirm]");
-    const askedBefore = github.requests().length;
+    const askedBefore = github.branchesAsked().length;
     await pressKey(yes, "Enter");
     await expect
       .poll(detail, { timeout: 20_000 })
@@ -118,8 +118,8 @@ test("Close as done on a started task's record asks once, closes it on the capta
     expect(
       github.requests().filter((request) => request.startsWith(`PATCH /repos/o/r/pulls/${PULL}`)),
     ).toEqual([]);
-    // The close asks by branch which pull requests are open (docs/forge.md, "A requested merge").
-    expect(github.requests().slice(askedBefore)).toContain("GET /repos/o/r/pulls");
+    // The close asks for the task's own pull request by its branch (docs/forge.md, "A requested merge").
+    expect(github.branchesAsked().slice(askedBefore)).toContain(branch);
   } finally {
     await launched.close();
   }

@@ -95,6 +95,7 @@ export async function startGitHubStub(
 ): Promise<GitHubStub> {
   const webHost = options.host ?? "github.com";
   const log: string[] = [];
+  const branchesAsked: string[] = [];
   const writes: string[] = [];
   const openedIssues: Array<{ path: string; body: string }> = [];
   /** The open issue's state, which a PATCH closes or opens again. */
@@ -942,6 +943,7 @@ export async function startGitHubStub(
           }
           const head = url.searchParams.get("head") ?? "";
           const branch = head.slice(head.indexOf(":") + 1);
+          branchesAsked.push(branch);
           const found = opened.get(branch);
           if (
             found &&
@@ -1435,6 +1437,7 @@ export async function startGitHubStub(
       INFINITARY_GITHUB_ENTERPRISE_API_URL: `${base}/api/v3`,
     },
     requests: () => [...log],
+    branchesAsked: () => [...branchesAsked],
     writes: () => [...writes],
     openedIssues: () => [...openedIssues],
     commentsOn: (number) => (issueComments.get(number) ?? []).map((row) => row.body),
