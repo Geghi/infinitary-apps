@@ -1,9 +1,11 @@
-import { spawn } from "node:child_process";
-import { chmodSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { accessSync, chmodSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { onTestFinished } from "vitest";
+import { onTestFinished, vi } from "vitest";
+import { hostEnv } from "../../src/core/hostEnv";
+import { startProgram } from "../../src/core/programThread";
 import { git } from "../../src/core/workspace/git";
+import { scratchDir } from "./scratchDirs";
 
 // A Windows check machine names its temporary folder by a short name
 // (`RUNNER~1`), while git answers with the long one, so the app would read no
@@ -31,20 +33,31 @@ function holdParent(cwd: string): () => Promise<void> {
   return async () => chmodSync(dirname(cwd), 0o755);
 }
 
+/**
+ * Starts on the programs' thread, as the app's gits do. Windows gives a new program every pipe
+ * another thread of this process is starting one with, so one started here beside a git would hold
+ * that git's output open, and the app would wait for the git's end until this program ended.
+ */
 async function standIn(cwd: string): Promise<() => Promise<void>> {
-  const program = spawn(
-    process.execPath,
-    ["-e", "process.stdout.write('here'); setInterval(() => {}, 1000)"],
-    { cwd, stdio: ["ignore", "pipe", "inherit"], windowsHide: true },
-  );
-  const ended = new Promise<void>((resolve) => program.once("exit", () => resolve()));
-  await new Promise<void>((resolve, reject) => {
-    program.stdout.once("data", () => resolve());
-    program.once("error", reject);
+  const here = join(scratchDir("infinitary-copy-in-use-"), "here");
+  const program = startProgram({
+    file: process.execPath,
+    args: [
+      "-e",
+      "process.chdir(process.argv[1]); require('node:fs').writeFileSync(process.argv[2], ''); setInterval(() => {}, 1000)",
+      cwd,
+      here,
+    ],
+    env: hostEnv(),
+    maxBuffer: 1024 * 1024,
   });
+  const early = program.ended.then(({ code, stderr, error }) => {
+    throw new Error(`The program in the copy ended early (${code}): ${stderr}`, { cause: error });
+  });
+  await Promise.race([vi.waitFor(() => accessSync(here), { timeout: 30_000 }), early]);
   return async () => {
-    program.kill();
-    await ended;
+    program.stop();
+    await program.ended;
   };
 }
 
