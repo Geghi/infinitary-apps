@@ -186,7 +186,7 @@ Apple Silicon이 탑재된 Mac에서는 **Tart**로 실행하는 Linux나 macOS 
 
 API 키는 일등항해사가 있는 컴퓨터의 [비밀 정보](/ko/secrets/)에 남으므로, 그 컴퓨터가 이 작업들을 실행해요.
 지금은 Mac이나 Linux 컴퓨터여야 해요.
-Claude처럼 자체 도구가 컴퓨터에서만 작동하는 모델은 그곳에서 작업을 맡지 않아요.
+Antigravity 모델은 그곳에서 작업할 수 없어요.
 
 ## 한 프로젝트에 집중하기 {#focus-on-one-project}
 

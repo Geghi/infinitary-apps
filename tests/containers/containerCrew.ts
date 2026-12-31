@@ -300,9 +300,9 @@ export const CLAUDE_INSIDE_COMMIT = "feat: the page Claude changed inside the co
 export const CLAUDE_INSIDE_PAGE = "<h1>Website</h1>\n<p>Changed inside</p>\n";
 
 /**
- * A Claude crewmate whose working copy is in its container: its command makes
- * a page there, its own Read and Edit change it, and its next command commits
- * it. Before each step it tells `at` the working copy's folder.
+ * A Claude crewmate whose working copy is inside its environment: its own
+ * Write, Read and Edit make and change a page there, and its next command
+ * commits it. Before each step it tells `at` the working copy's folder.
  */
 export const claudeInsideCrew =
   (answered: string[], at: (folder: string) => void): Scenario =>
@@ -320,11 +320,12 @@ export const claudeInsideCrew =
       {
         name: "bash",
         args: {
-          command: [
-            'echo "== os"; uname -s; echo "== folder"; pwd; echo "== end"',
-            "printf '<h1>Website</h1>\\n<p>Draft</p>\\n' > page.html",
-          ].join("\n"),
+          command: 'echo "== os"; uname -s; echo "== folder"; pwd; echo "== end"',
         },
+      },
+      {
+        name: "Write",
+        args: { file_path: page, content: "<h1>Website</h1>\n<p>Draft</p>\n" },
       },
       { name: "Read", args: { file_path: page } },
       {

@@ -2583,7 +2583,7 @@
   "settingsProjectsRowRunsInCloud": "polecenia w piaskownicy w chmurze",
   "settingsProjectsRunsIn": "Działa w",
   "settingsProjectsRunsInCloud": "Piaskownica w chmurze",
-  "settingsProjectsRunsInCloudNote": "Gdzie członkowie załogi wykonują polecenia. W piaskownicy w chmurze polecenia mają dostęp do sieci i kopii plików zadania, a nie do twojego komputera. Modele, których własne narzędzia działają tylko na komputerze, jak Claude, nie biorą tam zadań. Rozpoczęte już zadania zachowują to, co mają.",
+  "settingsProjectsRunsInCloudNote": "Gdzie członkowie załogi wykonują polecenia. W piaskownicy w chmurze polecenia mają dostęp do sieci i kopii plików zadania, a nie do twojego komputera. Modele Antigravity nie mogą tam pracować. Rozpoczęte już zadania zachowują to, co mają.",
   "settingsProjectsRunsInContainer": "Lokalny kontener",
   "settingsProjectsRunsInDescription": "Gdzie członkowie załogi uruchamiają polecenia. W kontenerze lub maszynie wirtualnej polecenia mają dostęp do sieci oraz do własnej kopii i folderów zadania, a nie do innych plików komputera. Aplikacja, która je obsługuje, musi być zainstalowana i uruchomiona na każdym komputerze, na którym działają zadania projektu, inaczej się nie rozpoczną. Pierwsza maszyna wirtualna na danym komputerze pobiera swój system, często dziesiątki gigabajtów. Modele Antigravity nie mogą pracować w kontenerze ani w maszynie wirtualnej. Rozpoczęte zadania pozostają bez zmian.",
   "settingsProjectsRunsInGuest": "Maszyna wirtualna",

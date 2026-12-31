@@ -204,7 +204,7 @@ A task's working copy is in one of the standard's two places.
 `TaskEnvironments` takes it where the driver cannot share, which is every virtual machine and every cloud provider.
 The stand-in `INFINITARY_WORKSPACE_INSIDE=1` of a development build puts a container's task there too.
 
-A session on Claude or Pi works in either place, though only Pi's goes to a cloud provider; Antigravity runs on the computer alone.
+A session on Claude or Pi works in either place, at a cloud provider too; Antigravity runs on the computer alone.
 A task that was inside and opens again where its driver shares a folder has its work brought out first.
 
 - **The copy and its mirror.**
@@ -304,8 +304,12 @@ The words are those of the account nearest to taking it.
 
 The keys are on the first mate's computer, so that computer runs the tasks, whatever Runs on says, and a started one does not move to another.
 On a Windows computer no provider can be connected, and a task already set to a cloud sandbox is refused by name before anything is made (`cloudSandboxes.ts`).
-Only a session whose model runs through Pi goes there (`providerEnters`), since the other clients' own tools work where the client runs,
-and the ones that stand in for Claude's inside a container have not been tried on a provider's machine.
+A session on Claude or Pi goes there, and one on Antigravity is refused by name (`providerEnters`), since its program runs its own commands on the computer.
+Claude's client,
+its conversation and its sign-in stay on the computer,
+and its Read,
+Edit,
+Write and Bash calls run on the machine as they do in a container ([Claude client](claude-client.md#a-working-copy-inside-its-environment)).
 A secret goes inside only for a run the person allows once (`docs/secrets.md`, "In a task's environment").
 
 A machine starts from the provider's own template, with the size the project's `devcontainer.json` asks for; its image is not used there.
@@ -409,10 +413,12 @@ and no container stays behind.
 `tests/containers/inside-container.spec.ts` has the copy inside a container that shares no folder:
 an edit the crewmate's file tools make there comes back as a commit on the task's base, and its evidence as the task closes.
 `tests/containers/claude-inside-container.spec.ts` does the same with a Claude crewmate:
-the client's own Read, Edit and Bash calls work in there, and the copy on the computer holds none of it until the app fetches the commit.
+the client's own Read, Edit, Write and Bash calls work in there, and the copy on the computer holds none of it until the app fetches the commit.
 The client is the Claude Agent SDK's, whose version `package.json` pins, so an update of it runs these journeys (`docs/testing/own-files-checks.md`).
 `tests/containers/cloud-task.spec.ts` takes a crewmate through a machine at the providers' stand-in:
 its commands, edit and page run there, its commit comes home, and closing the task leaves no machine.
+`tests/containers/claude-cloud-task.spec.ts` takes a Claude crewmate through one:
+the client's own Read, Edit, Write and Bash calls work there, and no sign-in of the client's is on it.
 The journey suite's machines have no container runtime, so it has a configuration of its own, and `INFINITARY_CONTAINER_RUNTIME` names the runtime.
 A change to the container driver also runs it on Apple `container`, after `pnpm build`:
 
