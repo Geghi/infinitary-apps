@@ -15,9 +15,8 @@ name: contributors
 # (scripts/affected-android.ts, android.yml). Each journey file the change edits
 # also runs three rounds and then by itself on hosted Ubuntu, and once on
 # GitHub's Mac (journeys.yml), the proof a task branch requests for its own
-# edited journeys, since a contributor cannot request a run. The fresh Windows 11 check needs
-# the project's own Windows PC, so it waits for the next alpha's release
-# check; the phone check, the signed installer checks, signing and TestFlight
+# edited journeys, since a contributor cannot request a run. The fresh Windows check
+# waits for the next alpha's release check; the phone check, the signed installer checks, signing and TestFlight
 # run only from main. The owner's merge click puts it in the next swept
 # batch, which runs its checks again on the project's own machines, that
 # desktop group included, and whose alpha ships it (docs/forge.md, "An
@@ -236,7 +235,7 @@ jobs:
       ref: ${{ github.sha }}
 
   # The Windows installer built on GitHub's hosted Windows; the fresh
-  # Windows 11 check needs the PC's clean machine and waits for the alpha.
+  # Windows check waits for the alpha.
   windows:
     concurrency: contributors-${{ github.run_id }}-${{ github.run_attempt }}-windows
     needs: paths

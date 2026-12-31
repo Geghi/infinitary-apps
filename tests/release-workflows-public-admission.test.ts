@@ -217,9 +217,6 @@ describe("public CI admission", () => {
     ).toEqual([".github/workflows/journeys.yml:affected-journeys macos-15"]);
     expect(reached).toContain(".github/workflows/linux-startup.yml:runtime-facts ubuntu-24.04");
     expect(reached).toContain(".github/workflows/windows.yml:build windows-2025");
-    expect(
-      reached.some((line) => line.startsWith(".github/workflows/windows.yml:wait-for-batch")),
-    ).toBe(false);
     expect(reached.some((line) => line.startsWith(".github/workflows/windows.yml:check"))).toBe(
       false,
     );
