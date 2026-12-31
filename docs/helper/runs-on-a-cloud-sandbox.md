@@ -19,3 +19,6 @@ because its builder's work comes home here and to no other computer.
 **Run on a computer** on the card that asks for a project's yes sends a review to this computer,
 and any other task where its project's Runs on says,
 or to Automatic where that is the cloud and another computer runs work (`CloudHolds.runOnComputer`).
+
+A started task leaves its sandbox only by a move to the first mate's computer ([Off a cloud sandbox](off-a-cloud-sandbox.md)).
+A sandbox the captain, a parent or the project named is left only on the captain's yes.

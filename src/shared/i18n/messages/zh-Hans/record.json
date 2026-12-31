@@ -509,6 +509,7 @@
   "recordMoveOpen": "移到一台电脑",
   "recordMoveOutOfReach": "{computer} 无法联系。",
   "recordMoveRetiring": "已移到 {to}。正在移除它留在 {from} 上的工作副本。",
+  "recordMoveRetiringSandbox": "已移到 {to}。正在删除它的云沙盒。",
   "recordMoveStarts": "它会移到 {to}。",
   "recordMoveTaskTo": "把 {key} 移到",
   "recordMoveThisComputer": "这台电脑",

@@ -82,6 +82,7 @@ import { Reviews } from "./reviews";
 import { ownMergeThread, reworkHold } from "./reworkHold";
 import { reworkHoldHostOf } from "./reworkHoldHost";
 import { RuleNotes, type RuleNotesRules } from "./ruleNotes";
+import { SandboxLacks } from "./sandboxLacks";
 import { endReadsCutOff } from "./secondReads";
 import { SettleFacts } from "./settleCardFacts";
 import { createSettleOwners, type SettleOwners } from "./settleOwners";
@@ -160,6 +161,7 @@ export class CrewSupervisor {
   readonly updates: CrewUpdates;
   /** Each task's cost limit: the hold a task past it meets, and the captain's answer. */
   readonly costLimits: CostLimits;
+  readonly sandbox: SandboxLacks;
   /** The crew a restart or an update cut, watched until each carries on or stops. */
   private readonly restarts: RestartWatch;
   private readonly placedSessions: CrewSessionPlacement;
@@ -358,6 +360,9 @@ export class CrewSupervisor {
       get reviews() {
         return supervisor.reviews;
       },
+      get sandbox() {
+        return supervisor.sandbox;
+      },
       get settling() {
         return supervisor.settling;
       },
@@ -402,6 +407,7 @@ export class CrewSupervisor {
     this.placedSessions = new CrewSessionPlacement(core, (taskId, held) =>
       this.placedLetGo(taskId, held),
     );
+    this.sandbox = new SandboxLacks(core);
     this.costLimits = new CostLimits(options, {
       now: this.now,
       runtimes: () => this.tasks.values(),
@@ -582,6 +588,7 @@ export class CrewSupervisor {
       stopForSwitch: (taskId) => this.steer.interruptFromCrewmateTab(taskId, { switching: true }),
       carryOn: (task) => this.turns.carryOnUnlessHeld(task),
       tellFirstmate: (taskId, wake) => this.routeCrewEvent(taskId, wake, "agent"),
+      leavesSandbox: (taskId) => this.sandbox.leaving(taskId),
     });
     this.hoursEnd = options.hoursEnd && hoursEndOf(options.hoursEnd, options, this);
     const runbooks = options.runbooks;

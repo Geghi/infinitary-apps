@@ -528,6 +528,7 @@
   "recordMoveOpen": "Auf Computer verschieben",
   "recordMoveOutOfReach": "{computer} ist außer Reichweite.",
   "recordMoveRetiring": "Sie ist zu {to} umgezogen. Die Arbeitskopie, die sie auf {from} zurückließ, wird entfernt.",
+  "recordMoveRetiringSandbox": "Sie ist zu {to} umgezogen. Ihre Cloud-Sandbox wird gelöscht.",
   "recordMoveStarts": "Sie zieht zu {to} um.",
   "recordMoveTaskTo": "{key} verschieben auf",
   "recordMoveThisComputer": "diesen Computer",

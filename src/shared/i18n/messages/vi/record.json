@@ -509,6 +509,7 @@
   "recordMoveOpen": "Chuyển sang một máy tính",
   "recordMoveOutOfReach": "{computer} đang ngoài tầm với.",
   "recordMoveRetiring": "Đã chuyển sang {to}. Đang gỡ bản sao làm việc nó để lại trên {from}.",
+  "recordMoveRetiringSandbox": "Đã chuyển sang {to}. Đang xóa sandbox đám mây của nó.",
   "recordMoveStarts": "Tác vụ sẽ chuyển sang {to}.",
   "recordMoveTaskTo": "Chuyển {key} sang",
   "recordMoveThisComputer": "máy tính này",

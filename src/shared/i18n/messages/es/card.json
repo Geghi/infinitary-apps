@@ -1035,6 +1035,12 @@
     "other": "{count} más esperan a la siguiente ronda"
   },
   "cardRunWaitingHow": "Cuando envíes estas respuestas, las siguientes filas aparecerán en esta tarjeta.",
+  "cardSandboxLacksKeep": "Dejar en el sandbox",
+  "cardSandboxLacksMissing": "Su tripulante dice que al sandbox le falta esto: {missing}",
+  "cardSandboxLacksMove": "Si se muda, sus archivos y commits pasan a la computadora donde vive tu primer oficial, y el sandbox se elimina cuando llegan. La misma conversación sigue allí.",
+  "cardSandboxLacksOver": "La tarea está saliendo de su sandbox en la nube.",
+  "cardSandboxLacksStay": "Si se queda, su tripulante sigue sin eso y dice qué no pudo hacer.",
+  "cardSandboxLacksTitle": "¿Sacar «{task}» de su sandbox en la nube?",
   "cardSavedResetCrewWaits": "El trabajo de la tripulación pasa a un modelo más débil o espera hasta que se restablezca su asignación, a menos que uses un restablecimiento guardado.",
   "cardSavedResetCrewWaitsThere": "El trabajo de la tripulación {where} pasa a un modelo más débil o espera hasta que se restablezca su asignación, a menos que uses un restablecimiento guardado.",
   "cardSavedResetsNow": {

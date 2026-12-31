@@ -566,6 +566,7 @@
   "recordMoveOpen": "Przenieś na komputer",
   "recordMoveOutOfReach": "Komputer {computer} jest poza zasięgiem.",
   "recordMoveRetiring": "Przeniesiono na {to}. Poprzednią kopię roboczą usuwa {from}.",
+  "recordMoveRetiringSandbox": "Przeniesiono na {to}. Trwa usuwanie jego piaskownicy w chmurze.",
   "recordMoveStarts": "Zostanie przeniesione na {to}.",
   "recordMoveTaskTo": "Przenieś {key} na",
   "recordMoveThisComputer": "ten komputer",

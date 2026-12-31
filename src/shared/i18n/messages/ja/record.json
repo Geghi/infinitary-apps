@@ -509,6 +509,7 @@
   "recordMoveOpen": "コンピューターへ移す",
   "recordMoveOutOfReach": "{computer} と連絡がつきません。",
   "recordMoveRetiring": "{to} へ移りました。{from} に残った作業コピーを削除しています。",
+  "recordMoveRetiringSandbox": "{to} へ移りました。クラウドサンドボックスを削除しています。",
   "recordMoveStarts": "{to} へ移ります。",
   "recordMoveTaskTo": "{key} の移動先",
   "recordMoveThisComputer": "このコンピューター",

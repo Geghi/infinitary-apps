@@ -509,6 +509,7 @@
   "recordMoveOpen": "컴퓨터로 옮기기",
   "recordMoveOutOfReach": "{computer}에 연락이 닿지 않아요.",
   "recordMoveRetiring": "{to}(으)로 옮겨 갔어요. {from}에 남은 작업 사본을 제거하는 중이에요.",
+  "recordMoveRetiringSandbox": "{to}(으)로 옮겨 갔어요. 클라우드 샌드박스를 삭제하는 중이에요.",
   "recordMoveStarts": "{to}(으)로 옮겨 가요.",
   "recordMoveTaskTo": "{key} 옮길 곳",
   "recordMoveThisComputer": "이 컴퓨터",

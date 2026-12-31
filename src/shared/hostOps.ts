@@ -67,9 +67,16 @@ export const ALLOW_CLOUD_OP = "allow-cloud" as const;
 /** Runs the tasks that card listed on a computer instead (`arg` = the project's id and each task's, joined by bars). */
 export const CLOUD_TO_COMPUTER_OP = "cloud-to-computer" as const;
 
+/** Moves a started task out of the cloud sandbox its crewmate says lacks something (`arg` = the task's id). */
+export const LEAVE_SANDBOX_OP = "leave-sandbox" as const;
+/** That card's other choice: the task goes on in its sandbox (`arg` = the task's id). */
+export const KEEP_SANDBOX_OP = "keep-sandbox" as const;
+
 export const HOST_OPS = [
   ALLOW_CLOUD_OP,
   CLOUD_TO_COMPUTER_OP,
+  LEAVE_SANDBOX_OP,
+  KEEP_SANDBOX_OP,
   FSEVENTSD_RESTART_OP,
   FSEVENTSD_AUTO_RESTART_OP,
   FSEVENTSD_AUTO_OFF_OP,

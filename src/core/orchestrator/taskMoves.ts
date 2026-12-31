@@ -143,6 +143,8 @@ export type TaskMovesHost = {
   carryOn(task: TaskRuntime): void;
   /** Wakes the first mate with a typed fact about the task (`FirstmateHooks.notifyOp`). */
   tellFirstmate(taskId: string, wake: TypedWake): void;
+  /** A task's move out of its cloud sandbox was asked (`SandboxLacks.leaving`). */
+  leavesSandbox(taskId: string): void;
 };
 
 /**
