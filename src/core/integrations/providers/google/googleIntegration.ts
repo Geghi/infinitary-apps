@@ -376,7 +376,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     try {
       const used = await options.keys.use({
         id: randomUUID(),
-        reason: "Infinitary tells Google to forget the Google sign-in you removed.",
+        reason: m.integrationsMcpRevokeReason({ name: INTEGRATION_KIND_NAMES.google }),
         broker: GOOGLE_BROKER,
         input: { ref },
       });
