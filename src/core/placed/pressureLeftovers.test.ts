@@ -42,7 +42,7 @@ it("reads only unresolved close outcomes on their recorded computer after reopen
     tasks,
     record.id,
     { stops: [{ label: "finished machine", outcome: "ran" }], programs: [], holders: "checked" },
-    "work",
+    { computer: "work", order: "close:t" },
   );
   tasks.note(record.id, "An older close report without computer provenance", {
     news: true,
