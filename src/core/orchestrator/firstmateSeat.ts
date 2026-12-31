@@ -1145,6 +1145,7 @@ export class FirstmateSeat {
       ...(other ? { move: other } : {}),
       ...(pause.model ? { modelHeld: true } : {}),
       ...(pause.budget ? { budget: true } : {}),
+      ...(pause.spendingLimit ? { spendingLimit: true } : {}),
       ...(this.rechecking ? { checking: true } : {}),
       ...(this.offersAttempt(accountId, pause) ? { attempt: true } : {}),
       ...(credits ? { credits } : {}),
@@ -1193,6 +1194,13 @@ export class FirstmateSeat {
     if (!flagship) return "";
     const providerId = flagship.providerOf(accountId);
     if (pause.budget) return budgetSpentBody(flagship.pauseSentence(accountId, pause), moveTo);
+    if (pause.spendingLimit)
+      return [
+        flagship.pauseSentence(accountId, pause),
+        m.cardSpendingLimitWaits({ provider: providerName }),
+        ...(this.rechecking ? [ALLOWANCE_CHECKING_WORDS] : []),
+        ...(moveTo ? [m.cardModelCreditsMove({ model: moveTo })] : []),
+      ].join(" ");
     if (pause.class === "no_headroom") {
       const summary = providerId ? flagship.exhaustionSummary(providerId) : undefined;
       // One account (Claude has one login ever) is named, never counted.
@@ -1483,7 +1491,11 @@ export class FirstmateSeat {
   /** The account whose card offers one attempt: the captain's recheck saw it still spent. */
   private attemptOffered: string | undefined;
 
-  /** Whether the pause card offers the attempt in place of another recheck. */
+  /**
+   * Whether the pause card offers the attempt in place of another recheck.
+   * Never on a limit set at the provider: its recheck asks the very key a
+   * turn would spend on, so the attempt could only be refused again.
+   */
   private offersAttempt(accountId: string, pause: SeatPause): boolean {
     return takesAttempt(pause) && !this.rechecking && this.attemptOffered === accountId;
   }

@@ -21,6 +21,7 @@ export function newCutOff(cutOff: CutOff, seen: HoldSeen | undefined, now: numbe
     ...(cutOff.class === "refused" && cutOff.credits === true ? { credits: true as const } : {}),
     ...(spent && cutOff.creditsState !== undefined ? { creditsState: cutOff.creditsState } : {}),
     ...(spent && cutOff.budget !== undefined ? { budget: cutOff.budget } : {}),
+    ...(spent && cutOff.spendingLimit ? { spendingLimit: true as const } : {}),
     ...(cutOff.class === "signed_out" && cutOff.gateway ? { gateway: cutOff.gateway } : {}),
     // Left for the next read to adopt: the last one may predate a renewal,
     // and a stale stamp would clear the fact on the next read.
@@ -105,7 +106,7 @@ export function budgetSet(
   before: AccountBudget | undefined,
   now: number,
 ): boolean {
-  if (hold?.class !== "no_headroom") return false;
+  if (hold?.class !== "no_headroom" || hold.spendingLimit) return false;
   if (hold.budget) return true;
   return before !== undefined && hold.resetsAt === budgetPeriod(before.period, now).end;
 }

@@ -72,6 +72,7 @@ type HeldSignIn = {
   class: CutOffClass;
   resetsAt?: number;
   budget?: AccountBudget;
+  spendingLimit?: true;
 };
 
 /**
@@ -102,6 +103,8 @@ export function placedCutOffWaitLine(
   const spent = spentBudgetWords(place, signIn, now);
   if (spent) return m.taskWaitsBudgetThere({ task: subject, ...spent });
   const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
+  if (signIn.spendingLimit)
+    return m.feedWaitsForSpendingLimit({ subject, who, provider: signIn.provider });
   return reset
     ? `${subject} waits for ${who}'s ${signIn.provider} plan's allowance, which ${reset}.`
     : `${subject} waits for ${who}'s ${signIn.provider} plan's allowance to reset.`;
@@ -130,6 +133,8 @@ export function placedCutOffStartRefusal(
     if (spent)
       return m.taskStartWaitsBudget({ task: handle, ...spent, here: m.placeThisComputer() });
     const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
+    if (signIn.spendingLimit)
+      return m.feedWaitsForSpendingLimit({ subject: handle, who, provider: signIn.provider });
     const when = reset ? `, which ${reset}` : "";
     return `${handle} waits for ${who}'s ${signIn.provider} plan's allowance${when}. It starts by itself once it resets, and never runs on ${HERE.this} instead.`;
   }

@@ -84,10 +84,11 @@ export const CUSTOM_API_TURN_LIMITS: CustomApiReplyLimits = {
 
 /**
  * `model/info` is LiteLLM's model info, read only for the sizes its model list
- * leaves out (`listCustomApiModels`); like the list, it is a bounded GET.
+ * leaves out (`listCustomApiModels`), and `key` is OpenRouter's account of a
+ * key's limits (`openRouterTransport`); like the list, each is a bounded GET.
  */
-type Operation = "models" | "model/info" | "chat/completions" | "responses" | "messages";
-const LISTINGS: readonly Operation[] = ["models", "model/info"];
+type Operation = "models" | "model/info" | "key" | "chat/completions" | "responses" | "messages";
+const LISTINGS: readonly Operation[] = ["models", "model/info", "key"];
 /** Anthropic's documented API version; the Messages request carries it, never the connection. */
 const ANTHROPIC_VERSION = "2023-06-01";
 export type CustomApiHeader = Readonly<{ name: string; value: string; secret: boolean }>;
@@ -218,6 +219,8 @@ export function createCustomApiTransport(
     : {};
   const generation =
     options.generation === "turn" ? CUSTOM_API_TURN_LIMITS : CUSTOM_API_CHECK_LIMITS;
+  // A turn's refusal there is read for why (`openRouterTransport`); a connection check keeps its own words.
+  const openRouterTurns = options.generation === "turn" && isOpenRouterAddress(destination.baseUrl);
   let closed = false;
   const active = new Set<(reason: CustomApiError) => void>();
 
@@ -232,7 +235,9 @@ export function createCustomApiTransport(
   ): Promise<Response> {
     if (closed) throw new CustomApiError("closed");
     if (
-      !["models", "model/info", "chat/completions", "responses", "messages"].includes(operation)
+      !["models", "model/info", "key", "chat/completions", "responses", "messages"].includes(
+        operation,
+      )
     ) {
       throw new CustomApiError("address");
     }
@@ -329,7 +334,8 @@ export function createCustomApiTransport(
                 ? {
                     "anthropic-version": ANTHROPIC_VERSION,
                     ...(requestKey !== undefined ? { "x-api-key": requestKey } : {}),
-                    ...(token && requestKey !== undefined
+                    // OpenRouter documents its key read with the bearer header alone.
+                    ...((token || operation === "key") && requestKey !== undefined
                       ? { Authorization: `Bearer ${requestKey}` }
                       : {}),
                   }
@@ -355,8 +361,17 @@ export function createCustomApiTransport(
               // an overflow, which Pi compacts on, and Claude's refusal of
               // earlier thinking, which goes again without it, from any other
               // server error, and to keep a short excerpt of a refusal's reason.
-              if (category === "server" && !listing) {
-                classifyServerError(reply, status, fail, heard, (text) => !echoes(text));
+              const openRouterRefused =
+                openRouterTurns && !listing && (status === 402 || status === 403);
+              if (openRouterRefused || (category === "server" && !listing)) {
+                classifyServerError(
+                  reply,
+                  status,
+                  fail,
+                  heard,
+                  (text) => !echoes(text),
+                  openRouterRefused ? category : undefined,
+                );
                 return;
               }
               fail(
@@ -572,6 +587,8 @@ function classifyServerError(
   fail: (error: CustomApiError) => void,
   heard: () => void,
   safe: (text: string) => boolean,
+  /** OpenRouter's 402 or 403: the category it fails with, its body kept for `openRouterTransport`. */
+  openRouterRefused?: CustomApiFailure,
 ): void {
   const chunks: Buffer[] = [];
   let bytes = 0;
@@ -585,7 +602,7 @@ function classifyServerError(
       stopReason: "error",
       errorMessage: text,
     } as AssistantMessage);
-    if (overflow) fail(new CustomApiError("context-limit", status));
+    if (overflow && !openRouterRefused) fail(new CustomApiError("context-limit", status));
     // Only a 4xx is a refusal whose reason may be shown; a 5xx keeps no text.
     else if (status < 400 || status >= 500) fail(new CustomApiError("server", status));
     else {
@@ -594,18 +611,32 @@ function classifyServerError(
       const reason =
         said !== undefined && cut !== undefined && safe(said) && safe(cut) ? cut : undefined;
       fail(
-        new CustomApiError(
-          "server",
-          status,
-          undefined,
-          undefined,
-          reason,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          status === 400 && said !== undefined && refusesBoundThinking(said) ? true : undefined,
-        ),
+        openRouterRefused
+          ? new CustomApiError(
+              openRouterRefused,
+              status,
+              undefined,
+              undefined,
+              reason,
+              customRetryAfterMs(reply.headers["retry-after"]),
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              safe(text) ? text : "",
+            )
+          : new CustomApiError(
+              "server",
+              status,
+              undefined,
+              undefined,
+              reason,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              status === 400 && said !== undefined && refusesBoundThinking(said) ? true : undefined,
+            ),
       );
     }
     reply.destroy();
@@ -697,7 +728,7 @@ function serverSaid(text: string, contentType: string | undefined): string | und
  * One line for the form: control, format and line-separator characters (direction
  * overrides among them) become spaces, and a reason over the limit is cut and marked.
  */
-function excerpt(said: string): string | undefined {
+export function excerpt(said: string): string | undefined {
   const line = said
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
     .replace(/\s+/g, " ")

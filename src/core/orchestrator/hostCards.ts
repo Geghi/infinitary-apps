@@ -89,6 +89,8 @@ export type FirstmatePauseCard = {
    * the card offers to raise it or wait, never to try again.
    */
   budget?: boolean;
+  /** The spent allowance is a limit set at the provider (`CutOff.spendingLimit`). */
+  spendingLimit?: boolean;
   /** A spent allowance is being read again: no second recheck is offered. */
   checking?: boolean;
   /**
@@ -300,7 +302,9 @@ export function firstmatePauseCard(id: string, input: FirstmatePauseCard): HostC
             ? m.cardBudgetSpentTitle()
             : input.modelHeld
               ? m.cardModelCreditsTitle()
-              : firstmatePauseTitle(input.pause, input.providerName),
+              : input.spendingLimit
+                ? m.cardSpendingLimitTitle({ provider: input.providerName })
+                : firstmatePauseTitle(input.pause, input.providerName),
     meta: FIRSTMATE_CARD_META,
     body: input.body,
     actions: firstmatePauseActions(input),

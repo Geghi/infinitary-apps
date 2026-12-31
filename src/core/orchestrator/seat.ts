@@ -159,18 +159,24 @@ export type SeatPauseClass = CutOffClass | "client" | "unavailable";
  * A paused seat's class, with a spent allowance's reset when it is known,
  * and `model` when the allowance is held on the seat's model alone
  * (`AccountVault.modelHolds`). `budget` is the person's own spending budget
- * when that, never their provider's allowance, is what is spent.
+ * when that, never their provider's allowance, is what is spent, and
+ * `spendingLimit` a limit set at the provider (`CutOff.spendingLimit`).
  */
 export type SeatPause = {
   class: SeatPauseClass;
   resetsAt?: number;
   model?: string;
   budget?: AccountBudget;
+  spendingLimit?: true;
 };
 
-/** Whether a turn may try a spent allowance again: no provider refuses one on the person's own budget. */
+/**
+ * Whether a turn may try a spent allowance again: no provider refuses one on
+ * the person's own budget, and a limit set at the provider ends by its reset
+ * or a read of the key.
+ */
 export function takesAttempt(pause: SeatPause): boolean {
-  return pause.class === "no_headroom" && !pause.budget;
+  return pause.class === "no_headroom" && !pause.budget && !pause.spendingLimit;
 }
 
 /**
@@ -184,7 +190,7 @@ export function takesAttempt(pause: SeatPause): boolean {
  */
 export function keptMessageWords(
   sentence: string,
-  pause: SeatPauseClass,
+  pause: SeatPauseClass | "spending_limit",
   provider: string,
   access?: boolean,
   gateway?: GatewayRefusal,
@@ -192,6 +198,7 @@ export function keptMessageWords(
 ): string {
   if (gateway) return m.cardGatewayKept({ refusal: gatewayRefusalText(gateway) });
   if (budget) return m.cardBudgetSpentKept({ sentence });
+  if (pause === "spending_limit") return m.cardSpendingLimitKept({ sentence });
   const wayBack: Record<SeatPauseClass, string> = {
     no_headroom: "Your first mate answers it when the allowance resets",
     signed_out: access

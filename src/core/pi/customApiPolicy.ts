@@ -69,6 +69,11 @@ export class CustomApiError extends Error {
     readonly cacheRefused?: true,
     /** Claude refused a thinking block because what came before it changed (`refusesBoundThinking`). */
     readonly boundThinking?: true,
+    /**
+     * What OpenRouter answered a turn it refused with a 402 or 403, whose
+     * fields say why (`openRouterTransport`); empty when it echoed a secret.
+     */
+    readonly openRouterBody?: string,
   ) {
     super(messages[category]);
     this.name = "CustomApiError";
