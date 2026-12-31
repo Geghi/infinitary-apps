@@ -24,7 +24,7 @@ import {
 import { cardTitles, shareItem } from "./scenarios/shareItem";
 import { startShareForge } from "./shareForge";
 import { crewCardReady, noteDone, showCard, shownCard, shownEntry } from "./stack";
-import { pressKey, runFromSearch } from "./windowKeys";
+import { focusOn, pressKey, runFromSearch } from "./windowKeys";
 
 /**
  * Share new version on the card that shows a finished change
@@ -254,8 +254,11 @@ test("the note of a finished change offers a new version of each shared item it 
     );
     // The search presses the first offer still open, the runbook's own button the other.
     await runFromSearch(view.app, view.page, "cards.share-version");
-    await Promise.all([page, view.page].map((at) => pressKey(share(at, RUNBOOK), "Enter")));
-    for (const at of [page, view.page])
+    // Both windows hold their own button before either key goes down: a press that lands takes the button away.
+    const windows = [page, view.page];
+    for (const at of windows) await focusOn(share(at, RUNBOOK));
+    await Promise.all(windows.map((at) => at.keyboard.press("Enter")));
+    for (const at of windows)
       for (const [item, name] of [
         [PANEL, "Tokyo"],
         [RUNBOOK, "Reading desk"],
