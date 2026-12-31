@@ -33,3 +33,15 @@ export function userHooksHome(
     writeFileSync(join(home, ".claude", "settings.json"), JSON.stringify({ hooks: hooks(script) }));
   };
 }
+
+/** What `unkeptLoadHome`'s script loads, a file that is not there. */
+export const UNKEPT_LOAD = "../../.codex/hooks/protect-env.cjs";
+
+/** A home whose one hook runs a script that loads `UNKEPT_LOAD`. */
+export function unkeptLoadHome(home: string): void {
+  const script = join(home, ".claude", "hooks", "block-env-read.js");
+  userHooksHome(() => ({
+    PreToolUse: [{ matcher: "Bash|Read", hooks: [{ type: "command", command: `node ${script}` }] }],
+  }))(home);
+  writeFileSync(script, `require('${UNKEPT_LOAD}');\n`);
+}

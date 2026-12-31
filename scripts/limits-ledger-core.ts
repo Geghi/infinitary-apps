@@ -78,6 +78,11 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a matching line shows its first 200 characters; the first mate reads the file for the whole line",
     ),
   },
+  "src/core/hooks/hookLoads.ts": {
+    HOOK_LOADED_MAX: physical(
+      "each kept file is copied before every call its hook covers and sent to each computer that runs work; one past 64 has no copy, and the hook's Settings row names it and says the hook can fail",
+    ),
+  },
   "src/core/hooks/hookRunner.ts": {
     OUTPUT_MAX: physical(
       "a hook's output past 64 KiB per stream is not read; its exit code still decides, and the hook writes its answer first",

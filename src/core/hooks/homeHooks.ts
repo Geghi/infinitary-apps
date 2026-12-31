@@ -142,13 +142,8 @@ export class HomeHooks {
         const path = `${HOOK_SET_ROOT}/${file.sha256}/${file.name}`;
         if (seen.has(path)) continue;
         seen.add(path);
-        try {
-          files.push({
-            path,
-            data: readFileSync(keptCopyPath(this.options.copies, file)),
-            exec: file.exec,
-          });
-        } catch {}
+        const data = this.keptData(file);
+        if (data) files.push({ path, data, exec: file.exec });
       }
     return files;
   }
@@ -172,19 +167,20 @@ export class HomeHooks {
     return this.viewOf(await this.found());
   }
 
+  /** A kept copy's bytes, or undefined once it is gone, when a call its hook covers stops. */
+  private keptData(file: { sha256: string; name: string }): Buffer | undefined {
+    try {
+      return readFileSync(keptCopyPath(this.options.copies, file));
+    } catch {
+      return undefined;
+    }
+  }
+
   /** An approved hook with what its kept copies load that was not kept with them. */
   private withMissing({ missing: _missing, ...hook }: ApprovedHook): ApprovedHook {
     const files = hook.files.flatMap((file) => {
-      try {
-        const path = keptCopyPath(this.options.copies, {
-          sha256: file.sha256,
-          name: basename(file.path),
-        });
-        return [{ at: file.at ?? file.path, data: readFileSync(path), exec: file.exec }];
-      } catch {
-        // A copy that is gone stops the call it covers, with words of its own.
-        return [];
-      }
+      const data = this.keptData({ sha256: file.sha256, name: basename(file.path) });
+      return data ? [{ at: file.at ?? file.path, data, exec: file.exec }] : [];
     });
     const { missing } = loadedFiles(files, () => undefined);
     return missing.length > 0 ? { ...hook, missing } : hook;
@@ -237,11 +233,7 @@ export class HomeHooks {
         .get()
         .approved.find((hook) => hook.id === id)
         ?.files.find((file) => file.sha256 === sha256);
-      try {
-        data = kept
-          ? readFileSync(keptCopyPath(this.options.copies, { sha256, name: basename(kept.path) }))
-          : undefined;
-      } catch {}
+      data = kept && this.keptData({ sha256, name: basename(kept.path) });
     }
     if (!data) return null;
     // A NUL byte marks a file that is not text, as git and most editors read it.

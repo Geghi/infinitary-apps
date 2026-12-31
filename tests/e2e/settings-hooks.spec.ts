@@ -1,8 +1,13 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
-import { userHookScript, userHooksHome, writeUserHookScript } from "./hooksFixtures";
+import {
+  UNKEPT_LOAD,
+  unkeptLoadHome,
+  userHookScript,
+  userHooksHome,
+  writeUserHookScript,
+} from "./hooksFixtures";
 import { launchApp } from "./launch";
 import { settingRow, settingsSection } from "./settings";
 import { pressKey, pressWindowKey } from "./windowKeys";
@@ -115,22 +120,13 @@ test("Hooks lists exactly what would run, runs nothing until Turn on, and shows 
 test("a hook whose script loads a file with no kept copy says so in its row", async () => {
   const app = await launchApp({
     withMockProvider: true,
-    prepareHome: (home) =>
-      userHooksHome(() => {
-        const script = join(home, ".claude", "hooks", "block-env-read.js");
-        writeFileSync(script, "require('../../.codex/hooks/protect-env.cjs');\n");
-        return {
-          PreToolUse: [
-            { matcher: "Bash|Read", hooks: [{ type: "command", command: `node ${script}` }] },
-          ],
-        };
-      })(home),
+    prepareHome: unkeptLoadHome,
   });
   try {
     const { page } = app;
     const row = settingRow(page, "hooks");
     const guard = row.locator("[data-hook]");
-    const words = m.settingsHooksMissing({ files: "../../.codex/hooks/protect-env.cjs" });
+    const words = m.settingsHooksMissing({ files: UNKEPT_LOAD });
     await openGeneral(page, app.app);
     await pressKey(row.getByRole("switch", { name: m.settingsHooks() }), "Space");
     await expect(guard.locator("[data-hook-missing]")).toHaveText(words);
