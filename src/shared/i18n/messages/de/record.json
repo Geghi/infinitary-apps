@@ -1031,7 +1031,7 @@
   "recordRunsOnAutomatic": "Automatisch",
   "recordRunsOnAutomaticReason": "Dein erster Offizier wählt einen Computer, wenn diese Aufgabe startet. Sie bleibt dort.",
   "recordRunsOnCloud": "Cloud-Sandbox",
-  "recordRunsOnCloudSpent": "Cloud-Sandbox · {provider}, bisher {spent}",
+  "recordRunsOnCloudSpent": "Cloud-Sandbox\u2003{provider}, bisher {spent}",
   "recordRunsOnThisComputer": "Dieser Computer",
   "recordShowCard": "Karte anzeigen",
   "recordShowEarlier": {

@@ -344,6 +344,17 @@ describe("RepoRegistry.setRunsOn", () => {
       runsIn: "docker",
     });
   });
+
+  // docs/helper.md, "Runs on": a project that gains its first origin starts on Automatic.
+  it("starts on Automatic with a first origin, also where the same change sets Runs in", async () => {
+    const { registry } = setup();
+    const { repo } = await registry.setup({ kind: "init", name: "tides" });
+    const origin = "https://github.com/octo/tides.git";
+    expect(registry.configure(repo.id, { origin, runsIn: "docker" })).toMatchObject({
+      runsOn: AUTOMATIC_COMPUTER,
+      runsIn: "docker",
+    });
+  });
 });
 
 /**

@@ -1187,7 +1187,7 @@
   "recordRunsOnAutomatic": "تلقائي",
   "recordRunsOnAutomaticReason": "يختار نائب القبطان حاسوبًا عند بدء هذه المهمة. وتبقى المهمة عليه.",
   "recordRunsOnCloud": "بيئة سحابية معزولة",
-  "recordRunsOnCloudSpent": "بيئة سحابية معزولة · {provider}، ‏{spent} حتى الآن",
+  "recordRunsOnCloudSpent": "بيئة سحابية معزولة\u2003{provider}، ‏{spent} حتى الآن",
   "recordRunsOnThisComputer": "هذا الحاسوب",
   "recordShowCard": "عرض البطاقة",
   "recordShowEarlier": {

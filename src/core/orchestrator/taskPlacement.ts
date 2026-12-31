@@ -715,8 +715,15 @@ export class TaskPlacement {
   }
 
   placeRefusal(handle: string, record: PlacementRecord, ask: string): string | undefined {
-    if (record.shape?.kind === "review")
+    if (record.shape?.kind === "review") {
+      // One its builder takes into a cloud sandbox may come here, where the builder's work comes home.
+      if (this.inCloud(this.withRunsOn(record, null)))
+        return ask === RUNS_ON_THIS_MAC
+          ? undefined
+          : // i18n-exempt: served only to the first mate, whose text stays English
+            `${handle} is a review and follows its builder into a cloud sandbox; ${RUNS_ON_THIS_MAC}, where its builder's work comes home, is the only other place it can run.`;
       return `${handle} is a review and follows its builder's computer; its location cannot be chosen separately.`;
+    }
     const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
     if (record.repoId && !repo) return `${handle} has no project, so it runs on ${HERE.this}.`;
     if (repo?.kind === "personal")
@@ -984,7 +991,7 @@ export class TaskPlacement {
   }
 
   /** The task once its own Runs on is `ask`, before it starts anywhere. */
-  withRunsOn(record: TaskRecord, ask: string | null): TaskRecord {
+  withRunsOn<T extends PlacementRecord>(record: T, ask: string | null): T {
     const { runs_on_ask: _now, ...shape } = record.shape ?? { kind: "unclear" as const };
     return { ...record, deviceId: null, shape: { ...shape, ...(ask ? { runs_on_ask: ask } : {}) } };
   }

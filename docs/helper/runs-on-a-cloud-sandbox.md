@@ -11,3 +11,11 @@ and a window or phone from before is still shown it in Runs in (`src/shared/cont
 A task whose Runs on names a cloud sandbox that cannot take it now waits as one whose computer is out of reach does,
 says why,
 and never runs on a computer instead.
+
+A review follows its builder there.
+It can be put on this computer alone (`this-mac`),
+because its builder's work comes home here and to no other computer.
+
+**Run on a computer** on the card that asks for a project's yes sends a review to this computer,
+and any other task where its project's Runs on says,
+or to Automatic where that is the cloud and another computer runs work (`CloudHolds.runOnComputer`).

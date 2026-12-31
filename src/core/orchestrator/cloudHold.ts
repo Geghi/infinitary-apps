@@ -158,17 +158,14 @@ export class CloudHolds {
   runOnComputer(arg: string): void {
     const [repoId = "", ...tasks] = arg.split("|");
     this.drawn.delete(cloudAskCardId(repoId));
-    const { machines, automaticPlacement } = this.core.options;
-    const computer =
-      automaticPlacement && (machines?.computers().length ?? 0) > 0
-        ? AUTOMATIC_COMPUTER
-        : RUNS_ON_THIS_MAC;
     for (const id of tasks) {
       const record = this.core.options.tasks.get(id);
       if (record?.status !== "open" || TaskService.isClosed(record)) continue;
       if (!this.core.placement.inCloud(record)) continue;
       const { placement } = this.core;
-      const ask = placement.inCloud(placement.withRunsOn(record, null)) ? computer : null;
+      const ask = placement.inCloud(placement.withRunsOn(record, null))
+        ? this.computerFor(record)
+        : null;
       this.core.options.tasks.updateFields(
         id,
         {
@@ -183,6 +180,18 @@ export class CloudHolds {
       placement.runsOnChanged(id);
     }
     void this.core.watch.sweepGates(this.core.now());
+  }
+
+  /** Where a task taken off the cloud runs: as its project says, or as if the cloud were not on the list. */
+  private computerFor(record: TaskRecord): string {
+    // The work of a review's builder comes home to this computer alone.
+    if (record.shape?.kind === "review") return RUNS_ON_THIS_MAC;
+    const { machines, automaticPlacement, repos } = this.core.options;
+    const project = repos.get(record.repoId ?? "")?.runsOn ?? RUNS_ON_THIS_MAC;
+    if (project !== CLOUD) return project;
+    return automaticPlacement && (machines?.computers().length ?? 0) > 0
+      ? AUTOMATIC_COMPUTER
+      : RUNS_ON_THIS_MAC;
   }
 
   private card(

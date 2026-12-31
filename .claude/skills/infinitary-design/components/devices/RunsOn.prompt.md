@@ -61,7 +61,7 @@ Each part of a parent task takes its parent's unless it has its own.
 When the project moves, a task with its own stays where the captain put it; one without follows the project.
 A started task finishes where it started, and Start again or a retry on a stronger model keeps the task's own.
 A task with no project can run there too ("on the mini, find out why its disk is full"): it works on that computer in a copy of this computer's default workspace, and merging its change merges here.
-The first mate refuses in plain words a started task, the personal workspace, a review, and a device that does not run work.
+The first mate refuses in plain words a started task, the personal workspace, a review (one its builder takes into the cloud may still go to the first mate's computer), and a device that does not run work.
 The task's record shows it read-only in Details (`../cards/TaskRecord.prompt.md`), and its cards name where it runs as below.
 
 **A card from there.**

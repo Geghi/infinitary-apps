@@ -976,8 +976,8 @@ export class RepoRegistry {
         else if (changes.runsIn !== undefined)
           this.db
             // i18n-exempt: SQL, never shown
-            .prepare("UPDATE repos SET runs_on = ?, runs_in = ? WHERE id = ?")
-            .run(repo.runsOn, changes.runsIn, id);
+            .prepare("UPDATE repos SET runs_in = ? WHERE id = ?")
+            .run(changes.runsIn, id);
         // An account belongs to its host: a project that moves to another host leaves its own
         // behind and takes the one chosen for the new host with the move, if any.
         const account =

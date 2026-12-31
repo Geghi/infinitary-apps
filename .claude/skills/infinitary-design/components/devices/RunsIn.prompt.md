@@ -2,7 +2,7 @@ Whether a project's crew runs its commands in a working copy, in a local contain
 
 **Runs in** stands right under Runs on (`RunsOn.prompt.md`) in the Tasks group of a project's page in Settings → Projects.
 Runs on names the computer; Runs in names the place on that computer.
-The personal workspace has no such row.
+The personal workspace has no such row, and it is left out while Runs on is Cloud sandbox.
 
 The title "Runs in", the description "Where its crewmates run their commands.
 In a container or a virtual machine, commands reach the network and the task’s own copy and folders, not the computer’s other files.

@@ -420,12 +420,11 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     offer.action === "project-settings"
       ? { ...(offer.value.changes as Record<string, unknown>) }
       : { runsOn: offer.value.deviceId };
-  if (offer.action === "project-settings" && changes.origin === null && previous.runsOn)
-    changes.runsOn = null;
   if (
     offer.action === "project-settings" &&
     typeof changes.origin === "string" &&
     !previous.origin &&
+    !previous.runsOn &&
     previous.kind === "project"
   )
     changes.runsOn = AUTOMATIC_COMPUTER;

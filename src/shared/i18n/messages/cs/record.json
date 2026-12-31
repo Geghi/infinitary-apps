@@ -1109,7 +1109,7 @@
   "recordRunsOnAutomatic": "Automaticky",
   "recordRunsOnAutomaticReason": "Váš první důstojník vybere počítač, až se tento úkol spustí. Úkol tam zůstane.",
   "recordRunsOnCloud": "Cloudový sandbox",
-  "recordRunsOnCloudSpent": "Cloudový sandbox · {provider}, zatím {spent}",
+  "recordRunsOnCloudSpent": "Cloudový sandbox\u2003{provider}, zatím {spent}",
   "recordRunsOnThisComputer": "Tento počítač",
   "recordShowCard": "Zobrazit kartu",
   "recordShowEarlier": {

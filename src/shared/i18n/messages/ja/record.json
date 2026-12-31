@@ -992,7 +992,7 @@
   "recordRunsOnAutomatic": "自動",
   "recordRunsOnAutomaticReason": "このタスクが始まるときに一等航海士がコンピューターを選びます。タスクはそこにとどまります。",
   "recordRunsOnCloud": "クラウドサンドボックス",
-  "recordRunsOnCloudSpent": "クラウドサンドボックス · {provider}、これまでに {spent}",
+  "recordRunsOnCloudSpent": "クラウドサンドボックス\u2003{provider}、これまでに {spent}",
   "recordRunsOnThisComputer": "このコンピューター",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {

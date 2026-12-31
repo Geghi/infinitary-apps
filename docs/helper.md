@@ -1735,7 +1735,7 @@ This placement applies in every build, without a development gate.
   `IntakeReviews.commissionReview` (`src/core/orchestrator/intakeReviews.ts`) copies the builder's recorded placement, not the project's current setting.
   Routing prefers another provider among that computer's subscriptions, never among the home's when the builder is elsewhere.
   With no suitable subscription there, the review cannot start; it never borrows a home subscription.
-  A separate placement request for a review is refused because its builder owns the choice.
+  A separate placement request for a review is refused because its builder owns the choice ([but for one from a cloud sandbox](helper/runs-on-a-cloud-sandbox.md)).
 - **Code to read.**
   `reviewFacts` asks the builder's computer for its committed head, complete changed-file list, change reading and files' tree id (`inf:working-copy:revision`).
   The head is the commit its working copy has checked out, which that computer names first (`inf:working-copy:status`); one that names no checkout answers its task branch's head.
@@ -2008,7 +2008,7 @@ The first mate sets it only from the captain's words, never by judging, and only
   A task's own Runs on wins; without one, a part takes its nearest parent's; without either, its project's (`TaskPlacement.ownRunsOn`, `runsOnFor`).
   It works in both directions: a task can run on Mac mini while its project runs here, or stay here while its project runs on Mac mini.
   The personal workspace always runs here, and has none; a project with no origin follows the same rules as any other.
-  A review has no independent choice: it follows the computer its builder actually uses, or runs in a cloud sandbox where its builder does.
+  A review has no independent choice: it follows the computer its builder actually uses or goes [into a cloud sandbox with it](helper/runs-on-a-cloud-sandbox.md).
   A task with no project runs here unless the captain asks, and has no project to follow: it runs on a computer only by its own Runs on, or its parent's.
   Work the first mate declares on a project's folder itself runs here, where the folder is, and has none (`docs/task-record.md`, "A folder a merge left behind").
 - **What each side is told** (INF-567).

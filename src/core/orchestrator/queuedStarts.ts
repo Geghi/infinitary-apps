@@ -288,7 +288,10 @@ export class QueuedStarts {
       // A task that waits for its computer chooses its model once that
       // computer is back, among its own subscriptions.
       const automatic = this.core.placement.automaticFor(record);
-      if (!automatic) this.core.options.tasks.placement.setPlacementWait(taskId, null);
+      const cloud = startsAt === CLOUD;
+      // A cloud task keeps its wait until its account answered below: the card that asks for a yes is
+      // drawn from the tasks that wait (`CloudHolds.refresh`), which another sweep may read meanwhile.
+      if (!automatic && !cloud) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       // A Start past a reasoning wait that lost its computer is still past it.
       const ignoreAsk =
         options.ignoreAsk ||
@@ -299,9 +302,11 @@ export class QueuedStarts {
       // Nor for one whose source's work is still on its way home.
       if (heldForSourceHome(this.core, taskId, record, ignoreAsk)) return;
       // Nor on a computer for one whose Runs on names a cloud sandbox that cannot take it now.
-      const cloud = startsAt === CLOUD;
-      if (cloud && (await this.cloud.held(record, ignoreAsk))) return;
-      if (cloud && moved()) return this.dispatchOnce(taskId, options);
+      if (cloud) {
+        if (await this.cloud.held(record, ignoreAsk)) return;
+        if (moved()) return this.dispatchOnce(taskId, options);
+        this.core.options.tasks.placement.setPlacementWait(taskId, null);
+      }
       const repo = record.repoId ? this.core.options.repos.get(record.repoId) : undefined;
       // The captain's pictures its brief will carry: a model that takes text only is skipped.
       const images = briefCarriesPictures(

@@ -14,6 +14,9 @@ import { scratchDir } from "./scratchDirs";
 
 export const CODEX = { provider: "openai-codex", id: "gpt-6.1-sol" };
 
+/** The one account, as the person connected it. */
+export const BOAT = { id: "boat", provider: "boat", ref: "k" } as const;
+
 /**
  * A crew with one account at a cloud sandbox provider and a project whose
  * code may not go there yet: the real choice of account, its real tables and
@@ -22,7 +25,9 @@ export const CODEX = { provider: "openai-codex", id: "gpt-6.1-sol" };
  */
 export function cloudCrew(extras: SetupExtras = {}) {
   /** What the integrations' own settings say. */
-  const account = { paused: false };
+  const account = { paused: false, served: true };
+  /** Set, it holds the account's answer to a start until it settles, as a slow read of one would. */
+  const slow: { answer?: Promise<void> } = {};
   const opened: string[] = [];
   const dataDir = scratchDir("cloud-crew-");
   let cloud: CloudSandboxes | undefined;
@@ -38,18 +43,14 @@ export function cloudCrew(extras: SetupExtras = {}) {
     },
     ...extras,
     cloud: (db) => {
-      new CloudConnectionStore(db, () => Date.now()).add({
-        id: "boat",
-        provider: "boat",
-        ref: "k",
-      });
+      new CloudConnectionStore(db, () => Date.now()).add(BOAT);
       cloud = cloudSandboxes({
         db,
         dataDir,
         resourcesDir: ".",
         secrets: { shown: () => true, registerBroker: () => {} } as never,
         taskOf: (id) => cloudTask(h.tasks.get(id)),
-        standing: () => ({ name: "boat.dev", paused: account.paused, served: true }),
+        standing: () => ({ name: "boat.dev", paused: account.paused, served: account.served }),
         environments: () => ({}) as never,
         changed: () => h.supervisor.starts.cloud.recheck(),
         now: () => Date.now(),
@@ -58,7 +59,10 @@ export function cloudCrew(extras: SetupExtras = {}) {
       return cloud;
     },
     environments: {
-      refusal: async (_runtime, taskId) => accounts().clouds.refusal(taskId),
+      refusal: async (_runtime, taskId) => {
+        await slow.answer;
+        return accounts().clouds.refusal(taskId);
+      },
       open: async ({ taskId, runtime }) => {
         if (runtime !== CLOUD) throw new Error(`A ${runtime} was opened.`);
         opened.push(taskId);
@@ -76,8 +80,16 @@ export function cloudCrew(extras: SetupExtras = {}) {
     ...h,
     account,
     accounts,
+    /** The kept accounts themselves, for a change no window makes. */
+    store: new CloudConnectionStore(h.db, () => Date.now()),
+    slow,
     opened,
-    queue: (id: string, title: string, runsOn?: string) =>
+    queue: (
+      id: string,
+      title: string,
+      runsOn?: string,
+      under?: { parentId: string; kind?: "review" },
+    ) =>
       seedTask(h.tasks, {
         id,
         title,
@@ -85,7 +97,8 @@ export function cloudCrew(extras: SetupExtras = {}) {
         prompt: title,
         status: "queued",
         startPolicy: "when-ready",
-        shape: { kind: "fix", ...(runsOn ? { runs_on_ask: runsOn } : {}) },
+        ...(under ? { parentId: under.parentId } : {}),
+        shape: { kind: under?.kind ?? "fix", ...(runsOn ? { runs_on_ask: runsOn } : {}) },
       }),
     /** The person's words on one task, as update_task writes them; false where the app refuses them. */
     name: (id: string, ask: string | null): boolean => {
