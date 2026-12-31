@@ -12,16 +12,19 @@ import type { FileSnapshot } from "@shared/files";
 import { pathRulesOf } from "../folderMove/pathRules";
 import { type AppPaths, crewmateCardPicturesDir } from "../paths";
 import type { FileRouter } from "./fileRouter";
+import { pieceBytes } from "./keptCopies";
 
 /**
  * The home's side of handing over a card's file (docs/card-authoring.md,
- * "Files for the captain"): a window whose Save the captain clicked, or a
- * phone whose Open the captain pressed (docs/ios.md, "Files on a card"), asks
- * for the file a piece at a time (`inf:cards:file`), and this reads it from
- * wherever its kept copy is - the home's own card copies, or a computer that
- * runs work, where it is set aside and read by the file orders
- * (docs/files.md). Nothing is read before that click or press, and nothing is
- * kept here once the last piece is served. A file may hold secrets: nothing here reads it into words or a log.
+ * "Files for the captain"): a window whose Save the captain clicked on a
+ * computer that keeps no copy of its own (`KeptCopies`), or a phone whose
+ * Open the captain pressed (docs/ios.md, "Files on a card"), asks for the
+ * file a piece at a time (`inf:cards:file`), and this reads it from wherever
+ * its kept copy is - the home's own card copies, or a computer that runs
+ * work, where it is set aside and read by the file orders (docs/files.md).
+ * Nothing is read before that click or press, and nothing is kept here once
+ * the last piece is served. A file may hold secrets: nothing here reads it
+ * into words or a log.
  */
 
 /** How long a copy set aside on another computer waits for the next piece before it is let go. */
@@ -101,9 +104,7 @@ export class CardFileReads {
       const { size } = await handle.stat();
       if (size !== file.bytes)
         throw new Error(`The kept copy of ${file.name} changed. Ask for the file again.`);
-      const piece = Buffer.alloc(Math.max(0, Math.min(CARD_FILE_PIECE_BYTES, size - offset)));
-      if (piece.length > 0) await handle.read(piece, 0, piece.length, offset);
-      return piece;
+      return await pieceBytes(handle, size, offset);
     } finally {
       await handle.close();
     }
