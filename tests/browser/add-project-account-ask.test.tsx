@@ -1,4 +1,3 @@
-import * as m from "@shared/i18n/messages.generated";
 import type { ProjectAccountOffer } from "@shared/repos";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -25,7 +24,7 @@ const offers: Record<string, ProjectAccountOffer> = {
 
 test("asks before saving, starts each folder on its own proposal, answers from the keyboard and lets Escape close only the question", async () => {
   const bridge = fakeBridge(freshHome());
-  const picks = [FIRST, SECOND, SECOND];
+  const picks = [FIRST, FIRST, SECOND];
   bridge.answer("inf:app:choose-folder", () => picks.shift() ?? null);
   bridge.answer("inf:projects:account-offer", (spec) =>
     spec.kind === "adopt" ? (offers[spec.path] ?? null) : null,
@@ -54,18 +53,24 @@ test("asks before saving, starts each folder on its own proposal, answers from t
   expect(document.activeElement).toBe(folder);
   expect(bridge.requests<"inf:repos:setup">("inf:repos:setup")).toEqual([]);
 
-  // A second folder, inside another project, starts on that project's account.
+  // Another folder is picked while the first question is still open: the question starts on that folder's own proposal.
   await userEvent.click(folder);
-  const next = await shown("[data-add-project-account-ask]");
-  expect(next.querySelector("select")?.value).toBe("acct_a");
+  const first = await shown("[data-add-project-account-ask]");
+  expect(first.querySelector("select")?.value).toBe("acct_b");
+  await userEvent.click(folder);
+  await expect
+    .poll(
+      () =>
+        document.querySelector<HTMLSelectElement>("[data-add-project-account-ask] select")?.value,
+    )
+    .toBe("acct_a");
 
-  // The keyboard picks any account and Add saves with that choice.
-  next.querySelector("select")?.focus();
-  await userEvent.selectOptions(
-    page.getByRole("combobox", { name: m.settingsAddProjectAccount() }),
-    m.settingsProjectsAccountAny(),
-  );
-  await userEvent.click(page.getByRole("button", { name: m.settingsAddProjectAdd(), exact: true }));
+  // Key presses alone answer it: Down twice from Claude Work reaches Any account, Tab goes to Add, Enter saves.
+  const second = document.querySelector<HTMLSelectElement>("[data-add-project-account-ask] select");
+  second?.focus();
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  expect(second?.value).toBe("");
+  await userEvent.keyboard("{Tab}{Enter}");
   await expect
     .poll(() => bridge.requests<"inf:repos:setup">("inf:repos:setup").map(([spec]) => spec))
     .toEqual([{ kind: "adopt", path: SECOND, projectAccount: null }]);
