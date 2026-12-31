@@ -186,7 +186,7 @@ Eine begonnene Aufgabe bleibt bei ihrem Anbieter.
 
 Der API-Schlüssel bleibt in [Geheimnisse](/de/secrets/) auf dem Computer, auf dem dein erster Offizier lebt, deshalb führt dieser Computer diese Aufgaben aus.
 Er muss vorerst ein Mac oder ein Linux-Computer sein.
-Modelle, deren eigene Werkzeuge nur auf dem Computer funktionieren, wie die von Claude, übernehmen dort keine Aufgaben.
+Modelle von Antigravity können dort nicht arbeiten.
 
 ## Auf ein Projekt konzentrieren {#focus-on-one-project}
 

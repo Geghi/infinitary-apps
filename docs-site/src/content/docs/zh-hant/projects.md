@@ -186,7 +186,7 @@ Antigravity 直接在電腦上執行指令，所以不會接手這類專案的�
 
 API 金鑰保存在你的大副所在電腦的[機密](/zh-hant/secrets/)中，所以這些任務由那台電腦執行。
 目前它必須是 Mac 或 Linux 電腦。
-自帶工具只能在電腦上使用的模型（例如 Claude 的模型）不會在那裡接任務。
+Antigravity 模型無法在那裡工作。
 
 ## 聚焦在一個專案 {#focus-on-one-project}
 
