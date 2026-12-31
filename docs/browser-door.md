@@ -372,7 +372,8 @@ and `src/web/openingState.bounded.test.ts` runs every order of up to five of the
 
 - **The count.**
   The page's facts carry each file the window needs to draw with its bytes in the packed copy.
-  The script counts a file when the browser reports it finished, so nothing is downloaded a second time to be counted, and the count moves file by file.
+  The script counts a file when the browser reports it finished, one kept from an earlier visit included, so nothing is downloaded a second time to be counted, and the count moves file by file.
+  The page names the script before every other file, so a slow connection brings it first.
 - **Whether the computer answers.**
   Until the window can be read, the script asks the door every three seconds for its own file's headers alone.
   Once the bridge dials, only the connection's own answer says the computer can be used.

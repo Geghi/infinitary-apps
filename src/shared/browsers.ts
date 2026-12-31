@@ -221,7 +221,7 @@ export const browserPageFactsSchema = z.strictObject({
     .min(1)
     .max(16),
   styles: z.array(z.string().regex(/^\/[A-Za-z0-9_./-]+$/)).max(16),
-  /** Each file the page loads before the window can draw, with the bytes the door sends for it. */
+  /** Each file the page loads before the window can draw, with its bytes in the door's packed copy. */
   files: z
     .array(
       z.strictObject({

@@ -85,7 +85,8 @@ async function counted(tab: Page, ...arrived: string[]): Promise<string> {
     () => JSON.parse(document.getElementById("inf-browser-page")?.textContent ?? "{}").files,
   );
   const sum = (of: typeof files) => of.reduce((bytes, file) => bytes + file.bytes, 0);
-  const share = sum(files.filter(({ path }) => arrived.includes(path))) / sum(files);
+  const share =
+    sum(files.filter(({ path }) => arrived.some((name) => path.endsWith(name)))) / sum(files);
   return m.devicesBrowserOpeningLoading({ percent: String(Math.floor(share * 100)) });
 }
 
@@ -108,9 +109,11 @@ test("a slow start names the computer, counts what arrives once, and gives way t
   const computer = await keptName(tab);
   await expect(line(tab)).toHaveText(m.phoneReachReaching({ computer }));
   await expect(line(tab)).toHaveText(await counted(tab));
-  // The bridge arrives, asks for the window's own files, and is counted.
-  await expect.poll(() => held.length).toBe(1);
-  await held.shift()?.continue();
+  // The bridge arrives before the window's own files, and is counted.
+  const bridge = () => held.findIndex((route) => route.request().url().endsWith("/web/bridge.js"));
+  await expect.poll(bridge).not.toBe(-1);
+  const [first] = held.splice(bridge(), 1);
+  await first?.continue();
   await expect(line(tab)).toHaveText(await counted(tab, "/web/bridge.js"));
   await expect(screen(tab)).toBeVisible();
 

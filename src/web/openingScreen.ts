@@ -162,12 +162,17 @@ class OpeningScreen {
       }
     });
     seen.observe({ type: "resource", buffered: true });
-    // The window waits for its style sheets, and a browser need not time one it had in memory.
+    // Safari times a file it kept from an earlier visit with no body, as it does one that failed.
     document.addEventListener(
       "load",
       ({ target }) => {
-        if (target instanceof HTMLLinkElement && target.rel === "stylesheet")
-          this.feed({ t: "arrived", path: new URL(target.href).pathname });
+        const address =
+          target instanceof HTMLLinkElement
+            ? target.href
+            : target instanceof HTMLScriptElement
+              ? target.src
+              : "";
+        if (address) this.feed({ t: "arrived", path: new URL(address).pathname });
       },
       { capture: true },
     );

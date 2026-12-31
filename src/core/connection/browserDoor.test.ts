@@ -256,7 +256,7 @@ describe("the browser door", () => {
   });
 
   // From the captain's ask for a loading state in place of a black screen: the first answer alone
-  // draws and says it, and names each file with the bytes the door then sends for it.
+  // draws and says it, and names each file with the bytes the door then sends for it, packed.
   it("answers with the opening screen, and the size of every file it counts", async () => {
     const { port, pairing } = await opened();
     pairing.invite();
