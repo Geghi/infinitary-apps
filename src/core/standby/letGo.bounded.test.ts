@@ -243,13 +243,17 @@ describe("letting go of the changes that wait for a copy", () => {
     expect(mostRemoved).toBeLessThan(MOST_REMOVED_A_TURN);
   });
 
-  it("kept changes a stop left on their way out are gone after the next start, with no copy named", async () => {
+  it("what a stop left is gone after the next start with no copy named, a staged copy at once", async () => {
     const at = home([]);
     for (const folder of ["log", "going-left"]) {
       mkdirSync(join(at.stagingDir, folder), { recursive: true });
       writeFileSync(join(at.stagingDir, folder, "1"), "pages");
     }
+    // Windows refuses a read-only staged copy to any but the removal done at once (issue #2801).
+    mkdirSync(join(at.stagingDir, "now"));
+    writeFileSync(join(at.stagingDir, "now", "a.pack"), "pack", { mode: 0o444 });
     at.s.start();
+    expect(readdirSync(at.stagingDir)).not.toContain("now");
     await vi.waitFor(() => expect(readdirSync(at.stagingDir)).toEqual([]), { interval: 10 });
   });
 });
