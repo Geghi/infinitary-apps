@@ -51,14 +51,6 @@ export type SqliteThread = {
   /** The statements, in order, in one transaction. */
   write(handle: number, statements: readonly SqliteStatement[]): Promise<void>;
   close(handle: number): Promise<void>;
-  /**
-   * Writes a database's file anew from its rows alone: SQLite otherwise leaves
-   * the bytes of a row rewritten or removed in it until something needs their
-   * room. No other connection may write meanwhile. It needs room on the disk
-   * for the file twice over, which its caller looks at first: a write that
-   * runs out leaves the file as it was, and a log that long beside it.
-   */
-  writeAnew(path: string): Promise<void>;
   /** A look at a file (`SessionFileLook`), read on the thread. */
   read: SessionFileLook;
 };
@@ -73,6 +65,18 @@ export type LogFolding = {
    * Mac, where the whole fold took 50 to 200.
    */
   foldLog(path: string, from: number): Promise<FoldedLog>;
+};
+
+/** The one ask of the thread that replaces a database's whole file (`cleanSavedAddressesOffThread`). */
+export type FileRewriting = {
+  /**
+   * Writes a database's file anew from its rows alone: SQLite otherwise leaves
+   * the bytes of a row rewritten or removed in it until something needs their
+   * room. No other connection may write meanwhile. It needs room on the disk
+   * for the file twice over, which its caller looks at first: a write that
+   * runs out leaves the file as it was, and a log that long beside it.
+   */
+  writeAnew(path: string): Promise<void>;
 };
 
 /** A write-ahead log's length in frames, and how many of them, from its first, are in the database's file. */
@@ -229,7 +233,7 @@ export function sqliteEntry(): string {
   return unpackedAsarPath(resolved) ?? resolved;
 }
 
-class SqliteWorker implements SqliteThread, LogFolding {
+class SqliteWorker implements SqliteThread, LogFolding, FileRewriting {
   private worker: Worker | undefined;
   private id = 0;
   private readonly waiting = new Map<
@@ -313,7 +317,7 @@ class SqliteWorker implements SqliteThread, LogFolding {
 let shared: SqliteWorker | undefined;
 
 /** The process's one database thread, started at its first ask. */
-export function sqliteThread(): SqliteThread & LogFolding {
+export function sqliteThread(): SqliteThread & LogFolding & FileRewriting {
   shared ??= new SqliteWorker();
   return shared;
 }
