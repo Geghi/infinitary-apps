@@ -954,6 +954,7 @@
         "!src/core/workspace/unmergedWork.bounded.test.ts",
         "!src/core/workspace/unmarkedBranch.bounded.test.ts",
         "!src/core/workspace/workMove.test.ts",
+        "!src/core/workspace/workMove.links.integration.test.ts",
         "!src/main/host/darwinKeychain.scratch.test.ts",
         "!src/main/host/darwinSecretCustody.scratch.test.ts",
         "!src/main/host/darwinFreshAuthentication.test.ts",
