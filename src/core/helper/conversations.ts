@@ -161,6 +161,9 @@ export async function bindHere(
     (provider ? vault?.list(provider).find((account) => serving(account.id))?.id : undefined);
   if (!own && provider && vault?.list(provider).some((account) => serves(account.id)))
     throw new UseOnLeftOut();
+  // The login with no account is another login than the one a project fixed.
+  if (!own && binding.project !== undefined && binding.projectAccount !== undefined)
+    throw new UseOnLeftOut();
   if (binding.backend === "claude")
     return { backend: "claude", accountId: own ?? CLAUDE_LOGIN_HERE };
   if (!vault || !own) throw new Error(noSignInHere(binding.provider));

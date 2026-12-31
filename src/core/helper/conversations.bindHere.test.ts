@@ -162,6 +162,37 @@ describe("binding work of a project that fixed one account on a computer that ru
     ).rejects.toBeInstanceOf(UseOnLeftOut);
   });
 
+  it("refuses when the fixed account is paused there and no other account is, never on the login with no account", async () => {
+    const { ids, accounts } = await here([90]);
+    accounts.vault.setEnabled(ids[0] as string, false);
+    await expect(
+      bindHere(
+        { backend: "claude", project: "infinitary", projectAccount: ids[0] as string },
+        accounts,
+        OPUS,
+      ),
+    ).rejects.toBeInstanceOf(UseOnLeftOut);
+  });
+
+  it("refuses when the fixed account was removed there and no other account is", async () => {
+    const { ids, accounts } = await here([90]);
+    await accounts.vault.remove(ids[0] as string);
+    await expect(
+      bindHere(
+        { backend: "claude", project: "infinitary", projectAccount: ids[0] as string },
+        accounts,
+        OPUS,
+      ),
+    ).rejects.toBeInstanceOf(UseOnLeftOut);
+  });
+
+  it("still binds the login with no account for a project that fixed none, on a computer with no account", async () => {
+    const { accounts } = await here([]);
+    await expect(
+      bindHere({ backend: "claude", project: "infinitary" }, accounts, OPUS),
+    ).resolves.toEqual({ backend: "claude", accountId: CLAUDE_LOGIN_HERE });
+  });
+
   it("refuses when the fixed account's own Use on leaves the project out", async () => {
     const { ids, accounts } = await here([90, 20]);
     accounts.vault.setUseOn(ids[1] as string, ["acme-api"]);

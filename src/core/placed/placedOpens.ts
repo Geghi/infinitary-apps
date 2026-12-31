@@ -114,12 +114,19 @@ export class PlacedOpens {
   /**
    * The account a project fixed, as that computer names it: its id there, or
    * empty when the account lives elsewhere, so nothing there may bind. None
-   * for a project without one, and for a computer that does not list
-   * `project-account`, which the home never places such work on.
+   * for a project without one. A computer that does not list `project-account`
+   * cannot keep the restriction, so the open is refused there and the home
+   * waits or places the work again, never on an unrestricted open.
    */
   private fixedAccountThere(deviceId: string, project: string | undefined): string | undefined {
     const fixed = project ? this.options.projectFixedAccount?.(project) : undefined;
-    if (fixed === undefined || !this.reach.listsChange(deviceId, PROJECT_ACCOUNT)) return undefined;
+    if (fixed === undefined) return undefined;
+    if (!this.reach.listsChange(deviceId, PROJECT_ACCOUNT))
+      throw new ComputerBehindError(
+        `${this.reach.nameOf(deviceId)} must be updated before it can run work of a project that fixed an account.`,
+        deviceId,
+        PROJECT_ACCOUNT,
+      );
     return accountOnComputer(fixed, deviceId);
   }
 
