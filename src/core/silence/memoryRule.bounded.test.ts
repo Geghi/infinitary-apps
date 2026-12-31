@@ -140,7 +140,7 @@ function judged(shapes: readonly Shape[]) {
 
 it("stops only programs of one task, never one that must go on, a run only at twice its size, and the most of what it may, in every tree of up to 3 programs", () => {
   let tried = 0;
-  const stops = { whole: 0, singles: 0, run: 0, partOfShell: 0 };
+  const stops = { whole: 0, singles: 0, run: 0, partOfShell: 0, underSession: 0 };
   const wrong: string[] = [];
   for (const count of [1, 2, 3])
     for (const shapes of trees(count)) {
@@ -209,14 +209,19 @@ it("stops only programs of one task, never one that must go on, a run only at tw
             owners.size === 1 &&
             owners.has(facts.at(shell)?.role.slice(-1) ?? "") &&
             facts.runOf(pid) === undefined &&
-            !above.some((one) => facts.at(one)?.role === "session A") &&
+            !above.some((one) => inGroup.includes(one) && facts.at(one)?.role === "session A") &&
             !pids.some((one) => facts.kept(one) && facts.chain(one).includes(pid))
           );
         });
         const units = own.reduce((sum, pid) => sum + (facts.at(pid)?.units ?? 0), 0);
         if (own.length === 0) continue;
         if (!stop || stop.heldBytes < units * UNIT) fail("rule 6, one by one");
-        else if (own.length < inGroup.length) stops.partOfShell += 1;
+        else if (own.length < inGroup.length) {
+          stops.partOfShell += 1;
+          // A Claude command: its shell leads a group of its own below the session.
+          if (facts.chain(shell).some((one) => facts.at(one)?.role === "session A"))
+            stops.underSession += 1;
+        }
       }
       for (const run of pids.filter((pid) => facts.at(pid)?.role === "run A")) {
         const members = pids.filter((pid) => facts.runOf(pid) === run);
