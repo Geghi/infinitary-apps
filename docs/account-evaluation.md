@@ -734,7 +734,11 @@ as the first mate's own conversation holds them;
 after the conversation let the choice go,
 so the first mate has to read the note's place from the picks card or the run card (`docs/card-threads.md`,
 "Pointing at a card").
-`tests/note-place-eval.test.ts` checks the served note's place in each case and the typed scorer with no model.
+`tests/note-place-eval.test.ts` checks the served note's place in each case,
+that each case serving the choice names the fences marking its run card's words apart from its turn,
+as its run sheet needs,
+and the typed scorer,
+with no model.
 
 ## Keep correction evaluation
 
