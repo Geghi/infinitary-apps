@@ -105,18 +105,26 @@ export type PushOwner = {
 };
 
 /**
+ * Git's words for a host that answered and refused: each ref it names, any 4xx, and a sign-in
+ * or key that is missing or not let in. Git ends these and a dropped connection with the same
+ * exit codes.
+ */
+const REFUSED =
+  // i18n-exempt: git's, SSH's and the host's own words, matched and never shown
+  /^ ! \[(remote )?rejected\]|The requested URL returned error: 4\d\d\b|repository '[^']+' not found|^ERROR: (Repository not found|Permission to \S+ denied)|Permission denied \(|Authentication failed for|could not read (Username|Password) for/m;
+
+/**
  * Whether the host never said what it did with a push: the time limit or a signal cut it, git
- * could not start, or the connection dropped. Over HTTPS git ends a dropped push with the exit
- * code of a refused one, so only its words tell the two apart, and a refusal names each ref.
+ * could not start, the connection dropped or the host itself failed.
  */
 function unanswered(caught: unknown): boolean {
   const { code, stderr } = caught as { code?: unknown; stderr?: unknown };
-  if (fetchFailureKind(caught) === "timeout" || (code !== undefined && code !== 1)) return true;
+  if (fetchFailureKind(caught) === "timeout") return true;
+  const words = typeof stderr === "string" ? stderr : "";
+  if (REFUSED.test(words)) return false;
+  // i18n-exempt: git's own words, matched and never shown
   return (
-    typeof stderr === "string" &&
-    // i18n-exempt: git's own words, matched and never shown
-    stderr.includes("the remote end hung up unexpectedly") &&
-    !/^ ! \[(remote )?rejected\]/m.test(stderr)
+    (code !== undefined && code !== 1) || words.includes("the remote end hung up unexpectedly")
   );
 }
 

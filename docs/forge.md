@@ -4668,7 +4668,11 @@ It goes on only while all of this holds:
 - the project's folder still holds the last commit.
 
 Anything else starts at the first change.
-A listing that fails says nothing either way, so the try ends and keeps its place once; when the next listing fails too, that try starts at the first change.
+A listing that fails says nothing either way, so the place is kept however long the project cannot be reached.
+The first such try ends there;
+each later one combines from the first change while the place stays,
+so a host that never answers a listing still gets its batch,
+and the place of the try that got furthest is the one kept.
 Changes left out or waiting since the last carried one are read again.
 The place is kept in memory alone, so a restart starts at the first change, and it is dropped once the combine ends.
 It covers the batch's own combine and a held batch's early run; a new batch forms from the waiting batch's tip, which keeps its own place ("The waiting batch's tip").
@@ -4683,7 +4687,12 @@ So the app saves what it combined before it pushes: the version, the branch, the
 A push that fails is read back from the host.
 A branch at that version counts as pushed, and its pull request opens.
 One that got no answer and is not there is sent once more in the same turn, and after that again at each pass (`resumePush`), as is one the app closed on; nothing is combined a second time for it.
-A push got no answer when the limit cut it, when git could not start, or when the connection dropped, which over HTTPS only git's words tell from a refusal (`unanswered`).
+A push got no answer when the limit cut it, when git could not start, when the connection dropped or when the host itself failed, such as a 503.
+Git ends those and a refusal with the same exit codes,
+so its words tell them apart:
+a ref it names as rejected,
+any 4xx answer,
+or a sign-in or key that is missing or not let in is a refusal (`unanswered`).
 The log then says that the answer is not known yet and what the next pass does.
 A push the host refuses is forgotten, and the next pass combines again over what the host holds.
 A kept push is forgotten too once it no longer stands for the line and the open batch:

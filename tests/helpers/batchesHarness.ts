@@ -494,10 +494,11 @@ function standInHost(ways: MergeWays) {
  */
 export type PushCut = "landed" | "lands-later" | "lost";
 /**
- * How git says a push got no answer: stopped by the time limit, or the connection dropped, which
- * git over SSH ends with one exit code and git over HTTPS with the code of a refused push.
+ * How git says a push got no answer: stopped by the time limit, the host failed before it took
+ * the push, or the connection dropped, which git over SSH ends with one exit code and git over
+ * HTTPS with the code of a refused push.
  */
-export type PushSilence = "limit" | "ssh" | "https";
+export type PushSilence = "limit" | "ssh" | "https" | "unavailable";
 const SILENCES: Record<PushSilence, { killed?: true; code: number | null; stderr: string }> = {
   limit: { killed: true, code: null, stderr: "" },
   ssh: {
@@ -512,6 +513,11 @@ const SILENCES: Record<PushSilence, { killed?: true; code: number | null; stderr
       "send-pack: unexpected disconnect while reading sideband packet",
       "fatal: the remote end hung up unexpectedly",
     ].join("\n"),
+  },
+  unavailable: {
+    code: 128,
+    stderr:
+      "fatal: unable to access 'https://github.com/acme/meter.git/': The requested URL returned error: 503",
   },
 };
 /** A read a pass makes that a test can keep waiting (`slowRead`). */
@@ -617,7 +623,7 @@ export function setup(
   const lostCredit = new Map<string, CreditPerson[]>();
   /** Whether a push leaves the app and never comes back, as when it stops or the network drops. */
   let pushesStop = false;
-  let pushRefusal: string | undefined;
+  let pushRefusal: { code: number; stderr: string } | undefined;
   /** How each of the next pushes ends when the time limit cuts it, as `cutPushes` says. */
   const cuts: PushCut[] = [];
   let silence: PushSilence = "limit";
@@ -923,11 +929,11 @@ export function setup(
         heard.pushTries.push({ branch: input.branch, head: input.head });
         if (pushesStop) throw new Error("the push did not come back");
         // As `runGitProcess` rejects a push the host refused.
-        if (pushRefusal !== undefined)
-          throw Object.assign(new Error(`Command failed: git push --quiet\n${pushRefusal}`), {
-            code: 1,
-            stderr: pushRefusal,
-          });
+        if (pushRefusal)
+          throw Object.assign(
+            new Error(`Command failed: git push --quiet\n${pushRefusal.stderr}`),
+            pushRefusal,
+          );
         // The lease: a branch that is not where the app last pushed it is refused.
         if ((host.branches.get(input.branch) ?? null) !== input.expected)
           throw new Error(`stale info: ${input.branch} is not at ${input.expected}`);
@@ -1030,9 +1036,9 @@ export function setup(
     stopPushes(stop: boolean) {
       pushesStop = stop;
     },
-    /** Every push is refused, git writing `stderr`; undefined takes them again. */
-    refusePushes(stderr: string | undefined) {
-      pushRefusal = stderr;
+    /** Every push is refused, git writing `stderr` and ending with `code`; undefined takes them again. */
+    refusePushes(stderr: string | undefined, code = 1) {
+      pushRefusal = stderr === undefined ? undefined : { code, stderr };
     },
     /** The next pushes are cut at the time limit, each ending as named. */
     cutPushes(...ends: PushCut[]) {

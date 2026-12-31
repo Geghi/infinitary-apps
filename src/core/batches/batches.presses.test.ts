@@ -364,7 +364,7 @@ describe("a batch whose push the time limit cut", () => {
 
   // Intent: the ask to check that a failed push never loses the combine behind it, after a batch
   // was combined again for two minutes when its push failed.
-  it.each(["limit", "ssh", "https"] as const)(
+  it.each(["limit", "ssh", "https", "unavailable"] as const)(
     "reads back and sends again a push that got no answer (%s), and combines nothing again",
     async (how) => {
       const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -385,6 +385,42 @@ describe("a batch whose push the time limit cut", () => {
       ]);
     },
   );
+
+  // Intent: a push the host refuses is forgotten, and a Start now says why at once (docs/forge.md,
+  // "A push that is cut"), whichever exit code git ends the refusal with. Each is what git 2 or
+  // OpenSSH wrote for it.
+  it.each([
+    {
+      refused: "at the first request",
+      code: 128,
+      reason:
+        "fatal: unable to access 'https://github.com/acme/meter.git/': The requested URL returned error: 403",
+      after: [],
+    },
+    {
+      refused: "for its key",
+      code: 128,
+      reason: "git@github.com: Permission denied (publickey).",
+      after: ["fatal: Could not read from remote repository."],
+    },
+    {
+      refused: "as it was sent",
+      code: 1,
+      reason: "error: RPC failed; HTTP 413 curl 22 The requested URL returned error: 413",
+      after: [
+        "send-pack: unexpected disconnect while reading sideband packet",
+        "fatal: the remote end hung up unexpectedly",
+      ],
+    },
+  ])("fails a Start now at once when the push was refused $refused", async (refusal) => {
+    const home = await gapRunning();
+    home.refusePushes([refusal.reason, ...refusal.after].join("\n"), refusal.code);
+    await home.batches.control(REPO, { control: "start-now" });
+    await home.pass();
+    expect(home.record().pushing).toBeUndefined();
+    expect(shown(home).starting).toBeUndefined();
+    expect(shown(home).startFailed?.reason).toContain(refusal.reason.replace("git@", ""));
+  });
 
   it("keeps the combined batch while the branch cannot be read back after a refusal", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});

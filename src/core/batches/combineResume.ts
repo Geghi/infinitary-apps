@@ -59,8 +59,11 @@ export function resumed(
     const own = !Object.keys(input).some((name) => OWN_PLACE.has(name));
     const key = own ? keyOf(input) : "";
     const kept = points.get(key);
-    const from = kept && (await stands(kept, input, points));
-    if (kept && !from) points.delete(key);
+    const found = kept && (await look(kept, input, points));
+    if (found === "moved") points.delete(key);
+    const from = found === "stands" ? kept : undefined;
+    // Its place waits out the outage while this try starts at the first change.
+    const unread = found === "unread" ? kept : undefined;
     let last: CombineSoFar | undefined;
     let point: CombinePoint | undefined = from;
     const before = from ?? { leftOut: [], waiting: [], refs: new Map<string, string | null>() };
@@ -103,7 +106,9 @@ export function resumed(
         : result;
     } catch (caught) {
       // The record or a task may have answered otherwise while the combine ran.
-      if (point && keyOf(input) === key) keep(point);
+      const further = (point?.members.length ?? 0) > (unread?.members.length ?? 0);
+      const next = further ? point : (unread ?? point);
+      if (next && keyOf(input) === key) keep(next);
       else points.delete(key);
       const change = last && input.changes[decided(last) - (input.tip?.length ?? 0)];
       throw whileAt(caught, combining(input, change, last, from));
@@ -138,17 +143,17 @@ function joined(
 }
 
 /**
- * The point, while everything it was read from is where it was. A listing that fails says nothing
- * moved, so the point waits for the next try once; failed again, the combine starts over, or a
- * host that lists no refs would keep it from ever ending.
+ * Whether everything the point was read from is where it was. A listing that fails says nothing
+ * moved, so the point stays: the first such try ends there, and later ones combine from the first
+ * change beside it, or a host that lists no refs would keep the combine from ever ending.
  */
-async function stands(
+async function look(
   point: CombinePoint,
   input: CombineInput,
   points: Map<string, CombinePoint>,
-): Promise<CombinePoint | undefined> {
+): Promise<"stands" | "moved" | "unread"> {
   const head = point.members.at(-1)?.commit;
-  if (!head || !(await readable(input.repoDir, head))) return undefined;
+  if (!head || !(await readable(input.repoDir, head))) return "moved";
   const refs = new Map(point.refs);
   for (const change of input.changes.slice(decided(point)))
     if (!refs.has(refOf(change))) refs.set(refOf(change), change.head);
@@ -163,12 +168,12 @@ async function stands(
     // i18n-exempt: for the app's log, never shown to a person
     throw whileAt(caught, "reading whether a branch moved, to go on with a combine");
   });
-  if (listed === undefined) return undefined;
+  if (listed === undefined) return "unread";
   const now = new Map(
     listed.split("\n").map((line): [string, string] => {
       const [sha = "", ref = ""] = line.split("\t");
       return [ref, sha];
     }),
   );
-  return names.every((ref) => (now.get(ref) ?? null) === refs.get(ref)) ? point : undefined;
+  return names.every((ref) => (now.get(ref) ?? null) === refs.get(ref)) ? "stands" : "moved";
 }

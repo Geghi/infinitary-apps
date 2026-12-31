@@ -241,24 +241,57 @@ describe("a combine that goes on after a failed read", () => {
     expect(await resumed(combine, combineKey)(next)).toEqual(await combine(next));
   });
 
-  it("waits out one failed listing, and starts at the first change after a second", async () => {
+  it("keeps its place through an outage of any length", async () => {
     const { at, input } = scene();
     up(at);
     const inOneGo = await combine({ ...input, at: AT });
-    const begunLater = await combine({ ...input, at: LATER });
-    for (const listings of [1, 2]) {
+    for (const tries of [1, 2, 3, 4]) {
       const combining = resumed(combine, combineKey);
       downFrom(at, 5);
       await expect(combining({ ...input, at: AT })).rejects.toThrow();
       downFrom(at, 0);
-      await expect(combining({ ...input, at: LATER })).rejects.toThrow();
-      // The second listing drops alone: the combine behind it is answered.
-      dropCalls(at, listings === 2 ? [0] : []);
-      expect(await combining({ ...input, at: LATER })).toEqual(
-        listings === 2 ? begunLater : inOneGo,
-      );
+      for (let tried = 0; tried < tries; tried++)
+        await expect(combining({ ...input, at: LATER + tried })).rejects.toThrow();
+      // The listing and the last change: the changes combined before the outage are not read again.
+      downFrom(at, 2);
+      expect(await combining({ ...input, at: LATER + tries })).toEqual(inOneGo);
     }
   });
+
+  it("ends a combine from the first change where the host never answers a listing", async () => {
+    const { at, input } = scene();
+    up(at);
+    const begunLater = await combine({ ...input, at: LATER });
+    const combining = resumed(combine, combineKey);
+    downFrom(at, 5);
+    await expect(combining({ ...input, at: AT })).rejects.toThrow();
+    // The listing is each try's first call, and it alone drops.
+    dropCalls(at, [0]);
+    await expect(combining({ ...input, at: AT })).rejects.toThrow();
+    expect(await combining({ ...input, at: LATER })).toEqual(begunLater);
+  });
+
+  it.each([
+    { reached: "less far", first: 5, beside: 4, begun: AT },
+    { reached: "further", first: 3, beside: 6, begun: LATER },
+  ])(
+    "goes on from the furthest place after a try beside the kept one got $reached",
+    async ({ first, beside, begun }) => {
+      const { at, input } = scene();
+      up(at);
+      const expected = await combine({ ...input, at: begun });
+      const combining = resumed(combine, combineKey);
+      downFrom(at, first);
+      await expect(combining({ ...input, at: AT })).rejects.toThrow();
+      downFrom(at, 0);
+      await expect(combining({ ...input, at: AT })).rejects.toThrow();
+      // Its listing drops, and so does every call from the `beside`th.
+      answersInTurn(at, `[ "$n" -eq 0 ] || [ "$n" -ge ${beside} ]`, "exit 1");
+      await expect(combining({ ...input, at: LATER })).rejects.toThrow();
+      up(at);
+      expect(await combining({ ...input, at: LATER + 1_000 })).toEqual(expected);
+    },
+  );
 
   it("combines anew once a combine ended, so the same changes get a version of their own", async () => {
     const { at, input } = scene();
