@@ -1,5 +1,5 @@
-import { rmSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { ACTIONS } from "@shared/actions";
 import { approvedHookSchema, type HookRow, hookRowState, type SavedHooks } from "@shared/hooks";
 import { describe, expect, it } from "vitest";
@@ -107,7 +107,42 @@ describe("a person's hook with args", () => {
   });
 });
 
+describe("a person's hook with args whose program is under the home folder", () => {
+  // docs/hooks.md, "Kept copies" (INF-23627): a native program runs where it is installed, unchanged.
+  it("runs it there with those args, and stops the call once it is another program", async () => {
+    const person = personHooks();
+    const program = join(person.home, "bin", "guard-sh");
+    mkdirSync(dirname(program));
+    symlinkSync("/bin/sh", program);
+    const args = ["-c", "echo no bulk deletes >&2; exit 2"];
+    person.writeUser(bash([{ type: "command", command: program, args }]));
+    const hooks = person.open();
+    await turnOnAll(hooks);
+    const { files } = (await hooks.view()).rows[0]?.hook ?? {};
+    expect(files).toMatchObject([{ path: program, program: true }]);
+    const stopped = await beforeCall(crewOf(hooks), "pi", person.work, "bash", RM);
+    expect(stopped.stop?.words).toContain("no bulk deletes");
+
+    rmSync(program);
+    symlinkSync("/bin/bash", program);
+    const other = await beforeCall(crewOf(hooks), "pi", person.work, "bash", RM);
+    expect(other.stop?.words).toContain("is not the program this hook was turned on with");
+  });
+});
+
 describe("a person's hook that cannot run as written", () => {
+  // The project's top folder may hold another file by that name (docs/hooks.md, "After the line changes folder").
+  it("is one whose script is looked up in the folder an option names, never kept from the top one", async () => {
+    const person = personHooks();
+    for (const folder of ["", ".claude/hooks"])
+      person.file(join(person.project.path, folder, "guard.rb"), "exit 0\n");
+    person.writeProject(
+      bash([{ type: "command", command: "ruby", args: ["-C", ".claude/hooks", "guard.rb"] }]),
+    );
+    const [row] = (await person.open().view()).rows;
+    expect([row?.hook.notRun, row?.hook.files]).toEqual(["working-copy-file", []]);
+  });
+
   it("is listed as Not run with the field or file at fault, and turns on for no one", async () => {
     const person = personHooks();
     person.writeUser(
@@ -291,6 +326,7 @@ describe("a person's hook whose shell is given code", () => {
       "./guard.sh",
       "$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh",
       "node .claude/hooks/guard.mjs",
+      "python3 guard.py",
       "STRICT=1 .claude/hooks/guard.sh",
       "LOG=/tmp/guard.log; .claude/hooks/guard.sh",
     ];
@@ -409,6 +445,9 @@ describe("a hook turned on before Infinitary read its args", () => {
       const [row] = (await hooks.view()).rows;
       expect(row?.state).toBe("changed");
       expect(row?.approved?.fieldMissed).toBe(field);
+      expect(ACTIONS.hooks.readValue(await hooks.view())).toMatchObject({
+        hooks: [{ state: "stops-every-call" }],
+      });
       const stopped = await beforeCall(crewOf(hooks), "claude", person.work, "Bash", RM);
       expect(stopped.stop).toMatchObject({ answer: "deny" });
       expect(stopped.stop?.words).toContain(`without its ${field}`);

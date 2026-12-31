@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import type { HookRun } from "@shared/hooks";
 import { afterEach, describe, expect, it } from "vitest";
@@ -273,6 +273,15 @@ describe("a hook with args", () => {
   it("stops the call when its program is not installed", async () => {
     const name = `infinitary-missing-guard-${unique}`;
     await expectStopped(name, false, name, ["--check"]);
+  });
+
+  // docs/hooks.md, "Where it runs": the crewmate writes its working copy, where Windows looks first.
+  it.runIf(windows)("starts a program named by its name from the search path alone", async () => {
+    const name = `args-guard-${unique}`;
+    copyFileSync(process.execPath, join(work, `${name}.exe`));
+    for (const command of [name, `${name}.exe`])
+      await expectStopped(command, false, `${command} was not found`, ["-e", "0"]);
+    await expectWent("whoami", undefined, ["/user"]);
   });
 
   // Windows starts a batch file only through cmd.exe, which would read the arguments its own way.
