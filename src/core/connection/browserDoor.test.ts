@@ -255,6 +255,37 @@ describe("the browser door", () => {
     expect(page.headers["content-security-policy"]).toContain("script-src 'self' ");
   });
 
+  // From the captain's ask for a loading state in place of a black screen: the first answer alone
+  // draws and says it, and names each file with the bytes the door then sends for it, packed.
+  it("answers with the opening screen, and the size of every file it counts", async () => {
+    const { port, pairing } = await opened();
+    pairing.invite();
+    await door?.reconcile();
+    const { body, headers } = await ask(port, "/");
+    expect(body).toMatch(
+      /<main class="inf-opening"[\s\S]*Reaching your first mate&#39;s computer…/,
+    );
+    expect(body).toContain('<script src="/web/opening.js"></script>');
+    expect(String(headers["content-security-policy"])).not.toMatch(/script-src[^;]*unsafe-inline/);
+    const facts = JSON.parse(/id="inf-browser-page">(.*?)<\/script>/.exec(body)?.[1] ?? "");
+    expect(
+      facts.files.map(({ path }: { path: string }) => path.replace(/^\/app\/[0-9a-f]{32}/, "")),
+    ).toEqual([
+      "/web/bridge.js",
+      "/assets/styles-Dk7.js",
+      "/assets/index-Bx1.js",
+      "/assets/index-Cq2.css",
+    ]);
+    for (const { path, bytes } of facts.files) {
+      const sent = await ask(port, path, { headers: { "accept-encoding": "gzip, br" } });
+      expect(Number(sent.headers["content-length"]), path).toBe(bytes);
+    }
+    // A slow connection brings what the screen runs on before what it waits for.
+    expect(body.indexOf('src="/web/opening.js"')).toBeLessThan(
+      Math.min(...facts.files.map(({ path }: { path: string }) => body.indexOf(`="${path}"`))),
+    );
+  });
+
   // The captain's choice on the review (2026-12-22): cards, pictures and panels draw in a paired
   // browser, from frames that have no origin of its own and that no other page reads.
   it("serves a key's frames to the frames' own null origin and the page, and to no other page", async () => {

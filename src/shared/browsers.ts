@@ -221,6 +221,15 @@ export const browserPageFactsSchema = z.strictObject({
     .min(1)
     .max(16),
   styles: z.array(z.string().regex(/^\/[A-Za-z0-9_./-]+$/)).max(16),
+  /** Each file the page loads before the window can draw, with its bytes in the door's packed copy. */
+  files: z
+    .array(
+      z.strictObject({
+        path: z.string().regex(/^\/[A-Za-z0-9_./-]+$/),
+        bytes: z.number().int().positive(),
+      }),
+    )
+    .max(64),
   protocolVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
   appVersion: z.string().min(1).max(64),
   /** The hello's two lists of change names, as `changeLists` splits them (docs/contract.md, "Two lists of names"). */
