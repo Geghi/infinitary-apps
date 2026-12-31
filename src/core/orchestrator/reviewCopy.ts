@@ -39,7 +39,12 @@ export function startedVersion(record: TaskRecord): string | undefined {
   return record.shape?.built_on?.head;
 }
 
-type PullRead = { tasks: Pick<TaskService, "changeFor" | "changesFor">; batch: number | undefined };
+type PullRead = {
+  tasks: Pick<TaskService, "changeFor" | "changesFor">;
+  batch: number | undefined;
+  /** The ones the host holds open from the task's branches (`openPullsOf`). */
+  onBranches: readonly { number: number }[];
+};
 
 /**
  * What a task's working copy holds of its own (#1112, INF-15700). A copy
@@ -74,13 +79,17 @@ export async function ownWork(
  * its own branch's, which its record names while it is the current change
  * and its own change keeps after, and one its `open_change` opened on
  * another branch (`openedByTask`) or in another project the app manages,
- * where nothing else opens one (INF-2510). A pull request it only reviewed
+ * where nothing else opens one (INF-2510), and one open from its branches
+ * that its record may never have named (#3599). A pull request it only reviewed
  * or checked is someone else's, even while it is the current change. The
  * open batch's pull request in its project is the batch's, whichever task
  * read it: a close sends nothing to it, and only the batch's recorded
  * repair waits on its hold (`unansweredBatch`).
  */
-export function ownPullNumbers(record: TaskRecord, { tasks, batch }: PullRead): Set<number> {
+export function ownPullNumbers(
+  record: TaskRecord,
+  { tasks, batch, onBranches }: PullRead,
+): Set<number> {
   const numbers = new Set<number>();
   const others = new Set(otherChangeNumbers(record));
   const opened = (number: number, repoId: string | null): boolean =>
@@ -98,6 +107,8 @@ export function ownPullNumbers(record: TaskRecord, { tasks, batch }: PullRead): 
     if ((change.id === own?.id && !others.has(number)) || opened(number, change.repoId))
       numbers.add(number);
   }
+  for (const { number } of onBranches)
+    if (!others.has(number) || openedByTask(record, number)) numbers.add(number);
 
   if (batch !== undefined && otherChangeRepoId(record, batch) === undefined) numbers.delete(batch);
   return numbers;

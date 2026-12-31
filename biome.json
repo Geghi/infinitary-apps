@@ -944,6 +944,7 @@
         "!src/core/orchestrator/settleService.localLand.git.test.ts",
         "!src/core/orchestrator/settleService.localLandTurns.git.test.ts",
         "!src/core/orchestrator/settleService.localLandSigning.git.test.ts",
+        "!src/core/orchestrator/settleOwners.openPulls.bounded.test.ts",
         "!src/core/batches/workingBranchCombine.test.ts",
         "!src/core/workspace/clone.test.ts",
         "!src/core/computers/copies.bounded.test.ts",

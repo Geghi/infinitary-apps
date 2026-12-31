@@ -2313,6 +2313,7 @@ would send or change something (`cardKeepingOpen`,
 `src/core/orchestrator/keepsOpen.ts`,
 the rule an answer task's close reads too),
 another of its pull requests that is open or could not be read,
+one the host holds open from its branches though the record never named it (`readOpenPulls`, `src/core/orchestrator/openPulls.ts`),
 or a kept approval of another of its pull requests that has not run yet (`SettleService.stillOpen`).
 A reviewed pull request's merge that declared it closes the task passes the task's own close rules too: its crewmate still working, a part it did not leave planned, or a task it waits on keeps it open (`SettleService.closeHeld`).
 With one open, the captain's Merge click, the first mate's merge and a kept approval merge without closing the task: the change is recorded as merged, the task, its working copy and its cards stay, and its crewmate hears the merge once with what is still open.
@@ -2358,7 +2359,27 @@ Dropping the task does not close another branch's pull request, because the task
 
 The first mate's `settle_task merge-pr` merges the task's current change with autonomy on, and is held for the captain with it off; it is for the captain's spoken words, since the merge card already merges under autonomy.
 On a host whose merge names no version (Bitbucket) it sends no merge even with autonomy on, since only a merge card's approval records and reads back a merge whose outcome is unknown; it still closes a task whose pull request is already merged there.
-When that change is already merged where the project lives, it closes the task as merged and sends nothing, with autonomy on or off, once none of the task's other pull requests reads open (`SettleService.otherOpenChange`, over every change the record keeps); one still open, or one that cannot be read, refuses the close in words and the task stays open.
+When that change is already merged where the project lives,
+it closes the task as merged and sends nothing,
+with autonomy on or off,
+once none of the task's other pull requests reads open (`SettleService.otherOpenChange`,
+over every change the record keeps);
+one still open,
+or one that cannot be read,
+refuses the close in words that name it,
+and the task stays open.
+The host is also asked for an open pull request on each of the task's branches (outside request #3599):
+its own,
+each it had before a rebuild,
+each its `open_change` opened one from,
+and the one its working copy has checked out unless that is another task's or one work goes into.
+The merged number and the name the answer prints are one pull request's:
+a saved slot whose number and link disagree is read by its link wherever the record is read (`oneRequest`,
+`src/core/storage/changeProjection.ts`).
+A pushed branch that merges with the project's batch, under no number of its own, asks before its task closes too,
+of the task's own pull requests alone (`ownPullNumbers`, `src/core/orchestrator/reviewCopy.ts`, the close as done's rule),
+so one its crewmate only read does not keep the task open.
+Evidence: `src/core/orchestrator/settleOwners.openPulls.bounded.test.ts`.
 A first mate merge card on a task with a saved story is bound to the published story (`CrewSupervisor.bindFirstmateOffer`), so its click passes the same story gate as the crewmate's merge card; before the story is published it is refused.
 Evidence: `tests/e2e/request-merge.spec.ts` and `tests/e2e/declared-close.spec.ts`.
 

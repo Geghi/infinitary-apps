@@ -333,6 +333,7 @@
   "recordDeliveredAnswerCarriesOn": "Jeho odpověď pokračuje v úkolu {key} „{title}“",
   "recordDeliveredAnswerNone": "Jeho člen posádky neohlásil žádnou odpověď",
   "recordDeliveredAnswerReported": "Jeho člen posádky odpověď ohlásil",
+  "recordDeliveredBranchPullsUnread": "Nepodařilo se zjistit, zda je z jeho větve {branch} otevřený pull request",
   "recordDeliveredCommitNotFound": "Commit {commit} se nepodařilo najít",
   "recordDeliveredCommitNotOnMain": "Commit {commit} není na hlavní větvi",
   "recordDeliveredCommitOnMain": "Commit {commit} je na hlavní větvi",
