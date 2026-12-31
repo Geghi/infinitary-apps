@@ -3107,6 +3107,21 @@
                               "minLength": 1,
                               "maxLength": 160
                             },
+                            "on": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "picture": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "control": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
                             "question": {
                               "type": "string",
                               "minLength": 1,
@@ -3116,6 +3131,20 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 160
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "settings": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
                             },
                             "row": {
                               "type": "object",
@@ -3141,6 +3170,10 @@
                                 "title",
                                 "card"
                               ]
+                            },
+                            "drawn": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -3160,6 +3193,20 @@
                                 "gone",
                                 "moved"
                               ]
+                            },
+                            "drawn": {
+                              "type": "boolean",
+                              "const": true
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "heading": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
                             }
                           },
                           "required": [
@@ -3168,6 +3215,55 @@
                           ]
                         }
                       ]
+                    },
+                    "drawn": {
+                      "type": "object",
+                      "properties": {
+                        "line": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "on": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "picture": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "control": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "heading": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "part": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "settings": {
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          }
+                        }
+                      }
                     }
                   },
                   "required": [
@@ -7894,6 +7990,131 @@
               "minLength": 1,
               "maxLength": 236
             },
+            "batchNames": {
+              "type": "object",
+              "properties": {
+                "wait": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "listed": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "adding",
+                        "closed",
+                        "short",
+                        "ready"
+                      ]
+                    },
+                    "lacking": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "branch": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path"
+                        ]
+                      }
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at",
+                    "listed",
+                    "state"
+                  ]
+                },
+                "leaving": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 236
+                      },
+                      "at": {
+                        "type": "number"
+                      },
+                      "adding": {
+                        "type": "string"
+                      },
+                      "merged": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "task": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "checks": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "checks"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "at"
+                    ]
+                  }
+                }
+              }
+            },
             "contributorDisclosure": {
               "type": "string",
               "maxLength": 300
@@ -11572,6 +11793,131 @@
                 "minLength": 1,
                 "maxLength": 236
               },
+              "batchNames": {
+                "type": "object",
+                "properties": {
+                  "wait": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 236
+                      },
+                      "at": {
+                        "type": "number"
+                      },
+                      "listed": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "adding",
+                          "closed",
+                          "short",
+                          "ready"
+                        ]
+                      },
+                      "lacking": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string"
+                            },
+                            "branch": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "path"
+                          ]
+                        }
+                      },
+                      "task": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "at",
+                      "listed",
+                      "state"
+                    ]
+                  },
+                  "leaving": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 236
+                        },
+                        "at": {
+                          "type": "number"
+                        },
+                        "adding": {
+                          "type": "string"
+                        },
+                        "merged": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "task": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "checks": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "checks"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "at"
+                      ]
+                    }
+                  }
+                }
+              },
               "contributorDisclosure": {
                 "type": "string",
                 "maxLength": 300
@@ -12276,6 +12622,13 @@
                   {
                     "type": "null"
                   }
+                ]
+              },
+              "batchBranchRules": {
+                "type": "string",
+                "enum": [
+                  "add-first",
+                  "use-now"
                 ]
               },
               "contributorDisclosure": {
@@ -15671,6 +16024,131 @@
             "minLength": 1,
             "maxLength": 236
           },
+          "batchNames": {
+            "type": "object",
+            "properties": {
+              "wait": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 236
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "listed": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "adding",
+                      "closed",
+                      "short",
+                      "ready"
+                    ]
+                  },
+                  "lacking": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path"
+                      ]
+                    }
+                  },
+                  "task": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "listed",
+                  "state"
+                ]
+              },
+              "leaving": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "adding": {
+                      "type": "string"
+                    },
+                    "merged": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "checks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "checks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at"
+                  ]
+                }
+              }
+            }
+          },
           "contributorDisclosure": {
             "type": "string",
             "maxLength": 300
@@ -15848,6 +16326,92 @@
           "autonomy",
           "rigor",
           "runsOn"
+        ]
+      }
+    },
+    "inf:repos:batch-name-files": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 236
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 236
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "checksCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "othersCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "known": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "before",
+          "checks",
+          "others",
+          "checksCount",
+          "othersCount",
+          "known"
         ]
       }
     },
@@ -19216,6 +19780,131 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 236
+          },
+          "batchNames": {
+            "type": "object",
+            "properties": {
+              "wait": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 236
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "listed": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "adding",
+                      "closed",
+                      "short",
+                      "ready"
+                    ]
+                  },
+                  "lacking": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path"
+                      ]
+                    }
+                  },
+                  "task": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "listed",
+                  "state"
+                ]
+              },
+              "leaving": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "adding": {
+                      "type": "string"
+                    },
+                    "merged": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "checks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "checks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at"
+                  ]
+                }
+              }
+            }
           },
           "contributorDisclosure": {
             "type": "string",
@@ -35981,6 +36670,131 @@
             "minLength": 1,
             "maxLength": 236
           },
+          "batchNames": {
+            "type": "object",
+            "properties": {
+              "wait": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 236
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "listed": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "adding",
+                      "closed",
+                      "short",
+                      "ready"
+                    ]
+                  },
+                  "lacking": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path"
+                      ]
+                    }
+                  },
+                  "task": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "listed",
+                  "state"
+                ]
+              },
+              "leaving": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 236
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "adding": {
+                      "type": "string"
+                    },
+                    "merged": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "task": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "checks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "checks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "at"
+                  ]
+                }
+              }
+            }
+          },
           "contributorDisclosure": {
             "type": "string",
             "maxLength": 300
@@ -44473,6 +45287,10 @@
                           "kind": {
                             "type": "string",
                             "const": "word"
+                          },
+                          "backlog": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -47186,6 +48004,10 @@
                             "kind": {
                               "type": "string",
                               "const": "word"
+                            },
+                            "backlog": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -48755,6 +49577,10 @@
                             "kind": {
                               "type": "string",
                               "const": "word"
+                            },
+                            "backlog": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -50174,6 +51000,21 @@
                                   "minLength": 1,
                                   "maxLength": 160
                                 },
+                                "on": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "picture": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "control": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
                                 "question": {
                                   "type": "string",
                                   "minLength": 1,
@@ -50183,6 +51024,20 @@
                                   "type": "string",
                                   "minLength": 1,
                                   "maxLength": 160
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "settings": {
+                                  "maxItems": 8,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  }
                                 },
                                 "row": {
                                   "type": "object",
@@ -50208,6 +51063,10 @@
                                     "title",
                                     "card"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
                                 }
                               },
                               "required": [
@@ -50227,6 +51086,20 @@
                                     "gone",
                                     "moved"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "heading": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
                                 }
                               },
                               "required": [
@@ -50235,6 +51108,55 @@
                               ]
                             }
                           ]
+                        },
+                        "drawn": {
+                          "type": "object",
+                          "properties": {
+                            "line": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "on": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "picture": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "control": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "question": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "heading": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "settings": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -50604,6 +51526,21 @@
                                     "minLength": 1,
                                     "maxLength": 160
                                   },
+                                  "on": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "picture": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "control": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
                                   "question": {
                                     "type": "string",
                                     "minLength": 1,
@@ -50613,6 +51550,20 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 160
+                                  },
+                                  "part": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "settings": {
+                                    "maxItems": 8,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
+                                    }
                                   },
                                   "row": {
                                     "type": "object",
@@ -50638,6 +51589,10 @@
                                       "title",
                                       "card"
                                     ]
+                                  },
+                                  "drawn": {
+                                    "type": "boolean",
+                                    "const": true
                                   }
                                 },
                                 "required": [
@@ -50657,6 +51612,20 @@
                                       "gone",
                                       "moved"
                                     ]
+                                  },
+                                  "drawn": {
+                                    "type": "boolean",
+                                    "const": true
+                                  },
+                                  "part": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "heading": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
                                   }
                                 },
                                 "required": [
@@ -50665,6 +51634,55 @@
                                 ]
                               }
                             ]
+                          },
+                          "drawn": {
+                            "type": "object",
+                            "properties": {
+                              "line": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "on": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "picture": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "control": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "heading": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "settings": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                }
+                              }
+                            }
                           }
                         },
                         "required": [
@@ -51679,6 +52697,21 @@
                                 "minLength": 1,
                                 "maxLength": 160
                               },
+                              "on": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "picture": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "control": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
                               "question": {
                                 "type": "string",
                                 "minLength": 1,
@@ -51688,6 +52721,20 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 160
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "settings": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                }
                               },
                               "row": {
                                 "type": "object",
@@ -51713,6 +52760,10 @@
                                   "title",
                                   "card"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -51732,6 +52783,20 @@
                                   "gone",
                                   "moved"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "heading": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
                               }
                             },
                             "required": [
@@ -51740,6 +52805,55 @@
                             ]
                           }
                         ]
+                      },
+                      "drawn": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "on": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "picture": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "control": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "question": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "heading": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "part": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "settings": {
+                            "maxItems": 8,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            }
+                          }
+                        }
                       }
                     },
                     "required": [
@@ -52956,6 +54070,21 @@
                             "minLength": 1,
                             "maxLength": 160
                           },
+                          "on": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "picture": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "control": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
                           "question": {
                             "type": "string",
                             "minLength": 1,
@@ -52965,6 +54094,20 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 160
+                          },
+                          "part": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "settings": {
+                            "maxItems": 8,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            }
                           },
                           "row": {
                             "type": "object",
@@ -52990,6 +54133,10 @@
                               "title",
                               "card"
                             ]
+                          },
+                          "drawn": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -53009,6 +54156,20 @@
                               "gone",
                               "moved"
                             ]
+                          },
+                          "drawn": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "part": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "heading": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
                           }
                         },
                         "required": [
@@ -53017,6 +54178,55 @@
                         ]
                       }
                     ]
+                  },
+                  "drawn": {
+                    "type": "object",
+                    "properties": {
+                      "line": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "on": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "picture": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "control": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "question": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "heading": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "part": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "settings": {
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        }
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -53481,6 +54691,21 @@
                               "minLength": 1,
                               "maxLength": 160
                             },
+                            "on": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "picture": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "control": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
                             "question": {
                               "type": "string",
                               "minLength": 1,
@@ -53490,6 +54715,20 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 160
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "settings": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
                             },
                             "row": {
                               "type": "object",
@@ -53515,6 +54754,10 @@
                                 "title",
                                 "card"
                               ]
+                            },
+                            "drawn": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -53534,6 +54777,20 @@
                                 "gone",
                                 "moved"
                               ]
+                            },
+                            "drawn": {
+                              "type": "boolean",
+                              "const": true
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "heading": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
                             }
                           },
                           "required": [
@@ -53542,6 +54799,55 @@
                           ]
                         }
                       ]
+                    },
+                    "drawn": {
+                      "type": "object",
+                      "properties": {
+                        "line": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "on": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "picture": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "control": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "heading": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "part": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "settings": {
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          }
+                        }
+                      }
                     }
                   },
                   "required": [
@@ -54018,6 +55324,21 @@
                                   "minLength": 1,
                                   "maxLength": 160
                                 },
+                                "on": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "picture": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "control": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
                                 "question": {
                                   "type": "string",
                                   "minLength": 1,
@@ -54027,6 +55348,20 @@
                                   "type": "string",
                                   "minLength": 1,
                                   "maxLength": 160
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "settings": {
+                                  "maxItems": 8,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  }
                                 },
                                 "row": {
                                   "type": "object",
@@ -54052,6 +55387,10 @@
                                     "title",
                                     "card"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
                                 }
                               },
                               "required": [
@@ -54071,6 +55410,20 @@
                                     "gone",
                                     "moved"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "heading": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
                                 }
                               },
                               "required": [
@@ -54079,6 +55432,55 @@
                               ]
                             }
                           ]
+                        },
+                        "drawn": {
+                          "type": "object",
+                          "properties": {
+                            "line": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "on": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "picture": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "control": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "question": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "heading": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "settings": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -56041,6 +57443,10 @@
                               "kind": {
                                 "type": "string",
                                 "const": "word"
+                              },
+                              "backlog": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -57634,6 +59040,10 @@
                             "kind": {
                               "type": "string",
                               "const": "word"
+                            },
+                            "backlog": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -59053,6 +60463,21 @@
                                   "minLength": 1,
                                   "maxLength": 160
                                 },
+                                "on": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "picture": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "control": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
                                 "question": {
                                   "type": "string",
                                   "minLength": 1,
@@ -59062,6 +60487,20 @@
                                   "type": "string",
                                   "minLength": 1,
                                   "maxLength": 160
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "settings": {
+                                  "maxItems": 8,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  }
                                 },
                                 "row": {
                                   "type": "object",
@@ -59087,6 +60526,10 @@
                                     "title",
                                     "card"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
                                 }
                               },
                               "required": [
@@ -59106,6 +60549,20 @@
                                     "gone",
                                     "moved"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "heading": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
                                 }
                               },
                               "required": [
@@ -59114,6 +60571,55 @@
                               ]
                             }
                           ]
+                        },
+                        "drawn": {
+                          "type": "object",
+                          "properties": {
+                            "line": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "on": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "picture": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "control": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "question": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "heading": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "settings": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -59483,6 +60989,21 @@
                                     "minLength": 1,
                                     "maxLength": 160
                                   },
+                                  "on": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "picture": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "control": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
                                   "question": {
                                     "type": "string",
                                     "minLength": 1,
@@ -59492,6 +61013,20 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 160
+                                  },
+                                  "part": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "settings": {
+                                    "maxItems": 8,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
+                                    }
                                   },
                                   "row": {
                                     "type": "object",
@@ -59517,6 +61052,10 @@
                                       "title",
                                       "card"
                                     ]
+                                  },
+                                  "drawn": {
+                                    "type": "boolean",
+                                    "const": true
                                   }
                                 },
                                 "required": [
@@ -59536,6 +61075,20 @@
                                       "gone",
                                       "moved"
                                     ]
+                                  },
+                                  "drawn": {
+                                    "type": "boolean",
+                                    "const": true
+                                  },
+                                  "part": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "heading": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
                                   }
                                 },
                                 "required": [
@@ -59544,6 +61097,55 @@
                                 ]
                               }
                             ]
+                          },
+                          "drawn": {
+                            "type": "object",
+                            "properties": {
+                              "line": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "on": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "picture": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "control": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "heading": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "settings": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                }
+                              }
+                            }
                           }
                         },
                         "required": [
@@ -60457,6 +62059,10 @@
                         "kind": {
                           "type": "string",
                           "const": "word"
+                        },
+                        "backlog": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -61876,6 +63482,21 @@
                               "minLength": 1,
                               "maxLength": 160
                             },
+                            "on": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "picture": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "control": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
                             "question": {
                               "type": "string",
                               "minLength": 1,
@@ -61885,6 +63506,20 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 160
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "settings": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
                             },
                             "row": {
                               "type": "object",
@@ -61910,6 +63545,10 @@
                                 "title",
                                 "card"
                               ]
+                            },
+                            "drawn": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -61929,6 +63568,20 @@
                                 "gone",
                                 "moved"
                               ]
+                            },
+                            "drawn": {
+                              "type": "boolean",
+                              "const": true
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "heading": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
                             }
                           },
                           "required": [
@@ -61937,6 +63590,55 @@
                           ]
                         }
                       ]
+                    },
+                    "drawn": {
+                      "type": "object",
+                      "properties": {
+                        "line": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "on": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "picture": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "control": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "heading": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "part": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "settings": {
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          }
+                        }
+                      }
                     }
                   },
                   "required": [
@@ -62306,6 +64008,21 @@
                                 "minLength": 1,
                                 "maxLength": 160
                               },
+                              "on": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "picture": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "control": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
                               "question": {
                                 "type": "string",
                                 "minLength": 1,
@@ -62315,6 +64032,20 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 160
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "settings": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                }
                               },
                               "row": {
                                 "type": "object",
@@ -62340,6 +64071,10 @@
                                   "title",
                                   "card"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -62359,6 +64094,20 @@
                                   "gone",
                                   "moved"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "heading": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
                               }
                             },
                             "required": [
@@ -62367,6 +64116,55 @@
                             ]
                           }
                         ]
+                      },
+                      "drawn": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "on": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "picture": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "control": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "question": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "heading": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "part": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "settings": {
+                            "maxItems": 8,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            }
+                          }
+                        }
                       }
                     },
                     "required": [
@@ -63456,6 +65254,21 @@
                                   "minLength": 1,
                                   "maxLength": 160
                                 },
+                                "on": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "picture": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "control": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
                                 "question": {
                                   "type": "string",
                                   "minLength": 1,
@@ -63465,6 +65278,20 @@
                                   "type": "string",
                                   "minLength": 1,
                                   "maxLength": 160
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "settings": {
+                                  "maxItems": 8,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  }
                                 },
                                 "row": {
                                   "type": "object",
@@ -63490,6 +65317,10 @@
                                     "title",
                                     "card"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
                                 }
                               },
                               "required": [
@@ -63509,6 +65340,20 @@
                                     "gone",
                                     "moved"
                                   ]
+                                },
+                                "drawn": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "heading": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
                                 }
                               },
                               "required": [
@@ -63517,6 +65362,55 @@
                               ]
                             }
                           ]
+                        },
+                        "drawn": {
+                          "type": "object",
+                          "properties": {
+                            "line": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "on": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "picture": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "control": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "question": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "heading": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "part": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "settings": {
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -63759,6 +65653,21 @@
                                 "minLength": 1,
                                 "maxLength": 160
                               },
+                              "on": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "picture": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "control": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
                               "question": {
                                 "type": "string",
                                 "minLength": 1,
@@ -63768,6 +65677,20 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 160
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "settings": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                }
                               },
                               "row": {
                                 "type": "object",
@@ -63793,6 +65716,10 @@
                                   "title",
                                   "card"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -63812,6 +65739,20 @@
                                   "gone",
                                   "moved"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "heading": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
                               }
                             },
                             "required": [
@@ -63820,6 +65761,55 @@
                             ]
                           }
                         ]
+                      },
+                      "drawn": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "on": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "picture": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "control": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "question": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "heading": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "part": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "settings": {
+                            "maxItems": 8,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            }
+                          }
+                        }
                       }
                     },
                     "required": [
@@ -113954,6 +115944,10 @@
                     "until"
                   ]
                 },
+                "savedPlan": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "pinnedAt": {
                   "type": "number"
                 },
@@ -116790,6 +118784,10 @@
               "until"
             ]
           },
+          "savedPlan": {
+            "type": "boolean",
+            "const": true
+          },
           "pinnedAt": {
             "type": "number"
           },
@@ -119533,6 +121531,10 @@
                     "until"
                   ]
                 },
+                "savedPlan": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "pinnedAt": {
                   "type": "number"
                 },
@@ -122248,6 +124250,10 @@
                     "why",
                     "until"
                   ]
+                },
+                "savedPlan": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "pinnedAt": {
                   "type": "number"
@@ -136155,6 +138161,10 @@
                 "until"
               ]
             },
+            "savedPlan": {
+              "type": "boolean",
+              "const": true
+            },
             "pinnedAt": {
               "type": "number"
             },
@@ -138919,6 +140929,10 @@
                 "why",
                 "until"
               ]
+            },
+            "savedPlan": {
+              "type": "boolean",
+              "const": true
             },
             "pinnedAt": {
               "type": "number"
@@ -141686,6 +143700,10 @@
                     "why",
                     "until"
                   ]
+                },
+                "savedPlan": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "pinnedAt": {
                   "type": "number"
@@ -174560,6 +176578,7 @@
                     "type": "string",
                     "enum": [
                       "task",
+                      "project",
                       "always",
                       "short"
                     ]
@@ -175518,6 +177537,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "forProject": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "bySetting": {
                   "type": "boolean",
                   "const": true
@@ -175666,6 +177689,33 @@
                 "program",
                 "secrets",
                 "task"
+              ]
+            }
+          },
+          "projectAllowances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "secret": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "usedOn": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "secret",
+                "project",
+                "usedOn"
               ]
             }
           },
@@ -176578,6 +178628,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "forProject": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "bySetting": {
                   "type": "boolean",
                   "const": true
@@ -176726,6 +178780,33 @@
                 "program",
                 "secrets",
                 "task"
+              ]
+            }
+          },
+          "projectAllowances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "secret": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "usedOn": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "secret",
+                "project",
+                "usedOn"
               ]
             }
           },
@@ -178157,6 +180238,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "forProject": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "bySetting": {
                   "type": "boolean",
                   "const": true
@@ -178305,6 +180390,33 @@
                 "program",
                 "secrets",
                 "task"
+              ]
+            }
+          },
+          "projectAllowances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "secret": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "usedOn": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "secret",
+                "project",
+                "usedOn"
               ]
             }
           },
@@ -180301,6 +182413,21 @@
                                       "minLength": 1,
                                       "maxLength": 160
                                     },
+                                    "on": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
+                                    },
+                                    "picture": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
+                                    },
+                                    "control": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
+                                    },
                                     "question": {
                                       "type": "string",
                                       "minLength": 1,
@@ -180310,6 +182437,20 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 160
+                                    },
+                                    "part": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
+                                    },
+                                    "settings": {
+                                      "maxItems": 8,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 160
+                                      }
                                     },
                                     "row": {
                                       "type": "object",
@@ -180335,6 +182476,10 @@
                                         "title",
                                         "card"
                                       ]
+                                    },
+                                    "drawn": {
+                                      "type": "boolean",
+                                      "const": true
                                     }
                                   },
                                   "required": [
@@ -180354,6 +182499,20 @@
                                         "gone",
                                         "moved"
                                       ]
+                                    },
+                                    "drawn": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
+                                    "part": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
+                                    },
+                                    "heading": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 160
                                     }
                                   },
                                   "required": [
@@ -180362,6 +182521,55 @@
                                   ]
                                 }
                               ]
+                            },
+                            "drawn": {
+                              "type": "object",
+                              "properties": {
+                                "line": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "on": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "picture": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "control": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "question": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "heading": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "settings": {
+                                  "maxItems": 8,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  }
+                                }
+                              }
                             }
                           },
                           "required": [
@@ -195021,6 +197229,10 @@
                                 "kind": {
                                   "type": "string",
                                   "const": "word"
+                                },
+                                "backlog": {
+                                  "type": "boolean",
+                                  "const": true
                                 }
                               },
                               "required": [
@@ -197678,6 +199890,10 @@
                       "kind": {
                         "type": "string",
                         "const": "word"
+                      },
+                      "backlog": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -205581,7 +207797,8 @@
                         "type": "string",
                         "enum": [
                           "setting",
-                          "task"
+                          "task",
+                          "project"
                         ]
                       }
                     },
@@ -205717,7 +207934,10 @@
               },
               "allowedBy": {
                 "type": "string",
-                "const": "setting"
+                "enum": [
+                  "setting",
+                  "project"
+                ]
               }
             },
             "required": [
@@ -220744,6 +222964,10 @@
                           "kind": {
                             "type": "string",
                             "const": "word"
+                          },
+                          "backlog": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -222297,6 +224521,21 @@
                                 "minLength": 1,
                                 "maxLength": 160
                               },
+                              "on": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "picture": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "control": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
                               "question": {
                                 "type": "string",
                                 "minLength": 1,
@@ -222306,6 +224545,20 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 160
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "settings": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                }
                               },
                               "row": {
                                 "type": "object",
@@ -222331,6 +224584,10 @@
                                   "title",
                                   "card"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -222350,6 +224607,20 @@
                                   "gone",
                                   "moved"
                                 ]
+                              },
+                              "drawn": {
+                                "type": "boolean",
+                                "const": true
+                              },
+                              "part": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
+                              },
+                              "heading": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 160
                               }
                             },
                             "required": [
@@ -222358,6 +224629,55 @@
                             ]
                           }
                         ]
+                      },
+                      "drawn": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "on": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "picture": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "control": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "question": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "heading": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "part": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "settings": {
+                            "maxItems": 8,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            }
+                          }
+                        }
                       }
                     },
                     "required": [
@@ -223287,6 +225607,21 @@
                           "minLength": 1,
                           "maxLength": 160
                         },
+                        "on": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "picture": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "control": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
                         "question": {
                           "type": "string",
                           "minLength": 1,
@@ -223296,6 +225631,20 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 160
+                        },
+                        "part": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "settings": {
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          }
                         },
                         "row": {
                           "type": "object",
@@ -223321,6 +225670,10 @@
                             "title",
                             "card"
                           ]
+                        },
+                        "drawn": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -223340,6 +225693,20 @@
                             "gone",
                             "moved"
                           ]
+                        },
+                        "drawn": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "part": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "heading": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
                         }
                       },
                       "required": [
@@ -223348,6 +225715,55 @@
                       ]
                     }
                   ]
+                },
+                "drawn": {
+                  "type": "object",
+                  "properties": {
+                    "line": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "on": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "picture": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "control": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "question": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "heading": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "part": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "settings": {
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      }
+                    }
+                  }
                 }
               },
               "required": [
@@ -226721,6 +229137,10 @@
                     "until"
                   ]
                 },
+                "savedPlan": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "pinnedAt": {
                   "type": "number"
                 },
@@ -229507,6 +231927,10 @@
                     "why",
                     "until"
                   ]
+                },
+                "savedPlan": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "pinnedAt": {
                   "type": "number"
