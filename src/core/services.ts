@@ -930,6 +930,7 @@ async function buildServices(
     runbooks,
     githubGateway,
     tasks,
+    personal,
     ticker,
     crew: () => supervisor,
   });
