@@ -313,6 +313,8 @@ describe("a stronger-model retry of a task on a computer that runs work", () => 
   it("keeps its stops waiting there through a new contact, and runs them once when it is discarded unstarted", async () => {
     const { at, home, server, entry, job } = await retried();
     await at.stopComputer();
+    // Until the home hears it go, the contact it already had still reads as ready.
+    await expect.poll(() => home.devices.inReach(at.deviceId)).toBe(false);
     await at.restartComputer();
     await expect.poll(() => home.placed.ready(at.deviceId, "none"), { timeout: 15_000 }).toBe(true);
     await home.placed.settled();
