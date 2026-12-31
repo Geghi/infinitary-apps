@@ -159,6 +159,22 @@ export const cardActionSchema = z.object({
 });
 export type CardAction = z.infer<typeof cardActionSchema>;
 
+/** Whether a press of this action goes on with the card's work: no decline, put-off or discard does. */
+export function goesOnWithWork(action: Pick<CardAction, "declines" | "until" | "effect">): boolean {
+  return !action.declines && !action.until && action.effect?.kind !== "settle";
+}
+
+/**
+ * Whether the card asks a yes to one side step, a write or a browser hand-off.
+ * No answer to it, a yes or a no, is an answer about its task's work.
+ */
+export function asksSideStep(card: Pick<Card, "actions" | "attachment">): boolean {
+  return (
+    card.actions.some(({ effect }) => effect?.kind === "request_write") ||
+    (card.attachment?.kind === "browser" && card.attachment.handoff === true)
+  );
+}
+
 /**
  * One verified picture on a card (card pictures, phase 2; minted and
  * served through `./cardPictures`), as the host records it on the row
