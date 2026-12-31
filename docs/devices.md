@@ -1474,6 +1474,21 @@ a takeover,
 which no old home asks after,
 removes its own folder.
 
+`arriving.json` alone says how far a move went,
+so each version of it is on the drive before it takes the last one's place (`keepArriving`),
+and a power cut leaves it whole.
+One that still cannot be read,
+as after damage to the drive,
+keeps the first mate from starting and every undo and later move from touching anything:
+the window and the old home name the file,
+say the undo cannot go on by itself,
+and say to leave it and write for help.
+Once it reads again,
+the undo goes on by itself.
+A plain file beside the moves' folders,
+such as the one Finder leaves,
+is no move and keeps nothing from starting (`movesIn`).
+
 ### A destination that never answers
 
 A destination that stays out of reach may never come back, and the old home would wait for it forever.
@@ -3325,6 +3340,11 @@ A link that expires with nothing paired stops the listener.
   a working copy re-linked where it is and listed there by the project's git,
   and its `.git` file put back by an undo;
   it runs only on Windows, in the Windows check's tests job (`.github/windows-tests/hand-over-copies.yml`).
+- `src/core/homeMove/arrivingState.test.ts`:
+  with every mix of what earlier moves and other programs leave there and no move under way,
+  a first mate starts,
+  and one move being taken back among them still keeps it from starting;
+  a mark that cannot be read is named in the window.
 - `src/core/homeMove/undoMove.bounded.test.ts`:
   one real move's arrive ended before each change it makes on disk,
   its undo ended before each change up to two times over,
@@ -3333,9 +3353,11 @@ A link that expires with nothing paired stops the listener.
   a first mate starts only on a whole record,
   nothing one wrote is deleted,
   the computer's own files come back,
-  and a held file is named.
+  a held file is named,
+  and each mark of how far a move went is on the drive before it takes its place.
   `src/core/homeMove/undoAgain.test.ts`: the undo a computer finishes by itself with its old home gone,
   a takeover's included,
+  a damaged mark changing nothing until it reads again,
   the old home saying where what was written is kept,
   and one that started again meanwhile giving no false reason.
   `src/core/homeMove/heldFile.test.ts`: which file under a folder is named.

@@ -176,6 +176,96 @@ describe("an undo on the computer a move was going to", () => {
     TIMEOUT_MS,
   );
 
+  it(
+    "names a damaged mark on the old home and changes nothing, then takes the move back once the mark reads again",
+    async () => {
+      const to = destination();
+      ownRecord(to);
+      const held = join(to.homeData, "crewmates", "task-1");
+      to.incoming = to.incomingAt(async () => {
+        chmodSync(held, 0o500);
+        onTestFinished(() => {
+          if (existsSync(held)) chmodSync(held, 0o700);
+        });
+        return false;
+      });
+      onTestFinished(() => to.incoming.drain());
+      const damaged = { file: "", whole: "" };
+      const { outgoing, progress } = move(oldHome(), to, {
+        ask: async (_id, channel, args) => {
+          const sent = JSON.parse(JSON.stringify(args));
+          if (channel === HOME_ABANDON_ORDER && !damaged.file) {
+            // As a drive that lost it leaves it, once the first try of the undo is over.
+            damaged.file = join(
+              to.homeData,
+              "work",
+              HOME_ARRIVING_DIR,
+              sent[0].move,
+              "arriving.json",
+            );
+            damaged.whole = readFileSync(damaged.file, "utf8");
+            writeFileSync(damaged.file, "");
+            chmodSync(held, 0o700);
+          }
+          return JSON.parse(
+            JSON.stringify(await to.incoming.answer(channel as HomeMoveOrderChannel, sent)),
+          );
+        },
+      });
+      await outgoing.start("mini");
+      const said = () => progress.filter((each) => each.text.includes(damaged.file || "not yet"));
+      await vi.waitFor(() => expect(said().length).toBeGreaterThanOrEqual(2), { timeout: 10_000 });
+      expect(said().at(-1)?.text).toBe(
+        `Mac mini has not dropped the move yet, so your first mate stays stopped on this computer and asks again. The computer the move went to cannot read ${damaged.file}, which says how far the move went, so it cannot take back what the move changed by itself. Leave that file where it is, and write to help@getinfinitary.com for help.`,
+      );
+      expect(existsSync(held)).toBe(true);
+      expect(readFileSync(damaged.file, "utf8")).toBe("");
+
+      writeFileSync(damaged.file, damaged.whole);
+      expect(await finished(progress)).toMatchObject({
+        stage: "failed",
+        text: expect.stringContaining("with nothing lost"),
+      });
+      expect(readFileSync(join(to.homeData, "firstmate.db"), "utf8")).toBe("the mini's own record");
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "places no later move over one whose mark is damaged, and takes that one back by itself once the mark reads again",
+    async () => {
+      const to = destination();
+      ownRecord(to);
+      const file = join(to.homeData, "work", HOME_ARRIVING_DIR, TAKEOVER, "arriving.json");
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(file, "");
+      to.incoming = to.incomingAt(undefined, undefined, undefined, 20);
+      onTestFinished(() => to.incoming.drain());
+      to.incoming.watchUndos();
+      const { outgoing, progress } = move(oldHome(), to);
+      await outgoing.start("mini");
+      expect(await finished(progress)).toMatchObject({
+        stage: "failed",
+        text: expect.stringContaining(`cannot read ${file}`),
+      });
+      expect(to.started).toEqual([]);
+      expect(readFileSync(join(to.homeData, "firstmate.db"), "utf8")).toBe("the mini's own record");
+
+      writeFileSync(
+        file,
+        JSON.stringify({
+          aside: false,
+          homeNumber: null,
+          clones: [],
+          guarded: true,
+          takeover: true,
+        }),
+      );
+      await vi.waitFor(() => expect(existsSync(join(file, ".."))).toBe(false));
+    },
+    TIMEOUT_MS,
+  );
+
   it("removes a takeover's folder itself, which no old home asks after, and leaves a move that may have started its first mate to its old home", async () => {
     const to = destination();
     const arrivals = join(to.homeData, "work", HOME_ARRIVING_DIR);

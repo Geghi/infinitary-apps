@@ -1,8 +1,12 @@
 import type * as NodeFs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 
-/** One call to the disk by its own name, with the paths it names. */
-export type FileStep = { call: string; path: string; to?: string };
+/**
+ * One call to the disk by its own name, with the paths it names. `flushed`,
+ * of a rename, says whether the file's bytes were on the drive before it: one
+ * whose were not can be empty in its new place after a power cut.
+ */
+export type FileStep = { call: string; path: string; to?: string; flushed?: boolean };
 
 /** A test's look at each call before it is made: a throw stands in for the system refusing it. */
 export type FileWatch = {
@@ -49,13 +53,26 @@ const TWO_PATHS = new Set<string>(["copyFile", "cp", "rename"]);
 export function fileSteps() {
   const fs = process.getBuiltinModule("node:fs") as typeof NodeFs;
   let watch: FileWatch | null = null;
-  const stepOf = (call: string, args: unknown[]): FileStep => ({
-    call,
-    path: String(args[0]),
-    ...(TWO_PATHS.has(call) ? { to: String(args[1]) } : {}),
-  });
+  const onDrive = new Set<string>();
+  const fileOf = (at: NodeFs.Stats) => `${at.dev}:${at.ino}`;
+  const stepOf = (call: string, args: unknown[]): FileStep => {
+    const path = String(args[0]);
+    const from = call === "rename" ? fs.lstatSync(path, { throwIfNoEntry: false }) : undefined;
+    return {
+      call,
+      path,
+      ...(TWO_PATHS.has(call) ? { to: String(args[1]) } : {}),
+      // Forgotten once it is moved: the drive gives a removed file's number to a later one.
+      ...(from ? { flushed: onDrive.delete(fileOf(from)) } : {}),
+    };
+  };
   type Call = (...args: unknown[]) => unknown;
   const plain = fs as unknown as Record<string, Call>;
+  const flush = fs.fsyncSync;
+  fs.fsyncSync = (fd) => {
+    flush(fd);
+    onDrive.add(fileOf(fs.fstatSync(fd)));
+  };
   const promised = fs.promises as unknown as Record<string, Call>;
   for (const call of CHANGES) {
     const own = plain[`${call}Sync`] as Call;

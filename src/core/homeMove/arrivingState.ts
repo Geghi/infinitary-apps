@@ -1,5 +1,6 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { HELP_ADDRESS } from "@shared/sitePages";
 import { writePrivate } from "../devices/identity";
 import { pathExists, readFile } from "../plainFs";
 import type { CopyingGit } from "./copyingGit";
@@ -57,14 +58,47 @@ export type Arriving = {
   handOver?: { steps: HandOverStep[] };
 };
 
-/** Each folder in `HOME_ARRIVING_DIR` of the work folder `workDir`; none where no move ever came. */
-function moveDirs(workDir: string): string[] {
-  const dir = join(workDir, HOME_ARRIVING_DIR);
+/** Writes how far the arrive in the move folder `dir` went, where a power cut cannot take it: it is known nowhere else. */
+export function keepArriving(dir: string, state: Arriving): void {
+  writePrivate(join(dir, ARRIVING_FILE), `${JSON.stringify(state)}\n`, { flush: true });
+}
+
+/** What a mark's text says, or null where a damaged drive, or a power cut under an earlier version, left it unreadable. */
+function marked(text: string): Arriving | null {
   try {
-    return readdirSync(dir).map((move) => join(dir, move));
+    return JSON.parse(text) as Arriving;
+  } catch {
+    return null;
+  }
+}
+
+/** How far the arrive in the move folder `dir` went; a damaged mark is refused by its name, and nothing is undone by a guess. */
+export function readArriving(dir: string): Arriving {
+  const file = join(dir, ARRIVING_FILE);
+  const state = marked(readFileSync(file, "utf8"));
+  if (!state)
+    throw new Error(
+      // i18n-exempt: a refusal's cause, crossing to a home that words the refusal itself
+      `The computer the move went to cannot read ${file}, which says how far the move went, so it cannot take back what the move changed by itself. Leave that file where it is, and write to ${HELP_ADDRESS} for help.`,
+    );
+  return state;
+}
+
+/** Each move that ever left a folder in `arrivingDir`, by its name. A plain file there, such as one Finder leaves, is no move. */
+export function movesIn(arrivingDir: string): string[] {
+  try {
+    return readdirSync(arrivingDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
   } catch {
     return [];
   }
+}
+
+/** Each move's folder in the work folder `workDir`. */
+function moveDirs(workDir: string): string[] {
+  const dir = join(workDir, HOME_ARRIVING_DIR);
+  return movesIn(dir).map((move) => join(dir, move));
 }
 
 /** Whether an arrive in the work folder `workDir` has begun and not yet finished or been undone. */
@@ -98,26 +132,29 @@ export function mayBeWrittenOn(state: Arriving): boolean {
   return state.written !== false;
 }
 
-/** What keeps a first mate from starting on the data folder a move is placed in or taken back from. */
-export type StartHold = { doing: "placing" } | { doing: "undoing"; held?: string };
+/**
+ * What keeps a first mate from starting on the data folder a move is placed
+ * in or taken back from: `held` is a file the undo waits for, and `damaged`
+ * the mark itself, without which no undo can go on.
+ */
+export type StartHold =
+  | { doing: "placing" }
+  | { doing: "undoing"; held?: string; damaged?: string };
 
 /** The arrive in `dir` as a start finds it: null once settled, `open` while it starts its own first mate. */
 async function standing(dir: string): Promise<StartHold | "open" | null> {
   if (await pathExists(join(dir, ARRIVED_FILE))) return null;
-  let text: string;
+  const file = join(dir, ARRIVING_FILE);
+  let state: Arriving | null;
   try {
-    text = await readFile(join(dir, ARRIVING_FILE), "utf8");
+    state = marked(await readFile(file, "utf8"));
   } catch (caught) {
     if ((caught as NodeJS.ErrnoException).code === "ENOENT") return null;
-    return { doing: "undoing" };
+    // What keeps this start from reading it keeps an undo from it too.
+    return { doing: "undoing", held: file };
   }
-  let state: Arriving;
-  try {
-    state = JSON.parse(text) as Arriving;
-  } catch {
-    // A mark that cannot be read is still a mark: no record opens over a move that may be half back.
-    return { doing: "undoing" };
-  }
+  // A mark that cannot be read is still a mark: no record opens over a move that may be half back.
+  if (!state) return { doing: "undoing", damaged: file };
   if (state.undoing) return { doing: "undoing", ...(state.held ? { held: state.held } : {}) };
   return state.starting ? "open" : { doing: "placing" };
 }

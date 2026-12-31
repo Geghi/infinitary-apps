@@ -20,7 +20,14 @@ import { HOME_ABANDON_ORDER, type HomeMoveOrderChannel } from "@shared/homeMove"
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
 import type { FileStep, FileWatch } from "../../../tests/helpers/fileSteps";
-import { destination, move, oldHome, ownRecord, sh } from "../../../tests/helpers/homeMoveHarness";
+import {
+  destination,
+  finished,
+  move,
+  oldHome,
+  ownRecord,
+  sh,
+} from "../../../tests/helpers/homeMoveHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   CODEX,
@@ -520,6 +527,35 @@ describe("a move taken back on the computer it was going to (#2774)", () => {
       const answer = await abandon(at, service);
       await service.drain();
       expect(await leftAsItWas(at, answer, true)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  // The review of #2774's fix: a mark a power cut left empty kept the app from ever starting again.
+  it.each([
+    ["taken back", false],
+    ["that arrives", true],
+  ])(
+    "has each mark of a move %s on the drive before it takes its place, so a power cut leaves none empty",
+    async (_how, arrives) => {
+      const to = destination(async () => arrives);
+      const { outgoing, progress } = move(oldHome(), to);
+      const marks: FileStep[] = [];
+      await files.watching(
+        {
+          change: (step) => {
+            if (step.call === "rename" && /arriv(?:ing|ed)\.json$/.test(step.to ?? ""))
+              marks.push(step);
+          },
+        },
+        async () => {
+          await outgoing.start("mini");
+          expect(await finished(progress)).toMatchObject({ stage: arrives ? "moved" : "failed" });
+        },
+      );
+      expect(marks.filter((step) => !step.flushed)).toEqual([]);
+      expect(marks.some((step) => step.to?.endsWith("arrived.json"))).toBe(arrives);
+      expect(marks.length).toBeGreaterThan(2);
     },
     TIMEOUT_MS,
   );

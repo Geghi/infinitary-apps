@@ -111,9 +111,14 @@ export function loadOrCreateHomeIdentity(dir: string): KeyIdentity {
   return made;
 }
 
-export function writePrivate(path: string, text: string | Uint8Array): void {
+/** With `flush`, the text is on the drive before it takes `path`: a power cut leaves the old file or the new one, never an empty one. */
+export function writePrivate(
+  path: string,
+  text: string | Uint8Array,
+  { flush = false }: { flush?: boolean } = {},
+): void {
   const temp = `${path}.${randomBytes(6).toString("hex")}.tmp`;
-  writeFileSync(temp, text, { mode: 0o600, flag: "wx" });
+  writeFileSync(temp, text, { mode: 0o600, flag: "wx", flush });
   try {
     chmodSync(temp, 0o600);
     renameSync(temp, path);

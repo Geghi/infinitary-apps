@@ -1,4 +1,5 @@
 import * as m from "@shared/i18n/messages.generated";
+import { HELP_ADDRESS } from "@shared/sitePages";
 import type { DataRefusal } from "../storage/dataFolderRefusal";
 import type { StartHold } from "./arrivingState";
 
@@ -23,7 +24,13 @@ export class ArrivingHeldError extends Error {
         message: m.devicesArrivingMessage(),
         next: m.devicesArrivingNext(),
       };
-    const { held } = this.here;
+    const { held, damaged } = this.here;
+    if (damaged)
+      return {
+        title: m.devicesUndoingDamagedTitle(),
+        message: m.devicesUndoingDamagedMessage({ path: damaged }),
+        next: m.devicesUndoingDamagedNext({ address: HELP_ADDRESS }),
+      };
     return {
       title: m.devicesUndoingTitle(),
       message: m.devicesUndoingMessage(),

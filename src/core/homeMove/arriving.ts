@@ -60,9 +60,12 @@ import {
   ARRIVED_FILE,
   ARRIVING_FILE,
   type Arriving,
+  keepArriving,
   mayBeWrittenOn,
   mayHaveOpened,
+  movesIn,
   OPENED_FILE,
+  readArriving,
 } from "./arrivingState";
 import { endCopyingGit } from "./copyingGit";
 import {
@@ -532,13 +535,17 @@ export class IncomingHomeMove {
   /**
    * The moves here that can only be undone: an undo began, or a restart cut
    * their arrive short before it started the first mate. One that may have
-   * started it is its old home's to settle (`settleStarting`).
+   * started it is its old home's to settle (`settleStarting`). One whose mark
+   * cannot be read is owed too: its undo refuses by naming the mark, so no
+   * later move is placed over it, and goes on once the mark reads again.
    */
   private owed(): string[] {
     return this.moves().filter((move) => {
-      if (this.arriving.has(move)) return false;
+      const dir = this.dirOf(move);
+      if (this.arriving.has(move) || existsSync(join(dir, ARRIVED_FILE))) return false;
+      if (!existsSync(join(dir, ARRIVING_FILE))) return false;
       const state = this.stateOf(move);
-      return state !== null && (state.undoing === true || !state.starting);
+      return !state || state.undoing === true || !state.starting;
     });
   }
 
@@ -558,19 +565,13 @@ export class IncomingHomeMove {
 
   /** Each move that ever left a folder here. */
   private moves(): string[] {
-    try {
-      return readdirSync(this.options.arrivingDir);
-    } catch {
-      return [];
-    }
+    return movesIn(this.options.arrivingDir);
   }
 
-  /** How far `move`'s arrive went, or null once it arrived, was undone or cannot be read. */
+  /** How far `move`'s arrive went, or null where its mark is gone or cannot be read. */
   private stateOf(move: string): Arriving | null {
-    const dir = this.dirOf(move);
-    if (existsSync(join(dir, ARRIVED_FILE))) return null;
     try {
-      return JSON.parse(readFileSync(join(dir, ARRIVING_FILE), "utf8")) as Arriving;
+      return readArriving(this.dirOf(move));
     } catch {
       return null;
     }
@@ -591,9 +592,8 @@ export class IncomingHomeMove {
   ): Promise<Arrived | null> {
     signal?.throwIfAborted();
     const dir = this.dirOf(move);
-    const arrivingFile = join(dir, ARRIVING_FILE);
-    if (!existsSync(arrivingFile)) return null;
-    const state = JSON.parse(readFileSync(arrivingFile, "utf8")) as Arriving;
+    if (!existsSync(join(dir, ARRIVING_FILE))) return null;
+    const state = readArriving(dir);
     // Once an undo began, the record here may be half gone: no first mate starts on it again.
     if (!state.starting || state.undoing || !state.addresses?.length) return null;
     this.steps.set(move, { phase: "starting" });
@@ -657,7 +657,8 @@ export class IncomingHomeMove {
     // Before the arrival: a restart between the two never takes the last step unheard.
     if (handedOver && oldHome !== null)
       writePrivate(join(dir, UNHEARD_FILE), `${JSON.stringify({ homeNumber: oldHome })}\n`);
-    writePrivate(join(dir, ARRIVED_FILE), `${JSON.stringify(arrived)}\n`);
+    // On the drive before the mark goes: from then on only this says where the first mate is.
+    writePrivate(join(dir, ARRIVED_FILE), `${JSON.stringify(arrived)}\n`, { flush: true });
     for (const file of [ARRIVING_FILE, OPENED_FILE, HAND_OVER_STEPS_FILE])
       rmSync(join(dir, file), { force: true });
     rmSync(join(dir, ARRIVING_FILES), { recursive: true, force: true });
@@ -741,26 +742,19 @@ export class IncomingHomeMove {
     let holds = false;
     for (const move of this.moves()) {
       const dir = this.dirOf(move);
-      const arrivingFile = join(dir, ARRIVING_FILE);
       if (existsSync(join(dir, ARRIVED_FILE))) {
         if (existsSync(join(dir, UNHEARD_FILE))) holds = true;
         continue;
       }
-      if (!existsSync(arrivingFile)) continue;
-      let state: Arriving;
-      try {
-        state = JSON.parse(readFileSync(arrivingFile, "utf8")) as Arriving;
-      } catch {
-        continue;
-      }
-      if (!state.handOver) continue;
+      const state = this.stateOf(move);
+      if (!state?.handOver) continue;
       if (state.starting && !state.undoing) {
         holds = true;
         continue;
       }
       if (!state.undoing) {
         state.undoing = true;
-        writePrivate(arrivingFile, `${JSON.stringify(state)}\n`);
+        keepArriving(dir, state);
       }
       state.written ??= mayHaveOpened(state, existsSync(join(dir, OPENED_FILE)));
       // The rest of the arrive waits for the old home's next ask, which undoes it, or for `watchUndos`.
@@ -775,7 +769,7 @@ export class IncomingHomeMove {
         state.handOver = { ...state.handOver, steps: left };
         holds = true;
       } else delete state.handOver;
-      writePrivate(arrivingFile, `${JSON.stringify(state)}\n`);
+      keepArriving(dir, state);
       rmSync(join(dir, HAND_OVER_STEPS_FILE), { force: true });
       // i18n-exempt: a line of the work log, never shown
       this.options.log(
@@ -1015,17 +1009,17 @@ export class IncomingHomeMove {
   }
 
   private async undoOnce(move: string): Promise<Undone> {
-    const arrivingFile = join(this.dirOf(move), ARRIVING_FILE);
-    if (!existsSync(arrivingFile)) return { done: true };
-    const state = JSON.parse(readFileSync(arrivingFile, "utf8")) as Arriving;
-    const keep = () => writePrivate(arrivingFile, `${JSON.stringify(state)}\n`);
+    const dir = this.dirOf(move);
+    if (!existsSync(join(dir, ARRIVING_FILE))) return { done: true };
+    const state = readArriving(dir);
+    const keep = () => keepArriving(dir, state);
     // Written before the look: a start that opens the record now is told so (`openArriving`).
     if (!state.undoing) {
       state.undoing = true;
       keep();
     }
     if (state.written === undefined) {
-      state.written = mayHaveOpened(state, await pathExists(join(this.dirOf(move), OPENED_FILE)));
+      state.written = mayHaveOpened(state, await pathExists(join(dir, OPENED_FILE)));
       keep();
     }
     let at: string | null;
@@ -1369,7 +1363,7 @@ export class IncomingHomeMove {
       guarded: true,
       ...(this.fromCopy.has(order.move) ? { takeover: true as const } : {}),
     };
-    const keep = () => writePrivate(join(dir, ARRIVING_FILE), `${JSON.stringify(state)}\n`);
+    const keep = () => keepArriving(dir, state);
     // From the arrival mark onward, finish or undo this local install even if reach closes.
     signal?.throwIfAborted();
     keep();
