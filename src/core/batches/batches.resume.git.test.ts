@@ -169,13 +169,19 @@ describe("a held batch whose fix's combine meets a slow host", () => {
   });
 
   it("combines from the first change after the app restarted between the tries", async () => {
-    const { at, home, fix, asked, log } = await heldBatch();
-    dropCalls(at, [3, 4]);
+    const { at, home, fix, asked } = await heldBatch();
+    // Each try is answered its listing and dropped at the third member's two calls, so the
+    // closing app has no pass left to run and still holds where to go on from.
+    answersInTurn(at, '[ "$n" -ge 3 ] && [ $((n % 3)) -ne 2 ]', "exit 1");
     await home.approve(fix);
-    await vi.waitFor(() => expect(log()).toHaveLength(1), { timeout: 20_000 });
+    await home.pass();
+    await home.pass();
+    expect(asked.map(({ changes }) => changes.length).slice(0, 2)).toEqual([MEMBERS + 1, 3]);
+    dropCalls(at, []);
+    asked.length = 0;
     await home.restart();
     await home.pass();
-    expect(asked.map(({ changes }) => changes.length)).toEqual([MEMBERS + 1, MEMBERS + 1]);
+    expect(asked.map(({ changes }) => changes.length)).toEqual([MEMBERS + 1]);
     expectWhole(at, home);
   });
 });
