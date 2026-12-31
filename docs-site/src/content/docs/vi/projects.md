@@ -166,7 +166,7 @@ Thủy thủ đoàn của bạn không bao giờ làm việc trực tiếp trong
 Mỗi thủy thủ làm việc trong bản sao làm việc riêng của dự án, trên nhánh riêng của mình.
 Các tệp của bạn giữ nguyên cho đến khi bạn gộp một thay đổi.
 
-Trên trang của dự án trong **Cài đặt → Dự án**, **Chạy trong** chọn nơi thủy thủ đoàn của bạn chạy các lệnh: **Bản sao làm việc**, là mặc định, một container cục bộ trên **Docker**, **Podman** hay **Apple container**, hoặc một **Sandbox đám mây**.
+Trên trang của dự án trong **Cài đặt → Dự án**, **Chạy trong** chọn nơi thủy thủ đoàn của bạn chạy các lệnh: **Bản sao làm việc**, là mặc định, hoặc một container cục bộ trên **Docker**, **Podman** hay **Apple container**.
 Trong container, lệnh truy cập được mạng cùng bản sao và thư mục riêng của tác vụ, không truy cập các tệp khác của máy tính của bạn.
 Hãy tự cài ứng dụng container và giữ nó chạy trên mỗi máy tính chạy tác vụ của dự án, nếu không các tác vụ đó sẽ không bắt đầu.
 Antigravity chạy các lệnh ngay trên máy tính, nên không nhận tác vụ trong dự án như vậy.
@@ -179,9 +179,18 @@ Tác vụ đã bắt đầu vẫn ở nguyên chỗ khi bạn thay đổi mục 
 Sandbox đám mây chạy các lệnh của thủy thủ đoàn trên máy tính của một nhà cung cấp, qua tài khoản của chính bạn ở đó.
 Kết nối E2B, boat.dev hoặc Agent37 một lần trong **Cài đặt → Tích hợp**, và dự án nào của bạn cũng dùng được (xem [cách kết nối](/vi/integrations/#cloud-sandboxes)).
 
+Để gửi mọi tác vụ mới của một dự án đến đó, chọn **Sandbox đám mây** ở mục **Chạy trên**, trên trang của dự án trong **Cài đặt → Dự án**.
+Để gửi một tác vụ, hãy bảo thuyền phó trước khi tác vụ bắt đầu, chẳng hạn "chạy phần sửa tài liệu trong một sandbox đám mây".
+Khi bạn duyệt một kế hoạch, menu bên cạnh nút cũng có lựa chọn này, ở mục **Máy tính**.
+
 Khi bạn chọn **Sandbox đám mây** cho một dự án, Infinitary nêu tên các nhà cung cấp mà mã của dự án sẽ được gửi đến, và họ tính tiền vào tài khoản của bạn ở đó trong lúc sandbox chạy.
 Infinitary không gửi gì đến đó trước khi bạn nhấn **Cho phép**, và nhà cung cấp bạn kết nối sau này cần một lần cho phép riêng.
+Khi một tác vụ là tác vụ đầu tiên đến đó, một thẻ sẽ hỏi bạn thay vào đó.
+Thẻ nêu giới hạn hằng tháng và giới hạn đó đủ cho khoảng bao nhiêu tác vụ.
+**Cho phép** cũng áp dụng cho các tác vụ sau này của dự án, còn **Chạy trên máy tính** bắt đầu tác vụ trên một máy tính.
 Tác vụ mới đến nhà cung cấp đầu tiên trong số đó, theo thứ tự của bạn, có khóa dùng được và còn chỗ trong giới hạn hằng tháng.
+Tác vụ mà không nhà cung cấp nào nhận được sẽ chờ, chẳng hạn khi đã chạm giới hạn hằng tháng hoặc nhà cung cấp đang tạm dừng, và không bao giờ chạy trên máy tính thay vào đó.
+Phần chi tiết của tác vụ cho biết vì sao tác vụ chờ, rồi sau đó nhà cung cấp nào đang chạy và đến giờ đã tốn bao nhiêu.
 Tác vụ đã bắt đầu ở lại với nhà cung cấp của nó.
 
 Khóa API ở lại trong [Bí mật](/vi/secrets/) trên máy tính nơi thuyền phó của bạn sống, nên máy tính đó chạy các tác vụ này.

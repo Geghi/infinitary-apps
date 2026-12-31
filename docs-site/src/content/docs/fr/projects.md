@@ -166,7 +166,7 @@ Votre équipage ne travaille jamais directement dans le dossier de votre projet.
 Chaque équipier travaille dans sa propre copie de travail de votre projet, sur sa propre branche.
 Vos fichiers restent tels quels jusqu’à ce que vous fusionniez un changement.
 
-Sur la page du projet, dans **Réglages → Projets**, **S’exécute dans** choisit où votre équipage exécute ses commandes : **Copie de travail**, le choix par défaut, un conteneur local avec **Docker**, **Podman** ou **Apple container**, ou une **Sandbox cloud**.
+Sur la page du projet, dans **Réglages → Projets**, **S’exécute dans** choisit où votre équipage exécute ses commandes : **Copie de travail**, le choix par défaut, ou un conteneur local avec **Docker**, **Podman** ou **Apple container**.
 Dans un conteneur, les commandes atteignent le réseau ainsi que la copie et les dossiers de la tâche, pas les autres fichiers de votre ordinateur.
 Installez vous-même l’app de conteneurs et gardez-la lancée sur chaque ordinateur qui exécute les tâches du projet, sinon ces tâches ne démarrent pas.
 Antigravity exécute ses commandes sur l’ordinateur lui-même, il ne prend donc aucune tâche dans un tel projet.
@@ -179,9 +179,18 @@ Une tâche déjà commencée reste où elle est quand vous changez ce réglage.
 Une sandbox cloud exécute les commandes de votre équipage sur les ordinateurs d’un fournisseur, avec votre propre compte chez lui.
 Connectez E2B, boat.dev ou Agent37 une seule fois dans **Réglages → Intégrations**, et n’importe lequel de vos projets peut l’utiliser (voir [comment en connecter un](/fr/integrations/#cloud-sandboxes)).
 
+Pour y envoyer toutes les nouvelles tâches d’un projet, choisissez **Sandbox cloud** sous **S’exécute sur**, sur la page du projet dans **Réglages → Projets**.
+Pour envoyer une seule tâche, dites-le à votre second avant qu’elle commence, par exemple « exécute la correction de la doc dans une sandbox cloud ».
+Quand vous approuvez un plan, le menu à côté du bouton la propose aussi, sous **Ordinateur**.
+
 Quand vous choisissez **Sandbox cloud** pour un projet, Infinitary nomme les fournisseurs à qui son code serait envoyé et qui facturent votre compte chez eux tant qu’une sandbox tourne.
 Il n’y envoie rien avant que vous appuyiez sur **Autoriser**, et un fournisseur connecté plus tard demande son propre accord.
+Quand une seule tâche est la première à y aller, c’est une carte qui demande.
+Elle indique la limite mensuelle et le nombre approximatif de tâches qu’elle couvre.
+**Autoriser** vaut aussi pour les tâches suivantes du projet, et **Exécuter sur un ordinateur** lance la tâche sur un ordinateur.
 Une nouvelle tâche va au premier de ces fournisseurs, dans votre ordre, dont la clé fonctionne et dont la limite mensuelle laisse de la place.
+Une tâche qu’aucun fournisseur ne peut prendre attend, par exemple quand la limite mensuelle est atteinte ou que le fournisseur est en pause, et ne s’exécute jamais sur un ordinateur à la place.
+Ses détails disent pourquoi elle attend, puis quel fournisseur l’exécute et ce qu’elle a coûté jusqu’ici.
 Une tâche commencée reste chez son fournisseur.
 
 La clé API reste dans [Secrets](/fr/secrets/), sur l’ordinateur où vit votre second, c’est donc cet ordinateur qui exécute ces tâches.

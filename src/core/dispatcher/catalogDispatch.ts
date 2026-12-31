@@ -42,6 +42,7 @@ import {
   type RepoView,
 } from "@shared/repos";
 import type { RunbookView } from "@shared/runbooks";
+import { CLOUD } from "@shared/runsIn";
 import { devicePlace } from "@shared/signIns";
 import {
   isWindowChannel,
@@ -494,9 +495,11 @@ export function createCatalogDispatch({
         const where =
           repo.runsOn === AUTOMATIC_COMPUTER
             ? "automatically"
-            : repo.runsOn
-              ? devicePlace(services.devices.list(), repo.runsOn).said.where
-              : null;
+            : repo.runsOn === CLOUD
+              ? CLOUD
+              : repo.runsOn
+                ? devicePlace(services.devices.list(), repo.runsOn).said.where
+                : null;
         trail(name, { repo, fromHere: !was?.runsOn, where }, actor);
       } else if (name === "panel") {
         const old = before.get(name) as Layout;

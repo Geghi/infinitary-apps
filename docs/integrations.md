@@ -1395,7 +1395,7 @@ E2B,
 boat.dev and Agent37 are connected once and serve every project:
 one row of kind `cloud-sandboxes` per account,
 over `src/core/environments/cloudSandboxes.ts` (`providers/cloud/cloudIntegration.ts`).
-A project never names one: its Runs in says only Cloud sandbox ([Worker environments](worker-environments.md#cloud-sandboxes)).
+A project never names one: its Runs on says only Cloud sandbox ([Worker environments](worker-environments.md#cloud-sandboxes)).
 The kind is addable where the first mate's computer runs macOS or Linux, and a view that does not list the `cloud-sandboxes` change is given neither the rows nor the kind, as with Discord's.
 
 - **Connecting.**
@@ -1414,8 +1414,8 @@ The kind is addable where the first mate's computer runs macOS or Linux, and a v
   New tasks try the accounts in the order the rows stand; Use first in a row's menu moves it before the others.
 - **The yes.**
   Use on says which projects an account serves, and a project's code goes there only once the person also clicked Allow for that project and that account.
-  They are asked as a project first chooses Cloud sandbox, and once for all the projects already there as an account is connected or its Use on is saved.
-  The first mate can change Use on and Runs in on the person's words, and neither counts as that yes.
+  They are asked as a project first chooses Cloud sandbox, once for all the projects already there as an account is connected or its Use on is saved, and on a card when a task waits for nothing else.
+  The first mate can change Use on and Runs on on the person's words, and neither counts as that yes.
 - **Paused.**
   Nothing new or stopped starts there, and running sandboxes go on until they stop.
   Closing a task still deletes its own, except a stopped one whose last work did not come home: bringing it home needs that sandbox started, so it stays until the account is on again.

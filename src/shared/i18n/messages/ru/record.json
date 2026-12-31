@@ -159,6 +159,9 @@
   "recordChangeRunsOnAutomaticParent": "Работает на: Автоматически (Родительская задача)",
   "recordChangeRunsOnAutomaticProject": "Работает на: Автоматически (Настройка проекта)",
   "recordChangeRunsOnAutomaticTask": "Работает на: Автоматически (Эта задача)",
+  "recordChangeRunsOnCloudParent": "Работает на: Облачная песочница (Родительская задача)",
+  "recordChangeRunsOnCloudProject": "Работает на: Облачная песочница (Настройка проекта)",
+  "recordChangeRunsOnCloudTask": "Работает на: Облачная песочница (Эта задача)",
   "recordChangeRunsOnHere": "Работает на: Этот компьютер",
   "recordChangeRunsOnHereParent": "Работает на: Этот компьютер (Родительская задача)",
   "recordChangeRunsOnHereProject": "Работает на: Этот компьютер (Настройка проекта)",
@@ -1105,6 +1108,8 @@
   "recordReviewSameFilesHere": "те же файлы, что и в этой версии",
   "recordRunsOnAutomatic": "Автоматически",
   "recordRunsOnAutomaticReason": "Ваш старпом выберет компьютер, когда эта задача запустится. Задача останется там.",
+  "recordRunsOnCloud": "Облачная песочница",
+  "recordRunsOnCloudSpent": "Облачная песочница\u2003{provider}, пока {spent}",
   "recordRunsOnThisComputer": "Этот компьютер",
   "recordShowCard": "Показать карточку",
   "recordShowEarlier": {

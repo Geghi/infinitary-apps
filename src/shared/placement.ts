@@ -417,6 +417,33 @@ export function placementSignInWait(provider: string): PlacementWait {
 export function placementSourceHomeWait(task: string, computer: string): PlacementWait {
   return waitSaid("other", saidPart("placeSourceHomeWait", { task, computer }));
 }
+/** Each refusal of a cloud sandbox as a task whose Runs on names one waits it out. */
+const CLOUD_WAITS = {
+  crewmateCloudNone: "placeCloudNoneWait",
+  crewmateCloudWindowsHere: "placeCloudWindowsWait",
+  crewmateCloudNotServed: "placeCloudNotServedWait",
+  crewmateCloudNotAllowed: "placeCloudNotAllowedWait",
+  crewmateCloudPaused: "placeCloudPausedWait",
+  crewmateCloudKeyRefused: "placeCloudKeyRefusedWait",
+  crewmateCloudLimit: "placeCloudLimitWait",
+} as const;
+/**
+ * The wait of a task whose Runs on names a cloud sandbox that cannot take it
+ * now (docs/helper.md, "Runs on"): it never runs on a computer instead, and
+ * starts by itself once `refused`, the words of a start stopped for the same
+ * reason, no longer holds.
+ */
+export function placementCloudWait(refused: SaidPart): PlacementWait {
+  const wait = CLOUD_WAITS[refused.m as keyof typeof CLOUD_WAITS];
+  return waitSaid("other", wait ? ({ ...refused, m: wait } as SaidPart) : refused);
+}
+/** The same wait for the model the captain named, or, with none named, for any that works there. */
+export function placementCloudModelWait(model: string | undefined): PlacementWait {
+  return waitSaid(
+    "model",
+    model ? saidPart("placeCloudNamedModelWait", { model }) : saidPart("placeCloudModelWait"),
+  );
+}
 /** Room on the computers that could take a task, all of it set aside for other tasks that are starting. */
 export const HELD_ROOM_WAIT = waitSaid("room", saidPart("placeHeldRoomWait"));
 /** A Mac short on memory takes one task at a time, and a crewmate is at work or starting there. */

@@ -147,6 +147,9 @@
   "recordChangeRunsOnAutomaticParent": "Chạy trên: Tự động (Tác vụ cha)",
   "recordChangeRunsOnAutomaticProject": "Chạy trên: Tự động (Cài đặt dự án)",
   "recordChangeRunsOnAutomaticTask": "Chạy trên: Tự động (Tác vụ này)",
+  "recordChangeRunsOnCloudParent": "Chạy trên: Sandbox đám mây (Tác vụ cha)",
+  "recordChangeRunsOnCloudProject": "Chạy trên: Sandbox đám mây (Cài đặt dự án)",
+  "recordChangeRunsOnCloudTask": "Chạy trên: Sandbox đám mây (Tác vụ này)",
   "recordChangeRunsOnHere": "Chạy trên: Máy tính này",
   "recordChangeRunsOnHereParent": "Chạy trên: Máy tính này (Tác vụ cha)",
   "recordChangeRunsOnHereProject": "Chạy trên: Máy tính này (Cài đặt dự án)",
@@ -988,6 +991,8 @@
   "recordReviewSameFilesHere": "cùng tệp với phiên bản này",
   "recordRunsOnAutomatic": "Tự động",
   "recordRunsOnAutomaticReason": "Thuyền phó của bạn chọn một máy tính khi tác vụ này bắt đầu. Tác vụ sẽ ở lại máy đó.",
+  "recordRunsOnCloud": "Sandbox đám mây",
+  "recordRunsOnCloudSpent": "Sandbox đám mây\u2003{provider}, đến nay {spent}",
   "recordRunsOnThisComputer": "Máy tính này",
   "recordShowCard": "Hiện thẻ",
   "recordShowEarlier": {

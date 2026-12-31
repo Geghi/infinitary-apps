@@ -312,6 +312,7 @@
   "feedRunTaskHereInstead": "Um sie stattdessen {here} auszuführen, bitte deinen ersten Offizier, {task} auf {computer} auszuführen.",
   "feedRunbookUpdated": "„{title}“, ein Leitfaden von {author}, auf {version} aktualisiert",
   "feedRunsOnAutomatic": "Infinitary wählt für jede neue Aufgabe in {name} einen Computer. Begonnene Aufgaben bleiben, wo sie begonnen haben.",
+  "feedRunsOnCloud": "{name} läuft jetzt in einer Cloud-Sandbox. Die nächste Aufgabe startet dort; eine schon laufende wird fertig, wo sie begonnen hat.",
   "feedRunsOnFromHere": "{name} läuft jetzt {where}. Seine nächste Aufgabe startet dort; die {here} laufende endet {here}.",
   "feedRunsOnHere": "{name} läuft jetzt auf {computer}. Seine nächste Aufgabe startet {here}.",
   "feedRunsOnThere": "{name} läuft jetzt {where}. Seine nächste Aufgabe startet dort; eine bereits laufende endet dort, wo sie begonnen hat.",

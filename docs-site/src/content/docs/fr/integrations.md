@@ -344,7 +344,7 @@ Ce que répond un serveur situé à une adresse parvient à votre second et à v
 ## Sandbox cloud {#cloud-sandboxes}
 
 E2B, boat.dev et Agent37 louent des ordinateurs qui peuvent exécuter les commandes de votre équipage.
-Connectez-en un ici une seule fois, puis choisissez **Sandbox cloud** pour chaque projet qui doit l’utiliser (voir [Sandbox cloud](/fr/projects/#cloud-sandboxes)).
+Connectez-en un ici une seule fois, puis choisissez **Sandbox cloud** sous **S’exécute sur** pour chaque projet qui doit l’utiliser, ou demandez à votre second d’y exécuter une tâche (voir [Sandbox cloud](/fr/projects/#cloud-sandboxes)).
 
 1. Sous **Connexions**, appuyez sur le nom du fournisseur.
 2. Collez une clé API que vous avez créée sur le site du fournisseur.

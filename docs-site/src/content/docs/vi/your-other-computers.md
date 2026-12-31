@@ -227,6 +227,7 @@ Hãy đăng nhập cho máy đó vào một gói đăng ký trong Cài đặt �
 Sau đó giao cho nó một dự án.
 
 Trong Cài đặt → **Dự án**, mở một dự án và đặt **Chạy trên**: **Tự động**, **Máy tính này**, tức là máy tính nơi thuyền phó của bạn sống, hoặc một trong **Máy tính của bạn**.
+Đó cũng có thể là **Sandbox đám mây** ở một nhà cung cấp bạn đã kết nối (xem [Sandbox đám mây](/vi/projects/#cloud-sandboxes)).
 Khi máy tính đó ở ngoài tầm với, các tác vụ của dự án sẽ chờ, và không bao giờ chạy trên máy tính nơi thuyền phó của bạn sống thay thế.
 
 Một dự án chỉ có trên máy tính nơi thuyền phó của bạn sống cũng có thể chạy trên các máy tính khác của bạn.

@@ -151,6 +151,9 @@
   "recordChangeRunsOnAutomaticParent": "Runs on: Automatic (Parent task)",
   "recordChangeRunsOnAutomaticProject": "Runs on: Automatic (Project setting)",
   "recordChangeRunsOnAutomaticTask": "Runs on: Automatic (This task)",
+  "recordChangeRunsOnCloudParent": "Runs on: Cloud sandbox (Parent task)",
+  "recordChangeRunsOnCloudProject": "Runs on: Cloud sandbox (Project setting)",
+  "recordChangeRunsOnCloudTask": "Runs on: Cloud sandbox (This task)",
   "recordChangeRunsOnHere": "Runs on: This computer",
   "recordChangeRunsOnHereParent": "Runs on: This computer (Parent task)",
   "recordChangeRunsOnHereProject": "Runs on: This computer (Project setting)",
@@ -1027,6 +1030,8 @@
   "recordReviewSameFilesHere": "same files as this version",
   "recordRunsOnAutomatic": "Automatic",
   "recordRunsOnAutomaticReason": "Your first mate chooses a computer when this task starts. It stays there.",
+  "recordRunsOnCloud": "Cloud sandbox",
+  "recordRunsOnCloudSpent": "Cloud sandbox\u2003{provider}, {spent} so far",
   "recordRunsOnThisComputer": "This computer",
   "recordShowCard": "Show the card",
   "recordShowEarlier": {

@@ -344,7 +344,7 @@ What a server at an address answers reaches your first mate and crew marked as i
 ## Cloud sandboxes
 
 E2B, boat.dev and Agent37 rent out computers that can run your crew's commands.
-Connect one here once, then choose **Cloud sandbox** for each project that should use it (see [Cloud sandboxes](/projects/#cloud-sandboxes)).
+Connect one here once, then choose **Cloud sandbox** under **Runs on** for each project that should use it, or tell your first mate to run one task there (see [Cloud sandboxes](/projects/#cloud-sandboxes)).
 
 1. Under **Connections**, press the provider's name.
 2. Paste an API key you made on the provider's site.

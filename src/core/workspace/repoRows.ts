@@ -21,6 +21,7 @@ import {
   reviewGateRecordSchema,
 } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
+import { CLOUD } from "@shared/runsIn";
 import type { AppDatabase } from "../storage/db";
 import { ensureRepoProject, joinableProject } from "../storage/projectStore";
 import { forgetProjectServers, type HostRow, hostOf } from "./repoHosts";
@@ -81,7 +82,8 @@ export function fromRow(row: Row, batch: { batch?: BatchRecord }): RepoView {
     delivery: row.delivery,
     autonomy: row.autonomy === 1,
     rigor: row.rigor,
-    runsOn: row.runs_on ?? null,
+    // A project saved while Runs in offered Cloud sandbox (docs/saved-data/project-runs-in.md).
+    runsOn: row.runs_in === CLOUD ? CLOUD : (row.runs_on ?? null),
     ...(row.placement_requirements_json && row.placement_requirements_json !== "null"
       ? {
           placementRequirements: placementRequirementsSchema.parse(
@@ -101,7 +103,7 @@ export function fromRow(row: Row, batch: { batch?: BatchRecord }): RepoView {
     ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
     decisionCards: decisionCardsOf(row.decision_cards),
     mergeNotes: row.merge_notes !== 0,
-    runsIn: row.runs_in ?? null,
+    runsIn: row.runs_in === CLOUD ? null : (row.runs_in ?? null),
     ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
   };
 }

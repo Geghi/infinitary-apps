@@ -41,6 +41,7 @@ import {
   runsHereOnly,
 } from "@shared/repos";
 import { type Rigor, rigorSchema } from "@shared/rigor";
+import { CLOUD } from "@shared/runsIn";
 import { signInPlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
 import { resolveTakingWork, resolveWorkComputer } from "@shared/workComputer";
@@ -456,6 +457,11 @@ export class ProjectSetups {
     const listed = this.options.devices();
     const computers = listed.filter(deviceTakesWork);
     const resolved = runsOnAsk ? resolveTakingWork(runsOnAsk, listed) : runsOnAsk;
+    if (resolved === CLOUD)
+      // i18n-exempt: served to the first mate, whose text stays English
+      throw new Error(
+        "A new project's card offers only computers. Omit runsOn, then set the project's Runs on to cloud once it is added.",
+      );
     const runsOn = resolved === RUNS_ON_THIS_MAC ? null : resolved;
     const item: ProjectSetupBatchItemOffer = {
       token: setupRowToken(spec),
