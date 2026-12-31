@@ -32,7 +32,11 @@ class CardsNewVersionJourney : SettingsJourney() {
         val share = By.res("card-new-version-$item")
         assertEquals("The note's line\n${dump()}", fixture.getString("changed"), reveal(line, "the line naming the runbook").text)
         val button = reveal(share, "Share new version")
-        assertEquals("What a screen reader says of the button", "Share a new version of Release checklist", button.contentDescription)
+        // Compose says a labeled button's own name on a node inside it.
+        assertEquals(
+            "What a screen reader says of the button\n${dump()}", listOf("Share a new version of Release checklist"),
+            (listOf(button) + button.children).mapNotNull { it.contentDescription },
+        )
         requireVisible(By.res("note-done"), "the note's Got it")
         still("card-new-version")
 
