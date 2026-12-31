@@ -1085,7 +1085,7 @@
   "recordPartsUnderFinished": "Czeka na pracę pod zakończonymi częściami",
   "recordPartsUnderFinishedGuidance": "Praca pod zakończonymi częściami: {under}.",
   "recordPersonalNone": "Brak, na komputerze {computer}",
-  "recordPersonalNoneFolder": "Brak, z folderu {source}, na komputerze {computer}",
+  "recordPersonalNoneFolder": "Brak, wersja {version}, z folderu {source}, na komputerze {computer}",
   "recordPersonalVersion": "Wersja {version} z {when}, na komputerze {computer}",
   "recordPersonalVersionFolder": "Wersja {version} z {when}, z folderu {source}, na komputerze {computer}",
   "recordPolicyParentTask": "Zadanie nadrzędne",

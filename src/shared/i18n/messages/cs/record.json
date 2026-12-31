@@ -1085,7 +1085,7 @@
   "recordPartsUnderFinished": "Čeká na práci pod svými dokončenými částmi",
   "recordPartsUnderFinishedGuidance": "Pod jeho dokončenými částmi: {under}.",
   "recordPersonalNone": "Žádné ({computer})",
-  "recordPersonalNoneFolder": "Žádné, ze složky {source} ({computer})",
+  "recordPersonalNoneFolder": "Žádné, verze {version}, ze složky {source} ({computer})",
   "recordPersonalVersion": "Verze {version} ze dne {when} ({computer})",
   "recordPersonalVersionFolder": "Verze {version} ze dne {when}, ze složky {source} ({computer})",
   "recordPolicyParentTask": "Nadřazený úkol",

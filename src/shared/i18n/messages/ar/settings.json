@@ -3347,7 +3347,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "إلغاء",
   "settingsSubscriptionsPersonalSourceChange": "تغيير",
   "settingsSubscriptionsPersonalSourceChangeLabel": "تغيير مصدر {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "يقرأ «الرئيسية» تعليماتك ومهاراتك العامة. أما مجلد Claude Code فيمنح الحساب ملف CLAUDE.md الخاص به مع ما يستورده، إضافةً إلى مهاراته وإضافاته، ولا تُقرأ بيانات تسجيل الدخول ولا المحادثات أبدًا. لا يختار مجلدًا إلا حسابات Claude على هذا الحاسوب، أما العمل على الحواسيب الأخرى فيقرأ «الرئيسية» دائمًا. يفتح التغيير محادثة جديدة لهذا الحساب.",
+  "settingsSubscriptionsPersonalSourceDescription": "يقرأ «الرئيسية» تعليماتك ومهاراتك العامة. أما مجلد Claude Code فيمنح الحساب ملف CLAUDE.md الخاص به مع ما يستورده، إضافةً إلى مهاراته وإضافاته، ولا تُقرأ بيانات تسجيل الدخول ولا المحادثات أبدًا. لا يختار مجلدًا إلا حسابات Claude على هذا الحاسوب، بمساره الكامل على هذا الحاسوب، أما العمل على الحواسيب الأخرى فيقرأ «الرئيسية» دائمًا. يفتح التغيير محادثة جديدة لهذا الحساب.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "مجلد Claude Code لـ {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "أدخل المسار الكامل لمجلد موجود.",
   "settingsSubscriptionsPersonalSourceHome": "الرئيسية",

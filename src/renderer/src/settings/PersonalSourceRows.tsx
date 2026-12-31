@@ -4,6 +4,7 @@ import type { PersonalSourceRefusalWhy } from "@shared/personalSource";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { useState } from "react";
 import { Button, Input } from "../design";
+import { useHereAs } from "../devices/useFirstMatePlace";
 import { SettingRow } from "./GeneralTab";
 import { SETTINGS_QUIET_TEXT, SettingError } from "./settingRows";
 
@@ -30,7 +31,8 @@ function refusalWords(why: PersonalSourceRefusalWhy): string {
  * plugins (docs/personal-resources.md, "A folder for an account"): Home, or a
  * Claude Code folder typed by its full path. One row per Claude account of
  * the first mate's computer under the Global instructions and skills switch,
- * with one explanation above them all. A row names its current source and
+ * with one explanation above them all, which names the first mate's
+ * computer in a window of another, since the folder is read there. A row names its current source and
  * opens its folder form on Change; nothing is saved until the computer
  * accepts the folder, and a refusal stays under the row with the form open.
  */
@@ -41,6 +43,7 @@ export function PersonalSourceRows({
   accounts: readonly AccountView[];
   onSaved: () => void;
 }) {
+  const here = useHereAs();
   const claude = accounts.filter((account) => account.providerId === CLAUDE_PROVIDER_ID);
   if (claude.length === 0) return null;
   return (
@@ -53,7 +56,7 @@ export function PersonalSourceRows({
           color: SETTINGS_QUIET_TEXT,
         }}
       >
-        {m.settingsSubscriptionsPersonalSourceDescription()}
+        {here(m.settingsSubscriptionsPersonalSourceDescription())}
       </div>
       {claude.map((account) => (
         <PersonalSourceRow key={account.id} account={account} onSaved={onSaved} />

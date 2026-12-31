@@ -968,7 +968,7 @@
   "recordPartsUnderFinished": "正在等待它已完成部分之下的工作",
   "recordPartsUnderFinishedGuidance": "已完成部分之下：{under}。",
   "recordPersonalNone": "无，{computer}",
-  "recordPersonalNoneFolder": "无，来自文件夹 {source}，{computer}",
+  "recordPersonalNoneFolder": "无，版本 {version}，来自文件夹 {source}，{computer}",
   "recordPersonalVersion": "{when} 的版本 {version}，{computer}",
   "recordPersonalVersionFolder": "{when} 的版本 {version}，来自文件夹 {source}，{computer}",
   "recordPolicyParentTask": "上级任务",

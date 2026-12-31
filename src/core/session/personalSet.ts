@@ -77,6 +77,8 @@ type Listed = {
   stamp: string;
   size: number;
   within?: string;
+  /** The account's source folder a file of it came from, which its read checks again. */
+  folder?: string;
 };
 
 /**
@@ -140,6 +142,7 @@ function list(
         stamp: `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.mode}`,
         size: stat.size,
         ...(within !== undefined ? { within } : {}),
+        ...(folder !== undefined ? { folder } : {}),
       });
     }
   }
@@ -198,6 +201,7 @@ function listPlugin(
         stamp: `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.mode}`,
         size: stat.size,
         within: plugin.root,
+        ...(plugin.sourceFolder !== undefined ? { folder: plugin.sourceFolder } : {}),
       });
     }
   }
@@ -248,10 +252,17 @@ export function pluginFiles(plugin: {
 /** How a plugin's file is opened: read alone, never through a last link. */
 export const PLUGIN_FILE_OPEN = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
 
-/** Where a plugin file's links lead, once that is checked to be inside the plugin `root`. */
-export function pluginFileTarget(root: string, path: string): string {
+/**
+ * Where a file's links lead, once that is checked to be inside the plugin
+ * `root` (a skill of an account's source folder has none) and not a login or
+ * a conversation of that source `folder`.
+ */
+export function pluginFileTarget(root: string | undefined, path: string, folder?: string): string {
   const own = realpathSync(path);
-  if (!insidePlugin(root, own)) throw new Error(`${path} leads outside the plugin`);
+  if (root !== undefined && !insidePlugin(root, own))
+    throw new Error(`${path} leads outside the plugin`);
+  if (folder !== undefined && neverReadTarget(own, folder))
+    throw new Error(`${path} leads to a login or a conversation`);
   return own;
 }
 
@@ -261,11 +272,12 @@ export function pluginFileTarget(root: string, path: string): string {
  * still its own and inside the plugin.
  */
 export function stillPluginFile(
-  root: string,
+  root: string | undefined,
   path: string,
   own: string,
   opened: Stats,
   size: number,
+  folder?: string,
 ): void {
   const named = statSync(own);
   if (
@@ -274,7 +286,8 @@ export function stillPluginFile(
     opened.ino !== named.ino ||
     opened.dev !== named.dev ||
     realpathSync(own) !== own ||
-    !insidePlugin(root, own)
+    (root !== undefined && !insidePlugin(root, own)) ||
+    (folder !== undefined && neverReadTarget(own, folder))
   )
     throw new Error(`${path} changed while it was read`);
 }
@@ -287,15 +300,16 @@ export function stillPluginFile(
  * past it since is refused, so the set's budget holds.
  */
 export function readPluginFile(
-  root: string,
+  root: string | undefined,
   path: string,
   size: number,
+  folder?: string,
 ): { data: Buffer; mode: number } {
-  const own = pluginFileTarget(root, path);
+  const own = pluginFileTarget(root, path, folder);
   const handle = openSync(own, PLUGIN_FILE_OPEN);
   try {
     const opened = fstatSync(handle);
-    stillPluginFile(root, path, own, opened, size);
+    stillPluginFile(root, path, own, opened, size, folder);
     // One byte past the listing tells a file that grew while it was read.
     const data = Buffer.alloc(size + 1);
     let read = 0;
@@ -313,10 +327,14 @@ export function withinListing(path: string, data: Buffer, read: number, size: nu
   return data.subarray(0, read);
 }
 
-/** A listed file's bytes: a plugin's through its checked read, anything else as it is. */
+/**
+ * A listed file's bytes: a plugin's, or any file of an account's source
+ * folder, through the checked read, so a link put there after the listing
+ * is never followed; anything else as it is.
+ */
 const readListed = (file: Listed): Buffer =>
-  file.within !== undefined
-    ? readPluginFile(file.within, file.abs, file.size).data
+  file.within !== undefined || file.folder !== undefined
+    ? readPluginFile(file.within, file.abs, file.size, file.folder).data
     : readFileSync(file.abs);
 
 /**

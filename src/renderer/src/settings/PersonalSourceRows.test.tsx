@@ -1,8 +1,16 @@
 import type { AccountView } from "@shared/accounts";
+import { hereAs } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PersonalSourceRows } from "./PersonalSourceRows";
+
+// A static render reads the shell store's first state, so a window of another computer is
+// stood in for by the hook that names the first mate's computer there.
+let viewOf: string | null = null;
+vi.mock("../devices/useFirstMatePlace", () => ({
+  useHereAs: () => (text: string) => hereAs(text, viewOf),
+}));
 
 const account = (over: Partial<AccountView>): AccountView =>
   ({
@@ -62,6 +70,15 @@ describe("the personal source rows", () => {
     // The folder form opens on Change, so a closed row holds no field and no Use Home button.
     expect(markup).not.toContain("<input");
     expect(markup).not.toContain(m.settingsSubscriptionsPersonalSourceUseHome());
+  });
+
+  it("names the first mate's computer in a window of another computer, where the path is read", () => {
+    expect(render([account({})])).toContain(m.placeThisComputer());
+    viewOf = "Studio";
+    const markup = render([account({})]);
+    expect(markup).not.toContain(m.placeThisComputer());
+    expect(markup.split("Studio").length - 1).toBe(2);
+    viewOf = null;
   });
 
   it("shows nothing when no Claude account is set up", () => {

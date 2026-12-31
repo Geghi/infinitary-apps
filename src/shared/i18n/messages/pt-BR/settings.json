@@ -3137,7 +3137,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Cancelar",
   "settingsSubscriptionsPersonalSourceChange": "Alterar",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Alterar a origem de {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "Início lê suas instruções e habilidades globais. Uma pasta do Claude Code dá a uma conta o próprio CLAUDE.md, com suas importações, habilidades e plugins; o login e as conversas dela nunca são lidos. Só as contas Claude deste computador podem escolher uma pasta, e o trabalho em outros computadores sempre lê Início. Uma mudança abre uma nova conversa para essa conta.",
+  "settingsSubscriptionsPersonalSourceDescription": "Início lê suas instruções e habilidades globais. Uma pasta do Claude Code dá a uma conta o próprio CLAUDE.md, com suas importações, habilidades e plugins; o login e as conversas dela nunca são lidos. Só as contas Claude deste computador podem escolher uma pasta, pelo caminho completo neste computador, e o trabalho em outros computadores sempre lê Início. Uma mudança abre uma nova conversa para essa conta.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Pasta do Claude Code de {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Digite o caminho completo de uma pasta existente.",
   "settingsSubscriptionsPersonalSourceHome": "Início",

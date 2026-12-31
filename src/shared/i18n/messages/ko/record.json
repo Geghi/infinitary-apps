@@ -968,7 +968,7 @@
   "recordPartsUnderFinished": "끝난 부분 아래의 작업을 기다리는 중",
   "recordPartsUnderFinishedGuidance": "끝난 부분 아래: {under}.",
   "recordPersonalNone": "없음, {computer}",
-  "recordPersonalNoneFolder": "없음, {source} 폴더, {computer}",
+  "recordPersonalNoneFolder": "없음, 버전 {version}, {source} 폴더, {computer}",
   "recordPersonalVersion": "{when} 버전 {version}, {computer}",
   "recordPersonalVersionFolder": "{when} 버전 {version}, {source} 폴더, {computer}",
   "recordPolicyParentTask": "상위 작업",

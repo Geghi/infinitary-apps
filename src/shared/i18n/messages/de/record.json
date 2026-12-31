@@ -1007,7 +1007,7 @@
   "recordPartsUnderFinished": "Wartet auf die Arbeit unter ihren fertigen Teilen",
   "recordPartsUnderFinishedGuidance": "Unter ihren fertigen Teilen: {under}.",
   "recordPersonalNone": "Keine, auf {computer}",
-  "recordPersonalNoneFolder": "Keine, aus dem Ordner {source}, auf {computer}",
+  "recordPersonalNoneFolder": "Keine, Version {version}, aus dem Ordner {source}, auf {computer}",
   "recordPersonalVersion": "Version {version} vom {when}, auf {computer}",
   "recordPersonalVersionFolder": "Version {version} vom {when}, aus dem Ordner {source}, auf {computer}",
   "recordPolicyParentTask": "Übergeordnete Aufgabe",

@@ -5,6 +5,7 @@ import type { ResolvedSettings, ResolveSettingsOptions } from "@anthropic-ai/cla
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import { loginPathCapture, withProcessEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
+import { neverReadTarget } from "../session/personalFolder";
 import { refusePolicyEscape } from "./claudeCrewShell";
 import { type ClaudeModePolicy, claudeModePolicy } from "./claudePermissionMode";
 import { claudeConfigFile, defaultClaudeConfigDir } from "./claudeQuota";
@@ -132,10 +133,21 @@ export const resolveSettings: ResolveClaudeSettings = ({ configDir, ...options }
     // the library reads only when handed it, as the client of that account applies it.
     const serverManagedSettings =
       options.serverManagedSettings ?? (await readServerManagedCache(configDir));
+    // The library follows a link in the folder wherever it leads, so a
+    // settings file that leads to a login or a conversation is never handed to it.
+    const settingSources = neverReadTarget(join(configDir, "settings.json"), configDir)
+      ? (options.settingSources ?? ["user", "project", "local"]).filter(
+          (source) => source !== "user",
+        )
+      : options.settingSources;
     // The library takes the folder from this process's environment alone, so
     // a read of another folder holds the variable for its whole length.
     return withProcessEnv("CLAUDE_CONFIG_DIR", configDir, () =>
-      reader({ ...options, ...(serverManagedSettings ? { serverManagedSettings } : {}) }),
+      reader({
+        ...options,
+        ...(settingSources ? { settingSources } : {}),
+        ...(serverManagedSettings ? { serverManagedSettings } : {}),
+      }),
     );
   };
   // One read at a time, so none reads while another holds the variable.
@@ -170,9 +182,10 @@ type ServerManagedSettings = NonNullable<ResolveSettingsOptions["serverManagedSe
 async function readServerManagedCache(
   configDir: string,
 ): Promise<ServerManagedSettings | undefined> {
-  const text = await readFile(join(configDir, "remote-settings.json"), "utf8").catch(
-    () => undefined,
-  );
+  const file = join(configDir, "remote-settings.json");
+  // A link that leads to a login or a conversation is no policy and is never opened.
+  if (neverReadTarget(file, configDir)) return undefined;
+  const text = await readFile(file, "utf8").catch(() => undefined);
   if (text === undefined) return undefined;
   try {
     const parsed: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));

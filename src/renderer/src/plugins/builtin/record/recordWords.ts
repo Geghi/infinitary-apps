@@ -121,6 +121,7 @@ export function recordWords(home?: string): RecordWords {
         source: "{source}",
       }),
       recordPersonalNoneFolder: m.recordPersonalNoneFolder({
+        version: "{version}",
         computer: "{computer}",
         source: "{source}",
       }),

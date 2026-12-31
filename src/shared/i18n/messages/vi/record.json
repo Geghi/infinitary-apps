@@ -968,7 +968,7 @@
   "recordPartsUnderFinished": "Đang chờ công việc dưới các phần đã xong của nó",
   "recordPartsUnderFinishedGuidance": "Dưới các phần đã xong của nó: {under}.",
   "recordPersonalNone": "Không có, trên {computer}",
-  "recordPersonalNoneFolder": "Không có, từ thư mục {source}, trên {computer}",
+  "recordPersonalNoneFolder": "Không có, phiên bản {version}, từ thư mục {source}, trên {computer}",
   "recordPersonalVersion": "Phiên bản {version} từ {when}, trên {computer}",
   "recordPersonalVersionFolder": "Phiên bản {version} từ {when}, từ thư mục {source}, trên {computer}",
   "recordPolicyParentTask": "Tác vụ cha",

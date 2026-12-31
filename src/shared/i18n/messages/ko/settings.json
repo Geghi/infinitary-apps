@@ -2991,7 +2991,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "취소",
   "settingsSubscriptionsPersonalSourceChange": "변경",
   "settingsSubscriptionsPersonalSourceChangeLabel": "{account}의 위치 변경",
-  "settingsSubscriptionsPersonalSourceDescription": "‘홈’은 전역 지침과 스킬을 읽습니다. Claude Code 폴더를 고르면 계정은 대신 그 폴더의 CLAUDE.md(가져오기 포함), 스킬, 플러그인을 사용하며 로그인 정보와 대화는 읽지 않습니다. 폴더는 이 컴퓨터의 Claude 계정만 고를 수 있고, 다른 컴퓨터의 작업은 항상 홈을 읽습니다. 변경하면 그 계정에서 새 대화가 시작됩니다.",
+  "settingsSubscriptionsPersonalSourceDescription": "‘홈’은 전역 지침과 스킬을 읽습니다. Claude Code 폴더를 고르면 계정은 대신 그 폴더의 CLAUDE.md(가져오기 포함), 스킬, 플러그인을 사용하며 로그인 정보와 대화는 읽지 않습니다. 폴더는 이 컴퓨터의 Claude 계정만 이 컴퓨터의 전체 경로로 고를 수 있고, 다른 컴퓨터의 작업은 항상 홈을 읽습니다. 변경하면 그 계정에서 새 대화가 시작됩니다.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "{account}의 Claude Code 폴더",
   "settingsSubscriptionsPersonalSourceFolderMissing": "존재하는 폴더의 전체 경로를 입력하세요.",
   "settingsSubscriptionsPersonalSourceHome": "홈",

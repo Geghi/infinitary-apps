@@ -3137,7 +3137,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Cancelar",
   "settingsSubscriptionsPersonalSourceChange": "Cambiar",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Cambiar el origen de {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "Inicio lee tus instrucciones y habilidades globales. Una carpeta de Claude Code da a una cuenta su propio CLAUDE.md con sus importaciones, habilidades y complementos; su inicio de sesión y sus conversaciones nunca se leen. Solo las cuentas de Claude de este equipo pueden elegir una carpeta, y el trabajo en otros equipos siempre lee Inicio. Un cambio abre una conversación nueva para esa cuenta.",
+  "settingsSubscriptionsPersonalSourceDescription": "Inicio lee tus instrucciones y habilidades globales. Una carpeta de Claude Code da a una cuenta su propio CLAUDE.md con sus importaciones, habilidades y complementos; su inicio de sesión y sus conversaciones nunca se leen. Solo las cuentas de Claude de este equipo pueden elegir una carpeta, con su ruta completa en este equipo, y el trabajo en otros equipos siempre lee Inicio. Un cambio abre una conversación nueva para esa cuenta.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Carpeta de Claude Code de {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Escribe la ruta completa de una carpeta existente.",
   "settingsSubscriptionsPersonalSourceHome": "Inicio",

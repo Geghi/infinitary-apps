@@ -2997,7 +2997,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "キャンセル",
   "settingsSubscriptionsPersonalSourceChange": "変更",
   "settingsSubscriptionsPersonalSourceChangeLabel": "{account} の読み込み元を変更",
-  "settingsSubscriptionsPersonalSourceDescription": "「ホーム」はグローバルな指示とスキルを読み込みます。Claude Code のフォルダを選ぶと、アカウントは代わりにそのフォルダ自身の CLAUDE.md（インポートを含む）、スキル、プラグインを使い、ログイン情報と会話は読み込まれません。フォルダを選べるのはこのコンピュータの Claude アカウントだけで、他のコンピュータでの作業は常にホームを読み込みます。変更すると、そのアカウントで新しい会話が始まります。",
+  "settingsSubscriptionsPersonalSourceDescription": "「ホーム」はグローバルな指示とスキルを読み込みます。Claude Code のフォルダを選ぶと、アカウントは代わりにそのフォルダ自身の CLAUDE.md（インポートを含む）、スキル、プラグインを使い、ログイン情報と会話は読み込まれません。フォルダを選べるのはこのコンピュータの Claude アカウントだけで、フォルダはこのコンピュータ上のフルパスで指定します。他のコンピュータでの作業は常にホームを読み込みます。変更すると、そのアカウントで新しい会話が始まります。",
   "settingsSubscriptionsPersonalSourceFolderLabel": "{account} の Claude Code フォルダ",
   "settingsSubscriptionsPersonalSourceFolderMissing": "既存のフォルダのフルパスを入力してください。",
   "settingsSubscriptionsPersonalSourceHome": "ホーム",

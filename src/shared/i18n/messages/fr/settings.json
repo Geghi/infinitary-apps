@@ -3137,7 +3137,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Annuler",
   "settingsSubscriptionsPersonalSourceChange": "Changer",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Changer la source de {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "Accueil lit vos instructions et compétences globales. Un dossier Claude Code donne à un compte son propre CLAUDE.md avec ses imports, ses compétences et ses extensions ; sa connexion et ses conversations ne sont jamais lues. Seuls les comptes Claude de cet ordinateur peuvent choisir un dossier, et le travail sur les autres ordinateurs lit toujours Accueil. Un changement ouvre une nouvelle conversation pour ce compte.",
+  "settingsSubscriptionsPersonalSourceDescription": "Accueil lit vos instructions et compétences globales. Un dossier Claude Code donne à un compte son propre CLAUDE.md avec ses imports, ses compétences et ses extensions ; sa connexion et ses conversations ne sont jamais lues. Seuls les comptes Claude de cet ordinateur peuvent choisir un dossier, par son chemin complet sur cet ordinateur, et le travail sur les autres ordinateurs lit toujours Accueil. Un changement ouvre une nouvelle conversation pour ce compte.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Dossier Claude Code de {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Saisissez le chemin complet d’un dossier existant.",
   "settingsSubscriptionsPersonalSourceHome": "Accueil",

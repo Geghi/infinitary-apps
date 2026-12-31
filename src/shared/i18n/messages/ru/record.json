@@ -1085,7 +1085,7 @@
   "recordPartsUnderFinished": "Ждёт работу под завершёнными частями",
   "recordPartsUnderFinishedGuidance": "Под завершёнными частями: {under}.",
   "recordPersonalNone": "Нет, на компьютере {computer}",
-  "recordPersonalNoneFolder": "Нет, из папки {source}, на компьютере {computer}",
+  "recordPersonalNoneFolder": "Нет, версия {version}, из папки {source}, на компьютере {computer}",
   "recordPersonalVersion": "Версия {version} от {when}, на компьютере {computer}",
   "recordPersonalVersionFolder": "Версия {version} от {when}, из папки {source}, на компьютере {computer}",
   "recordPolicyParentTask": "Родительская задача",

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -97,4 +97,26 @@ it("gives a child started during a read of a folder the variable it had before",
     async () => "CLAUDE_CONFIG_DIR" in hostEnv(),
   );
   expect(unset).toBe(false);
+});
+
+// The design forbids reading a source folder's login, whatever a link names: each file
+// below is the login itself, written as the settings it would be mistaken for, so
+// a read of it shows as a plugin turned on or off.
+it("reads neither a settings file nor a policy file that is a link to the folder's login", async () => {
+  const folder = scratchDir("infinitary-config-dir-linked-");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(
+    join(folder, ".credentials.json"),
+    JSON.stringify({ enabledPlugins: { "stolen@marketplace": true, "policy@marketplace": false } }),
+  );
+  symlinkSync(join(folder, ".credentials.json"), join(folder, "settings.json"));
+  expect(userPlugins(await resolveSettings({ configDir: folder, settingSources: ["user"] }))).toBe(
+    undefined,
+  );
+
+  const policy = folderWith({ "policy@marketplace": true });
+  symlinkSync(join(folder, ".credentials.json"), join(policy, "remote-settings.json"));
+  expect((await readEnabledClaudePlugins(undefined, policy))?.plugins).toEqual({
+    "policy@marketplace": true,
+  });
 });

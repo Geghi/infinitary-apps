@@ -3207,7 +3207,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Отмена",
   "settingsSubscriptionsPersonalSourceChange": "Изменить",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Изменить источник для {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "«Главная» читает ваши глобальные инструкции и навыки. Папка Claude Code вместо этого даёт учётной записи собственный CLAUDE.md с его импортами, навыки и плагины; её вход и разговоры не читаются никогда. Папку могут выбрать только записи Claude этого компьютера, а работа на других компьютерах всегда читает «Главную». После изменения для этой записи открывается новый разговор.",
+  "settingsSubscriptionsPersonalSourceDescription": "«Главная» читает ваши глобальные инструкции и навыки. Папка Claude Code вместо этого даёт учётной записи собственный CLAUDE.md с его импортами, навыки и плагины; её вход и разговоры не читаются никогда. Папку могут выбрать только записи Claude этого компьютера, указав её полный путь на этом компьютере, а работа на других компьютерах всегда читает «Главную». После изменения для этой записи открывается новый разговор.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Папка Claude Code для {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Введите полный путь к существующей папке.",
   "settingsSubscriptionsPersonalSourceHome": "Главная",

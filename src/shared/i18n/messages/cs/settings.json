@@ -3207,7 +3207,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Zrušit",
   "settingsSubscriptionsPersonalSourceChange": "Změnit",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Změnit zdroj pro {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "Domů čte vaše globální pokyny a dovednosti. Složka Claude Code dá účtu místo toho vlastní CLAUDE.md s jeho importy, dovednosti a pluginy; její přihlášení a konverzace se nikdy nečtou. Složku mohou zvolit jen účty Claude tohoto počítače, práce na jiných počítačích vždy čte Domů. Změna otevře pro tento účet novou konverzaci.",
+  "settingsSubscriptionsPersonalSourceDescription": "Domů čte vaše globální pokyny a dovednosti. Složka Claude Code dá účtu místo toho vlastní CLAUDE.md s jeho importy, dovednosti a pluginy; její přihlášení a konverzace se nikdy nečtou. Složku mohou zvolit jen účty Claude tohoto počítače, a to plnou cestou na tomto počítači, práce na jiných počítačích vždy čte Domů. Změna otevře pro tento účet novou konverzaci.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Složka Claude Code pro {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Zadejte úplnou cestu k existující složce.",
   "settingsSubscriptionsPersonalSourceHome": "Domů",

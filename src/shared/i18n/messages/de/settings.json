@@ -3067,7 +3067,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Abbrechen",
   "settingsSubscriptionsPersonalSourceChange": "Ändern",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Quelle für {account} ändern",
-  "settingsSubscriptionsPersonalSourceDescription": "Start liest deine globalen Anweisungen und Skills. Ein Claude-Code-Ordner gibt einem Konto stattdessen seine eigene CLAUDE.md mit ihren Importen sowie seine Skills und Plugins; Anmeldung und Unterhaltungen werden nie gelesen. Nur Claude-Konten dieses Computers können einen Ordner wählen, Arbeit auf anderen Computern liest immer Start. Eine Änderung öffnet eine neue Unterhaltung für dieses Konto.",
+  "settingsSubscriptionsPersonalSourceDescription": "Start liest deine globalen Anweisungen und Skills. Ein Claude-Code-Ordner gibt einem Konto stattdessen seine eigene CLAUDE.md mit ihren Importen sowie seine Skills und Plugins; Anmeldung und Unterhaltungen werden nie gelesen. Nur Claude-Konten dieses Computers können einen Ordner wählen, mit seinem vollständigen Pfad auf diesem Computer, Arbeit auf anderen Computern liest immer Start. Eine Änderung öffnet eine neue Unterhaltung für dieses Konto.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Claude-Code-Ordner für {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Gib den vollständigen Pfad eines vorhandenen Ordners ein.",
   "settingsSubscriptionsPersonalSourceHome": "Start",

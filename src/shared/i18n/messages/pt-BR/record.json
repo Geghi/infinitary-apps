@@ -1046,7 +1046,7 @@
   "recordPartsUnderFinished": "Aguardando o trabalho sob as partes concluídas dela",
   "recordPartsUnderFinishedGuidance": "Sob as partes concluídas dela: {under}.",
   "recordPersonalNone": "Nenhuma, em {computer}",
-  "recordPersonalNoneFolder": "Nenhuma, da pasta {source}, em {computer}",
+  "recordPersonalNoneFolder": "Nenhuma, versão {version}, da pasta {source}, em {computer}",
   "recordPersonalVersion": "Versão {version} de {when}, em {computer}",
   "recordPersonalVersionFolder": "Versão {version} de {when}, da pasta {source}, em {computer}",
   "recordPolicyParentTask": "Tarefa principal",

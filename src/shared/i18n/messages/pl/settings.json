@@ -3207,7 +3207,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Anuluj",
   "settingsSubscriptionsPersonalSourceChange": "Zmień",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Zmień źródło dla {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "Ekran główny czyta Twoje globalne instrukcje i umiejętności. Folder Claude Code daje kontu własny plik CLAUDE.md z jego importami, umiejętnościami i wtyczkami; jego logowanie i rozmowy nigdy nie są czytane. Folder mogą wybrać tylko konta Claude tego komputera, a praca na innych komputerach zawsze czyta Ekran główny. Zmiana otwiera nową rozmowę dla tego konta.",
+  "settingsSubscriptionsPersonalSourceDescription": "Ekran główny czyta Twoje globalne instrukcje i umiejętności. Folder Claude Code daje kontu własny plik CLAUDE.md z jego importami, umiejętnościami i wtyczkami; jego logowanie i rozmowy nigdy nie są czytane. Folder mogą wybrać tylko konta Claude tego komputera, podając pełną ścieżkę na tym komputerze, a praca na innych komputerach zawsze czyta Ekran główny. Zmiana otwiera nową rozmowę dla tego konta.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Folder Claude Code dla {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Wpisz pełną ścieżkę istniejącego folderu.",
   "settingsSubscriptionsPersonalSourceHome": "Ekran główny",

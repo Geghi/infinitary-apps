@@ -968,7 +968,7 @@
   "recordPartsUnderFinished": "完了したパートの下の作業を待っています",
   "recordPartsUnderFinishedGuidance": "完了したパートの下：{under}。",
   "recordPersonalNone": "なし（{computer}）",
-  "recordPersonalNoneFolder": "なし（フォルダー {source}、{computer}）",
+  "recordPersonalNoneFolder": "なし（バージョン {version}、フォルダー {source}、{computer}）",
   "recordPersonalVersion": "{when} のバージョン {version}（{computer}）",
   "recordPersonalVersionFolder": "{when} のバージョン {version}（フォルダー {source}、{computer}）",
   "recordPolicyParentTask": "親タスク",

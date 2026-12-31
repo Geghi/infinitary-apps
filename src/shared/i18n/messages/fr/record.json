@@ -1046,7 +1046,7 @@
   "recordPartsUnderFinished": "En attente du travail sous ses parties terminées",
   "recordPartsUnderFinishedGuidance": "Sous ses parties terminées : {under}.",
   "recordPersonalNone": "Aucune, sur {computer}",
-  "recordPersonalNoneFolder": "Aucune, du dossier {source}, sur {computer}",
+  "recordPersonalNoneFolder": "Aucune, version {version}, du dossier {source}, sur {computer}",
   "recordPersonalVersion": "Version {version} du {when}, sur {computer}",
   "recordPersonalVersionFolder": "Version {version} du {when}, du dossier {source}, sur {computer}",
   "recordPolicyParentTask": "Tâche parente",

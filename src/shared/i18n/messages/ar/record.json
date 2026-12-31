@@ -1163,7 +1163,7 @@
   "recordPartsUnderFinished": "بانتظار العمل تحت أجزائها المنتهية",
   "recordPartsUnderFinishedGuidance": "تحت أجزائها المنتهية: {under}.",
   "recordPersonalNone": "لا شيء، على {computer}",
-  "recordPersonalNoneFolder": "لا شيء، من المجلد {source}، على {computer}",
+  "recordPersonalNoneFolder": "لا شيء، النسخة {version}، من المجلد {source}، على {computer}",
   "recordPersonalVersion": "النسخة {version} من {when}، على {computer}",
   "recordPersonalVersionFolder": "النسخة {version} من {when}، من المجلد {source}، على {computer}",
   "recordPolicyParentTask": "المهمة الأم",

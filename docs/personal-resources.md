@@ -46,7 +46,9 @@ a link is saved as the real folder it leads to (`src/core/pi/accountPersonalSour
 `checkPersonalSource` in `src/core/session/personalFolder.ts`).
 Only Claude accounts choose; Codex and the other providers stay on Home.
 Settings shows the choice as one explanation for all accounts,
-which says that only this computer's Claude accounts choose a folder and that work on other computers reads Home,
+which says that only the first mate's computer's Claude accounts choose a folder,
+by its full path on that computer (a window of another computer names it),
+and that work on other computers reads Home,
 and one row per account with its current source and a Change button that opens the folder field (Escape closes it).
 
 With a folder the shared reader (`personalResources(home, excluded, source, folder)`) reads only the folder:
@@ -84,8 +86,13 @@ listing,
 copy and link checks the target a path leads to, links followed (`neverReadTarget`),
 so a link under another name,
 a skill's nested file,
-an install record or a plugin rooted at the folder reaches none of them,
+an install record,
+a plugin's manifest,
+the folder's `settings.json` or `remote-settings.json`,
+or a plugin rooted at the folder reaches none of them (a settings file that leads to one is not asked of the client library, a policy file is no policy),
 and a folder's skills are staged as copies of the files so listed (`stageFolderSkills`);
+each file is read again through a handle on the regular file its links lead to at the moment it is read or copied (`readPluginFile`, `ownFile`),
+so a link put there after the listing copies nothing;
 a skill folder that holds the source folder is left out.
 The set keeps one version per source (`personal-source-versions` in SettingsStore, `HomePersonalSources`), so Home and each folder count on their own.
 A conversation reads the set of the account it is bound to,
@@ -94,7 +101,7 @@ changing the account's folder,
 or a file in it,
 changes the set's digest and renews the next conversation like a change to Home's files (`personalResourcesChanged`);
 the digest names the source too, so two folders holding the same files still renew one another.
-The history note and the Info tab name the folder read, by its own name, beside the version.
+The history note and the Info tab name the folder read, by its own name, beside the version, an empty set's too.
 A task on another computer binds that computer's own accounts,
 so a home account's folder is read only by conversations the home runs,
 and nothing of it travels or is kept on another computer;

@@ -145,8 +145,12 @@ export function insidePlugin(root: string, path: string): boolean {
   }
 }
 
+/** A plugin's manifest, unless a link leads it outside the plugin or to a login or a conversation. */
 const manifestOf = (root: string) =>
-  insidePlugin(root, join(root, PLUGIN_MANIFEST)) ? json(join(root, PLUGIN_MANIFEST)) : undefined;
+  insidePlugin(root, join(root, PLUGIN_MANIFEST)) &&
+  !neverReadTarget(join(root, PLUGIN_MANIFEST), root)
+    ? json(join(root, PLUGIN_MANIFEST))
+    : undefined;
 
 const ownSkill = (root: string, dir: string) =>
   insidePlugin(root, dir) && insidePlugin(root, join(dir, "SKILL.md"));

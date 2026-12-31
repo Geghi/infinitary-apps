@@ -1065,7 +1065,11 @@
           word("recordFactPersonal"),
           read.files === 0
             ? read.source
-              ? word("recordPersonalNoneFolder", { computer, source: read.source })
+              ? word("recordPersonalNoneFolder", {
+                  computer,
+                  source: read.source,
+                  version: read.version.slice(0, 12),
+                })
               : word("recordPersonalNone", { computer })
             : word(read.source ? "recordPersonalVersionFolder" : "recordPersonalVersion", {
                 version: read.version.slice(0, 12),

@@ -2997,7 +2997,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "取消",
   "settingsSubscriptionsPersonalSourceChange": "變更",
   "settingsSubscriptionsPersonalSourceChangeLabel": "變更 {account} 的來源",
-  "settingsSubscriptionsPersonalSourceDescription": "「主目錄」讀取你的全域指示和技能。選擇 Claude Code 資料夾後，帳號改為使用該資料夾自己的 CLAUDE.md（含其匯入）、技能和外掛，其登入資訊和對話絕不會被讀取。只有這台電腦上的 Claude 帳號可以選擇資料夾，其他電腦上的工作一律讀取「主目錄」。變更後，該帳號會開啟新對話。",
+  "settingsSubscriptionsPersonalSourceDescription": "「主目錄」讀取你的全域指示和技能。選擇 Claude Code 資料夾後，帳號改為使用該資料夾自己的 CLAUDE.md（含其匯入）、技能和外掛，其登入資訊和對話絕不會被讀取。只有這台電腦上的 Claude 帳號可以選擇資料夾，並需輸入其在這台電腦上的完整路徑，其他電腦上的工作一律讀取「主目錄」。變更後，該帳號會開啟新對話。",
   "settingsSubscriptionsPersonalSourceFolderLabel": "{account} 的 Claude Code 資料夾",
   "settingsSubscriptionsPersonalSourceFolderMissing": "請輸入現有資料夾的完整路徑。",
   "settingsSubscriptionsPersonalSourceHome": "主目錄",

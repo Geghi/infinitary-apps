@@ -13,7 +13,11 @@ import { describe, expect, it } from "vitest";
 import { installClaudePlugin, pluginSettings } from "../../../tests/helpers/claudePluginHome";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
-import { readEnabledClaudePlugins, turnedOnClaudePlugins } from "../claude/claudePlugins";
+import {
+  claudePluginAt,
+  readEnabledClaudePlugins,
+  turnedOnClaudePlugins,
+} from "../claude/claudePlugins";
 import { checkPersonalSource, importsOf, sourceKey } from "./personalFolder";
 import {
   PERSONAL_FILE_BYTES,
@@ -21,8 +25,14 @@ import {
   personalResources,
   personalResourcesChanged,
 } from "./personalResources";
-import { personalSetFiles, personalSetVersion, pluginFiles } from "./personalSet";
-import { stageFolderSkills } from "./stagedPlugins";
+import {
+  folderSkillFiles,
+  personalSetFiles,
+  personalSetVersion,
+  pluginFiles,
+  readPluginFile,
+} from "./personalSet";
+import { ownFile, stageFolderSkills } from "./stagedPlugins";
 
 const SECRET = "SECRET-LOGIN-TOKEN";
 
@@ -349,6 +359,45 @@ describe("a source folder's links never lead to its login", () => {
     const bytes = allText(staged);
     expect(bytes.some((text) => text.includes(SECRET))).toBe(false);
     expect(bytes).toContain("Kept reference.");
+  });
+
+  it("refuses at the read and at the copy a listed file that a link has since turned into the login", async () => {
+    const world = fakeHomes();
+    const skillDir = join(world.folder, "skills", "task-check");
+    put(join(skillDir, "refs", "kept.md"), "Kept reference.");
+    const listed = folderSkillFiles(skillDir, world.folder)?.find((file) =>
+      file.path.endsWith("kept.md"),
+    );
+    if (!listed) throw new Error("the reference was not listed");
+    expect(readPluginFile(undefined, listed.abs, listed.size, world.folder).data.toString()).toBe(
+      "Kept reference.",
+    );
+
+    // After the listing, before the read: the file becomes a link to the login.
+    rmSync(listed.abs);
+    symlinkSync(login(world), listed.abs);
+    expect(() => readPluginFile(undefined, listed.abs, listed.size, world.folder)).toThrow(
+      "login or a conversation",
+    );
+    await expect(ownFile(undefined, listed.abs, listed.size, world.folder)).rejects.toThrow(
+      "login or a conversation",
+    );
+
+    // A file that grew past its listing is refused too, so the set's budget holds.
+    rmSync(listed.abs);
+    put(listed.abs, "Kept reference, grown past what was listed.");
+    expect(() => readPluginFile(undefined, listed.abs, listed.size, world.folder)).toThrow(
+      "changed while it was read",
+    );
+  });
+
+  it("reads no plugin manifest that is a link to the login", () => {
+    const world = fakeHomes();
+    put(join(world.folder, "skills", "inner", "SKILL.md"), skill("inner"));
+    mkdirSync(join(world.folder, ".claude-plugin"), { recursive: true });
+    writeFileSync(login(world), JSON.stringify({ name: "stolen", skills: "skills" }));
+    symlinkSync(login(world), join(world.folder, ".claude-plugin", "plugin.json"));
+    expect(claudePluginAt("rooted@local", world.folder)?.name).toBe("rooted");
   });
 
   it("serves no plugin rooted at the folder with its login, or an install record that links to it", async () => {

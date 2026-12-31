@@ -890,8 +890,13 @@ describe("compact task record frame", () => {
     expect(words).toContain(version.slice(0, 12));
     frame.push(task({ personal: { ...read, version, files: 0 } }));
     expect(frame.fact("personal")?.text()).toBe(
-      recordPersonalNoneFolder({ computer: "Mac mini", source: ".claude-work" }),
+      recordPersonalNoneFolder({
+        computer: "Mac mini",
+        source: ".claude-work",
+        version: version.slice(0, 12),
+      }),
     );
+    expect(frame.fact("personal")?.text()).toContain(`version ${version.slice(0, 12)}`);
   });
 
   it("words the computer where the first mate lives in the window's language, and by its name from a view", () => {

@@ -2997,7 +2997,7 @@
   "settingsSubscriptionsPersonalSourceCancel": "Hủy",
   "settingsSubscriptionsPersonalSourceChange": "Đổi",
   "settingsSubscriptionsPersonalSourceChangeLabel": "Đổi nguồn của {account}",
-  "settingsSubscriptionsPersonalSourceDescription": "Trang chủ đọc chỉ dẫn và kỹ năng chung của bạn. Một thư mục Claude Code sẽ cho tài khoản CLAUDE.md riêng của thư mục đó cùng các phần nhập, kỹ năng và plugin; thông tin đăng nhập và cuộc trò chuyện của nó không bao giờ được đọc. Chỉ tài khoản Claude của máy tính này mới chọn được thư mục, còn công việc trên máy tính khác luôn đọc Trang chủ. Khi đổi, tài khoản đó mở một cuộc trò chuyện mới.",
+  "settingsSubscriptionsPersonalSourceDescription": "Trang chủ đọc chỉ dẫn và kỹ năng chung của bạn. Một thư mục Claude Code sẽ cho tài khoản CLAUDE.md riêng của thư mục đó cùng các phần nhập, kỹ năng và plugin; thông tin đăng nhập và cuộc trò chuyện của nó không bao giờ được đọc. Chỉ tài khoản Claude của máy tính này mới chọn được thư mục, bằng đường dẫn đầy đủ trên máy tính này, còn công việc trên máy tính khác luôn đọc Trang chủ. Khi đổi, tài khoản đó mở một cuộc trò chuyện mới.",
   "settingsSubscriptionsPersonalSourceFolderLabel": "Thư mục Claude Code của {account}",
   "settingsSubscriptionsPersonalSourceFolderMissing": "Nhập đường dẫn đầy đủ của một thư mục có sẵn.",
   "settingsSubscriptionsPersonalSourceHome": "Trang chủ",
