@@ -328,6 +328,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the most memory-sized limit on any computer; a mount past it is refused in words naming the cap, and the next mounts once a panel is closed",
     ),
   },
+  // A window's record of its own slow waits (docs/freeze-recorder.md, "A window's own waits").
+  "src/main/windowWaits.ts": {
+    WAIT_LINES_MAX: physical(
+      "the oldest line goes, since the file is written whole for each wait; the newest waits are the ones someone asks about",
+    ),
+  },
   "src/main/host/claudeKeychainTool.ts": {
     MAX_OUTPUT: physical("the read counts as incomplete or untrusted; the next refresh retries"),
   },

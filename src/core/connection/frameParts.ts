@@ -54,6 +54,13 @@ function headerBytes(message: Buffer): number | undefined {
 }
 
 /**
+ * One text message of a frame as it arrived, a `parts` header left out: the
+ * frame's whole length in bytes, and whether the message is all of it, or its
+ * first or a later part. A whole one can come between another frame's parts.
+ */
+export type HeardMessage = { frameBytes: number; part: "whole" | "first" | "later" };
+
+/**
  * What one connection reads from the home, joined back into frames: a whole
  * frame comes back as it came, and the parts after a `parts` header come
  * back once, joined, when the last has arrived. Only a whole frame marked
@@ -66,6 +73,8 @@ export class FramePartsReader {
   private parts: Buffer[] = [];
   joined = 0;
 
+  constructor(private readonly heard?: (message: Buffer, of: HeardMessage) => void) {}
+
   /**
    * One text message as it arrived: the frame it is or completes, one that
    * came between another's parts included, or undefined while a frame's
@@ -76,11 +85,12 @@ export class FramePartsReader {
     const message = typeof raw === "string" ? Buffer.from(raw, "utf8") : raw;
     if (this.owed === 0) {
       const bytes = headerBytes(message);
-      if (bytes === undefined) return message.toString("utf8");
+      if (bytes === undefined) return this.whole(message);
       this.owed = bytes;
       return undefined;
     }
-    if (message[0] === BETWEEN_PARTS[0]) return message.toString("utf8");
+    if (message[0] === BETWEEN_PARTS[0]) return this.whole(message);
+    this.heard?.(message, { frameBytes: this.owed, part: this.have === 0 ? "first" : "later" });
     this.parts.push(message);
     this.have += message.length;
     if (this.have < this.owed) return undefined;
@@ -92,5 +102,10 @@ export class FramePartsReader {
     if (over) throw new Error("A frame's parts ran past the length their header named.");
     this.joined++;
     return frame;
+  }
+
+  private whole(message: Buffer): string {
+    this.heard?.(message, { frameBytes: message.length, part: "whole" });
+    return message.toString("utf8");
   }
 }
