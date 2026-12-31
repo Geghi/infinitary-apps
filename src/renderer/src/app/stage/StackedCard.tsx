@@ -1,6 +1,7 @@
 import { allowMenu, allowReachWords } from "@shared/allowMenu";
 import { hasBuildMenu } from "@shared/buildMenu";
 import { mergeEffectOf } from "@shared/cardActionEffects";
+import { followsWords } from "@shared/cardFollows";
 import { NOTE_DONE_ACTION_ID, wordedNoteDone } from "@shared/cardLeave";
 import { queuedNotesWords } from "@shared/cardNotes";
 import { openCardGrant } from "@shared/cardReads";
@@ -676,7 +677,8 @@ export function StackedCard({
                     (filesFirst ? pendingReplyWords : thereWords(action)) ??
                     (mergeEffectOf(action) ? closesWords : undefined) ??
                     // Where in Settings it opens, named before the press.
-                    settingsPlaceWords(action))
+                    settingsPlaceWords(action) ??
+                    followsWords(action))
               }
               // The notice shows the reason in place of the label; a
               // screen reader on the button still hears it.
@@ -684,9 +686,13 @@ export function StackedCard({
                 actionOff ??
                 (allow && action.id === allow.drawn.id
                   ? allowReachWords(allow.drawn.yes)
-                  : buildPicks && action.id === builds?.id
-                    ? formatList(buildPicks)
-                    : undefined)
+                  : undefined)
+              }
+              // Heard after the button's own line, which the tooltip shows alone.
+              alsoDescribed={
+                actionOff === null && buildPicks && action.id === builds?.id
+                  ? formatList(buildPicks)
+                  : undefined
               }
               aria-disabled={unanswered && action.default ? true : undefined}
               // The offer this footer belongs to rides the click, read now.
