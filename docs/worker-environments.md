@@ -359,7 +359,10 @@ So the driver builds a template for each size it is first asked for, named such 
   `work` moves the end to one lease after the last command, once half of the lease is over.
   `look`, the app's reading of what is inside, starts a stopped machine and earns it nothing, and `quiet`, such as git's relay, does neither.
 - **The work comes home before the end.**
-  Three minutes before it, or a quarter of a shorter lease, `rest` brings the files and commits here and notes it in `environment.json` as `home`, with what no reading carries ([Off a cloud sandbox](helper/off-a-cloud-sandbox.md)).
+  Three minutes before it,
+  or a quarter of a shorter lease,
+  `rest` brings the files and commits here and notes it in `environment.json` as `home`,
+  with what no reading carries ([Off a cloud sandbox](helper/off-a-cloud-sandbox.md)).
   Until a command runs again, the app reads the task here and leaves the machine stopped.
 - **The next command starts a stopped machine again**, with its files.
   What was running in it can be gone, or can still be running with nobody reading it: E2B and Agent37 freeze a machine with its programs, and boat.dev often does.
