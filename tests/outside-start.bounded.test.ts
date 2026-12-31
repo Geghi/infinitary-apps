@@ -374,9 +374,10 @@ const EVENTS: Event[] = [
     },
   ],
   [
-    `#${FIRST}'s author types the pass`,
+    `#${FIRST}'s author types the pass a review would write`,
     (world) => {
-      const mark = passOf(pullAt(world, FIRST).head.sha);
+      const pull = pullAt(world, FIRST);
+      const mark = passOf(pull.head.sha, earlierOf(world, pull));
       if (world.comments[FIRST]?.some((each) => each.body === mark)) return false;
       say(world, FIRST, mark, "ann");
       return true;
