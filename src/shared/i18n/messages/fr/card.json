@@ -1196,6 +1196,7 @@
   "cardThreadWaitPaused": "Enregistré, pas encore envoyé : votre compte {provider} est en pause. Le message part tout seul vers {who} dès que vous mettez fin à la pause dans les réglages.",
   "cardThreadWaitReworkAuthor": "Réponse donnée. {who} met encore cette carte à jour pour la nouvelle version, et elle vous revient quand c’est fait.",
   "cardThreadWaitReworkChecks": "Réponse donnée. Les vérifications sont en cours sur la nouvelle version, et cette carte vous revient quand elles se terminent.",
+  "cardThreadWaitReworkDecision": "Réponse donnée. Cette carte vous revient quand sa nouvelle version est prête pour votre décision.",
   "cardThreadWhoCaptain": "Vous",
   "cardThreadWhoCrewmate": "Équipier",
   "cardThreadWhoFirstmate": "Second",

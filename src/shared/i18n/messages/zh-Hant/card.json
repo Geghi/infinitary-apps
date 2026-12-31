@@ -1080,6 +1080,7 @@
   "cardThreadWaitPaused": "已儲存，尚未傳送：你的 {provider} 帳號已暫停。你在設定中結束暫停後，它會自動傳給 {who}。",
   "cardThreadWaitReworkAuthor": "已回答。{who} 仍在為新版本更新這張卡片，完成後它會回到你面前。",
   "cardThreadWaitReworkChecks": "已回答。新版本的檢查執行中，檢查結束後這張卡片會回到你面前。",
+  "cardThreadWaitReworkDecision": "已回答。新版本可以由你決定時，這張卡片會回到你面前。",
   "cardThreadWhoCaptain": "你",
   "cardThreadWhoCrewmate": "船員",
   "cardThreadWhoFirstmate": "大副",
