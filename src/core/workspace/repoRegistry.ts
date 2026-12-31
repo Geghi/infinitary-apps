@@ -69,6 +69,7 @@ import type { FolderComputers } from "../computers/folders";
 import type { FileRouter } from "../files/fileRouter";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { folderLinkType } from "../platform";
+import { noteSave, refuseLateSave } from "../storage/changeTurns";
 import { CostLimitStore } from "../storage/costLimitStore";
 import type { AppDatabase } from "../storage/db";
 import { joinableProject, type ProjectRecord, ProjectStore } from "../storage/projectStore";
@@ -811,11 +812,19 @@ export class RepoRegistry {
     return row ? this.savedView(row) : undefined;
   }
 
+  /** Call before git takes an address: a change past its time leaves a newer choice's there. */
+  refuseLateAddress(id: string): void {
+    for (const field of ["origin", "contributionDestination"])
+      refuseLateSave(this.db, `repo:${id}:${field}`);
+  }
+
   /** The registry is the only writer of verified host identities and contribution consent. */
   setContribution(id: string, route: ContributionRoute): RepoView {
     const repo = this.get(id);
     if (!repo) throw new Error("That project is no longer here.");
     const contribution = contributionRouteSchema.parse(route);
+    if (contribution.destination !== (repo.contribution?.destination ?? null))
+      noteSave(this.db, `repo:${id}:contributionDestination`);
     this.db
       .prepare("UPDATE repos SET contribution_json = ? WHERE id = ?")
       .run(JSON.stringify(contribution), id);
@@ -844,6 +853,7 @@ export class RepoRegistry {
     changes: Omit<RepoPolicyPatch, "batchBranch" | "batchBranchRules">,
   ): RepoView {
     const repo = this.checkConfigure(id, changes);
+    for (const field of Object.keys(changes)) noteSave(this.db, `repo:${id}:${field}`);
     const name = changes.name ?? repo.name;
     const path = changes.path === undefined ? repo.path : realpathSync(resolve(changes.path));
     const origin = changes.origin === undefined ? repo.origin : changes.origin;
@@ -1140,6 +1150,7 @@ export class RepoRegistry {
     if (!repo) throw new Error(`Unknown repo_id "${id}".`);
     const here = runsHereOnly(repo);
     if (here && deviceId !== null) throw new Error(`${repo.name}: ${here}`);
+    noteSave(this.db, `repo:${id}:runsOn`);
     this.db.prepare("UPDATE repos SET runs_on = ? WHERE id = ?").run(deviceId, id);
     this.projection?.delete(id);
     const next = this.get(id) as RepoView;
