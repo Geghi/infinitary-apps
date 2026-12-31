@@ -64,15 +64,18 @@ it("keeps reads of two folders at once from reading each other's", async () => {
   expect(userPlugins(second)).toEqual({ "two@marketplace": true });
 });
 
-it("applies the folder's server-managed policy over a plugin its own settings turn on", async () => {
+it("applies the folder's server-managed policy over a plugin its own settings turn on, and turns on one only the policy names", async () => {
   const folder = folderWith({ "policy@marketplace": true, "free@marketplace": true });
   writeFileSync(
     join(folder, "remote-settings.json"),
-    JSON.stringify({ enabledPlugins: { "policy@marketplace": false } }),
+    JSON.stringify({
+      enabledPlugins: { "policy@marketplace": false, "only-policy@marketplace": true },
+    }),
   );
   expect((await readEnabledClaudePlugins(undefined, folder))?.plugins).toEqual({
     "policy@marketplace": false,
     "free@marketplace": true,
+    "only-policy@marketplace": true,
   });
   // The same folder with no policy file keeps both on.
   const bare = folderWith({ "policy@marketplace": true });
