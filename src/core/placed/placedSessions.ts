@@ -83,6 +83,7 @@ import {
   nextMark,
   type Placed,
   recordedOn,
+  turnThere,
 } from "./placedState";
 import type { PlacedWork } from "./placedWork";
 import { RecordCopy } from "./recordCopy";
@@ -945,7 +946,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     const roster = this.devices.get(machine)?.roster;
     if (!roster || this.current(taskId)?.adopting) return true;
     const there = roster.tasks.get(taskId);
-    return there?.open === true || there?.running !== undefined;
+    return there?.open === true || turnThere(this.current(taskId), there).running !== undefined;
   }
 
   reattachOnly(machine: string): boolean {
@@ -1341,6 +1342,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     placed.through = through;
     placed.kept = through;
     placed.ended = through;
+    placed.turn = undefined;
     placed.placeFrom = "count";
     // The earlier conversation's reports and open calls are not this one's.
     placed.replays = [];
