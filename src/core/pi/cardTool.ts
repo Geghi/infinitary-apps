@@ -1275,12 +1275,12 @@ function savedStoryCopies(params: EmitCardParams): {
  * saved-story branch dropped answers_message, so a revision answering the
  * captain's waiting message was refused). The host judges where each applies.
  */
-function threadWriteFacts(
-  params: EmitCardParams,
-): Pick<
-  DeclaredCard,
-  "expectedRevision" | "contributionReason" | "operationId" | "answersMessage"
-> {
+function threadWriteFacts(params: EmitCardParams): {
+  expectedRevision?: string;
+  contributionReason?: string;
+  operationId?: string;
+  answersMessage?: number;
+} {
   return {
     ...(params.expected_revision?.trim()
       ? { expectedRevision: params.expected_revision.trim() }
