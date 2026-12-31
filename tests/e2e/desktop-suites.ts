@@ -45,6 +45,7 @@ export const DESKTOP_SUITES = [
   "browser-door-notifications.spec.ts",
   "browser-door-page-file.spec.ts",
   "browser-door-phone.spec.ts",
+  "browser-door-opening.spec.ts",
   "browser-door-reopened.spec.ts",
   "browser-door-tailnet.spec.ts",
   "browser-door.spec.ts",
