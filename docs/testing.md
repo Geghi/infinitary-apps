@@ -1423,7 +1423,11 @@ each change's commit must add its note or exclusion as the alpha counts it (`doc
 so a held batch's fix has the note its own check read ("A pushed branch") read again beside the changes it joins,
 and the flag,
 which that check skips.
-The `windows` job builds the Windows installer and checks it on a fresh Windows 11 virtual machine, `windows.yml`, when `scripts/windows-paths.ts` finds the batch touches Windows-relevant files (the captain's pick on the Windows plan; `docs/windows.md`, "The checks").
+The `windows` job builds the Windows installer and checks it on fresh hosted Windows machines,
+`windows.yml`,
+when `scripts/windows-paths.ts` finds the batch touches Windows-relevant files (the captain's pick on the Windows plan;
+`docs/windows.md`,
+"The checks").
 The `android-paths` job reads whether the batch changes `android/`, a phone generator or the Android check's own files (`node scripts/affected-android.ts --batch`), and when it does the `android` job runs `android.yml`'s build, JVM tests and pictures on the batch's version on hosted Ubuntu, with no emulator journey ("The Android check on request").
 For a change that edits only `android/`, the batch runs that Android job; for one that edits only `ios/`, it skips it unless another change in the batch selects it.
 Neither starts simulator or emulator journeys in the batch.
@@ -1433,7 +1437,11 @@ A phone-only batch skips that sweep.
 The last job, `Merge batch · Batch passed (tree T; base B)`, passes once the sweep, the critical path and the startup fixtures passed, once the path reader deliberately skipped all three, or once every failed job's test files passed their confirm, and in every case the release notes check passed, the Windows check passed or skipped, and the Android check passed or skipped; it names the tree T of the batch's version and the main version B its branch left `main` at.
 Its `Read the batch` job reads T and B with git from the commits alone, fetched without their trees or files, and never asks GitHub's compare answer, which builds the batch's whole diff first and can refuse it under heavy load, holding the batch on one reading (INF-4683).
 The batch stops at its first code-check failure (the captain's pick on INF-3925), and stops its Mac and Windows jobs once a confirm fails again on the test files it named, letting the Linux lanes finish (the captain's pick on INF-5113, revised on INF-9435, "Let the Linux lanes finish").
-Its `watch` job, `Merge batch · Watch for a stop`, reads the run every half minute while a failure can still cancel work (`scripts/batch-stop.mjs`), on the `watch` Linux kind, which the project's home sends to the PC's Linux places (the captain's pick in the daily velocity review: "Move the batch's watch off GitHub's Linux machines, onto one of your PC's Linux places").
+Its `watch` job,
+`Merge batch · Watch for a stop`,
+reads the run every half minute while a failure can still cancel work (`scripts/batch-stop.mjs`),
+on hosted Ubuntu whatever a variable says,
+so a batch never waits for a machine of the project's own.
 It stops the batch when the sweep's `Code checks and build (Linux)` job failed,
 or when a confirm job,
 or a job with [a lane's own confirm](testing/batch-own-confirms.md),
@@ -2295,7 +2303,7 @@ so its `journeys` job requests for them what a task branch requests for its own 
 the edited files and the base parent,
 which runs each three rounds and then by itself on hosted Ubuntu,
 and in `contributors-mac.yml` once on hosted `macos-15` (`mac_once`).
-When the change reaches the Windows installer, `windows.yml` with `hosted: true` builds it on hosted `windows-2025` and skips the fresh Windows 11 check.
+When the change reaches the Windows installer, `windows.yml` with `hosted: true` builds it on hosted `windows-2025` and skips the fresh Windows check.
 When it changes what the Android check reads, as the swept batch's `android-paths` job reads it, its `android` job runs `android.yml` with every emulator journey, since a contributor cannot request one.
 It confirms failed test files as the batch does,
 but in the job that failed,
@@ -2310,7 +2318,7 @@ A group whose run never printed its closing summary, whose journeys did not all 
 A failed code check, startup fixture, edited journey's rounds, Windows build or Android check is never confirmed.
 On a failed or timed-out job, the contributor stop ends the remaining calls in that attempt (`docs/public-ci.md`, "Outside contributors"); a group under its confirm has not ended, so the stop waits for the confirm, and a group that passed its confirm is a passed job to the stop and to the failed-check note.
 GitHub's Macs are smaller than the project's, so the Mac lanes run slower there.
-The fresh Windows 11 check needs the project's own Windows PC, so for an outside change it waits for the next alpha's release check; the phone check, the signed installer checks, signing and TestFlight run only from `main`.
+For an outside change the fresh Windows check waits for the next alpha's release check; the phone check, the signed installer checks, signing and TestFlight run only from `main`.
 The run shares GitHub's limit on jobs at once with the batch's hosted Linux jobs, so a busy outside run can make a batch wait.
 This project's own pull requests start both files and skip every job.
 `tests/release-workflows-public-admission.test.ts` holds which jobs an outside pull request starts,
@@ -2506,13 +2514,16 @@ merge batches,
 main repairs,
 `main`'s own checks and Mac journeys;
 a low check has no longest wait,
-no running job is ever stopped for a more urgent one,
-and [a Windows 11 request can wait up to about 35 extra minutes before queueing](testing/windows-batch-priority.md).
+and no running job is ever stopped for a more urgent one.
+Of a Windows request only the update check takes a place in this line ([Windows](windows.md), "The update check"); the installer's check runs on hosted Windows.
 The phone release's call and a batch's or release's Windows check pass no priority and keep their own queues.
 A queue `MAC_QUEUES` does not name falls back to the ordinary one, so removing the priority kinds from the variable turns the order off.
 
 A waiting job cannot change queues.
-So a crewmate told that its task's priority changed sends its waiting request again with the same inputs and the new `priority`, on the same version, when none of that request's phone or fresh Windows 11 jobs has started; the new request replaces the older one.
+So a crewmate told that its task's priority changed sends its waiting request again with the same inputs and the new `priority`,
+on the same version,
+when none of that request's phone or Windows update jobs has started;
+the new request replaces the older one.
 Once one of them has started, the request stays as it is and the next one names the new priority.
 Android, journey and Linux checks take no priority.
 
@@ -3212,7 +3223,6 @@ The fresh-start sweep runs alone only the later tests of a file that shares one 
 | Kind | Jobs | Its old label |
 | --- | --- | --- |
 | `light` | `verify.yml`'s `request`, `size-warning.yml`'s `size-warning`, `test-times.yml`'s `refresh`, `phone-daily.yml`'s `choose`, `docs-site.yml`'s `build-and-check` (an outside pull request still takes hosted Ubuntu first), and `phone.yml`'s `part-times` on a request (the phone release's call names hosted `ubuntu-24.04`) | `LINUX_RUNNER` |
-| `watch` | `batch-checks.yml`'s `watch`, which reads the run while a failure can still cancel batch work; only the project's own batch branches reach it, and the project's home sends it to `shell-pc-linux` (`docs/public-ci.md`, "The project's own Linux jobs") | `LINUX_RUNNER` |
 | `ci` | `ci.yml`'s `unit-tests`, `integration-tests` and `probe-tests`, `replay.yml`'s `replay-gate`, and `prompt-budget.yml`'s `prompt-budget` | `LINUX_RUNNER` |
 | `gate` | `journeys.yml`'s `choose-journeys`, and `phone.yml`'s `request` on a request (the phone release's call names hosted `ubuntu-24.04`), the two choosers a Mac job waits on (INF-5387's plan, piece 1) | `LINUX_RUNNER` with `-gate` |
 | `checks` | `verify.yml`'s `linux-checks` lane and its Linux test groups (`linux-tests`) | `LINUX_RUNNER` |
@@ -3237,7 +3247,7 @@ Other jobs read `fromJSON(vars.MAC_QUEUES || '{}').<kind>` before their old labe
 | `phone` | `phone.yml`'s `native-phone` | on any compute Mac's phone place |
 | `phone_small` | `phone.yml`'s `native-phone` when the request job dealt one or two jobs | as `phone`, ahead of a bigger check's `phone` jobs |
 | `phone_urgent`, `phone_high`, `phone_low`, `phone_small_urgent`, `phone_small_high`, `phone_small_low` | the same jobs as `phone` and `phone_small`, for a request that names that priority | as `phone`, in the order of "A check's place in line" |
-| `windows_11_urgent`, `windows_11_high`, `windows_11_low` | `windows.yml`'s `check` and `update`, for a request that names that priority | on the PC's Windows 11 places, not a Mac; a missing kind keeps `shell-pc-win11` |
+| `windows_11_urgent`, `windows_11_high`, `windows_11_low` | `windows.yml`'s `update`, for a request that names that priority | on the PC's Windows 11 places, not a Mac; a missing kind keeps `shell-pc-win11` |
 | `testflight` | `ios-release.yml`'s `testflight`, which signs after the separate unsigned phone job succeeds | on the real Mac |
 | `build` | `mac-installer.yml`'s `build`, which also checks the copies it signed, and an alpha's second try of it | in a virtual Mac only |
 | `sign` | `release.yml`'s signing job | on the real Mac |

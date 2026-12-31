@@ -217,19 +217,32 @@ A Windows PC that keeps a copy offers Take over while the home is out of reach, 
 ## The checks
 
 `windows.yml` has three jobs, and a fourth on request ("The update check" below).
-`build` runs on GitHub's hosted `windows-2025`: the unsigned installer reads no secret, and a public project's hosted minutes cost nothing, so the PC's cores stay for the fresh Windows 11 check.
+`build` runs on GitHub's hosted `windows-2025`: the unsigned installer reads no secret, and a public project's hosted minutes cost nothing, so the project's own machines stay free.
 Setting `vars.WINDOWS_RUNNER` to a place of the project's own,
 a fresh standard account on the PC removed when the job ends,
 pins the build back there,
 and that place then needs Visual Studio's C++ build tools for the runtime files ("What is built");
 `hosted` always takes the hosted machine.
 It installs, builds and packages the installer and the zip of the same app folder, unpacks the zip with Windows' own `tar.exe` and asks its `Infinitary.exe` for `work version`, keeps both on the run with their `SHA256SUMS` as the `windows-installer` artifact (a request keeps them as `windows-installer-<key>`, "Named journeys" below), and hands both lines of `SHA256SUMS` to a calling workflow as the `sums` output; only a release's upload job publishes them.
-Beside the build, on the same Windows, `tests` runs the Windows-only tests, so the fresh Windows 11 check starts once the installer is built; a failed test still fails the workflow, and so its caller's Windows check, and a batch's or a cut's stop cancels it with the build.
+Beside the build,
+on the same Windows,
+`tests` runs the Windows-only tests,
+so the fresh Windows check starts once the installer is built;
+a failed test still fails the workflow,
+and so its caller's Windows check,
+and a batch's or a cut's stop cancels it with the build.
 An alpha cut's call passes `confirm_tests`,
 so a file that fails there runs three more rounds in the same job,
 which goes on with its list when they all pass ([alpha](alpha.md),
 "Failed alpha checks").
-A call that names `tests`, as a pushed branch's check does for the Windows-only tests its change reaches (`docs/testing.md`, "What a pull request runs"), builds nothing, so the fresh Windows 11 check skips too, and `tests` runs only the named files, each alone, every one though another failed.
+A call that names `tests`,
+as a pushed branch's check does for the Windows-only tests its change reaches (`docs/testing.md`,
+"What a pull request runs"),
+builds nothing,
+so the fresh Windows check skips too,
+and `tests` runs only the named files,
+each alone,
+every one though another failed.
 It runs `src/core/policy/readPolicy.registry.integration.test.ts`,
 which reads a policy from the machine's real registry (`docs/managed-policy.md`),
 `src/core/hooks/hookRunner.integration.test.ts`,
@@ -281,7 +294,13 @@ which keeps a task page's Node listener started by `--start` serving through a c
 then ends its job at the turn's end,
 and also ends it after its shell exits ([task browser](task-browser.md),
 "Starting a page again").
-Every job first unpacks Git for Windows' portable build, pinned by its SHA-256, and put it first on their own steps' search path, so the job's bash, git and curl are that release's: the places' own Git 2.45.2 has a curl that refuses a plain download (exit 43), and the fresh machine has no Git.
+Every job first unpacks Git for Windows' portable build,
+pinned by its SHA-256,
+and put it first on their own steps' search path,
+so the job's bash,
+git and curl are that release's:
+the places' own Git 2.45.2 has a curl that refuses a plain download (exit 43),
+and the check's machines have no Git.
 A checkout GitHub refuses or leaves hanging then waits and checks out once more,
 as every checkout does (`docs/testing.md`,
 "A checkout GitHub refuses or leaves hanging");
@@ -292,23 +311,35 @@ Each job takes those actions, and the Electron zip reader the build runs, from a
 
 A request names how many rounds it wants (`rounds`, default 1, a whole number of at least 1).
 The `build` job builds the installer once and lists the journeys and the rounds; `check` is a matrix of one job for each journey and round, so every one installs that one installer on its own fresh machine, side by side, and a failed one never cancels the others.
-The installed app's journey and the card overlay's therefore run at once on the PC's two Windows 11 places, so a batch waits for the longer of the two, not both one after the other.
-The card overlay's job is named `Show the card overlay over a game (fresh Windows 11)` and keeps its evidence as `windows-evidence-card-overlay-round-N`, with a batch-stop group of its own.
+The installed app's journey and the card overlay's therefore run at once, so a batch waits for the longer of the two, not both one after the other.
+The card overlay's job is named `Show the card overlay over a game (fresh Windows)` and keeps its evidence as `windows-evidence-card-overlay-round-N`, with a batch-stop group of its own.
 With more than one round each job's name ends `; round N of M` and each round keeps its evidence as `windows-evidence-round-N`; a batch and an alpha run one round, whose installed app's job keeps its name and batch-stop group.
 
-`check` runs on a fresh Windows 11 virtual machine for each check, the captain's pick on the Windows plan.
-Its label says which queue the job waits in on the PC's Windows 11 places, from the caller's `queue` input: `shell-pc-win11-release` for a publishing release (`release.yml`), `shell-pc-win11-batch` for a merge batch (`batch-checks.yml`), and `shell-pc-win11` for every other run, a request and a release rehearsal included, as a rehearsal's Mac jobs keep their ordinary kinds (`docs/testing.md`, "Each Mac job's kind and size").
-A request that names an urgent, high or low `priority` waits in that priority's own queue instead, such as `shell-pc-win11-urgent` (`docs/testing.md`, "A check's place in line").
-The PC's placement service starts a waiting release job first, then a batch's, then the rest by priority, and each queue has a label of its own because among jobs that share a label GitHub gives a new runner the oldest one, whichever job the service started it for.
-After a requested installer is ready, a GitHub-hosted Ubuntu job looks for active merge batches before the request's fresh Windows 11 jobs enter their usual queues.
-It waits until each batch's two Windows 11 jobs have runners or no longer need them, including when a batch is cancelled, stops its Windows jobs or skips the installer.
-The wait adds up to about 35 minutes on the hosted runner, not counting GitHub's ordinary queue time; it takes no Windows 11 or Mac place.
-Publishing releases and release rehearsals bypass the wait and keep their usual queues.
-`vars.WINDOWS_CLEAN_RUNNER`, when set, names the one label every run's job asks for instead; the update check ("The update check") takes the same label.
-The machine must have a standard person signed in at its desktop with Explorer running, no Git installed, and a runner that runs as that person; it is removed when the job ends.
+`check` runs on GitHub's hosted `windows-2025` for every batch, release and request, the captain's pick, so none of them waits for the project's own Windows PC, and no variable moves it.
+The job makes each fresh machine over into a PC a person has, so it must only ever run on one that is thrown away:
+
+- `.github/windows-person/sign-in.ps1`,
+  run once as the machine's administrator,
+  takes away its Git,
+  with Git's uninstall entry,
+  the four Visual C++ runtime files, and every folder on the search path that is not Windows' own,
+  makes a standard person with a random password,
+  and signs them in at a 1600x1000 desktop of their own through Remote Desktop from the machine to itself,
+  since the runner's own session holds the screen.
+- `.github/windows-person/person-step.ps1` is the shell of every step that runs the project's code or the app:
+  Task Scheduler starts the step in that person's session with that person's rights,
+  and the job gets its output and exit code.
+- `.github/windows-person/read-machine.ps1`, run as that person before anything installs, fails the job when they are an administrator, have no Explorer, or can reach a Git or a runtime file.
+
+The machine is Windows Server 2025, not Windows 11: GitHub's hosted Windows 11 is Arm only, where the x64 app would run emulated.
+So no check runs the installer on Windows 11 itself except the update check a request asks for ("The update check"), and a fault only Windows 11 has can pass a batch and a release.
+A contributor's call skips the check, as `hosted` says.
 The portable Git sits in the job's temporary folder and on its own steps' search path only, so the app, opened through Explorer, never sees it.
-Its PowerShell steps run in Windows PowerShell 5.1, the one Windows ships, since the machine has no PowerShell 7.
-The machine has no Python or compiler either, so the job installs the project's packages without their build scripts and compiles only the message catalogs the journey reads; the journey runs the installed app, never a build of its own.
+Its PowerShell steps run in Windows PowerShell 5.1, the one every Windows ships.
+The job needs no Python or compiler:
+it installs the project's packages without their build scripts and compiles only the message catalogs the journey reads;
+the journey runs the installed app,
+never a build of its own.
 The job checks the installer against the `sums` line the build job reported, not only the artifact's own `SHA256SUMS`, refuses an artifact holding any other file, runs that one checked file by its full path silently as a double-click does (`/S --force-run`), and runs `tests/windows/installed-windows.spec.ts` with `playwright.windows.config.ts`.
 Before that install, it writes today's active mark into the person's data folder with `node tests/helpers/activeMark.ts`, since the app the install opens checks the real release source for updates and would otherwise count as a Windows copy in use (`docs/sharing.md`, "The update check's active mark").
 The job's git never asks for a sign-in, since a prompt on the machine's desktop waits for a press nobody makes, and the journey's config keeps Playwright from reading git, which on a batch's pull request run would fetch the base commit without credentials.
@@ -445,7 +476,20 @@ A request with `update_check` checks the app's own update (`docs/alpha.md`, "Upd
 It runs only on request: nothing a batch or an alpha runs asks for it.
 `build` first points the checkout's release source at the machine's own feed, `https://localhost:8443/` (`scripts/windows-update-source.ts`, `tests/windows/updateVersions.ts`), builds once, and packages two unsigned test versions per channel from that one build, each as its installer and its zip, telling them apart only by their version: `0.0.1-alpha.1` and `0.0.1-alpha.2` for alpha, `0.0.1` and `0.0.2` for stable.
 Their release source names no published place, so nothing they find or download comes from a real release, and they stay on the run as the installer does.
-`update` is a matrix of one fresh machine per channel and round (`rounds`, as for `check`), set up as `check`'s is; it installs the channel's older version as a double-click does and runs `tests/windows/windows-update.spec.ts`.
+`update` is a matrix of one fresh machine per channel and round (`rounds`,
+as for `check`) on the project's own Windows PC:
+a fresh Windows 11 virtual machine with a standard person signed in at its desktop with Explorer running,
+no Git installed and a runner that runs as that person,
+removed when the job ends.
+It waits in the `shell-pc-win11` queue,
+or in the queue of the urgent,
+high or low `priority` the request names,
+such as `shell-pc-win11-urgent` (`docs/testing.md`,
+"A check's place in line");
+`vars.WINDOWS_CLEAN_RUNNER`,
+when set,
+names the one label every request asks for instead.
+It installs the channel's older version as a double-click does and runs `tests/windows/windows-update.spec.ts`.
 Every round takes the same test installers, which the run built once or took from an earlier run ("Reusing the test versions" below).
 With more than one round the jobs run one at a time, in order, and a failed round cancels every round after it, none of which has started; one round runs both channels side by side, each to its end.
 With more than one round each job's name ends `; round N`.

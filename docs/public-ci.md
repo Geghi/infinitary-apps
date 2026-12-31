@@ -15,12 +15,19 @@ A fork's pull request never starts it, even when its branch looks like an intern
 
 The project's own Linux jobs run on GitHub's hosted Ubuntu, which costs nothing a minute in a public project and leaves the project's own machines to the Mac, Windows and signing work.
 The branch check each push of a task branch starts runs there too (INF-6330's plan): on hosted four-processor Ubuntu its steps take about as long as on the project's own Linux places, so those places no longer hold it.
-Leave the repository variables `LINUX_RUNNER` and `RELEASE_LINUX_PACKAGES_RUNNER` unset on the destination, and set `LINUX_QUEUES` to `{"watch":"shell-pc-linux"}`: every Linux job but one then falls back to `ubuntu-24.04` (`docs/testing.md`, "Each Linux job's kind").
-The one exception is the swept batch's watch, which reads the run while a failure can still cancel batch work: it takes one of the PC's Linux places, so it holds none of GitHub's Linux machines the batch's own checks queue for ("The swept batch" in `docs/testing.md`).
+Leave the repository variables `LINUX_RUNNER`,
+`LINUX_QUEUES` and `RELEASE_LINUX_PACKAGES_RUNNER` unset on the destination:
+every Linux job then falls back to `ubuntu-24.04` (`docs/testing.md`,
+"Each Linux job's kind").
+The swept batch's watch,
+which reads the run while a failure can still cancel batch work,
+runs there whatever a variable says,
+so no batch waits for a machine of the project's own ("The swept batch" in `docs/testing.md`).
 Only the project's own batch branches reach it, never an outside fork's.
 An outside contributor's pull request takes hosted Ubuntu before any variable, so no variable can send it to the project's own machines ("Outside contributors").
 The existing private project keeps its variables until it is archived, since GitHub bills its hosted minutes.
 The Windows installer's unsigned build runs on hosted `windows-2025` whenever `WINDOWS_RUNNER` is unset (`docs/windows.md`, "The checks"); leave it unset.
+The installer's check runs on hosted `windows-2025` for every batch, release and request, and no variable moves it.
 The batch and the alpha run the Mac lanes (the Mac's unit tests,
 replay and package,
 eight parallel journeys groups and twelve of thirteen desktop journey groups) on GitHub's `macos-15` Macs;
@@ -34,7 +41,7 @@ GitHub runs up to 50 of the organization's Mac jobs at once,
 so a batch's 22 hosted Mac jobs,
 crew requests and outside contributor Mac lanes run side by side,
 and the project's own Macs are left to phone checks and that one group.
-The other Mac jobs, the fresh Windows 11 check, signing and TestFlight keep their runner variables and stay on the project's own machines.
+The other Mac jobs, the Windows update check a request asks for, signing and TestFlight keep their runner variables and stay on the project's own machines.
 Use neutral runner registration names that identify platform and queue, not people or machines.
 Keep routing labels intact, and verify an ordinary internal batch and release rehearsal select their existing lanes.
 Do not share reusable runner workspaces, dependency stores, caches or deployment artifacts with untrusted jobs.
@@ -68,7 +75,11 @@ The failing job keeps its log for the failed-check note.
 
 Nothing from an outside change runs on the project's own machines before the captain's merge click.
 The click puts it in line for the swept batch, which carries it with its author's own commits under one merge commit, and GitHub reads its pull request merged once the batch merges (`docs/forge.md`, "An outside pull request in a batch").
-So from the click on, the batch's checks run it on the project's own machines with the batch's other changes, the fresh Windows 11 check and the signed installer checks included, and that batch's alpha ships it (`docs/alpha.md`); the phone check and TestFlight meet it at the next phone release (`docs/ios.md`).
+So from the click on,
+the batch's checks run it with the batch's other changes,
+the fresh Windows check and the signed installer checks included,
+and that batch's alpha ships it (`docs/alpha.md`);
+the phone check and TestFlight meet it at the next phone release (`docs/ios.md`).
 
 ### How an outside pull request moves
 

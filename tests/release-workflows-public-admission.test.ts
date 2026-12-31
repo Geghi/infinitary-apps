@@ -206,7 +206,7 @@ describe("public CI admission", () => {
       expect([starts(contributors.sweep, id), starts(macs.sweep, id)], id).toEqual([true, false]);
     // The batch's Mac lanes reached GitHub's Mac, its Linux test groups and
     // journeys hosted Ubuntu, and the Windows build GitHub's Windows; the
-    // PC's fresh Windows 11 check and the signed installer checks took none.
+    // fresh Windows check and the signed installer checks took none.
     // On GitHub's Macs the native work is two jobs and the parallel journeys several.
     for (const lane of [
       "mac",
@@ -243,9 +243,6 @@ describe("public CI admission", () => {
     ).toEqual([macJourneys]);
     expect(reached).toContain(".github/workflows/linux-startup.yml:runtime-facts ubuntu-24.04");
     expect(reached).toContain(".github/workflows/windows.yml:build windows-2025");
-    expect(
-      reached.some((line) => line.startsWith(".github/workflows/windows.yml:wait-for-batch")),
-    ).toBe(false);
     expect(reached.some((line) => line.startsWith(".github/workflows/windows.yml:check"))).toBe(
       false,
     );
