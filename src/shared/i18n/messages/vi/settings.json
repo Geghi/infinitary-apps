@@ -1417,7 +1417,7 @@
   "settingsHooksTurnOn": "Bật",
   "settingsHooksTurnOnAgain": "Bật lại",
   "settingsHooksWhenCalls": "{when}: {calls}, trên mọi mô hình",
-  "settingsHooksWhere": "Hook chạy trên máy tính chạy thuyền viên, trong bản sao làm việc của nó. Infinitary giữ bản sao của từng lệnh và các tệp nó nêu; những gì chương trình được khởi chạy làm thì không được giữ.",
+  "settingsHooksWhere": "Hook chạy trên máy tính chạy thuyền viên, trong bản sao làm việc của nó. Infinitary giữ bản sao của từng lệnh, các tệp nó nêu và các tệp mà mã JavaScript hoặc TypeScript của nó tải bằng đường dẫn tương đối ghi rõ; những gì khác mà các chương trình đó đọc hoặc làm thì không được giữ.",
   "settingsHooksWrite": "Thêm hook",
   "settingsHooksWriteAdd": "Thêm",
   "settingsHooksWriteCommand": "Lệnh",

@@ -1450,7 +1450,7 @@
   "settingsHooksTurnOn": "Einschalten",
   "settingsHooksTurnOnAgain": "Wieder einschalten",
   "settingsHooksWhenCalls": "{when}: {calls}, auf jedem Modell",
-  "settingsHooksWhere": "Hooks laufen auf dem Computer, der das Crewmitglied ausführt, in seiner Arbeitskopie. Infinitary behält eine Kopie jedes Befehls und der Dateien, die er nennt; was die gestarteten Programme tun, wird nicht festgehalten.",
+  "settingsHooksWhere": "Hooks laufen auf dem Computer, der das Crewmitglied ausführt, in seiner Arbeitskopie. Infinitary behält eine Kopie jedes Befehls, der Dateien, die er nennt, und der Dateien, die sein JavaScript oder TypeScript über einen ausgeschriebenen relativen Pfad lädt; was diese Programme sonst lesen oder tun, wird nicht festgehalten.",
   "settingsHooksWrite": "Hook hinzufügen",
   "settingsHooksWriteAdd": "Hinzufügen",
   "settingsHooksWriteCommand": "Befehl",

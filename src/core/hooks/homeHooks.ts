@@ -32,7 +32,7 @@ import {
 } from "@shared/managedPolicy";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
 import { keptCopyPath } from "./hookCommand";
-import { loadedFiles } from "./hookLoads";
+import { loadedFiles, loadsApart } from "./hookLoads";
 import { type FoundHookFiles, findHooks, type HookProject } from "./hookSources";
 import { organizationRows, organizationRuns } from "./organizationHooks";
 
@@ -183,7 +183,10 @@ export class HomeHooks {
       const data = this.keptData({ sha256: file.sha256, name: basename(file.path) });
       return data ? [{ at: file.at ?? file.path, data, exec: file.exec }] : [];
     });
-    const { missing } = loadedFiles(files, () => undefined);
+    // Without places each copy lies in a folder of its own, where it finds no other.
+    const missing = hook.files.some((file) => file.at !== undefined)
+      ? loadedFiles(files, () => undefined).missing
+      : loadsApart(files);
     return missing.length > 0 ? { ...hook, missing } : hook;
   }
 

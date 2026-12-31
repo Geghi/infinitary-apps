@@ -36,7 +36,8 @@ const ENDINGS = ["", ".js", ".json", "/index.js", "/index.json", ".ts", "/index.
 /**
  * Every file `named` loads, directly or through another, as `read` answers
  * each path. `missing` holds what they load that has no copy, as the script
- * writes it: a file `read` does not answer, or a package.
+ * writes it: a file `read` does not answer, or a package. `read` is asked
+ * for a path once, and for none once `HOOK_LOADED_MAX` files are loaded.
  */
 export function loadedFiles(
   named: readonly ScriptFile[],
@@ -45,6 +46,20 @@ export function loadedFiles(
   const files = new Map(named.map((file) => [file.at, file]));
   const missing = new Set<string>();
   let linked = false;
+  // Two of the command's words can name one script, so the files start at the paths, not the words.
+  const start = files.size;
+  const absent = new Set<string>();
+  const find = (target: string): ScriptFile | undefined => {
+    for (const at of ENDINGS.map((ending) => target + ending)) {
+      const known = files.get(at);
+      if (known) return known;
+      if (absent.has(at) || files.size >= start + HOOK_LOADED_MAX) continue;
+      const found = read(at);
+      if (found) return found;
+      absent.add(at);
+    }
+    return undefined;
+  };
   // A Map's walk reaches the entries added while it runs, so this follows each loaded file too.
   for (const file of files.values())
     for (const load of loads(file)) {
@@ -54,20 +69,20 @@ export function loadedFiles(
         if (!placeless) missing.add(load);
         continue;
       }
-      const target = posix.join(posix.dirname(file.at), load);
-      let found: ScriptFile | undefined;
-      for (const ending of ENDINGS) {
-        found = files.get(target + ending) ?? read(target + ending);
-        if (found) break;
-      }
-      if (!found || (!files.has(found.at) && files.size >= named.length + HOOK_LOADED_MAX)) {
+      const found = find(posix.join(posix.dirname(file.at), load));
+      if (!found) {
         missing.add(load);
         continue;
       }
       linked = true;
       files.set(found.at, found);
     }
-  return { loaded: [...files.values()].slice(named.length), missing: [...missing], linked };
+  return { loaded: [...files.values()].slice(start), missing: [...missing], linked };
+}
+
+/** What each of `files` loads by itself, for copies that do not lie where they load each other. */
+export function loadsApart(files: readonly ScriptFile[]): string[] {
+  return [...new Set(files.flatMap((file) => loadedFiles([file], () => undefined).missing))];
 }
 
 /** Each path below the deepest folder that holds them all. */

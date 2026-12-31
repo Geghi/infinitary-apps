@@ -61,7 +61,7 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
   Không hook nào chạy cho đến khi bạn nhấn **Bật** của nó, và một hook có thể dừng lệnh gọi hoặc đánh dấu kết quả của nó là thất bại.
   Nếu sau đó lệnh hoặc các tệp của một hook thay đổi, nó hiện **Đã thay đổi**, và phiên bản bạn đã bật vẫn tiếp tục chạy cho đến khi bạn nhấn **Bật lại**.
   Mỗi tệp mà lệnh chạy có nút **Đọc** để hiện nội dung của tệp, và dòng này cho biết hook chạy trên máy tính chạy thủy thủ, trong bản sao làm việc của thủy thủ đó.
-  Nếu một tập lệnh tải các tệp khác bằng đường dẫn tương đối, các tệp đó cũng được giữ bản sao và liệt kê, còn hook tải thứ mà Infinitary không giữ bản sao sẽ cho biết điều đó ở đây, vì nó có thể lỗi và để các lệnh gọi tiếp tục mà không được kiểm tra.
+  Nếu một tệp JavaScript hoặc TypeScript tải các tệp khác bằng đường dẫn tương đối ghi rõ, các tệp đó cũng được giữ bản sao và liệt kê, còn hook tải thứ mà Infinitary không giữ bản sao sẽ cho biết điều đó ở đây, vì nó có thể lỗi và để các lệnh gọi tiếp tục mà không được kiểm tra.
   Trên máy tính do tổ chức của bạn quản lý, hook của tổ chức hiện trước trong **Do tổ chức của bạn đặt**, kèm nơi đặt từng hook; chúng chạy trước hook của bạn trên mọi mô hình, dù Hook có bật hay không, và bạn không thể thay đổi chúng.
   Với thủy thủ chạy Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ được để cho Claude Code, nó trả lời theo quy tắc riêng và chạy song song với hook của bạn.
   Nếu tổ chức của bạn chỉ chạy hook của chính họ, Hook hiện **Tắt** kèm nơi đặt điều đó, và hook của bạn vẫn tắt.

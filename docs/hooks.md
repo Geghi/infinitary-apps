@@ -41,6 +41,7 @@ Plugin hooks never reach a crewmate.
 
 Turning a hook on keeps a copy of its command and of each file its command names (`HomeHooks`, `src/core/hooks/homeHooks.ts`, the one writer, under `userData/hooks/files/<sha256>/<name>`).
 A file counts when a word of the command, quotes taken off, names a regular file under the home folder or the project's folder, directly or through `~`, `$HOME` or `$CLAUDE_PROJECT_DIR` (`hookCommandFiles`, `src/core/hooks/hookCommand.ts`).
+A project's file whose links lead outside both folders gets no copy, and the hook shows Not run.
 The command that runs names each kept copy in place of the file; what the named programs read when they run is not kept, except the files a script loads (below).
 Only kept copies run.
 A source that changed since, in its command, matcher, time limit or any file's bytes, shows Changed beside the approved copy, which keeps running until the person presses Turn on again; a hook no longer found shows Removed and keeps running until turned off.
@@ -55,10 +56,10 @@ and of what they load in turn,
 up to 64 files,
 when it sits under the home folder or the project's folder (`loadedFiles`,
 `src/core/hooks/hookLoads.ts`).
-Each is listed, fingerprinted and approved as a file the command names is, so a change to it shows Changed.
-Copies are kept by fingerprint, so such a hook runs from a temporary folder that holds each copy at its place (`at`) among the others (`runHook`), removed once the hook ends.
+Each is listed, fingerprinted and approved as a file the command names is, so a change to it, or to its place among the others, shows Changed.
+Copies are kept by fingerprint, so such a hook runs from a temporary folder that holds each copy at its place (`at`) among the others (`runHook`), removed once the hook ends; a place that leads outside that folder stops the call.
 
-A script may load something no copy is kept of: a file that is missing, over 1 MiB, outside those folders or past the 64, or a package from `node_modules`.
+A script may load something no copy is kept of: a file that is missing, over 1 MiB, outside those folders by its path or by where its links lead, or past the 64, or a package from `node_modules`.
 The hook can still be turned on, and its row names what is missing and says the hook can fail and let calls go on unchecked, since a script that fails to load exits 1, which stops nothing ("Answers").
 The approved copy is read the same way, so a copy approved without a file it loads says so until the person presses Turn on again.
 Only a path written as plain text is seen:

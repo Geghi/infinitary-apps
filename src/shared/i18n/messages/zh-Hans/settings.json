@@ -1417,7 +1417,7 @@
   "settingsHooksTurnOn": "打开",
   "settingsHooksTurnOnAgain": "重新打开",
   "settingsHooksWhenCalls": "{when}：{calls}，适用于每个模型",
-  "settingsHooksWhere": "钩子在运行船员的电脑上、在其工作副本中运行。Infinitary 会保留每条命令及其指定文件的副本；命令启动的程序做什么不会被保留。",
+  "settingsHooksWhere": "钩子在运行船员的电脑上、在其工作副本中运行。Infinitary 会保留每条命令、其指定文件，以及其 JavaScript 或 TypeScript 以直接写出的相对路径加载的文件的副本；这些程序读取或执行的其他内容不会被保留。",
   "settingsHooksWrite": "添加钩子",
   "settingsHooksWriteAdd": "添加",
   "settingsHooksWriteCommand": "命令",

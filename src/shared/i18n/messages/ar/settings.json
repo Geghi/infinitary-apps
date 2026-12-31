@@ -1582,7 +1582,7 @@
   "settingsHooksTurnOn": "تشغيل",
   "settingsHooksTurnOnAgain": "التشغيل مجددًا",
   "settingsHooksWhenCalls": "{when}: {calls}، على كل نموذج",
-  "settingsHooksWhere": "تعمل الخطافات على الكمبيوتر الذي يشغّل فرد الطاقم، داخل نسخة عمله. يحتفظ Infinitary بنسخة من كل أمر ومن الملفات التي يذكرها؛ أما ما تفعله البرامج التي يبدؤها فلا يُحتفظ به.",
+  "settingsHooksWhere": "تعمل الخطافات على الكمبيوتر الذي يشغّل فرد الطاقم، داخل نسخة عمله. يحتفظ Infinitary بنسخة من كل أمر ومن الملفات التي يذكرها ومن الملفات التي تحمّلها شيفرة JavaScript أو TypeScript الخاصة به بمسار نسبي مكتوب صراحةً؛ أما أي شيء آخر تقرؤه تلك البرامج أو تفعله فلا يُحتفظ به.",
   "settingsHooksWrite": "إضافة خطاف",
   "settingsHooksWriteAdd": "إضافة",
   "settingsHooksWriteCommand": "الأمر",

@@ -1516,7 +1516,7 @@
   "settingsHooksTurnOn": "Zapnout",
   "settingsHooksTurnOnAgain": "Znovu zapnout",
   "settingsHooksWhenCalls": "{when}: {calls}, na každém modelu",
-  "settingsHooksWhere": "Hooky se spouštějí na počítači, na kterém běží člen posádky, v jeho pracovní kopii. Aplikace Infinitary si uchovává kopii každého příkazu a souborů, které uvádí; co dělají programy, které spouštějí, se neuchovává.",
+  "settingsHooksWhere": "Hooky se spouštějí na počítači, na kterém běží člen posádky, v jeho pracovní kopii. Aplikace Infinitary si uchovává kopii každého příkazu, souborů, které uvádí, a souborů, které jeho JavaScript nebo TypeScript načítá přes přímo zapsanou relativní cestu; nic dalšího, co tyto programy čtou nebo dělají, se neuchovává.",
   "settingsHooksWrite": "Přidat hook",
   "settingsHooksWriteAdd": "Přidat",
   "settingsHooksWriteCommand": "Příkaz",

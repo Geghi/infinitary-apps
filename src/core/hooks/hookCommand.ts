@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, posix, resolve, sep, win32 } from "node:path";
-import { HOOK_FILE_MAX_BYTES, type HookFile, type HookPart } from "@shared/hooks";
+import { HOOK_FILE_MAX_BYTES, HOOK_PLACE, type HookFile, type HookPart } from "@shared/hooks";
 import { hostPlatform } from "../platform";
-import { loadedFiles, placesIn } from "./hookLoads";
+import { loadedFiles, loadsApart, placesIn } from "./hookLoads";
 
 /**
  * The files a hook's command line names, and the line with each replaced by
@@ -153,17 +153,6 @@ function wordPath(word: string, places: HookPlaces): string | undefined {
 const under = (path: string, folder: string) =>
   path === folder || path.startsWith(`${folder}${sep}`);
 
-function readFile(path: string): { data: Buffer; exec: boolean } | "large" | undefined {
-  try {
-    const stat = statSync(path);
-    if (!stat.isFile()) return undefined;
-    if (stat.size > HOOK_FILE_MAX_BYTES) return "large";
-    return { data: readFileSync(path), exec: (stat.mode & 0o111) !== 0 };
-  } catch {
-    return undefined;
-  }
-}
-
 const slashed = (path: string) => (sep === "\\" ? path.replaceAll("\\", "/") : path);
 
 function real(path: string): string {
@@ -174,30 +163,53 @@ function real(path: string): string {
   }
 }
 
+/** Whether a path's links lead to a place under the home or the project's folder. */
+function leadsInside(path: string, places: HookPlaces): boolean {
+  const target = real(path);
+  return [places.home, ...(places.project !== undefined ? [places.project] : [])].some((folder) =>
+    under(target, real(folder)),
+  );
+}
+
+/** A file's bytes; `within` refuses one whose links lead outside those folders, before it is read. */
+function readFile(
+  path: string,
+  within?: HookPlaces,
+): { data: Buffer; exec: boolean } | "large" | "outside" | undefined {
+  try {
+    const stat = statSync(path);
+    if (!stat.isFile()) return undefined;
+    if (within && !leadsInside(path, within)) return "outside";
+    if (stat.size > HOOK_FILE_MAX_BYTES) return "large";
+    return { data: readFileSync(path), exec: (stat.mode & 0o111) !== 0 };
+  } catch {
+    return undefined;
+  }
+}
+
 type KeptFile = HookFile & { data: Buffer };
 
 /**
  * `named` with each file they load by a relative path under the home or the
  * project's folder, each at its place among them, and what they load that
  * no copy is kept of. Node reads a script's relative paths from where its
- * links lead, so places come from real paths.
+ * links lead, so places come from real paths. A loaded path whose links
+ * lead outside those folders gets no copy, as one written outside them.
  */
 function withLoaded(
   named: readonly KeptFile[],
   places: HookPlaces,
 ): { files: KeptFile[]; missing: string[] } {
-  const folders = [places.home, ...(places.project !== undefined ? [places.project] : [])].map(
-    real,
-  );
   const scripts = named.map((file) => ({ ...file, at: slashed(real(file.path)) }));
   const { loaded, missing, linked } = loadedFiles(scripts, (at) => {
-    const path = resolve(at);
-    if (!folders.some((folder) => under(path, folder))) return undefined;
-    const read = readFile(path);
-    return read && read !== "large" ? { at, ...read } : undefined;
+    const read = readFile(resolve(at), places);
+    return typeof read === "object" ? { at, ...read } : undefined;
   });
   if (!linked) return { files: [...named], missing };
   const at = placesIn([...scripts, ...loaded].map((file) => file.at));
+  // A name another system reads as a path of its own has no place a copy can take.
+  if (!at.every((place) => HOOK_PLACE.test(place)))
+    return { files: [...named], missing: loadsApart(scripts) };
   const files = [
     ...named,
     ...loaded.map((file) => ({
@@ -231,13 +243,16 @@ export function hookCommandFiles(
   let at = 0;
   for (const { word, index: start, runs } of lineWords(command)) {
     const path = wordPath(word, places);
-    const inside =
-      path !== undefined &&
-      (under(path, places.home) || (places.project !== undefined && under(path, places.project)));
-    const read = inside && path ? readFile(path) : undefined;
+    const inProject =
+      path !== undefined && places.project !== undefined && under(path, places.project);
+    // A link under the home is the person's own; one in a project can come from anyone who writes there.
+    const read =
+      path !== undefined && (inProject || under(path, places.home))
+        ? readFile(path, inProject ? places : undefined)
+        : undefined;
     if (read === "large") large = true;
-    if (!path || !read || read === "large") {
-      if (fromProject(word, runs)) unkept = true;
+    if (!path || typeof read !== "object") {
+      if (read === "outside" || fromProject(word, runs)) unkept = true;
       continue;
     }
     if (start > at) parts.push(command.slice(at, start));

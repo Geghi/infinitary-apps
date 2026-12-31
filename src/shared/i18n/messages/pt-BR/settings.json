@@ -1483,7 +1483,7 @@
   "settingsHooksTurnOn": "Ativar",
   "settingsHooksTurnOnAgain": "Ativar de novo",
   "settingsHooksWhenCalls": "{when}: {calls}, em qualquer modelo",
-  "settingsHooksWhere": "Os hooks rodam no computador que roda o tripulante, na cópia de trabalho dele. O Infinitary guarda uma cópia de cada comando e dos arquivos que ele indica; o que os programas iniciados fazem não é guardado.",
+  "settingsHooksWhere": "Os hooks rodam no computador que roda o tripulante, na cópia de trabalho dele. O Infinitary guarda uma cópia de cada comando, dos arquivos que ele indica e dos arquivos que o JavaScript ou TypeScript dele carrega por um caminho relativo escrito por extenso; nada mais que esses programas leem ou fazem é guardado.",
   "settingsHooksWrite": "Adicionar um hook",
   "settingsHooksWriteAdd": "Adicionar",
   "settingsHooksWriteCommand": "Comando",

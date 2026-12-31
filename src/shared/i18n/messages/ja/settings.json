@@ -1417,7 +1417,7 @@
   "settingsHooksTurnOn": "オンにする",
   "settingsHooksTurnOnAgain": "もう一度オンにする",
   "settingsHooksWhenCalls": "{when}：{calls}（すべてのモデル）",
-  "settingsHooksWhere": "フックはクルーを動かすコンピュータ上の、その作業コピーで実行されます。Infinitary は各コマンドと指定されたファイルのコピーを保持しますが、起動されるプログラムの動作は保持しません。",
+  "settingsHooksWhere": "フックはクルーを動かすコンピュータ上の、その作業コピーで実行されます。Infinitary は、各コマンド、指定されたファイル、その JavaScript や TypeScript が直接書かれた相対パスで読み込むファイルのコピーを保持します。それ以外にプログラムが読み込むものや行うことは保持しません。",
   "settingsHooksWrite": "フックを追加",
   "settingsHooksWriteAdd": "追加",
   "settingsHooksWriteCommand": "コマンド",

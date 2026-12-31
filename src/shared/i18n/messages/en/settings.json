@@ -1450,7 +1450,7 @@
   "settingsHooksTurnOn": "Turn on",
   "settingsHooksTurnOnAgain": "Turn on again",
   "settingsHooksWhenCalls": "{when}: {calls}, on every model",
-  "settingsHooksWhere": "Hooks run on the computer that runs the crewmate, in its working copy. Infinitary keeps a copy of each command and the files it names; what the programs they start do is not kept.",
+  "settingsHooksWhere": "Hooks run on the computer that runs the crewmate, in its working copy. Infinitary keeps a copy of each command, the files it names, and the files its JavaScript or TypeScript loads by a relative path written out; anything else those programs read or do is not kept.",
   "settingsHooksWrite": "Add a hook",
   "settingsHooksWriteAdd": "Add",
   "settingsHooksWriteCommand": "Command",

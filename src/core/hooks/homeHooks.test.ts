@@ -5,14 +5,18 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { SavedHooks } from "@shared/hooks";
+import { basename, join } from "node:path";
+import { hookFileSchema, type SavedHooks } from "@shared/hooks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
 import { HomeHooks, HooksRefused } from "./homeHooks";
+import { hookCommandFiles } from "./hookCommand";
+import { HOOK_LOADED_MAX, loadedFiles } from "./hookLoads";
+import { hookFingerprint } from "./hookSources";
 import { afterCall, beforeCall, type CrewHooks } from "./hookStep";
 
 /**
@@ -478,6 +482,92 @@ export { rules } from "./rules.mjs";
     });
     await hooks.change({ kind: "enabled", enabled: true });
     expect((await hooks.view()).rows[0]?.hook.missing).toEqual(["shell-quote", "./rules.mjs"]);
+  });
+
+  // The review of SCR-65: copies go to other computers, so a link may not lead them outside.
+  it.skipIf(process.platform === "win32")("keeps no copy of a file a link leads outside to", () => {
+    const outside = join(root, "outside.cjs");
+    writeFileSync(outside, "module.exports = 'private';\n");
+    const { command, shared } = envGuard();
+    rmSync(shared);
+    symlinkSync(outside, shared);
+    const loaded = hookCommandFiles(command, { home });
+    expect(loaded.files.map((file) => basename(file.path))).toEqual(["block-env-read.js"]);
+    expect(loaded.missing).toEqual(["../../.codex/hooks/protect-env.cjs"]);
+    symlinkSync(outside, join(work, "guard.cjs"));
+    const named = hookCommandFiles(`node ${join(work, "guard.cjs")}`, { home, project: work });
+    expect(named).toMatchObject({ files: [], unkept: true });
+  });
+
+  it("stops the call rather than write a copy outside the hook's folder", async () => {
+    const { command } = envGuard();
+    const hooks = store({
+      PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command }] }],
+    });
+    await turnOnFirst(hooks);
+    const escaped = `${basename(root)}-escape.cjs`;
+    const [guard, shared] = saved.approved[0]?.files ?? [];
+    if (!guard || !shared) throw new Error("no kept files");
+    shared.at = `../${escaped}`;
+    const ran = await beforeCall(crewHooks(hooks), "claude", work, "Bash", { command: "ls" });
+    expect(ran.stop?.answer).toBe("deny");
+    expect(existsSync(join(tmpdir(), escaped))).toBe(false);
+    for (const at of ["../x.js", "a/../../x.js", "a\\..\\x.js", "C:x.js", "/x.js", "a//x.js"])
+      expect(hookFileSchema.safeParse({ ...guard, at }).success, at).toBe(false);
+    expect(hookFileSchema.safeParse(guard).success).toBe(true);
+  });
+
+  it("shows Changed for a hook that names both its scripts, approved with no places for them", async () => {
+    const { command, shared } = envGuard();
+    const hooks = store({
+      PreToolUse: [
+        { matcher: "Bash", hooks: [{ type: "command", command: `${command} ${shared}` }] },
+      ],
+    });
+    await hooks.change({ kind: "enabled", enabled: true });
+    const [listed] = (await hooks.view()).rows;
+    if (!listed) throw new Error("no row");
+    const files = listed.hook.files.map(({ at: _at, ...file }) => file);
+    await turnOnFirst(hooks);
+    // As approved before places were kept: the same two files and bytes.
+    const [kept] = saved.approved;
+    if (!kept) throw new Error("nothing approved");
+    saved = {
+      ...saved,
+      approved: [{ ...kept, files, fingerprint: hookFingerprint({ ...kept, files }) }],
+    };
+    const [row] = (await hooks.view()).rows;
+    expect(row?.state).toBe("changed");
+    expect(row?.approved?.missing).toEqual([
+      "../../.codex/hooks/protect-env.cjs",
+      "../../.claude/hooks/block-env-read.js",
+    ]);
+  });
+
+  it("keeps what a script loads when the command names the script by two paths", () => {
+    const file = (at: string, text: string) => ({ at, data: Buffer.from(text), exec: false });
+    const guard = file("/h/guard.js", "require('./rules.js')");
+    const { loaded } = loadedFiles([guard, guard], (at) =>
+      at === "/h/rules.js" ? file(at, "") : undefined,
+    );
+    expect(loaded.map((each) => each.at)).toEqual(["/h/rules.js"]);
+  });
+
+  it("reads no more files than it keeps, and asks for a missing one once", () => {
+    const names = Array.from({ length: HOOK_LOADED_MAX + 6 }, (_, index) => `./r${index}.js`);
+    const text = ["./gone.js", "./gone.js", ...names].map((name) => `require('${name}');`).join("");
+    const asked: string[] = [];
+    const { loaded, missing } = loadedFiles(
+      [{ at: "/h/guard.js", data: Buffer.from(text), exec: false }],
+      (at) => {
+        asked.push(at);
+        return at.includes("gone") ? undefined : { at, data: Buffer.from(""), exec: false };
+      },
+    );
+    expect(loaded).toHaveLength(HOOK_LOADED_MAX);
+    expect(missing).toEqual(["./gone.js", ...names.slice(-6)]);
+    expect(asked.filter((at) => at === "/h/gone.js")).toHaveLength(1);
+    expect(asked.filter((at) => !at.includes("gone"))).toHaveLength(HOOK_LOADED_MAX);
   });
 
   it("drops a turned-off hook's copy", async () => {

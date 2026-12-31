@@ -1516,7 +1516,7 @@
   "settingsHooksTurnOn": "Włącz",
   "settingsHooksTurnOnAgain": "Włącz ponownie",
   "settingsHooksWhenCalls": "{when}: {calls}, na każdym modelu",
-  "settingsHooksWhere": "Hooki działają na komputerze, na którym pracuje członek załogi, w jego kopii roboczej. Infinitary zachowuje kopię każdego polecenia i plików, które ono wymienia; tego, co robią uruchamiane przez nie programy, nie zachowuje.",
+  "settingsHooksWhere": "Hooki działają na komputerze, na którym pracuje członek załogi, w jego kopii roboczej. Infinitary zachowuje kopię każdego polecenia, plików, które ono wymienia, oraz plików, które jego kod JavaScript lub TypeScript wczytuje przez wprost zapisaną ścieżkę względną; niczego innego, co te programy czytają lub robią, nie zachowuje.",
   "settingsHooksWrite": "Dodaj hook",
   "settingsHooksWriteAdd": "Dodaj",
   "settingsHooksWriteCommand": "Polecenie",

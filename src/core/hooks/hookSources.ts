@@ -66,7 +66,13 @@ export function hookFingerprint(
       hook.matcher,
       hook.command,
       hook.timeout,
-      hook.files.map((file: HookFile) => [file.path, file.sha256, file.exec]),
+      // Its place only when it has one, so a hook approved with none keeps its fingerprint.
+      hook.files.map((file: HookFile) => [
+        file.path,
+        file.sha256,
+        file.exec,
+        ...(file.at !== undefined ? [file.at] : []),
+      ]),
     ]),
   );
 }

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import type { HookRun } from "@shared/hooks";
 import { hostEnv, withTaskGitKey } from "../hostEnv";
 import { processRoots } from "../placed/processRoots";
@@ -57,7 +57,7 @@ export async function runHook(
   // relative path run from a folder that holds them where their source does.
   let folder: string | undefined;
   try {
-    folder = await mkdtemp(join(tmpdir(), "infinitary-hook-"));
+    folder = await mkdtemp(join(resolve(tmpdir()), "infinitary-hook-"));
     const placed: (string | undefined)[] = [];
     for (const [index, file] of hook.files.entries()) {
       const copy = copies[index];
@@ -65,7 +65,9 @@ export async function runHook(
         placed.push(copy);
         continue;
       }
-      const path = join(folder, file.at);
+      const path = resolve(folder, file.at);
+      if (!path.startsWith(`${folder}${sep}`))
+        throw new Error(`${file.name} has a place outside the hook's folder`);
       await mkdir(dirname(path), { recursive: true, mode: 0o700 });
       await copyFile(copy, path);
       await chmod(path, file.exec ? 0o700 : 0o600);
