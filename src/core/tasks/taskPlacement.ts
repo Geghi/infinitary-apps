@@ -49,8 +49,8 @@ export class TaskPlacement {
 
   /**
    * The task's stay now (docs/helper.md, "A task's stay"): its number, 0
-   * before its first start, and the computer it is on, by its device id or
-   * null for the first mate's own.
+   * before its first start, and the computer it is on, by its device id,
+   * null for the first mate's own, or `NO_COMPUTER_YET`.
    */
   stayOf(id: string): TaskStay {
     const execution = this.writer.store.execution;
