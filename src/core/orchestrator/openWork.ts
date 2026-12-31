@@ -10,6 +10,7 @@ import {
 import { characterBoundary, cutText } from "@shared/textCut";
 import { AttachmentUnavailableError, loadImages } from "../attachments";
 import { seatTool } from "../axi/appToolWords";
+import { keptFilePath } from "../keptFile";
 import { fieldLines } from "../pi/shortOverview";
 import type { AskRecord } from "../storage/askStore";
 import type { CardSearchInput, CardSearchRow } from "../storage/cardSearch";
@@ -544,7 +545,7 @@ function readAsk(host: OpenWorkHost, askId: string): Read {
         ? { pictures: ask.attachments.map((ref) => picture(ref, images)) }
         : {}),
       ...(ask.messageFiles?.length
-        ? { files: ask.messageFiles.map((file) => ({ name: file.name, path: file.path })) }
+        ? { files: ask.messageFiles.map((file) => ({ name: file.name, path: keptFilePath(file) })) }
         : {}),
       ...(ask.hintTaskId ? { pointed_at: ask.hintTaskId } : {}),
       work: work.map((task) => ({

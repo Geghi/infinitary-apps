@@ -18,6 +18,7 @@ import { goesIntoOwnBranch } from "@shared/workingBranch";
 import { attachmentPath, loadImages } from "../attachments";
 import { appTool, renderSavedAppToolMentions } from "../axi/appToolWords";
 import { CONTRIBUTION_DELIVERY_WORDS } from "../forge";
+import { findKeptFiles, keptTextsGone } from "../keptFile";
 import { renderBriefKnowledge, renderReferenceImport, savedKnowledge } from "../knowledge/context";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { MessageFile } from "../overflow";
@@ -28,7 +29,6 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed, inheritedOverride } from "../tasks/alreadyAllowed";
-import { sha256OfFile } from "../tasks/handoverFiles";
 import { TaskGraph } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
 import { isAncestor, resolveCommit } from "../workspace/changeReading";
@@ -218,12 +218,13 @@ export class CrewBrief {
     const sources = briefSources(tasks, taskId, basis);
     const refs = briefPictureRefs(tasks, sources, extra);
     const files = [...sources.flatMap((id) => tasks.capture.messageFiles(id)), ...extraFiles];
-    const dedupedFiles = [...new Map(files.map((file) => [file.sha256, file])).values()];
+    const found = await findKeptFiles(files);
+    const dedupedFiles = found.map(({ file }) => file);
     const binaryFiles = dedupedFiles.filter((file) => file.kind === "file");
     const referencedFiles = dedupedFiles.filter(
       (file): file is Extract<MessageFile, { kind: "reference" }> => file.kind === "reference",
     );
-    const textFiles = dedupedFiles.filter((file) => file.kind === "text");
+    const textFiles = found.filter(({ file }) => file.kind === "text");
     const taskMachine = this.host.machineOf(taskId);
     const host = handoverHost(taskMachine, this.options.machines, (path, name, sha256) =>
       this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
@@ -231,6 +232,9 @@ export class CrewBrief {
     if (!host.receives && (refs.length || binaryFiles.length || textFiles.length)) {
       throw new Error(HANDOVER_UPDATE_REFUSAL);
     }
+    const goneTexts = textFiles.filter(({ path }) => !path);
+    if (goneTexts.length > 0) throw keptTextsGone(goneTexts.map(({ file }) => file));
+    const texts = textFiles.flatMap(({ file, path }) => (path ? [{ file, path }] : []));
     const deliver = host.deliver;
     const facts: BriefPictures = { riding: [], more: [], missing: 0 };
     const riding: AttachmentRef[] = [];
@@ -259,11 +263,10 @@ export class CrewBrief {
     const binaryHanded =
       binaryFiles.length > 0 ? await handOverFiles(host, binaryFiles) : undefined;
     const textLines = await Promise.all(
-      textFiles.map(async (file) => {
-        if ((await sha256OfFile(file.path)) !== file.sha256)
-          throw new Error(`The attached file ${file.name} changed.`);
-        return `Attached file ${file.name}: ${await deliver(file.path, file.name, file.sha256)} (the full copy in your hand-over folder).`;
-      }),
+      texts.map(
+        async ({ file, path }) =>
+          `Attached file ${file.name}: ${await deliver(path, file.name, file.sha256)} (the full copy in your hand-over folder).`,
+      ),
     );
     const refLines = referencedFilesLines(referencedFiles, taskMachine);
     return {
