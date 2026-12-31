@@ -58,6 +58,9 @@ describe("Share on a row in Settings", () => {
     const linked: LinkedShare = {
       listing: "octo-tokyo-clock",
       repository: "octo/clocks",
+      repositoryId: 7,
+      own: null,
+      shared: { commit: "a1", files: null },
       kept: [
         {
           at: 1,
@@ -67,13 +70,6 @@ describe("Share on a row in Settings", () => {
           changes: [{ words: "The clock shows my office hours.", at: 1 }],
         },
       ],
-      theirs: {
-        files: ["manifest.json"],
-        moreFiles: 3,
-        changes: [],
-        moreChanges: 0,
-        compare: "https://github.com/octo/clocks/compare/a1...b2",
-      },
     };
     const first = world(true, linked);
     await first.press();
@@ -82,7 +78,7 @@ describe("Share on a row in Settings", () => {
       "octo-tokyo-clock, from octo/clocks",
       `--item ${OWN.id}`,
       "The clock shows my office hours. (panel.tsx)",
-      "on GitHub that the captain's copy lacks, in manifest.json and 3 more. https://github.com/octo/clocks/compare/a1...b2 shows them whole.",
+      `infinitary-share-axi version --folder <a new folder of yours> --item ${OWN.id}`,
     ])
       expect(brief).toContain(words);
     const second = world(true, linked);
