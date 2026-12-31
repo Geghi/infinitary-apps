@@ -32,6 +32,8 @@ export type ReadChange = {
   inGitHub: string[];
   /** Its lines added and taken out, tests and words left out: what a pass by GitHub is limited by. */
   code: number;
+  /** How many commits of main it lacks. */
+  behind: number;
   blocked: Blocked[];
 };
 
@@ -138,6 +140,7 @@ export async function readChange(objects: Objects, { main, head, previous = null
     fresh: null,
     inGitHub: paths.filter((path) => IN_GITHUB.test(path)),
     code: 0,
+    behind: Number(await objects.read("rev-list", "--count", `${base}..${main}`)),
     blocked,
   };
   if (files.length === 0) name("unreadable", "it changes nothing");

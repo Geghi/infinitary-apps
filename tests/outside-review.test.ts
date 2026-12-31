@@ -599,6 +599,14 @@ describe("one reading's material", () => {
     expect(found.text).not.toContain("#50 itself");
   });
 
+  // #1595 left main 2,338 commits ago, and one of them made its new test untrue without touching its files.
+  it("counts the commits of main a version lacks", async () => {
+    const head = commit(base, { [FILE]: withLine(40, "export const wait40 = 2;") });
+    const main = commit(commit(base, { "docs/a.md": "A.\n" }), { "docs/b.md": "B.\n" });
+    const { behind } = await readChange(new Objects(folder), { main, head });
+    expect(behind).toBe(2);
+  });
+
   // A script asks for this by itself, so a first trial's reader that asked was wrong, and one that
   // passed the version was too.
   it("names the commits GitHub credits to no account, or to an address that credits nobody", async () => {
@@ -824,11 +832,13 @@ describe("what the script decides", () => {
     const inGitHub = need("issue", 12, { inGitHub: [".github/labels.yml"] });
     expect(inGitHub).toMatchObject({ outcome: "accept", firstYes: true });
     expect(inGitHub.body).not.toContain("infinitary-review-pass");
-    // The passes that were wrong in tuning were of larger changes, so those stay a person's.
-    expect(need("issue", 12, { code: 40 }).outcome).toBe("pass");
-    const large = need("issue", 12, { code: 41 });
-    expect(large).toMatchObject({ outcome: "accept", firstYes: true });
-    expect(large.body).not.toContain("infinitary-review-pass");
+    // The passes that were wrong in tuning were of larger or older versions, so those stay a person's.
+    expect(need("issue", 12, { code: 20, behind: 1_500 }).outcome).toBe("pass");
+    for (const over of [{ code: 21 }, { behind: 1_501 }]) {
+      const left = need("issue", 12, over);
+      expect(left).toMatchObject({ outcome: "accept", firstYes: true });
+      expect(left.body).not.toContain("infinitary-review-pass");
+    }
   });
 
   it("sends no comment holding a key's shape, a mention or a link a stranger chose", () => {

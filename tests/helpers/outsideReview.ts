@@ -29,6 +29,7 @@ export const facts = (more: Partial<Facts> = {}): Facts => ({
   fresh: null,
   inGitHub: [],
   code: 12,
+  behind: 300,
   unlinked: [],
   words: [],
   ...more,

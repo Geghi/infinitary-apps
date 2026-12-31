@@ -21,7 +21,9 @@ export const MOST_REQUESTS = 2;
  * The most changed lines of code in a version GitHub passes. On versions people had reviewed, readers
  * who cannot run anything passed larger ones whose faults showed only once `main`'s own code was tried.
  */
-export const MOST_PASSED = 40;
+export const MOST_PASSED = 20;
+/** The most commits of main it may lack: a file it never touches may have changed what it relies on, and no reader sees what main changed. */
+export const MOST_BEHIND = 1_500;
 const MOST_FINDINGS = 12;
 const MOST_WORDS = 1_200;
 
@@ -319,6 +321,7 @@ export function decide({ facts, checks, review: reviewed, looks, second: checked
   const why = [
     ...(facts.inGitHub.length > 0 ? [`nothing to change, and it changes ${facts.inGitHub.join(", ")}, whose checks a maintainer starts`] : []),
     ...(facts.code > MOST_PASSED ? [`nothing to change, and it changes ${facts.code} lines of code, more than the ${MOST_PASSED} GitHub passes`] : []),
+    ...(facts.behind > MOST_BEHIND ? [`nothing to change, and it lacks ${facts.behind} commits of main, more than the ${MOST_BEHIND} GitHub passes`] : []),
   ];
   if (why.length > 0) {
     return yes ? send({ kind: "accept", findings: [], stands: [], answer }, why) : ends("crew", why);
