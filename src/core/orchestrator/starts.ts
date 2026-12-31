@@ -1469,7 +1469,10 @@ export class CrewStarts {
       const routed =
         selected?.routed ??
         (ready
-          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, { images })
+          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
+              images,
+              mayWait: true,
+            })
           : undefined);
       // From here to the claim nothing waits; a quit that came meanwhile starts nothing.
       if (this.core.disposed()) return;
@@ -1545,6 +1548,7 @@ export class CrewStarts {
         )
       )
         return;
+      if (routed) this.core.options.router?.claimed(routed);
       // Kept until its brief is written (`startTask`): any failure before
       // that, the project's checks included, leaves it for the next start.
       const captainStart = this.captainStarts.has(taskId);

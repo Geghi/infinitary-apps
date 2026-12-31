@@ -569,6 +569,30 @@ function onlyFor(
   );
 }
 
+/**
+ * Why nothing read from a computer in reach can decide a start: it did not
+ * answer within the limit, its read failed, its connection was made anew since
+ * it was asked, or what it said is old.
+ */
+export type PlacementUnread = "unanswered" | "failed" | "reconnected" | "old";
+
+// i18n-exempt: English reasons in a wait's own words, as `REJECTION_WORDS` are
+const UNREAD_WORDS: Record<PlacementUnread, string> = {
+  unanswered: "did not say in time what it can run",
+  failed: "could not say what it can run",
+  reconnected: "its connection was made anew while it was asked what it can run",
+  old: "what it said it can run was too old",
+};
+
+/** What `UNREAD_WORDS` says once: with nothing read, a computer is refused for each of these. */
+const UNREAD_REJECTIONS: readonly PlacementRejection[] = [
+  "platform-unknown",
+  "tool-unknown",
+  "project-unknown",
+  "model-unknown",
+  "physical-computer-unknown",
+];
+
 /** One compared computer, as a wait reads it. */
 export type PlacementWaitRow = {
   /** The computer's name, as Task Details writes it. */
@@ -576,6 +600,8 @@ export type PlacementWaitRow = {
   /** This computer: a wait for it says so in the reader's words, never by `name`. */
   here?: true | undefined;
   rejections: readonly PlacementRejection[];
+  /** Why nothing read from it counted, named in place of what is then unknown of it. */
+  unread?: PlacementUnread | undefined;
   /** The core's one reach reading; absent for this Mac. Out of reach reads connecting while it is connecting. */
   reach?: ComputerReach | undefined;
   /** It is being updated (`DeviceView.updating`): out of reach reads updating. */
@@ -663,7 +689,16 @@ export function placementWait(
   if (opening) return placementHoursWait(opening.name, opening.at);
   const why = rows
     .filter((row) => row.rejections.length > 0)
-    .map((row) => `${row.name}: ${rejectionWords(row.rejections, row)}.`);
+    .map((row) => {
+      const known = row.unread
+        ? row.rejections.filter((reason) => !UNREAD_REJECTIONS.includes(reason))
+        : row.rejections;
+      const words = [
+        ...(row.unread ? [UNREAD_WORDS[row.unread]] : []),
+        ...(known.length > 0 ? [rejectionWords(known, row)] : []),
+      ];
+      return `${row.name}: ${words.join("; ")}.`;
+    });
   return why.length > 0
     ? {
         kind: "other",
