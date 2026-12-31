@@ -72,6 +72,7 @@ type HeldSignIn = {
   class: CutOffClass;
   resetsAt?: number;
   budget?: AccountBudget;
+  spendingLimit?: true;
 };
 
 /**
@@ -101,6 +102,7 @@ export function placedCutOffWaitLine(
     return `${subject} waits for ${who}'s own ${signIn.provider} sign-in.`;
   const spent = spentBudgetWords(place, signIn, now);
   if (spent) return m.taskWaitsBudgetThere({ task: subject, ...spent });
+  if (signIn.spendingLimit) return placedSpendingLimitWait(subject, who, signIn, now);
   const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
   return reset
     ? `${subject} waits for ${who}'s ${signIn.provider} plan's allowance, which ${reset}.`
@@ -117,6 +119,19 @@ function spentBudgetWords({ label }: HeldPlace, signIn: HeldSignIn, now: number)
   return { name: label, provider, budget: budgetWords(budget), time: resetWhen(resetsAt, now) };
 }
 
+/** A wait for a limit set at the provider: until its reset, or only until it is raised when it has none. */
+function placedSpendingLimitWait(
+  subject: string,
+  who: string,
+  signIn: HeldSignIn,
+  now: number,
+): string {
+  const words = { subject, who, provider: signIn.provider };
+  return signIn.resetsAt !== undefined
+    ? m.feedWaitsForSpendingLimitUntil({ ...words, time: resetWhen(signIn.resetsAt, now) })
+    : m.feedWaitsForSpendingLimit(words);
+}
+
 /** Start now's refusal for the same wait. */
 export function placedCutOffStartRefusal(
   handle: string,
@@ -129,6 +144,8 @@ export function placedCutOffStartRefusal(
     const spent = spentBudgetWords(place, signIn, now);
     if (spent)
       return m.taskStartWaitsBudget({ task: handle, ...spent, here: m.placeThisComputer() });
+    if (signIn.spendingLimit)
+      return `${placedSpendingLimitWait(handle, who, signIn, now)} ${m.feedWaitsForSpendingLimitNeverHere({ here: m.placeThisComputer() })}`;
     const reset = signIn.resetsAt !== undefined ? formatResetText(signIn.resetsAt, now) : undefined;
     const when = reset ? `, which ${reset}` : "";
     return `${handle} waits for ${who}'s ${signIn.provider} plan's allowance${when}. It starts by itself once it resets, and never runs on ${HERE.this} instead.`;
