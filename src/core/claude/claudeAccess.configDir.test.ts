@@ -77,7 +77,7 @@ it("applies the folder's server-managed policy over a plugin its own settings tu
     "free@marketplace": true,
     "only-policy@marketplace": true,
   });
-  // The same folder with no policy file keeps both on.
+  // A folder with no policy file keeps that plugin on.
   const bare = folderWith({ "policy@marketplace": true });
   expect((await readEnabledClaudePlugins(undefined, bare))?.plugins).toEqual({
     "policy@marketplace": true,
