@@ -13,9 +13,13 @@ import { markTaskSearchForRemake } from "./taskSearchFile";
  * wherever the record's text has it (docs/saved-data/project-addresses.md).
  */
 
-/** Freed bytes are zeroed, or a rewritten sign-in would stay readable in the file. */
-// i18n-exempt: a database setting, never shown to a person
-const SECURE_DELETE = "secure_delete";
+/**
+ * The settings row that says the record's file still has to be written anew
+ * from its cleaned rows, since the bytes of a row rewritten or removed, by
+ * the clean-up or long before it, stay in the file. It is saved with the
+ * clean-up, so a start that stops in between leaves the file to the next.
+ */
+const FILE_DUE = "saved-addresses-file-due";
 
 /** A text to find and the text that takes its place. */
 type Rewrite = readonly [from: string, to: string];
@@ -115,54 +119,64 @@ function cleaning(db: Database.Database): SqliteStatement[] {
   const byTable = new Map<string, string[]>();
   for (const { table, column } of columns)
     byTable.set(table, [...(byTable.get(table) ?? []), `"${column}"`]);
-  return rewrites.flatMap(([from, to]) =>
-    [...byTable].map(([table, names]): SqliteStatement => {
-      return [
-        // Two keys that differ only by the sign-in name one thing, so the row kept is the one rewritten.
-        // i18n-exempt: SQL, never shown to a person
-        `UPDATE OR REPLACE "${table}" SET ${names.map((name) => `${name} = replace(${name}, ?, ?)`).join(", ")}
+  return [
+    ...rewrites.flatMap(([from, to]) =>
+      [...byTable].map(([table, names]): SqliteStatement => {
+        return [
+          // Two keys that differ only by the sign-in name one thing, so the row kept is the one rewritten.
+          // i18n-exempt: SQL, never shown to a person
+          `UPDATE OR REPLACE "${table}" SET ${names.map((name) => `${name} = replace(${name}, ?, ?)`).join(", ")}
          WHERE ${names.map((name) => `instr(${name}, ?)`).join(" OR ")}`,
-        ...names.flatMap(() => [from, to]),
-        ...names.map(() => from),
-      ];
-    }),
-  );
+          ...names.flatMap(() => [from, to]),
+          ...names.map(() => from),
+        ];
+      }),
+    ),
+    // i18n-exempt: SQL, never shown to a person
+    ["INSERT OR REPLACE INTO settings (key, value) VALUES (?, 'true')", FILE_DUE],
+  ];
 }
 
-/** Cleans the record on the calling thread. */
+/** Cleans the record's rows on the calling thread, and leaves writing its file anew to the next start. */
 export function cleanSavedAddresses(db: Database.Database): void {
   const statements = cleaning(db);
   if (statements.length === 0) return;
-  const held = db.pragma(SECURE_DELETE, { simple: true });
-  db.pragma(`${SECURE_DELETE} = ON`);
-  try {
-    db.transaction(() => {
-      for (const [sql, ...params] of statements) db.prepare(sql).run(...params);
-    })();
-  } finally {
-    db.pragma(`${SECURE_DELETE} = ${held}`);
-  }
+  db.transaction(() => {
+    for (const [sql, ...params] of statements) db.prepare(sql).run(...params);
+  })();
 }
 
 /**
  * Cleans the record on the database thread, for a start: it reads every row
- * once for each sign-in found. Nothing may read a project until it answers. A
- * thread that fails keeps none of it, and the record is then cleaned here.
+ * once for each sign-in found, then writes the file anew. Nothing may read a
+ * project until it answers. A thread that fails keeps none of the rows'
+ * rewrite, and they are then cleaned here.
  */
 export async function cleanSavedAddressesOffThread(db: Database.Database): Promise<void> {
   const statements = cleaning(db);
-  if (statements.length === 0) return;
   const thread = sqliteThread();
-  try {
-    const handle = await thread.open(db.name, `PRAGMA ${SECURE_DELETE} = ON`);
+  if (statements.length > 0) {
     try {
-      await thread.write(handle, statements);
-    } finally {
-      await thread.close(handle);
+      const handle = await thread.open(db.name, "");
+      try {
+        await thread.write(handle, statements);
+      } finally {
+        await thread.close(handle);
+      }
+    } catch (error) {
+      // i18n-exempt: a log line, never shown to a person
+      console.warn(`[start] saved addresses are cleaned on the main thread: ${String(error)}`);
+      cleanSavedAddresses(db);
     }
+  }
+  // i18n-exempt: SQL, never shown to a person
+  if (!db.prepare("SELECT 1 FROM settings WHERE key = ?").get(FILE_DUE)) return;
+  try {
+    await thread.writeAnew(db.name);
+    // i18n-exempt: SQL, never shown to a person
+    db.prepare("DELETE FROM settings WHERE key = ?").run(FILE_DUE);
   } catch (error) {
     // i18n-exempt: a log line, never shown to a person
-    console.warn(`[start] saved addresses are cleaned on the main thread: ${String(error)}`);
-    cleanSavedAddresses(db);
+    console.warn(`[start] the record's file is written anew at the next start: ${String(error)}`);
   }
 }

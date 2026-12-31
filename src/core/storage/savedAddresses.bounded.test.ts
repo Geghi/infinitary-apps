@@ -242,13 +242,19 @@ describe("a record that names a project's address with a sign-in", () => {
 /**
  * A home whose projects' addresses, and a repair's brief that quotes one, hold
  * a sign-in. A conversation quotes them so often that its cleaned text takes
- * fewer of the file's pages, and the bytes it frees show too.
+ * fewer of the file's pages, and the bytes it frees show too. Rows that named
+ * an address were rewritten or removed since, as a used record's are, and the
+ * file keeps the bytes that freed.
  */
 function homeWithSignIns(): string {
   const home = scratchDir("infinitary-saved-address-");
   const db = openDatabase(home);
   seedProjects(db);
   db.prepare("INSERT INTO settings (key, value) VALUES ('quoted', ?)").run(saying(0).repeat(20));
+  const past = db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
+  for (let n = 0; n < 60; n++) past.run(`past-${n}`, `Cloned from ${ADDRESSES[0]?.[0]}, ${n}.`);
+  for (let n = 0; n < 40; n++) past.run(`past-${n}`, "Cloned.");
+  db.exec("DELETE FROM settings WHERE key LIKE 'past-2%' OR key LIKE 'past-5%'");
   const tasks = new TaskService({ db });
   seedTask(tasks, {
     id: "repair",
@@ -275,12 +281,13 @@ const bytesOf = (home: string) =>
     .join("");
 
 describe("opening a record that names a project's address with a sign-in", () => {
-  it("cleans it before anything reads a project, and leaves none in its file", () => {
+  it("cleans it before anything reads a project, and the next start leaves none in its file", async () => {
     const home = homeWithSignIns();
     expect(bytesOf(home).includes(KEY)).toBe(true);
     const db = openDatabase(home);
     expect(readHome(db)).toEqual(CLEAN);
     db.close();
+    (await openDatabaseForStart(home)).close();
     expect(bytesOf(home).includes(KEY)).toBe(false);
   });
 
@@ -288,11 +295,15 @@ describe("opening a record that names a project's address with a sign-in", () =>
   it("cleans it on the database thread at a start, once", async () => {
     const home = homeWithSignIns();
     const write = vi.spyOn(sqliteThread(), "write");
+    const writeAnew = vi.spyOn(sqliteThread(), "writeAnew");
     for (const writes of [1, 1]) {
       const db = await openDatabaseForStart(home);
       expect(readHome(db)).toEqual(CLEAN);
+      // While the app has it open, its log is one of the files.
+      expect(bytesOf(home).includes(KEY)).toBe(false);
       db.close();
       expect(write).toHaveBeenCalledTimes(writes);
+      expect(writeAnew).toHaveBeenCalledTimes(writes);
       // A write the thread refused is made good on the main thread, which cleans the record too.
       expect(write).toHaveResolvedTimes(writes);
     }
@@ -327,6 +338,20 @@ describe("opening a record that names a project's address with a sign-in", () =>
     expect(found.pluck().get("bakery")).toBe(2);
     db.close();
     expect(words().includes(token.slice(3))).toBe(false);
+  });
+
+  it("leaves none in its file at the next start when a disk had no room to write it anew", async () => {
+    const home = homeWithSignIns();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(sqliteThread(), "writeAnew").mockRejectedValueOnce(
+      new Error("database or disk is full"),
+    );
+    for (const left of [true, false]) {
+      const db = await openDatabaseForStart(home);
+      expect(readHome(db)).toEqual(CLEAN);
+      db.close();
+      expect(bytesOf(home).includes(KEY)).toBe(left);
+    }
   });
 
   it("cleans it at a start whose database thread fails", async () => {
