@@ -66,9 +66,7 @@ function standsBeside({ section, actions, comment }: Footer): boolean {
   const moving = [queue, quiet].filter((group): group is HTMLElement => group !== null);
   if (moving.length === 0 || !choices) return false;
   // Buttons on fewer rows for the reading give the body room, which drops its scroll.
-  const body = section.querySelector<HTMLElement>(
-    ":scope > [data-card-middle] > [data-card-body]",
-  );
+  const body = section.querySelector<HTMLElement>(":scope > [data-card-middle] > [data-card-body]");
   const scrolled = body?.scrollTop ?? 0;
   const widths = moving.map(oneRowWidth);
   const choicesWidth = oneRowWidth(choices);
