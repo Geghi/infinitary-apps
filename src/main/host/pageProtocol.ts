@@ -123,6 +123,8 @@ export type AskPermission =
  * permission handlers read `has` instead.
  */
 export class AskGrants {
+  /** The guard's function the host answers an ask through, and one window's guard finds another's by: one name for the browser. */
+  readonly answerName = `a${randomUUID().replaceAll("-", "")}`;
   private readonly held = new Set<string>();
   /** Whether the captain holds the browser, so a site his input reaches may write the clipboard. */
   private writing = false;
@@ -322,8 +324,6 @@ export type ProtocolState = {
   /** While the newest picture is not the page's size: its next ask (`keepToSize`), and how many asks went. */
   wrongSize?: { asked: number; cancel: () => void };
   pickerBinding: string;
-  /** The guard's function the host answers an ask through, in the asking document. */
-  answerName: string;
   /** Whether the captain holds the browser, which its documents' clipboard follows. */
   holding: Holding;
   /** Each ask let run or still waiting, by its document's session and number. */
@@ -404,7 +404,6 @@ export function protocolState(
     size: { width: size.width, height: size.height },
     watcher: undefined,
     pickerBinding: `b${randomUUID().replaceAll("-", "")}`,
-    answerName: `a${randomUUID().replaceAll("-", "")}`,
     holding: newHolding(),
     asking: new Map(),
     opened: new Map(),
@@ -628,7 +627,7 @@ function answerPage(
   contextId: number,
   sessionId: string | undefined,
 ): Promise<unknown> {
-  const expression = answerScript(state.answerName, state.holding.key, n, allow);
+  const expression = answerScript(page.grants.answerName, state.holding.key, n, allow);
   return page
     .sendTo("Runtime.evaluate", { expression, contextId }, sessionId)
     .catch(() => undefined);

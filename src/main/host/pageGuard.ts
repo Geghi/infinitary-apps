@@ -101,7 +101,7 @@ export function pickerGuard(
   let held = false;
   define(globalThis, ${JSON.stringify(answerName)}, {
     value: (n, allow, key) => {
-      // Another window's guard asks this with no key: it lets the page do nothing.
+      // Another window's guard asks this with no key: what it gets does only what the page's own calls do.
       if (n === "leaving") return leave;
       if (key !== hostKey) return;
       if (n === "hold") {

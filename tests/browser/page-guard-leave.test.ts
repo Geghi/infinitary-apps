@@ -32,12 +32,14 @@ const WAYS: GuardLeaveWay[] = [
   "frame",
 ];
 
-/** Ways that end like one above once the window they borrow from is gone. */
+/** Ways that end like one above, for a frame removed later or a window the page opened. */
 const ALONE: GuardLeaveWay[] = [
   "listener from a frame removed later",
   "property from a frame removed later",
   "listener from a window closed later",
   "listener from a closed window",
+  "listener from an open window",
+  "property from an open window",
 ];
 
 function everyPage(): GuardLeaveCase[] {
@@ -75,6 +77,25 @@ test("no page's leave question is drawn, and its own leave code runs as it would
   );
   expect(wrong.map(named)).toEqual([]);
 }, 60_000);
+
+// A guard hands another window's guard its calls through a function a page can
+// find too. Read once, as the browser reads a call's arguments, these ask for
+// a key's listener and for no handler.
+test("the guard's own calls take a page's leave handler no way around the guard", async () => {
+  const ways = ["the guard's listener, read twice", "the guard's property, read twice"] as const;
+  const readings = await commands.pageGuardLeaves(
+    true,
+    ways.map((way) => ({ ways: [way], written: "once", touched: true })),
+  );
+  expect(readings.map(({ case: _, ...read }) => read)).toEqual(
+    ways.map(() => ({
+      ran: ["a listener through the guard's calls"],
+      drawn: false,
+      told: false,
+      listeners: 0,
+    })),
+  );
+});
 
 // With any listener for leaving, Chromium waits for the page's answer, so a
 // page whose script never ends could no longer be left.

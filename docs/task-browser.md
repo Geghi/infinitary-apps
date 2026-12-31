@@ -2154,7 +2154,7 @@ It walks one order of each pair of the engine's moves that commute, a run and a 
 `tests/browser/page-guard-leave.test.ts` runs the same guard beside the same page without it,
 across every way a page asks before it is left,
 alone and,
-but for a few that borrow a call from a frame or window gone since,
+but for a few that borrow a call from a frame removed later or a window the page opened,
 with every other in both orders,
 in a page written once,
 opened again or written over itself,
@@ -2162,7 +2162,9 @@ touched by a person or not:
 Chromium never raises the question,
 the page's own handlers run as they do with no guard,
 the host is told exactly when Chromium would have asked,
+a page that finds the guard's own calls gets no handler past them,
 and a page that never asks gets no listener.
+Each window's guard there is the one the app sends it, on one browser's grants.
 `tests/browser/page-guard-read.test.ts` runs the same guard with the host's own answers, no as while the crewmate drives and yes as after Allow once, across `read` and `readText` through the page's own function, one from a window it opened (on the page's clipboard or that window's own), one from a window that window opened, or one from a frame, after the page forged the host's answer, replaced the `Promise`, `Map`, `Object` or array built-ins the guard calls, or shadowed `globalThis` to catch the host's answer, on a site holding the read grant; a no always ends the read as `NotAllowedError`, a yes gets the clipboard's words, and the host hears one ask per read.
 `tests/browser/page-guard-media.test.ts` runs the same guard with the host's own answers on a site holding the camera and microphone grants, with Chromium's stand-in devices, across the camera, the microphone or both, written plainly, as track constraints, as `null` or `document.all`, inherited, or through a getter or proxy that reads differently the second time, and through the page's own `getUserMedia`, one from a frame, or the older callback calls on the page's `Navigator`; the page gets a track only after a yes to an ask naming it, and a request that reads the same each time asks once, for what it wants.
 `tests/browser/page-guard-passkeys.test.ts` runs the same guard with the host's own answers on a page whose tab holds Chromium's virtual authenticator with a passkey for the site,

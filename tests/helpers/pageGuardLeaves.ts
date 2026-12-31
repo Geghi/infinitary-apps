@@ -1,40 +1,36 @@
-import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 import type { BrowserCommandContext } from "vitest/node";
+import type { ProtocolPage } from "../../src/main/host/pageProtocol";
 import { commandChromiumOptions } from "./browserChromiumTemp";
 import type { GuardLeaveCase, GuardLeaveReading, GuardLeaveWay } from "./browserProvided";
 
 /**
- * The task browser's page guard (`pickerGuard`, src/main/host/pageGuard.ts)
- * in a real Chromium page that asks before it is left, or the same page with
- * no guard, which shows what Chromium does by itself. Each case is a page
- * that asks in the case's ways, in that order, and is left for the next
- * case's page. A reading says which of the page's own handlers ran, whether
- * Chromium raised its leave question, whether the guard told the host, and
- * how many listeners for leaving the page's window held.
+ * The task browser's page guard (`pickerGuard`, src/main/host/pageGuard.ts),
+ * as the app gives it to a page and to a window that page opens, in a real
+ * Chromium page that asks before it is left, or the same page with no guard,
+ * which shows what Chromium does by itself. Each case is a page that asks in
+ * the case's ways, in that order, and is left for the next case's page. A
+ * reading says which of the page's own handlers ran, whether Chromium raised
+ * its leave question, whether the guard told the host, and how many listeners
+ * for leaving the page's window held.
  */
 export async function pageGuardLeaves(
   context: BrowserCommandContext,
   guarded: boolean,
   cases: GuardLeaveCase[],
 ): Promise<GuardLeaveReading[]> {
-  const { pickerGuard } = await context.project.import<
-    typeof import("../../src/main/host/pageGuard")
-  >(join(context.project.config.root, "src/main/host/pageGuard.ts"));
+  const guards = guarded ? await browserGuards(context) : undefined;
   const kind = context.page.context().browser()?.browserType();
   if (!kind) throw new Error("The test's page has no browser to launch another of its kind from");
   const browser = await kind.launch(commandChromiumOptions({ headless: true }));
   try {
-    const binding = `b${randomUUID().replaceAll("-", "")}`;
-    const answerName = `a${randomUUID().replaceAll("-", "")}`;
-    const guard = guarded ? pickerGuard(binding, answerName, randomUUID()) : undefined;
     const share = Math.ceil(cases.length / PAGES);
     const shares = Array.from({ length: PAGES }, (_, at) =>
       cases.slice(at * share, (at + 1) * share),
     );
     const readings = await Promise.all(
-      shares.map(async (some) => leaveEach(await browser.newContext(), binding, guard, some)),
+      shares.map(async (some) => leaveEach(await browser.newContext(), guards, some)),
     );
     return readings.flat();
   } finally {
@@ -45,10 +41,45 @@ export async function pageGuardLeaves(
 /** Pages leaving at once: each is its own renderer, and a page alone takes about 25 ms a case. */
 const PAGES = 4;
 
+type Guard = { binding: string; source: string };
+
+/**
+ * The guards of one task's browser, one for the page and one for a window it
+ * opens, taken from what the app sends each: every page has a state of its
+ * own, on the grants its browser's pages share.
+ */
+async function browserGuards(
+  context: BrowserCommandContext,
+): Promise<{ page: Guard; opened: Guard }> {
+  const host = join(context.project.config.root, "src/main/host");
+  const { AskGrants, protocolState } = await context.project.import<
+    typeof import("../../src/main/host/pageProtocol")
+  >(join(host, "pageProtocol.ts"));
+  const { guardDocument } = await context.project.import<
+    typeof import("../../src/main/host/pageDocument")
+  >(join(host, "pageDocument.ts"));
+  const grants = new AskGrants();
+  const guardOfPage = async (): Promise<Guard> => {
+    const guard = { binding: "", source: "" };
+    const page = {
+      sendTo: async (method: string, params: Record<string, unknown>) => {
+        if (method === "Runtime.addBinding") guard.binding = String(params.name);
+        if (method === "Page.addScriptToEvaluateOnNewDocument")
+          guard.source = String(params.source);
+        return {};
+      },
+      grants,
+      alive: () => true,
+    } as unknown as ProtocolPage;
+    await guardDocument(page, protocolState(page, { width: 800, height: 600 }));
+    return guard;
+  };
+  return { page: await guardOfPage(), opened: await guardOfPage() };
+}
+
 async function leaveEach(
   own: BrowserContext,
-  binding: string,
-  guard: string | undefined,
+  guards: { page: Guard; opened: Guard } | undefined,
   cases: GuardLeaveCase[],
 ): Promise<GuardLeaveReading[]> {
   const readings = cases.map(
@@ -67,8 +98,12 @@ async function leaveEach(
       body: each ? leavingPage(each) : "<!doctype html><title>Left</title>",
     });
   });
-  // In every window of the browser, one the page opens included, as in a task's browser.
-  if (guard) await own.addInitScript({ content: guard });
+  // Only a window the page opened has an opener, and a frame has its window's.
+  if (guards) {
+    await own.addInitScript({
+      content: `if (top.opener) { ${guards.opened.source} } else { ${guards.page.source} }`,
+    });
+  }
   const page = await own.newPage();
   const session = await own.newCDPSession(page);
   let reading: GuardLeaveReading | undefined;
@@ -88,16 +123,19 @@ async function leaveEach(
   });
   await session.send("Page.enable");
   await session.send("Runtime.enable");
-  if (guard) await session.send("Runtime.addBinding", { name: binding });
+  if (guards) await session.send("Runtime.addBinding", { name: guards.page.binding });
   for (const [at, each] of cases.entries()) {
     const late = each.ways.some((way) => ASKS_LATE.includes(way))
       ? new Promise<void>((resolve) => {
           asked = resolve;
         })
       : undefined;
-    const closed = each.ways.some((way) => way.includes("window")) ? windowClosed(page) : undefined;
+    const closed = each.ways.some((way) => CLOSES_WINDOW.includes(way))
+      ? windowClosed(page)
+      : undefined;
+    const leftOpen = own.pages().filter((other) => other !== page);
     await page.goto(`${SITE_ORIGIN}/${at}`);
-    await Promise.all([late, closed]);
+    await Promise.all([late, closed, ...leftOpen.map((opened) => opened.close())]);
     reading = readings[at];
     if (each.touched) await page.mouse.click(5, 5);
     // Read with the protocol: Playwright's own evaluate counts as the person's press.
@@ -123,8 +161,19 @@ const SITE_ORIGIN = "https://leave.example";
 const FROM_FRAME = `const frame = document.body.appendChild(document.createElement("iframe"));
   const theirs = frame.contentWindow;`;
 
+/** The guard's own calls, found as a page could find them, and a listener added with them, which the case's press runs. */
+const FROM_GUARD = `const name = Object.getOwnPropertyNames(window).find((each) => /^a[0-9a-f]{32}$/.test(each));
+  const calls = window[name]("leaving").outermost;
+  calls.listen(window, ["click", () => ran("a listener through the guard's calls")]);
+  let reads = 0;`;
+
 /** Ways that ask only once the page is loaded; its script says when. */
 const ASKS_LATE: GuardLeaveWay[] = ["frame", "listener from a closed window"];
+
+const CLOSES_WINDOW: GuardLeaveWay[] = [
+  "listener from a window closed later",
+  "listener from a closed window",
+];
 
 /** The page's script for each way to ask; `ran(way)` marks its handler. The tag is in the page's markup. */
 const ASKS: Record<Exclude<GuardLeaveWay, "tag">, string> = {
@@ -192,6 +241,32 @@ const ASKS: Record<Exclude<GuardLeaveWay, "tag">, string> = {
       add.call(window, "beforeunload", (event) => { ran("listener from a closed window"); event.preventDefault(); });
       console.log("asks now");
     }, 1);
+  }`,
+  "listener from an open window": `{
+    const opened = open("about:blank");
+    opened.EventTarget.prototype.addEventListener.call(window, "beforeunload", (event) => {
+      ran("listener from an open window");
+      event.preventDefault();
+    });
+  }`,
+  "property from an open window": `{
+    const opened = open("about:blank");
+    Object.getOwnPropertyDescriptor(opened, "onbeforeunload").set.call(window, () => { ran("property from an open window"); return "Stay"; });
+  }`,
+  "the guard's listener, read twice": `{
+    ${FROM_GUARD}
+    calls.listen(window, {
+      length: 2,
+      get 0() { return reads++ < 2 ? "keydown" : "beforeunload"; },
+      1: (event) => { ran("the guard's listener, read twice"); event.preventDefault(); },
+    });
+  }`,
+  "the guard's property, read twice": `{
+    ${FROM_GUARD}
+    calls.window(window, {
+      length: 1,
+      get 0() { return reads++ ? () => { ran("the guard's property, read twice"); return "Stay"; } : null; },
+    });
   }`,
   frame: `{
     const frame = document.createElement("iframe");

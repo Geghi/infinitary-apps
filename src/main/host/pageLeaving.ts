@@ -89,7 +89,13 @@ export function leaveGuard(answerName: string): string {
     const calls = { __proto__: null, isThere: () => apply(viewOf, document, []) !== null };
     // A proxy, so what a page reads of the call is the browser's own.
     const guarded = (name, own, call) => {
-      calls[name] = call;
+      // A page finds these too. So each argument is read once, as the browser
+      // reads it: one that reads differently again never gets past the guard.
+      calls[name] = (target, given) => {
+        const args = { __proto__: null, length: given.length >>> 0 };
+        for (let i = 0; i < args.length; i++) args[i] = given[i];
+        return call(target, args);
+      };
       return new Proxy(own, {
         __proto__: null,
         apply(_own, self, args) {
@@ -101,7 +107,7 @@ export function leaveGuard(answerName: string): string {
       });
     };
     replace(targets, "addEventListener", (own) => guarded("listen", own, (target, args) => {
-      // Read once, as the browser converts it.
+      // Converted once, as the browser does.
       if (args.length > 1 && typeof args[0] !== "string") args[0] = \`\${args[0]}\`;
       if (args[0] === "beforeunload") goFirstIn(target);
       return apply(own, target, args);
