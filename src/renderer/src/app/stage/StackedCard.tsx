@@ -54,6 +54,7 @@ import { bridgeActionIds } from "../../cards/bridgeActions";
 import { CardAttachment } from "../../cards/CardAttachment";
 import { CardCapture, useCardCaptureShown } from "../../cards/CardCapture";
 import { CardFiles } from "../../cards/CardFiles";
+import { CardNewVersions } from "../../cards/CardNewVersions";
 import { CardRefusedLink } from "../../cards/CardRefusedLink";
 import { CardSound } from "../../cards/CardSound";
 import { ChatButton, LiveMessageList, ThreadSegments } from "../../cards/CardThread";
@@ -1139,6 +1140,7 @@ export function StackedCard({
             (card.answerDone && !card.noteDone) ||
             card.attachment ||
             card.files?.length ||
+            card.newVersions?.length ||
             sound ||
             secretAsk ||
             secretBring) ? (
@@ -1177,6 +1179,9 @@ export function StackedCard({
                 />
               ) : null}
               {card.attachment && <CardAttachment cardId={card.id} attachment={card.attachment} />}
+              {card.newVersions?.length ? (
+                <CardNewVersions cardId={card.id} versions={card.newVersions} />
+              ) : null}
             </>
           ) : undefined
         }

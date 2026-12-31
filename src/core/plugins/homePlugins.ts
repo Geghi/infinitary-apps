@@ -52,6 +52,7 @@ export async function startHomePlugins({
   ticker,
   sharing,
   addedChanged,
+  listRead,
 }: {
   pluginRecords: PluginRecords;
   runbooks: Runbooks;
@@ -86,6 +87,8 @@ export async function startHomePlugins({
   };
   /** Tells every window its rows of added items read differently now. */
   addedChanged: () => void;
+  /** Hears each answer of the public list, already kept. */
+  listRead: () => void;
 }) {
   const titleOf = (id: string) =>
     readTitle(join(paths.pluginsDir, id), id, pluginRecords.get(id)?.kind);
@@ -116,7 +119,10 @@ export async function startHomePlugins({
     file: paths.listingsFile,
     ...(sharing.listUrl ? { url: sharing.listUrl } : {}),
     now: ticker.now,
-    read: (listed) => added.read(listed),
+    read: async (listed) => {
+      listRead();
+      await added.read(listed);
+    },
   });
   const listUrl = sharing.listUrl ?? LISTINGS_URL;
   const facts = new ListingFacts({ dir: paths.listingFactsDir, listUrl, now: ticker.now });

@@ -447,6 +447,7 @@ export class CrewSupervisor {
       newerMessages: this.facts.newerMessages,
       settleFacts: (taskId, part, target) => this.settleFacts.strip(taskId, part, target),
       theirMark: (card) => this.settleFacts.theirMark(card),
+      ...(options.newVersions ? { newVersions: options.newVersions } : {}),
       withTheirStory: (card) =>
         options.theirStories?.draw(card, this.settleFacts.theirStory(card), () =>
           this.cards.scheduleBroadcast(),

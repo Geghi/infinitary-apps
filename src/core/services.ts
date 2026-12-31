@@ -927,13 +927,18 @@ async function buildServices(
     drawPreview: host.panelPreviewer,
     now: ticker.now,
   });
-  const { sharedCopies, start: startSharedCopies } = homeSharedCopies({
+  const {
+    sharedCopies,
+    newVersions,
+    start: startSharedCopies,
+  } = homeSharedCopies({
     db,
     paths,
     shareHost,
     githubGateway,
     tasks,
     ticker,
+    redrawCards: () => supervisor.cards.scheduleBroadcast(),
   });
   // A call's voice reads the card in front with its picks, so a change to its draft reaches the call too.
   let draftChanged = () => {};
@@ -967,6 +972,7 @@ async function buildServices(
   const watchGate = new WatchGate(forges.calls);
   const supervisor: CrewSupervisor = startHomeCrew({
     theirStories,
+    newVersions: (card) => newVersions.of(card),
     boardTasks: async () => (await taskProtocol.boardRead()).tasks,
     watchGate,
     actionGate,
@@ -1140,6 +1146,7 @@ async function buildServices(
       counter: sharing,
     },
     addedChanged: () => emit("inf:settings:added:changed", {}),
+    listRead: () => void newVersions.refresh(),
   });
   startSharedCopies(listings);
   startTimings.mark("crew-plugins");
@@ -1718,6 +1725,7 @@ async function buildServices(
         tasks,
         intake: supervisor.intake,
         linkedShare: (own) => sharedCopies.linkedShare(own),
+        cardTitle: (id) => supervisor.cards.get(id)?.title,
       }),
     sharedCopies,
     panelMounts,

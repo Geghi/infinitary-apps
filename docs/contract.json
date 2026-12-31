@@ -45589,6 +45589,42 @@
                 ]
               }
             },
+            "newVersions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "panel",
+                      "runbook"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "preparing": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "name",
+                  "version"
+                ]
+              }
+            },
             "seen": {
               "type": "boolean"
             },
@@ -48299,6 +48335,42 @@
                     "projectId",
                     "key",
                     "taskId"
+                  ]
+                }
+              },
+              "newVersions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "panel",
+                        "runbook"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "preparing": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id",
+                    "name",
+                    "version"
                   ]
                 }
               },
@@ -57154,6 +57226,42 @@
                       "projectId",
                       "key",
                       "taskId"
+                    ]
+                  }
+                },
+                "newVersions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "panel",
+                          "runbook"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      },
+                      "preparing": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id",
+                      "name",
+                      "version"
                     ]
                   }
                 },
@@ -168878,6 +168986,10 @@
                   "share",
                   "take-back"
                 ]
+              },
+              "card": {
+                "type": "string",
+                "maxLength": 128
               }
             },
             "required": [
@@ -221399,6 +221511,42 @@
                   "projectId",
                   "key",
                   "taskId"
+                ]
+              }
+            },
+            "newVersions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "panel",
+                      "runbook"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "preparing": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "name",
+                  "version"
                 ]
               }
             },

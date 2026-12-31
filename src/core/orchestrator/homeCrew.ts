@@ -187,11 +187,13 @@ export function startHomeCrew({
   onCardPlaced,
   later,
   theirStories,
+  newVersions,
   boardTasks,
 }: {
   /** The board's rows as its panels read them, waiting for a board not built yet. */
   boardTasks: () => Promise<readonly BatchHoldRow[]>;
   theirStories: NonNullable<CrewSupervisorOptions["theirStories"]>;
+  newVersions: NonNullable<CrewSupervisorOptions["newVersions"]>;
   /** The app's routed web search (docs/web-search.md). */
   webSearch?: import("../search/webSearchService").HomeWebSearch;
   /** The crew's pictures from a Codex plan (docs/image-generation.md). */
@@ -350,6 +352,7 @@ export function startHomeCrew({
     ...(later.projectPanels ? { projectPanels: later.projectPanels } : {}),
     forgeAccounts: (host) => forgeSignIns.accounts(host),
     theirStories,
+    newVersions,
     projectReading: (computerId, origin, account) =>
       automaticPlacement.projectReading(computerId, origin, account),
     forgeAccountOf: (host, user) => {
