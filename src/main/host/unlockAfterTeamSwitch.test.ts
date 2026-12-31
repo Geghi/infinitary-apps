@@ -1,7 +1,7 @@
 import type { Card } from "@shared/cards";
+import * as m from "@shared/i18n/messages.generated";
 import { KEYCHAIN_READ_INCOMPLETE_CODE } from "@shared/quota";
 import { SECRET_ASK_CARD_WORDS, secretKeepFields } from "@shared/secrets";
-import type { SecretsStillLocked } from "@shared/secretsUnlock";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ProtectedSecrets } from "../../core/secrets/protected";
@@ -30,6 +30,8 @@ const NOT_FOUND = -25300;
 const AUTH_FAILED = -25293;
 const USER_CANCELED = -128;
 const NO_INTERACTION = -25308;
+// What the Keychain process answers behind a locked screen (darwinKeychain.scratch.test.ts).
+const SCREEN_LOCKED = -60008;
 
 /**
  * The login keychain, unlocked, holding generic passwords that trust the team
@@ -87,7 +89,10 @@ const SERVICE = "Infinitary Secrets";
 const KEYCHAIN = "/Users/someone/Library/Keychains/login.keychain-db";
 const MAC = process.platform === "darwin";
 const LOCKED = SECRET_ASK_CARD_WORDS.lock(undefined, MAC);
-const STILL_LOCKED = SECRET_ASK_CARD_WORDS.lock("refused-asks", MAC);
+const STILL_LOCKED = {
+  title: m.secretsAskStillLockedTitle(),
+  how: m.secretsAskStillLockedMac(),
+};
 const UNLOCK_ONLY = [SECRET_ASK_CARD_WORDS.dontSave, SECRET_ASK_CARD_WORDS.unlock];
 
 /** The log in unlocked the login keychain itself, so Unlock shows no unlock dialog. */
@@ -235,26 +240,35 @@ describe("Unlock after the Keychain stopped trusting the app", () => {
       status: async () => "locked",
       unlock: async () => ({ kind: "failed", message: "not unlocked", ...failed }),
     });
-    const ways: { why: SecretsStillLocked; file?: KeychainFile; undialogued?: number }[] = [
-      { why: "cancelled", file: lockedFile({ code: USER_CANCELED }) },
-      { why: "timed-out", file: lockedFile({ timedOut: true }) },
-      { why: "helper-failed", file: lockedFile({ code: KEYCHAIN_READ_INCOMPLETE_CODE }) },
-      { why: "no-session", undialogued: NO_INTERACTION },
-      { why: "refused-asks" },
-      { why: "refused-silently", undialogued: AUTH_FAILED },
+    // Each expected sentence is its own catalog message, never read through the
+    // map from an answer to its words, so two swapped entries there fail here.
+    const ways: { says: string; file?: KeychainFile; undialogued?: number }[] = [
+      {
+        says: m.secretsAskStillLockedCancelled(),
+        file: lockedFile({ code: USER_CANCELED }),
+      },
+      { says: m.secretsAskStillLockedTimedOut(), file: lockedFile({ timedOut: true }) },
+      {
+        says: m.secretsAskStillLockedHelper(),
+        file: lockedFile({ code: KEYCHAIN_READ_INCOMPLETE_CODE }),
+      },
+      { says: m.secretsAskStillLockedNoDialog(), undialogued: NO_INTERACTION },
+      { says: m.secretsAskStillLockedNoDialog(), file: lockedFile({ code: SCREEN_LOCKED }) },
+      { says: m.secretsAskStillLockedMac() },
+      { says: m.secretsAskStillLockedRefused(), undialogued: AUTH_FAILED },
     ];
-    const said = new Set<string>();
-    for (const { why, file, undialogued } of ways) {
+    const said = new Set<string | null>();
+    for (const { says, file, undialogued } of ways) {
       const { keychain, after } = await keptBeforeTheTeamSwitch(file);
       keychain.state.undialogued = undialogued;
-      const words = SECRET_ASK_CARD_WORDS.stillLocked(why);
-      expect((await after.settings.action({ kind: "unlock" })).message).toBe(words);
+      const { message } = await after.settings.action({ kind: "unlock" });
+      expect(message).toBe(says);
       await after.settings.askToKeep("task-a", ASK);
       await after.press(SECRET_ASK_CARD_WORDS.unlock);
       expect(after.labels()).toEqual(UNLOCK_ONLY);
-      expect(after.body()).toContain(words);
-      said.add(words);
+      expect(after.body()).toContain(says);
+      said.add(message);
     }
-    expect(said.size).toBe(ways.length);
+    expect(said.size).toBe(6);
   });
 });

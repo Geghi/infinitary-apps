@@ -329,7 +329,7 @@ with that answer's own words:
 | `cancelled` | The Keychain did not get the Mac password: the person cancelled, or macOS rejected it. |
 | `timed-out` | Nobody unlocked the Keychain within two minutes. |
 | `helper-failed` | The Keychain process did not start, crashed or answered with another error. |
-| `no-session` | macOS had nowhere to show a dialog, as outside the account's logged-in session. |
+| `no-dialog` | macOS could not show a dialog, as outside the account's logged-in session or behind a locked screen. |
 | `refused-asks` | A saved item's dialog was shown and was not answered with Always Allow. |
 | `refused-silently` | macOS refused a saved item, and no dialog is known to have shown. |
 
@@ -339,9 +339,10 @@ or a value handed once that a silent read is still refused;
 errSecAuthFailed (-25293) is none,
 since macOS answers it for a rejected password and for a refusal with nothing on screen alike.
 After a failed unlock of a file read as locked,
-the slots are read silently only:
-a read that may ask there opens the unlock dialog inside securityd's own access list request,
-and ending the asking process under that dialog can abort securityd,
+the slots are read silently only,
+a guard in case the latch does not hold in the app's process:
+an unlock dialog opened there would sit inside securityd's own access list request,
+and ending the asking process under it can abort securityd,
 which leaves the login keychain locked.
 Each Unlock writes one log line with the status codes of the lock, the unlock and each slot's two reads, never a value.
 The login keychain's lock is kept per session, so the store is unlocked only for a run in the account's logged-in session, where the log in unlocked it.

@@ -11,7 +11,7 @@ export type SecretsStillLocked =
   | "cancelled"
   | "timed-out"
   | "helper-failed"
-  | "no-session"
+  | "no-dialog"
   | "refused-asks"
   | "refused-silently";
 export type SecretsUnlock = "opened" | SecretsStillLocked;
@@ -25,7 +25,7 @@ export const STILL_LOCKED_WORDS: Record<SecretsStillLocked, () => string> = {
   cancelled: () => m.secretsAskStillLockedCancelled(),
   "timed-out": () => m.secretsAskStillLockedTimedOut(),
   "helper-failed": () => m.secretsAskStillLockedHelper(),
-  "no-session": () => m.secretsAskStillLockedNoSession(),
+  "no-dialog": () => m.secretsAskStillLockedNoDialog(),
   "refused-asks": () => m.secretsAskStillLockedMac(),
   "refused-silently": () => m.secretsAskStillLockedRefused(),
 };

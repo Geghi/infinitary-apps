@@ -228,12 +228,15 @@ export function nativeSecrets(
 const SEC_ITEM_NOT_FOUND = -25300;
 const SEC_USER_CANCELED = -128;
 const SEC_AUTH_FAILED = -25293;
-/** macOS had nowhere to show a dialog: errSecInteractionNotAllowed and errAuthorizationInternal. */
+/**
+ * macOS could not show a dialog: errSecInteractionNotAllowed, outside the
+ * logged-in session, and errAuthorizationInternal, behind a locked screen.
+ */
 const SEC_NO_DIALOG = new Set([-25308, -60008]);
 
 /** What reading every slot came to. `codes` is each slot's OSStatus for the log, never a value. */
 type ItemsReading = {
-  outcome: Extract<SecretsUnlock, "opened" | "no-session" | "refused-asks" | "refused-silently">;
+  outcome: Extract<SecretsUnlock, "opened" | "no-dialog" | "refused-asks" | "refused-silently">;
   codes: string;
 };
 
@@ -286,7 +289,7 @@ export function interactiveUnlock(
           : showed
             ? "refused-asks"
             : asked.some((status) => status !== undefined && SEC_NO_DIALOG.has(status))
-              ? "no-session"
+              ? "no-dialog"
               : "refused-silently",
       codes: slots
         .map((slot, at) => `${slot}=${mayAsk ? (asked[at] ?? "none") : "-"}/${quiet[at] ?? "none"}`)
@@ -302,7 +305,7 @@ function whyNotUnlocked(
   if (failed.timedOut) return "timed-out";
   if (failed.code === SEC_USER_CANCELED || failed.code === SEC_AUTH_FAILED) return "cancelled";
   return failed.code !== undefined && SEC_NO_DIALOG.has(failed.code)
-    ? "no-session"
+    ? "no-dialog"
     : "helper-failed";
 }
 
@@ -314,9 +317,9 @@ function whyNotUnlocked(
  * only while the slots stay unread: the person may have unlocked it elsewhere.
  *
  * After a failed unlock of a store read as locked, the slots are read silently
- * only. A read that may ask there would open the unlock dialog inside
- * securityd's access list request, where the asking process ending before the
- * answer can abort securityd and leave the login keychain locked.
+ * only, a guard in case the latch does not hold in this process: an unlock
+ * dialog inside securityd's access list request can abort securityd when the
+ * asking process ends before the answer, and leave the login keychain locked.
  */
 export function darwinUnlock(
   keychainPath: string,
