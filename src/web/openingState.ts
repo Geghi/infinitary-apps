@@ -60,7 +60,7 @@ export type OpeningView =
   | { say: "downloading"; bytes: number; of: number }
   | { say: "away"; why: "silent" | "offline"; trying: boolean }
   | { say: "part-missing"; trying: boolean }
-  | { say: "control-off" }
+  | { say: "control-off"; trying: boolean }
   /** `last`: the page says no more after them. */
   | { say: "words"; words: string; last: boolean }
   | { say: "form" };
@@ -90,9 +90,20 @@ const waitsForFiles = (state: OpeningState) => state.arrived.size < state.files.
 
 export function afterEvent(before: OpeningState, event: OpeningEvent): OpeningState {
   const state = nextState(before, event);
+  // While the page pairs, its link's code is nowhere but in the bridge, and a fresh page would lose it.
+  const pairs = state.says !== null || state.asks;
+  // Asked before the bridge ran: it runs now, and dials by itself.
+  const settled = !state.failed && (event.t === "contact" || event.t === "control-off");
   // An answer still under way must not reload a window that can be read, or the page's last words.
-  return state.readable || state.ends !== null ? { ...state, startsOver: "no" } : state;
+  return pairs || settled || stands(state) || state.ends !== null
+    ? { ...state, startsOver: "no" }
+    : state;
 }
+
+/** The window is drawn, with every style sheet the page named: without one it would stand unstyled. */
+const stands = (state: OpeningState) =>
+  state.readable &&
+  [...state.files.keys()].every((path) => !path.endsWith(".css") || state.arrived.has(path));
 
 function nextState(before: OpeningState, event: OpeningEvent): OpeningState {
   const { at } = event;
@@ -143,10 +154,8 @@ function nextState(before: OpeningState, event: OpeningEvent): OpeningState {
       return {
         ...state,
         pressedAt: at,
-        // While pairing, a fresh page would have lost the link's code.
         startsOver:
-          state.failed ||
-          (state.contact === "unknown" && state.says === null && waitsForFiles(state))
+          state.failed || (state.contact === "unknown" && waitsForFiles(state))
             ? "at-an-answer"
             : state.startsOver,
       };
@@ -164,13 +173,13 @@ function nextState(before: OpeningState, event: OpeningEvent): OpeningState {
 /** What the screen shows, or null once the window stands in its place. */
 export function openingView(state: OpeningState): OpeningView | null {
   if (state.ends !== null) return { say: "words", words: state.ends, last: true };
-  if (state.readable) return null;
+  if (stands(state)) return null;
   if (state.asks) return { say: "form" };
   const trying = state.pressedAt !== null && state.now - state.pressedAt < TRYING_MS;
   if (state.offline) return { say: "away", why: "offline", trying };
   if (state.failed)
     return state.missed ? { say: "away", why: "silent", trying } : { say: "part-missing", trying };
-  if (state.controlOff) return { say: "control-off" };
+  if (state.controlOff) return { say: "control-off", trying };
   if (state.now - state.answeredAt >= SILENT_AFTER_MS)
     return { say: "away", why: "silent", trying };
   if (state.says !== null) return { say: "words", words: state.says, last: false };

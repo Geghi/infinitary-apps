@@ -8,6 +8,7 @@ import {
   test,
 } from "@playwright/test";
 import { BROWSER_CHALLENGE_PATH } from "@shared/browsers";
+import { CONNECTION_PATH } from "@shared/connection";
 import * as m from "@shared/i18n/messages.generated";
 import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
@@ -154,6 +155,38 @@ test("a computer that does not answer is out of reach, and the page comes back b
   await tab.close();
 });
 
+test("a connection that drops while the first cards are on their way keeps the screen until they are read", async () => {
+  const tab = await context.newPage();
+  let answers = true;
+  let dropped = false;
+  await tab.route(`**${BROWSER_CHALLENGE_PATH}**`, (route) =>
+    answers ? route.continue() : route.abort("connectionrefused"),
+  );
+  await tab.routeWebSocket(
+    (url) => url.pathname === CONNECTION_PATH,
+    (socket) => {
+      const home = socket.connectToServer();
+      socket.onMessage((message) => {
+        if (dropped || !String(message).includes('"inf:cards:list"')) return home.send(message);
+        dropped = true;
+        answers = false;
+        void home.close();
+        void socket.close();
+      });
+    },
+  );
+  await tab.goto(address);
+  await expect.poll(() => dropped).toBe(true);
+  // The window is drawn by then, with no card to show.
+  await expect(tab.locator("#root > *").first()).toBeAttached();
+  await expect(line(tab)).toContainText(m.phoneReachOutOfReach(), { timeout: 20_000 });
+
+  answers = true;
+  await expect(shownCard(tab, CARD)).toBeVisible({ timeout: 40_000 });
+  await expect(screen(tab)).toHaveCount(0);
+  await tab.close();
+});
+
 test("a browser that goes offline while it opens says so at once, and goes on once it is back", async () => {
   const tab = await context.newPage();
   await tab.route(`**${BROWSER_CHALLENGE_PATH}**`, (route) => route.abort("connectionrefused"));
@@ -168,18 +201,22 @@ test("a browser that goes offline while it opens says so at once, and goes on on
   await tab.close();
 });
 
-test("a part that does not arrive says so, and Try again opens the window", async () => {
-  const tab = await context.newPage();
-  let arrives = false;
-  await tab.route(/\/assets\/index-[^/]*\.js$/, (route) =>
-    arrives ? route.continue() : route.abort("connectionreset"),
-  );
-  await tab.goto(address);
-  await expect(line(tab)).toContainText(m.devicesBrowserOpeningPart());
-  await expect(line(tab)).toContainText(m.devicesBrowserOpeningPartWhy());
-  arrives = true;
-  await again(tab).click();
-  await expect(shownCard(tab, CARD)).toBeVisible();
-  await expect(screen(tab)).toHaveCount(0);
-  await tab.close();
-});
+for (const [part, file] of [
+  ["script", /\/assets\/index-[^/]*\.js$/],
+  ["style sheet", /\/assets\/index-[^/]*\.css$/],
+] as const)
+  test(`a ${part} that does not arrive says so, and Try again opens the window`, async () => {
+    const tab = await context.newPage();
+    let arrives = false;
+    await tab.route(file, (route) => (arrives ? route.continue() : route.abort("connectionreset")));
+    await tab.goto(address);
+    // Without its styles the window is drawn all the same, and must not take the screen's place.
+    if (part === "style sheet") await expect(shownCard(tab, CARD)).toBeAttached();
+    await expect(line(tab)).toContainText(m.devicesBrowserOpeningPart());
+    await expect(line(tab)).toContainText(m.devicesBrowserOpeningPartWhy());
+    arrives = true;
+    await again(tab).click();
+    await expect(shownCard(tab, CARD)).toBeVisible();
+    await expect(screen(tab)).toHaveCount(0);
+    await tab.close();
+  });

@@ -68,7 +68,7 @@ export function openingWords(
       };
     case "control-off":
       return {
-        line: m.devicesBrowserOpeningYes(),
+        line: view.trying ? reaching() : m.devicesBrowserOpeningYes(),
         why: m.devicesBrowserOpeningYesWhy(),
         again: again(),
         still: false,

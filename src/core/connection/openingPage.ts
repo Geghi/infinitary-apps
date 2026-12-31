@@ -1,3 +1,5 @@
+import { OPENING_COLORS } from "@shared/browserOpening";
+import { COLOR_TOKENS } from "@shared/designTokens";
 import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import * as m from "@shared/i18n/messages.generated";
@@ -63,6 +65,10 @@ const FIRST_MATE = `<svg viewBox="0 0 300 300" aria-hidden="true" fill="none" st
   ([accent, x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" style="fill:${shade(accent)}"/>`,
 ).join("")}</svg>`;
 
+const DARK = COLOR_TOKENS.filter(({ name }) => (OPENING_COLORS as readonly string[]).includes(name))
+  .map(({ name, dark }) => `${name}:${dark};`)
+  .join("");
+
 /**
  * The screen draws with the design tokens' own names, set here to the dark
  * theme and, in a browser that opened the window before, to the colors it had
@@ -70,7 +76,7 @@ const FIRST_MATE = `<svg viewBox="0 0 300 300" aria-hidden="true" fill="none" st
  * the first paint; a script later than that finds the screen already speaking.
  */
 const STYLE = `
-.inf-opening{--bg-0:#05070d;--bg-3:#161c30;--fg-1:#e9eef8;--fg-2:#98a4bd;--fg-3:#7a86a0;--accent:#7fdcff;--on-accent:#05070d;--warn:#ffa257;
+.inf-opening{${DARK}
 position:fixed;inset:0;z-index:2000;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;align-items:center;
 padding:max(16px,calc(40dvh - 150px)) 28px 24px;background:var(--bg-0);color:var(--fg-1);
 font:400 14px/20px "Space Grotesk",system-ui,sans-serif;text-align:center;animation:opening-late 1ms 1s backwards}

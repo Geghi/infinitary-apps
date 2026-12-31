@@ -363,7 +363,8 @@ The page's script policy stays as it is, since the script is a file of the door'
 | An administrator's policy waits for a yes on that computer | That it waits for that yes |
 | The browser pairs, or is not paired | The bridge's own words, in the same look |
 
-The screen leaves once the first card is drawn, or the stage without one, and covers the window never after;
+The screen leaves once the first card is drawn, or the stage without one, and every style sheet the page named has arrived, and covers the window never after;
+a read of the cards lost with the connection keeps it up until the read is asked again, while one the computer refuses ends it;
 only the page's last words, such as that the browser is not paired, take the whole page (`followWebOpening`,
 `src/renderer/src/app/webOpening.ts`).
 What it says is decided in one pure function of the events so far (`src/web/openingState.ts`),
@@ -381,7 +382,7 @@ and `src/web/openingState.bounded.test.ts` runs every order of up to five of the
   Where only a fresh page helps,
   because a part failed or the bridge never ran,
   the page starts over at the door's next answer,
-  but never while it pairs,
+  but never while it pairs or asks for a link,
   since the link's code has left the address by then.
 - **What the browser keeps.**
   One entry in its local storage holds the colors, the language and the computer's name, written by the script alone.

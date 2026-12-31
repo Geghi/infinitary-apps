@@ -22,12 +22,14 @@ import { openingWords } from "./openingWords";
 const FILES = new Map([
   ["/web/bridge.js", 400_000],
   ["/assets/index.js", 1_300_000],
+  ["/assets/index.css", 300_000],
 ]);
 
 type Step = OpeningHappening | { t: "wait" } | { t: "sleep" };
 const STEPS: readonly Step[] = [
   { t: "arrived", path: "/web/bridge.js" },
   { t: "arrived", path: "/assets/index.js" },
+  { t: "arrived", path: "/assets/index.css" },
   { t: "failed" },
   { t: "contact", contact: "reaching" },
   { t: "contact", contact: "in-reach" },
@@ -52,7 +54,12 @@ type Expected = {
   readable: boolean;
   ended: boolean;
   asks: boolean;
+  /** The bridge works on the link. */
+  says: boolean;
+  /** The bridge ran, so the page needs no fresh start unless a part failed. */
+  spoke: boolean;
   controlOff: boolean;
+  styled: boolean;
   arrived: number;
   failed: boolean;
   /** Awake ms with nothing but waiting, a press or a missed answer. */
@@ -74,6 +81,10 @@ function expectedAfter(before: Expected, step: Step, path: readonly Step[]): Exp
     readable: before.readable || step.t === "readable",
     ended: before.ended || step.t === "ends",
     asks: step.t === "asks" || (before.asks && step.t !== "says"),
+    says:
+      step.t === "says" || (before.says && !["asks", "contact", "control-off"].includes(step.t)),
+    spoke: before.spoke || ["says", "asks", "contact", "control-off"].includes(step.t),
+    styled: before.styled || (step.t === "arrived" && step.path === "/assets/index.css"),
     controlOff:
       step.t === "control-off" ||
       (before.controlOff && !(step.t === "contact" && step.contact === "in-reach")),
@@ -93,20 +104,25 @@ const isLost = (state: OpeningState) =>
 /** What is wrong with the screen here, or null. */
 function wrong(state: OpeningState, is: Expected, last: Step, wasLost: boolean): string | null {
   const view = openingView(state);
-  if ((is.readable || is.ended) && state.startsOver !== "no")
-    return "a fresh page would take away what can be read";
+  const stands = is.readable && is.styled;
+  if (state.startsOver !== "no") {
+    if (stands || is.ended) return "a fresh page would take away what can be read";
+    if (is.says || is.asks) return "a fresh page would lose the link's code";
+    if (is.spoke && !is.failed) return "a page that runs would start over";
+  }
   if (is.ended)
     return view?.say === "words" && view.words === "This browser is not paired."
       ? null
       : "the last words went";
-  if (is.readable) return view === null ? null : "the screen covers a window that can be read";
+  if (stands) return view === null ? null : "the screen covers a window that can be read";
   if (view === null) return "the screen left before the window can be read";
   if ((view.say === "form") !== is.asks) return "the form is there exactly while it is asked for";
   if (view.say === "form") return null;
   if (openingWords(view, null, false).line.trim() === "") return "the screen says nothing";
-  if (view.say === "downloading" && (view.bytes !== is.arrived || view.of !== 1_700_000))
+  if (view.say === "downloading" && (view.bytes !== is.arrived || view.of !== 2_000_000))
     return "the count is not what arrived";
   const lost = isLost(state);
+  if (last.t === "pressed" && "trying" in view && !view.trying) return "a press goes unanswered";
   if (is.quiet >= 10_000 && !is.controlOff && !lost) return "ten silent seconds go unsaid";
   if (is.failed && !lost) return "a part that did not arrive goes unsaid";
   if (last.t === "contact" && last.contact === "in-reach" && !is.failed && lost)
@@ -136,6 +152,9 @@ describe("the opening screen", () => {
       readable: false,
       ended: false,
       asks: false,
+      says: false,
+      spoke: false,
+      styled: false,
       controlOff: false,
       arrived: 0,
       failed: false,
@@ -144,8 +163,8 @@ describe("the opening screen", () => {
     expect(openingView(start)).toEqual({ say: "reaching" });
     walk(start, nothing, []);
     expect(found).toEqual([]);
-    // 17 + 17² + 17³ + 17⁴ + 17⁵
-    expect(orders).toBe(1_508_597);
+    // 18 + 18² + 18³ + 18⁴ + 18⁵
+    expect(orders).toBe(2_000_718);
   });
 
   it("starts the page over only for a failed part or a page that never ran, once the computer answers", () => {
@@ -154,8 +173,5 @@ describe("the opening screen", () => {
     expect(startsOver({ t: "failed" }, { t: "pressed" }, { t: "heard" })).toBe("now");
     expect(startsOver({ t: "failed" }, { t: "missed" }, { t: "heard" })).toBe("now");
     expect(startsOver({ t: "pressed" }, { t: "heard" })).toBe("now");
-    // The link's code is gone from the address by then, so a fresh page could not pair.
-    const pairing: Step = { t: "says", words: "Pairing this browser…" };
-    expect(startsOver(pairing, { t: "pressed" }, { t: "heard" })).toBe("no");
   });
 });

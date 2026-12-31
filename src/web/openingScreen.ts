@@ -162,6 +162,15 @@ class OpeningScreen {
       }
     });
     seen.observe({ type: "resource", buffered: true });
+    // The window waits for its style sheets, and a browser need not time one it had in memory.
+    document.addEventListener(
+      "load",
+      ({ target }) => {
+        if (target instanceof HTMLLinkElement && target.rel === "stylesheet")
+          this.feed({ t: "arrived", path: new URL(target.href).pathname });
+      },
+      { capture: true },
+    );
     // A script's or a style sheet's own error never bubbles, so it is caught on its way down.
     window.addEventListener(
       "error",

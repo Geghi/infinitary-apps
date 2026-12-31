@@ -14,8 +14,9 @@ const DRAWN_WITHIN_MS = 3_000;
 
 /** Whether the first card, or the stage without one, stands drawn. */
 export function canBeRead(state: ShellState): boolean {
-  // The window says itself why it has no cards.
-  if (state.cardsReadFailed) return true;
+  // A read lost with the connection is asked again once it is back, so the screen waits for it.
+  // A refused one is asked again only after a drop, so a screen that waited on it could stay for good.
+  if (state.cardsReadFailed && state.cardsReadRefused) return true;
   if (!state.cardsSnapshotLoaded) return false;
   const entry = shownEntry(state);
   return !entry || centerView(state) !== "stack" || state.readyCardId === entry.id;
@@ -27,6 +28,11 @@ const afterPaint = (then: () => void) =>
 
 function keepLook(): void {
   const drawn = getComputedStyle(document.body);
+  // Until the window's style sheet arrives there is no look to keep.
+  if (drawn.getPropertyValue(OPENING_COLORS[0]) === "") {
+    document.addEventListener("load", keepLook, { capture: true, once: true });
+    return;
+  }
   tellOpening({
     t: "look",
     look: {
