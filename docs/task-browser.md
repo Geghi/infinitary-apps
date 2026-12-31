@@ -1553,10 +1553,17 @@ Returning control from the kept profile asks one question above the page, `Your 
 A site the computer the browser runs on already lists starts at its rule there, which the browser's fact carries (`rule`), with Manage beside it.
 While the captain holds the browser, each page the captain opens reads its cookies again, and when they cover a name above the page's, the fact carries that wider site (`keepAs`, `SavedSignInGrants.readKeepAs`) and the question names it.
 Return control sends the displayed site and the rule (`inf:browser:return` with `site` and `automatic`); the core checks the site again, and when the site's cookies and its own origins' page storage hold something, it lists the sign-in with that rule and the pages passed through, and the browser may use it from then on (`SavedSignInGrants.keep`).
-The entry is the whole site the sign-in's cookies cover: the widest name among the cookies the page's parent shares with every name under it, such as `apple.com` for a sign-in made at `idmsa.apple.com`, otherwise the page's own host and port (`signedInSiteOf`).
+The entry is the whole site the sign-in's cookies cover:
+the widest name among the cookies the page's parent shares with every name under it,
+such as `apple.com` for a sign-in made at `idmsa.apple.com`,
+with the page's own port on a local page,
+otherwise the page's own host and port (`signedInSiteOf`).
 The engine never accepts a cookie on a public suffix, so this stops at the registrable domain, as a browser groups one site; the page signed in at stays among the pages passed through.
 The entry is never wider than the site the question named: a session cookie that arrived after the question last read the cookies, with no page opened since, keeps the page's own name, as the captain agreed to.
-Return control keeps nothing when the page no longer lies at or under the named site, and a named site other than the page's own covers it only when the page's host lies strictly under it and the name carries no port (`namesPage`), so another port of the same host is never kept under the rule chosen for the first.
+Return control keeps nothing when the page no longer lies at or under the named site,
+and a named site other than the page's own covers it only when the page's host lies strictly under it and the name carries no port,
+or on a local page the page's own (`namesPage`),
+so another port of the same host is never kept under the rule chosen for the first.
 An entry for a name under the new one, kept before by a page's exact name, folds into it with its id and pages, so a task allowed it keeps its allowance.
 A site that holds nothing is not listed, and the answer says so.
 A browser the captain held while Remove took a site off the list reopens out of the kept profile at Return control unless its remaining grants allow every open page (reopening in the kept profile if only another open page was disallowed), carrying any pending removal notice and the reopen's words into the crewmate's return notice; any other Return control leaves the page where it is.
@@ -1582,11 +1589,21 @@ whoever drove the browser and whether or not the site is signed in, until Remove
 Remove needs it, since a browser keeps what a site stored inside another site's page apart and Chrome never tells whose page that was (`docs/saved-data/sites-shown.md`).
 A file from before, a copy of a site's cookies and page storage (version 1), retires: the list deletes it unread the first time it meets it, and Settings never shows it.
 `TaskBrowsers` is its only caller, and each computer keeps its own.
+One rule matches ports for every use of a kept sign-in (`portsAgree`):
+on a local page the port must be the one the sign-in was kept for or passed through,
+whenever the entry was written,
+so a local app that changes its port needs a new sign-in and each port is its own entry with its own rule;
+a public name matches at any port.
+Remove matches by name alone (`nameAtOrUnder`), as cookies do, so removing one local port signs that host out at its other ports too.
 One lookup finds the entry for a page (`WebSignIns.find`): one whose site is the page's or a name above it, or whose pages passed through hold the page's site, the one also covering the browser's first address first, then one the page lies under, then the newest.
 The offer, the grant, the Return control rule and a use by the rule all read it, so a later task stopped on a sign-in page or a sibling page of a kept site finds it.
 
 **What a task may open there.**
-A browser in the kept profile may open only the sites it was allowed and the sign-in pages their entries passed through on the way to them (`SavedSignInGrants.allows`); a site is one with a name under it or above it, whatever the port.
+A browser in the kept profile may open only the sites it was allowed and the sign-in pages their entries passed through on the way to them (`SavedSignInGrants.allows`);
+a site is one with a name under it or above it,
+a public name at every port and a local page (`localhost`,
+a name under it,
+`127.0.0.0/8` or `[::1]`) only at the exact port it was kept for.
 While the captain holds it, every page the captain passes through joins them until Return control.
 The crewmate's own open of any other site, a link, a redirect or a second page that leaves for one, reopens in an empty context of its own, signed out, and the crewmate's next answer says so (`keptMayOpen`, `openIn`).
 A browser that was allowed nothing never opens the kept profile.
