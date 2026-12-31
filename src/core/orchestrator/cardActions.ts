@@ -62,6 +62,7 @@ import {
   type NotePress,
   pressedBeforeItReopened,
   pressedSettings,
+  repeatsChoice,
   withoutCarried,
 } from "./cardSubmissionValue";
 import { CardWriteAsks } from "./cardWriteAsks";
@@ -360,7 +361,11 @@ export class CardActions {
     // The version the captain chose from: the stage's, while a revision
     // waits on its author's close-out.
     const card = this.core.cards.shown(cardId);
-    if (!card) throw new CardChoiceUnavailableError("closed");
+    if (!card) {
+      const saved = this.core.cards.closingChoice(cardId);
+      if (saved && repeatsChoice(saved, { actionId, source: hand, value, submission })) return {};
+      throw new CardChoiceUnavailableError("closed");
+    }
     if (pressedBeforeItReopened(card, submission))
       throw new CardChoiceUnavailableError("opened-again");
     // A reviewer's question is the builder's to answer once its review closed.
