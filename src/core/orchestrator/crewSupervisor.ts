@@ -1095,15 +1095,16 @@ export class CrewSupervisor {
   }
 
   /**
-   * Run the cut-off watch now (`IdleLadder.checkCutOffs`): the vault just
-   * recorded or cleared a cut-off, an account's switches or reading changed,
-   * or a computer that runs work said something new of its own sign-ins, so the Firstmate hears it and a held
-   * lane goes on without waiting for the tick.
+   * Run the cut-off watch now (`IdleLadder.checkCutOffs`), not at the tick: the vault just
+   * recorded or cleared a cut-off, an account's switches or reading changed, or a computer that
+   * runs work said something new of its own sign-ins, so the Firstmate hears it, a held lane goes
+   * on and an open card reads as its refusal now stands.
    */
   reconcileCutOffs(): void {
     this.hostOps.resumePendingStarts();
     this.placement.reconcileStartChecks();
     this.ladder.checkCutOffs();
+    this.turns.reviseGatewayCards();
   }
 
   /**

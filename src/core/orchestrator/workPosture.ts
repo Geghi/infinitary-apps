@@ -295,6 +295,7 @@ export class WorkPostures {
       // hold carries (threadWait.ts, heldWords).
       ...(cutOff.model && cutOff.limit === undefined ? { model: cutOff.model } : {}),
       ...(place ? { where: place.where } : {}),
+      ...(cutOff.gateway ? { gateway: cutOff.gateway } : {}),
     };
   }
 }
