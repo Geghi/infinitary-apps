@@ -1771,6 +1771,15 @@ A watch thread that fails or ends is opened again at the next look, which finds 
 A full copy's list of files walks the record in turns on the main thread, giving the rest of the home its turn after every 8 ms of work (`WALK_SLICE_MS`), so a computer that runs work never misses the home's answer to its ping while a large record is listed.
 A full copy and every look wait until that first list is whole: it then reads each file before a full copy does, so a change the watch missed after the full copy read a file still differs from the list at the next look.
 The home keeps the changes on its own disk, in `standby-stream/` beside the record and never part of it, until every copy has them, but never more than a full copy's size.
+The staged copies wait in the same folder,
+which the home clears as it starts,
+with a computer named to keep a copy or none,
+and as the last copy stops.
+A pack Git wrote is read-only and so is its staged copy on Windows,
+where only `removeTreeSync` (`src/core/removeWhole.ts`) removes it.
+What still refuses is logged and waits for the next start,
+so it never stops the first mate from starting,
+Stop keeping a copy or the quit.
 
 ### A full copy
 
