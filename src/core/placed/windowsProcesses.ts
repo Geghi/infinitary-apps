@@ -857,9 +857,10 @@ function jobMembers(job: Handle): number[] | null {
 
 /**
  * The Windows job objects the app makes in place of process groups: one for
- * each crewmate shell, each Claude crewmate's command, each heavy run and
- * each run of the Antigravity allowance read, led by the program the app put in it first. Every program a program in a
- * job starts is in the job too, after the program that started it ends; no
+ * each crewmate shell, each Claude crewmate's command, each task page's
+ * start, each heavy run and each run of the Antigravity allowance read, led
+ * by the program the app put in it first. Every program a program in a job
+ * starts is in the job too, after the program that started it ends; no
  * program in it may leave, since Git Bash's programs leave every job that
  * lets them. A job is named after its leader's number and birth (`jobName`),
  * so the app finds a heavy run's or a task program's job again after it
