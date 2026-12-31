@@ -61,6 +61,7 @@ See [Your other computers](/your-other-computers/).
   None runs until you press its **Turn on**, and a hook can stop a call or fail its result.
   If a hook's command or files change later, it shows **Changed**, and the version you turned on keeps running until you press **Turn on again**.
   Each file a command runs has a **Read** button that shows its text, and the row says hooks run on the computer that runs the crewmate, in its working copy.
+  A script that loads other files by a relative path has those kept and listed too, and a hook that loads something Infinitary has no kept copy of says so there, since it can fail and let calls go on unchecked.
   On a computer your organization manages, its hooks list first under **Set by your organization**, with where each was set; they run before yours on every model, whether or not Hooks is on, and you cannot change them.
   On a Claude crewmate, a hook that Claude Code's own managed settings also hold is left to Claude Code, which answers it by its own rules and runs it beside yours.
   If your organization runs only its own hooks, Hooks shows **Off** with where that was set, and yours stay off.

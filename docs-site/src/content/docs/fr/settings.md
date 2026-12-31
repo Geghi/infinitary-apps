@@ -61,6 +61,7 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
   Aucun ne s’exécute tant que vous n’appuyez pas sur son **Activer**, et un hook peut arrêter un appel ou faire échouer son résultat.
   Si la commande ou les fichiers d’un hook changent ensuite, il affiche **Modifié**, et la version que vous avez activée continue de s’exécuter jusqu’à ce que vous appuyiez sur **Réactiver**.
   Chaque fichier qu’une commande exécute a un bouton **Lire** qui affiche son texte, et la ligne indique que les hooks s’exécutent sur l’ordinateur qui exécute l’équipier, dans sa copie de travail.
+  Si un script charge d’autres fichiers par un chemin relatif, ils sont aussi gardés et listés, et un hook qui charge quelque chose dont Infinitary ne garde pas de copie l’indique à cet endroit, car il peut échouer et laisser passer des appels sans contrôle.
   Sur un ordinateur que gère votre organisation, ses hooks apparaissent d’abord sous **Définis par votre organisation**, avec l’endroit où chacun a été défini ; ils s’exécutent avant les vôtres sur tous les modèles, que Hooks soit activé ou non, et vous ne pouvez pas les modifier.
   Sur un équipier Claude, un hook que les réglages gérés de Claude Code contiennent aussi est laissé à Claude Code, qui y répond selon ses propres règles et l’exécute à côté des vôtres.
   Si votre organisation n’exécute que ses propres hooks, Hooks affiche **Désactivé** avec l’endroit où cela a été défini, et les vôtres restent désactivés.

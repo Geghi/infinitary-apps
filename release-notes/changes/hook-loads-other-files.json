@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "hook-loads-other-files",
+      "kind": "fix",
+      "area": "settings",
+      "title": "A hook whose script loads another file runs for your crew",
+      "body": "When you turn on a hook, Infinitary now also keeps the files its JavaScript loads by a relative path, and lists them for you to read. Before, such a hook failed on every crewmate call and stopped nothing, with no sign in Settings. A hook you turned on earlier says what it is missing under Settings, General, Hooks: press Turn on again there. A hook that loads something no copy can be kept of, such as a package, says so too.",
+      "noPicture": "The Hooks list keeps its look and gains one line of text.",
+      "docsSite": ["settings"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

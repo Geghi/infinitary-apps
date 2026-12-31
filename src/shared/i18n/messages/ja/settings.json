@@ -1371,6 +1371,7 @@
   "settingsHooksHideFile": "隠す",
   "settingsHooksIfIgnored": "Infinitary はこのフックの if ルール（{rule}）を読まないため、matcher が対象とするすべての呼び出しで実行されます。",
   "settingsHooksManagedOnly": "組織は自身のフックだけを実行するため、自分のフックとプロジェクトのフックはオフです。",
+  "settingsHooksMissing": "スクリプトが {files} を読み込みますが、Infinitary はそのコピーを保持していません。そのため、このフックは失敗し、呼び出しが確認されないまま進むことがあります。",
   "settingsHooksNone": "Claude Code のユーザー設定にも、プロジェクトの .claude の設定にもフックが見つかりません。",
   "settingsHooksNotRunEvent": "Infinitary が実行するのは、呼び出しの前後のフックだけです。",
   "settingsHooksNotRunLargeFile": "コマンドが 1 MiB を超えるファイルを指定しています。Infinitary はそのコピーを保持しません。",

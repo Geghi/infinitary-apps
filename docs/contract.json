@@ -173540,6 +173540,11 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "at": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096
                           }
                         },
                         "required": [
@@ -173572,6 +173577,12 @@
                             ]
                           }
                         ]
+                      }
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
                     },
                     "notRun": {
@@ -173696,6 +173707,11 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "at": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096
                           }
                         },
                         "required": [
@@ -173728,6 +173744,12 @@
                             ]
                           }
                         ]
+                      }
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
                     },
                     "fingerprint": {
@@ -174182,6 +174204,11 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "at": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096
                           }
                         },
                         "required": [
@@ -174214,6 +174241,12 @@
                             ]
                           }
                         ]
+                      }
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
                     },
                     "notRun": {
@@ -174338,6 +174371,11 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "at": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096
                           }
                         },
                         "required": [
@@ -174370,6 +174408,12 @@
                             ]
                           }
                         ]
+                      }
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
                     },
                     "fingerprint": {
@@ -247896,6 +247940,11 @@
                                 },
                                 "exec": {
                                   "type": "boolean"
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4096
                                 }
                               },
                               "required": [
@@ -248406,6 +248455,11 @@
                             },
                             "exec": {
                               "type": "boolean"
+                            },
+                            "at": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 4096
                             }
                           },
                           "required": [

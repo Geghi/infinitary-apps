@@ -61,6 +61,7 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
   Keiner läuft, bevor du sein **Einschalten** drückst, und ein Hook kann einen Aufruf stoppen oder sein Ergebnis als fehlgeschlagen werten.
   Ändern sich später Befehl oder Dateien eines Hooks, zeigt er **Geändert**, und die Version, die du eingeschaltet hast, läuft weiter, bis du **Wieder einschalten** drückst.
   Jede Datei, die ein Befehl ausführt, hat eine Schaltfläche **Lesen**, die ihren Text zeigt, und die Zeile sagt, dass Hooks auf dem Computer laufen, der das Crewmitglied ausführt, in seiner Arbeitskopie.
+  Lädt ein Skript andere Dateien über einen relativen Pfad, werden auch diese behalten und aufgelistet, und ein Hook, der etwas lädt, wovon Infinitary keine Kopie behalten hat, sagt das dort, denn er kann fehlschlagen und Aufrufe ungeprüft weiterlaufen lassen.
   Auf einem Computer, den deine Organisation verwaltet, stehen ihre Hooks zuerst unter **Von deiner Organisation festgelegt**, jeweils mit der Stelle, an der sie festgelegt wurden; sie laufen auf jedem Modell vor deinen, ob Hooks eingeschaltet ist oder nicht, und du kannst sie nicht ändern.
   Bei einem Claude-Crewmitglied bleibt ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, Claude Code überlassen: Es beantwortet ihn nach seinen eigenen Regeln und führt ihn neben deinen aus.
   Führt deine Organisation nur ihre eigenen Hooks aus, zeigt Hooks **Aus** mit der Stelle, an der das festgelegt wurde, und deine bleiben aus.

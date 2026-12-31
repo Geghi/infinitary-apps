@@ -36,7 +36,7 @@ export const HOOK_FILE_MAX_BYTES = 1024 * 1024;
 /** The longest command line a hook may have, in characters. */
 export const HOOK_COMMAND_MAX = 8192;
 
-/** A file a hook's command names, as its source names it, with the fingerprint of its bytes. */
+/** A file a hook's command names, or one its script loads by a relative path, with the fingerprint of its bytes. */
 export const hookFileSchema = z.object({
   /** The file's absolute path where it was found. */
   path: z.string().min(1).max(4096),
@@ -44,6 +44,12 @@ export const hookFileSchema = z.object({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   size: z.number().int().nonnegative(),
   exec: z.boolean(),
+  /**
+   * Its place among the hook's files, with `/` between folders, when one of
+   * them loads another by a relative path, so the copies run laid out as
+   * the source is.
+   */
+  at: z.string().min(1).max(4096).optional(),
 });
 export type HookFile = z.infer<typeof hookFileSchema>;
 
@@ -90,6 +96,11 @@ export const foundHookSchema = z.object({
   timeout: z.number().int().positive(),
   files: z.array(hookFileSchema),
   parts: z.array(hookPartSchema),
+  /**
+   * What its scripts load that has no kept copy, as they write it, so the
+   * hook can fail and stop nothing. Absent when every load has a copy.
+   */
+  missing: z.array(z.string()).optional(),
   /** Absent when it runs; otherwise why it does not. */
   notRun: hookNotRunSchema.optional(),
   /** What it holds now, which Turn on names, so the home refuses one that changed since it was shown. */
@@ -144,6 +155,8 @@ export const hookRunSchema = z.object({
       sha256: z.string().regex(/^[0-9a-f]{64}$/),
       name: z.string().min(1).max(255),
       exec: z.boolean(),
+      /** Its place among the hook's files, for one whose script loads another by a relative path (`hook-loaded-files.md`). */
+      at: z.string().min(1).max(4096).optional(),
     }),
   ),
 });

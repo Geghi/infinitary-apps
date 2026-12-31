@@ -1404,6 +1404,7 @@
   "settingsHooksHideFile": "Ausblenden",
   "settingsHooksIfIgnored": "Infinitary liest seine if-Regel {rule} nicht, deshalb läuft er bei jedem Aufruf, den sein Matcher abdeckt.",
   "settingsHooksManagedOnly": "Deine Organisation führt nur ihre eigenen Hooks aus, deshalb sind deine Hooks und die deiner Projekte aus.",
+  "settingsHooksMissing": "Sein Skript lädt {files}, wovon Infinitary keine Kopie behalten hat, also kann dieser Hook fehlschlagen und Aufrufe ungeprüft weiterlaufen lassen.",
   "settingsHooksNone": "Keine Hooks in deinen Claude-Code-Benutzereinstellungen oder den .claude-Einstellungen deiner Projekte gefunden.",
   "settingsHooksNotRunEvent": "Infinitary führt nur Hooks vor und nach einem Aufruf aus.",
   "settingsHooksNotRunLargeFile": "Sein Befehl nennt eine Datei über 1 MiB, von der Infinitary keine Kopie behält.",

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { userHookScript, userHooksHome, writeUserHookScript } from "./hooksFixtures";
@@ -104,6 +105,41 @@ test("Hooks lists exactly what would run, runs nothing until Turn on, and shows 
       expect((await pre())?.approved).toBeUndefined();
       expect((await pre())?.hook.files[0]?.sha256).not.toBe(before);
     });
+  } finally {
+    await app.close();
+  }
+});
+
+// SCR-65: a hook whose script loads something no copy is kept of fails and
+// stops nothing, so its row says so before and after the person turns it on.
+test("a hook whose script loads a file with no kept copy says so in its row", async () => {
+  const app = await launchApp({
+    withMockProvider: true,
+    prepareHome: (home) =>
+      userHooksHome(() => {
+        const script = join(home, ".claude", "hooks", "block-env-read.js");
+        writeFileSync(script, "require('../../.codex/hooks/protect-env.cjs');\n");
+        return {
+          PreToolUse: [
+            { matcher: "Bash|Read", hooks: [{ type: "command", command: `node ${script}` }] },
+          ],
+        };
+      })(home),
+  });
+  try {
+    const { page } = app;
+    const row = settingRow(page, "hooks");
+    const guard = row.locator("[data-hook]");
+    const words = m.settingsHooksMissing({ files: "../../.codex/hooks/protect-env.cjs" });
+    await openGeneral(page, app.app);
+    await pressKey(row.getByRole("switch", { name: m.settingsHooks() }), "Space");
+    await expect(guard.locator("[data-hook-missing]")).toHaveText(words);
+    await pressKey(
+      guard.getByRole("button", { name: m.settingsHooksTurnOn(), exact: true }),
+      "Enter",
+    );
+    await expect(guard).toHaveAttribute("data-hook-state", "on");
+    await expect(guard.locator("[data-hook-missing]")).toHaveText(words);
   } finally {
     await app.close();
   }

@@ -1437,6 +1437,7 @@
   "settingsHooksHideFile": "Masquer",
   "settingsHooksIfIgnored": "Infinitary ne lit pas sa règle if, {rule} : il s’exécute donc à chaque appel que couvre son matcher.",
   "settingsHooksManagedOnly": "Votre organisation n’exécute que ses propres hooks, les vôtres et ceux de vos projets sont donc désactivés.",
+  "settingsHooksMissing": "Son script charge {files}, dont Infinitary ne garde pas de copie, donc ce hook peut échouer et laisser passer des appels sans contrôle.",
   "settingsHooksNone": "Aucun hook trouvé dans vos réglages utilisateur Claude Code ni dans les réglages .claude de vos projets.",
   "settingsHooksNotRunEvent": "Infinitary n’exécute que les hooks placés avant et après un appel.",
   "settingsHooksNotRunLargeFile": "Sa commande nomme un fichier de plus de 1 Mio, dont Infinitary ne garde pas de copie.",

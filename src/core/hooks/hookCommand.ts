@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, posix, resolve, sep, win32 } from "node:path";
 import { HOOK_FILE_MAX_BYTES, type HookFile, type HookPart } from "@shared/hooks";
 import { hostPlatform } from "../platform";
+import { loadedFiles, placesIn } from "./hookLoads";
 
 /**
  * The files a hook's command line names, and the line with each replaced by
@@ -163,18 +164,67 @@ function readFile(path: string): { data: Buffer; exec: boolean } | "large" | und
   }
 }
 
-/** The files a command names and its parts, each file read now. */
+const slashed = (path: string) => (sep === "\\" ? path.replaceAll("\\", "/") : path);
+
+function real(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+}
+
+type KeptFile = HookFile & { data: Buffer };
+
+/**
+ * `named` with each file they load by a relative path under the home or the
+ * project's folder, each at its place among them, and what they load that
+ * no copy is kept of. Node reads a script's relative paths from where its
+ * links lead, so places come from real paths.
+ */
+function withLoaded(
+  named: readonly KeptFile[],
+  places: HookPlaces,
+): { files: KeptFile[]; missing: string[] } {
+  const folders = [places.home, ...(places.project !== undefined ? [places.project] : [])].map(
+    real,
+  );
+  const scripts = named.map((file) => ({ ...file, at: slashed(real(file.path)) }));
+  const { loaded, missing, linked } = loadedFiles(scripts, (at) => {
+    const path = resolve(at);
+    if (!folders.some((folder) => under(path, folder))) return undefined;
+    const read = readFile(path);
+    return read && read !== "large" ? { at, ...read } : undefined;
+  });
+  if (!linked) return { files: [...named], missing };
+  const at = placesIn([...scripts, ...loaded].map((file) => file.at));
+  const files = [
+    ...named,
+    ...loaded.map((file) => ({
+      path: resolve(file.at),
+      sha256: sha256(file.data),
+      size: file.data.length,
+      exec: file.exec,
+      data: file.data,
+    })),
+  ];
+  return { files: files.map((file, index) => ({ ...file, at: at[index] })), missing };
+}
+
+/** The files a command names and those they load, and its parts, each file read now. */
 export function hookCommandFiles(
   command: string,
   places: HookPlaces,
 ): {
-  files: (HookFile & { data: Buffer })[];
+  files: KeptFile[];
   parts: HookPart[];
   large: boolean;
+  /** What the files load that has no kept copy, as they write it. */
+  missing: string[];
   /** A word names a file from the project's folder that has no kept copy, so it would run from the working copy. */
   unkept: boolean;
 } {
-  const files: (HookFile & { data: Buffer })[] = [];
+  const files: KeptFile[] = [];
   const parts: HookPart[] = [];
   let large = false;
   let unkept = false;
@@ -206,7 +256,7 @@ export function hookCommandFiles(
     at = start + word.length;
   }
   if (at < command.length) parts.push(command.slice(at));
-  return { files, parts, large, unkept };
+  return { ...withLoaded(files, places), parts, large, unkept };
 }
 
 /**

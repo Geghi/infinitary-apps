@@ -1470,6 +1470,7 @@
   "settingsHooksHideFile": "Skrýt",
   "settingsHooksIfIgnored": "Aplikace Infinitary nečte jeho pravidlo if ({rule}), takže se spouští při každém volání, na které se vztahuje jeho matcher.",
   "settingsHooksManagedOnly": "Vaše organizace spouští jen své vlastní hooky, takže vaše hooky a hooky vašich projektů jsou vypnuté.",
+  "settingsHooksMissing": "Jeho skript načítá {files}, ale aplikace Infinitary si kopii neuchovala, takže tento hook může selhat a pustit volání dál bez kontroly.",
   "settingsHooksNone": "Ve vašich uživatelských nastaveních Claude Code ani v nastaveních .claude vašich projektů nebyly nalezeny žádné hooky.",
   "settingsHooksNotRunEvent": "Infinitary spouští jen hooky před voláním a po něm.",
   "settingsHooksNotRunLargeFile": "Jeho příkaz uvádí soubor větší než 1 MiB, jehož kopii si aplikace Infinitary neuchovává.",

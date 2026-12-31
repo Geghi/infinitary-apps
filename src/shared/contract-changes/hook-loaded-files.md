@@ -1,0 +1,4 @@
+A file of a crewmate's hook in `hooks` (`personal-hooks.md`) may carry `at`, its place among the hook's files, when a script the hook runs loads another file by a relative path (docs/hooks.md, "Files a script loads").
+Such a computer runs the hook from a folder that holds a copy of each file at its place, and stops the call when the set it keeps lacks any of them.
+The home sends no message to a computer without the change while the task has such a hook turned on, since the script would fail there and stop nothing, so the task waits there until that computer updates.
+`inf:settings:hooks:get` and `inf:settings:hooks:change` list each loaded file among a hook's `files`, and answer `missing` for a hook whose scripts load something no copy is kept of; an older view shows the files and not `missing`.

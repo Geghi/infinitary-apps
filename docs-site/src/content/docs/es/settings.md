@@ -61,6 +61,7 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
   Ninguno se ejecuta hasta que presionas su **Activar**, y un hook puede detener una llamada o dar su resultado por fallido.
   Si el comando o los archivos de un hook cambian después, muestra **Cambiado**, y la versión que activaste se sigue ejecutando hasta que presionas **Volver a activar**.
   Cada archivo que ejecuta un comando tiene un botón **Leer** que muestra su texto, y la fila indica que los hooks se ejecutan en la computadora que ejecuta al tripulante, en su copia de trabajo.
+  Si un script carga otros archivos con una ruta relativa, también se guardan y aparecen en la lista, y un hook que carga algo de lo que Infinitary no guarda copia lo indica ahí, porque puede fallar y dejar pasar llamadas sin revisar.
   En una computadora que gestiona tu organización, sus hooks aparecen primero en **Establecidos por tu organización**, con dónde se estableció cada uno; se ejecutan antes que los tuyos en cualquier modelo, esté Hooks activado o no, y no puedes cambiarlos.
   En un tripulante de Claude, un hook que también tienen los ajustes administrados de Claude Code queda en manos de Claude Code, que lo responde según sus propias reglas y lo ejecuta junto a los tuyos.
   Si tu organización solo ejecuta sus propios hooks, Hooks muestra **Desactivado** con dónde se estableció, y los tuyos siguen desactivados.

@@ -117,7 +117,13 @@ export function readHooksKey(
                 home: from.home,
                 ...(from.project ? { project: from.project.path } : {}),
               })
-            : { files: [], parts: command ? [command] : [], large: false, unkept: false };
+            : {
+                files: [],
+                parts: command ? [command] : [],
+                large: false,
+                unkept: false,
+                missing: [],
+              };
         const notRun: HookNotRun | undefined = !(HOOK_EVENTS as readonly string[]).includes(event)
           ? "event"
           : type !== "command"
@@ -156,6 +162,7 @@ export function readHooksKey(
           files: read.files.map(({ data: _data, ...file }) => file),
           parts: read.parts,
           data: read.files.map((file) => file.data),
+          ...(read.missing.length > 0 ? { missing: read.missing } : {}),
           ...(notRun ? { notRun } : {}),
         });
       }

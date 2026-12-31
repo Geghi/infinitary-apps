@@ -91,6 +91,34 @@ case "$input" in
 esac
 exit 0`;
 
+/**
+ * A person's guard on `.env` files in two parts, as Claude Code and Codex
+ * share one: each script loads the other by a path relative to itself.
+ */
+function envGuard(): { command: string; guard: string; shared: string } {
+  const guard = join(home, ".claude", "hooks", "block-env-read.js");
+  const shared = join(home, ".codex", "hooks", "protect-env.cjs");
+  mkdirSync(join(home, ".codex", "hooks"), { recursive: true });
+  writeFileSync(
+    guard,
+    `const { reason } = require('../../.codex/hooks/protect-env.cjs');
+const touchesEnv = (input) => /\\.env\\b/.test(input.command ?? input.file_path ?? '');
+module.exports = { touchesEnv };
+if (require.main === module) {
+  const { tool_input: input } = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+  if (touchesEnv(input)) { console.error(reason); process.exit(2); }
+}
+`,
+  );
+  writeFileSync(
+    shared,
+    `const envHook = () => require('../../.claude/hooks/block-env-read.js');
+module.exports = { reason: 'environment files are protected', blocked: (input) => envHook().touchesEnv(input) };
+`,
+  );
+  return { command: `node ${guard}`, guard, shared };
+}
+
 async function turnOnFirst(hooks: HomeHooks): Promise<void> {
   await hooks.change({ kind: "enabled", enabled: true });
   const [row] = (await hooks.view()).rows;
@@ -369,6 +397,87 @@ describe("a person's hook", () => {
       { content: [] },
     );
     expect(after.fail?.words).toContain("type check failed: 3 errors");
+  });
+
+  // SCR-65: a guard whose script loads another file failed on every crewmate
+  // call from its kept copy, which exits 1 and stops nothing.
+  it("runs a script that loads another file by a relative path, from kept copies of both", async () => {
+    const { command, guard, shared } = envGuard();
+    const hooks = store({
+      PreToolUse: [{ matcher: "Bash|Read", hooks: [{ type: "command", command }] }],
+    });
+    await turnOnFirst(hooks);
+    const [row] = (await hooks.view()).rows;
+    expect(row?.state).toBe("on");
+    expect(row?.hook.files.map((file) => file.path)).toEqual([guard, realpathSync(shared)]);
+    expect(row?.hook.missing).toBeUndefined();
+    // Only the copies run: neither source is read again.
+    rmSync(guard);
+    rmSync(shared);
+    const stopped = await beforeCall(crewHooks(hooks), "claude", work, "Bash", {
+      command: "cat .env",
+    });
+    expect(stopped.stop?.answer).toBe("deny");
+    expect(stopped.stop?.words).toContain("environment files are protected");
+    const passed = await beforeCall(crewHooks(hooks), "claude", work, "Bash", { command: "ls" });
+    expect(passed).toEqual({ notes: [] });
+  });
+
+  it("stops the call when the copy of a file its script loads is gone", async () => {
+    const { command } = envGuard();
+    const hooks = store({
+      PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command }] }],
+    });
+    await turnOnFirst(hooks);
+    rmSync(join(hooks.copies(), saved.approved[0]?.files[1]?.sha256 ?? "none"), {
+      recursive: true,
+    });
+    const ran = await beforeCall(crewHooks(hooks), "claude", work, "Bash", { command: "ls" });
+    expect(ran.stop?.answer).toBe("deny");
+    expect(ran.stop?.words).toContain("protect-env.cjs");
+  });
+
+  it("names what an approved copy loads that was not kept with it, until turned on again", async () => {
+    const { command } = envGuard();
+    const hooks = store({
+      PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command }] }],
+    });
+    await turnOnFirst(hooks);
+    // As approved before a loaded file was kept: the script alone, by another fingerprint.
+    saved = {
+      ...saved,
+      approved: saved.approved.map((hook) => ({
+        ...hook,
+        fingerprint: "approved-before",
+        files: hook.files.slice(0, 1).map(({ at: _at, ...file }) => file),
+      })),
+    };
+    const [row] = (await hooks.view()).rows;
+    expect(row?.state).toBe("changed");
+    expect(row?.approved?.missing).toEqual(["../../.codex/hooks/protect-env.cjs"]);
+    if (!row) throw new Error("no row");
+    await hooks.change({ kind: "on", id: row.hook.id, fingerprint: row.hook.fingerprint });
+    expect((await hooks.view()).rows[0]).toMatchObject({ state: "on" });
+    expect((await hooks.view()).rows[0]?.hook.missing).toBeUndefined();
+  });
+
+  it("names a package and a missing file its script loads, which no copy is kept of", async () => {
+    const guard = join(home, ".claude", "hooks", "guard.mjs");
+    writeFileSync(
+      guard,
+      `import { readFileSync } from "node:fs";
+import {
+  parse,
+} from "shell-quote";
+// import "./retired.mjs";
+export { rules } from "./rules.mjs";
+`,
+    );
+    const hooks = store({
+      PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: `node ${guard}` }] }],
+    });
+    await hooks.change({ kind: "enabled", enabled: true });
+    expect((await hooks.view()).rows[0]?.hook.missing).toEqual(["shell-quote", "./rules.mjs"]);
   });
 
   it("drops a turned-off hook's copy", async () => {

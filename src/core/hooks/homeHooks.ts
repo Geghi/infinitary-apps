@@ -32,17 +32,18 @@ import {
 } from "@shared/managedPolicy";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
 import { keptCopyPath } from "./hookCommand";
+import { loadedFiles } from "./hookLoads";
 import { type FoundHookFiles, findHooks, type HookProject } from "./hookSources";
 import { organizationRows, organizationRuns } from "./organizationHooks";
 
 /**
  * The one writer of the person's hooks on the home (docs/hooks.md): the
  * Hooks switch, the copy of each hook the person turned on, and the hooks
- * written in Settings. Turning a hook on keeps a copy of its command and of
- * each file it names, under `files/<sha256>/<name>`; only those copies run,
- * so a source changed since shows as Changed and the approved copy keeps
- * running until the person turns the new one on. The administrator's
- * hooks come from the managed policy, never from here, and
+ * written in Settings. Turning a hook on keeps a copy of its command, of
+ * each file it names and of each file those load by a relative path, under
+ * `files/<sha256>/<name>`; only those copies run, so a source changed since
+ * shows as Changed and the approved copy keeps running until the person
+ * turns the new one on. The administrator's hooks come from the managed policy, never from here, and
  * `allowManagedHooksOnly` leaves the person's off and unchangeable.
  */
 
@@ -86,6 +87,7 @@ export function hookRunOf(hook: ApprovedHook): HookRun {
       sha256: file.sha256,
       name: basename(file.path),
       exec: file.exec,
+      ...(file.at !== undefined ? { at: file.at } : {}),
     })),
   };
 }
@@ -170,9 +172,28 @@ export class HomeHooks {
     return this.viewOf(await this.found());
   }
 
+  /** An approved hook with what its kept copies load that was not kept with them. */
+  private withMissing({ missing: _missing, ...hook }: ApprovedHook): ApprovedHook {
+    const files = hook.files.flatMap((file) => {
+      try {
+        const path = keptCopyPath(this.options.copies, {
+          sha256: file.sha256,
+          name: basename(file.path),
+        });
+        return [{ at: file.at ?? file.path, data: readFileSync(path), exec: file.exec }];
+      } catch {
+        // A copy that is gone stops the call it covers, with words of its own.
+        return [];
+      }
+    });
+    const { missing } = loadedFiles(files, () => undefined);
+    return missing.length > 0 ? { ...hook, missing } : hook;
+  }
+
   private viewOf(found: readonly FoundHookFiles[]): HooksView {
     const saved = this.options.saved.get();
-    const approved = new Map(saved.approved.map((hook) => [hook.id, hook]));
+    const approvedHooks = saved.approved.map((hook) => this.withMissing(hook));
+    const approved = new Map(approvedHooks.map((hook) => [hook.id, hook]));
     const rows: HookRow[] = found.map(({ data: _data, ...hook }) => {
       const kept = approved.get(hook.id);
       if (!kept) return { hook, state: "off" };
@@ -181,7 +202,7 @@ export class HomeHooks {
         : { hook, state: "changed", approved: kept };
     });
     const ids = new Set(found.map((hook) => hook.id));
-    for (const kept of saved.approved)
+    for (const kept of approvedHooks)
       if (!ids.has(kept.id)) {
         const { approvedAt: _at, ...hook } = kept;
         rows.push({ hook, state: "removed", approved: kept });

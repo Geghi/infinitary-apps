@@ -1,5 +1,8 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { chmod, copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import type { HookRun } from "@shared/hooks";
 import { hostEnv, withTaskGitKey } from "../hostEnv";
 import { processRoots } from "../placed/processRoots";
@@ -41,25 +44,56 @@ export async function runHook(
 ): Promise<HookEnd> {
   if (hook.refuse !== undefined) return { ran: false, why: "start", detail: hook.refuse };
   const root = context.copies;
-  const missing: string[] = [];
-  const line = runLine(
-    hook.parts,
-    (index) => {
-      const file = hook.files[index];
-      if (!file || !root) {
-        missing.push(file?.name ?? String(index));
-        return undefined;
+  const copies = hook.files.map((file) => (root ? keptCopyPath(root, file) : undefined));
+  const missing = hook.files.filter((_, index) => {
+    const path = copies[index];
+    return path === undefined || !existsSync(path);
+  });
+  if (missing.length > 0)
+    return { ran: false, why: "copy", detail: missing.map((file) => file.name).join(", ") };
+  if (hook.files.every((file) => file.at === undefined))
+    return runCopies(hook, copies, input, context);
+  // Copies are kept by fingerprint, so scripts that load each other by a
+  // relative path run from a folder that holds them where their source does.
+  let folder: string | undefined;
+  try {
+    folder = await mkdtemp(join(tmpdir(), "infinitary-hook-"));
+    const placed: (string | undefined)[] = [];
+    for (const [index, file] of hook.files.entries()) {
+      const copy = copies[index];
+      if (file.at === undefined || copy === undefined) {
+        placed.push(copy);
+        continue;
       }
-      const path = keptCopyPath(root, file);
-      if (!existsSync(path)) {
-        missing.push(file.name);
-        return undefined;
-      }
-      return path;
-    },
-    context.platform,
-  );
-  if (line === undefined) return { ran: false, why: "copy", detail: missing.join(", ") };
+      const path = join(folder, file.at);
+      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+      await copyFile(copy, path);
+      await chmod(path, file.exec ? 0o700 : 0o600);
+      placed.push(path);
+    }
+    return await runCopies(hook, placed, input, context);
+  } catch (caught) {
+    return {
+      ran: false,
+      why: "start",
+      detail: caught instanceof Error ? caught.message : String(caught),
+    };
+  } finally {
+    // A folder Windows still holds is left to the system's own clean-up: the hook's answer stands.
+    if (folder !== undefined)
+      await rm(folder, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
+  }
+}
+
+/** Runs the hook's line with `copies` in place of its files. */
+async function runCopies(
+  hook: HookRun,
+  copies: readonly (string | undefined)[],
+  input: Record<string, unknown>,
+  context: HookRunContext,
+): Promise<HookEnd> {
+  const line = runLine(hook.parts, (index) => copies[index], context.platform);
+  if (line === undefined) return { ran: false, why: "copy", detail: hook.name };
   const platform = context.platform ?? hostPlatform();
   const windows = platform === "win32";
   // A hook runs for its task, so its git pushes as the task's shell would.

@@ -12,7 +12,7 @@ Turned on, it lists every hook found, each with:
 
 - when it runs, before or after a call, and which calls it covers on every model, read from its matcher;
 - its exact command;
-- each file the command names, with the first 16 hex characters of the SHA-256 of its bytes and a Read button that shows its text, as the source holds it at that fingerprint or as its kept copy (`inf:settings:hooks:file`);
+- each file the command names, and each file those load by a relative path, with the first 16 hex characters of the SHA-256 of its bytes and a Read button that shows its text, as the source holds it at that fingerprint or as its kept copy (`inf:settings:hooks:file`);
 - its time limit, its own or 60 seconds, at most 10 minutes;
 - where it was found.
 
@@ -38,11 +38,23 @@ Plugin hooks never reach a crewmate.
 
 Turning a hook on keeps a copy of its command and of each file its command names (`HomeHooks`, `src/core/hooks/homeHooks.ts`, the one writer, under `userData/hooks/files/<sha256>/<name>`).
 A file counts when a word of the command, quotes taken off, names a regular file under the home folder or the project's folder, directly or through `~`, `$HOME` or `$CLAUDE_PROJECT_DIR` (`hookCommandFiles`, `src/core/hooks/hookCommand.ts`).
-The command that runs names each kept copy in place of the file; what the named programs read when they run is not kept.
+The command that runs names each kept copy in place of the file; what the named programs read when they run is not kept, except the files a script loads (below).
 Only kept copies run.
 A source that changed since, in its command, matcher, time limit or any file's bytes, shows Changed beside the approved copy, which keeps running until the person presses Turn on again; a hook no longer found shows Removed and keeps running until turned off.
 Turn on names the fingerprint of what the person saw, and the home refuses it when the source changed since.
 The kept copies cross with the record in a home move and stream to each computer that keeps a copy of it (`RECORD_ROOTS`, [devices](devices.md)).
+
+### Files a script loads
+
+A JavaScript or TypeScript file a command names may load others by a path relative to itself, with `require("./x")`, `import` or `export ... from`.
+Turning the hook on keeps a copy of each of those too, and of what they load in turn, up to 64 files, when it sits under the home folder or the project's folder (`loadedFiles`, `src/core/hooks/hookLoads.ts`).
+Each is listed, fingerprinted and approved as a file the command names is, so a change to it shows Changed.
+Copies are kept by fingerprint, so such a hook runs from a temporary folder that holds each copy at its place (`at`) among the others (`runHook`), removed once the hook ends.
+
+A script may load something no copy is kept of: a file that is missing, over 1 MiB, outside those folders or past the 64, or a package from `node_modules`.
+The hook can still be turned on, and its row names what is missing and says the hook can fail and let calls go on unchecked, since a script that fails to load exits 1, which stops nothing ("Answers").
+The approved copy is read the same way, so a copy approved without a file it loads says so until the person presses Turn on again.
+Only a path written as plain text is seen: one a script works out as it runs, such as `require(join(__dirname, "x"))`, and what a shell or Python script reads beside itself, has neither a copy nor a line in the row.
 
 ### Paths on Windows
 
@@ -168,7 +180,7 @@ A program that is there but cannot start, such as a damaged one, answers exit 1 
 The approved copies travel in the personal set under `.infinitary-hooks/<sha256>/<name>` ([personal resources](personal-resources.md), "One set, kept on each computer"), sent while Hooks is on, whether or not the personal instructions and skills are.
 Each prompt carries the task's turned-on hooks as they stand (`hooks`, `personal-hooks` contract change), and the computer runs them from the set it keeps.
 A copy the computer does not keep yet stops the call it covers, with words saying so.
-A computer without the change is sent no message while the task has a hook turned on, so the task waits there until it updates (`hooksRefusal`); one without the `organization-hooks` change waits the same way while the task has an organization's hook.
+A computer without the change is sent no message while the task has a hook turned on, so the task waits there until it updates (`hooksRefusal`); one without the `organization-hooks` change waits the same way while the task has an organization's hook, and one without `hook-loaded-files` while the task has a hook whose script loads other files.
 An administrator's policy that keeps personal resources off a computer keeps the copies off too, so a covered call stops there.
 
 ## Cost

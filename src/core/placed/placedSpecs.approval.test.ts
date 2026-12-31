@@ -8,6 +8,7 @@ import {
   ACTION_GATE,
   approvalRefusal,
   CREW_APPROVAL,
+  HOOK_LOADED_FILES,
   hooksRefusal,
   ORGANIZATION_HOOKS,
   PERSONAL_HOOKS,
@@ -87,6 +88,23 @@ describe("a computer that cannot run the person's hooks", () => {
     expect(refusal?.stillRequired?.()).toBe(true);
     on = [];
     expect(refusal?.stillRequired?.()).toBe(false);
+  });
+
+  // SCR-65: without the change the script fails to load its other file there and stops nothing.
+  it("is refused a hook whose script loads another file until it can lay the copies out", () => {
+    const copy = { sha256: "a".repeat(64), exec: false };
+    const loads: HookRun = {
+      ...GUARD,
+      parts: ["node ", { file: 0 }],
+      files: [
+        { ...copy, name: "block-env-read.js", at: ".claude/hooks/block-env-read.js" },
+        { ...copy, name: "protect-env.cjs", at: ".codex/hooks/protect-env.cjs" },
+      ],
+    };
+    const spec = { hooks: { runs: () => [loads], context: { copies: undefined, owner: "t" } } };
+    const before = hooksRefusal(spec, "work-mac", (change) => change === PERSONAL_HOOKS);
+    expect(before?.change).toBe(HOOK_LOADED_FILES);
+    expect(hooksRefusal(spec, "work-mac", () => true)).toBe(undefined);
   });
 
   it("is not refused with no hook on, or once it lists the change", () => {

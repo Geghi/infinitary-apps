@@ -266,8 +266,12 @@ const MONO_BLOCK = {
 
 const QUIET = { fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT } as const;
 
-/** What a hook runs: its command, each file it names with its fingerprint and a way to read it, and its time limit. */
-function HookRuns({ hook }: { hook: Pick<FoundHook, "id" | "command" | "files" | "timeout"> }) {
+/** What a hook runs: its command, each file it names or loads with its fingerprint and a way to read it, what it loads that has no copy, and its time limit. */
+function HookRuns({
+  hook,
+}: {
+  hook: Pick<FoundHook, "id" | "command" | "files" | "missing" | "timeout">;
+}) {
   return (
     <>
       <div style={MONO_BLOCK} data-hook-command="">
@@ -276,6 +280,11 @@ function HookRuns({ hook }: { hook: Pick<FoundHook, "id" | "command" | "files" |
       {hook.files.map((file) => (
         <HookFileLine key={file.path} id={hook.id} file={file} />
       ))}
+      {hook.missing?.length ? (
+        <div style={{ ...QUIET, color: "var(--warn)" }} data-hook-missing="">
+          {m.settingsHooksMissing({ files: hook.missing.join(", ") })}
+        </div>
+      ) : null}
       <div style={QUIET}>{m.settingsHooksTimeLimit({ seconds: String(hook.timeout) })}</div>
     </>
   );
@@ -386,7 +395,7 @@ function HookEntry({
         {hook.notRun ? (
           <Badge tone="neutral">{m.settingsHooksStateNotRun()}</Badge>
         ) : (
-          <Badge tone={STATE_TONE[state]} dot={state === "on"}>
+          <Badge tone={hook.missing?.length ? "warn" : STATE_TONE[state]} dot={state === "on"}>
             {hookStateWords(state)}
           </Badge>
         )}

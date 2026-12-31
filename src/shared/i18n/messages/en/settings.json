@@ -1404,6 +1404,7 @@
   "settingsHooksHideFile": "Hide",
   "settingsHooksIfIgnored": "Infinitary does not read its if rule, {rule}, so it runs on every call its matcher covers.",
   "settingsHooksManagedOnly": "Your organization runs only its own hooks, so yours and your projects' hooks are off.",
+  "settingsHooksMissing": "Its script loads {files}, which Infinitary has no kept copy of, so this hook can fail and let calls go on unchecked.",
   "settingsHooksNone": "No hooks found in your Claude Code user settings or your projects' .claude settings.",
   "settingsHooksNotRunEvent": "Infinitary runs only hooks before and after a call.",
   "settingsHooksNotRunLargeFile": "Its command names a file over 1 MiB, which Infinitary does not keep a copy of.",

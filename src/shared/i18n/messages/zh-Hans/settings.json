@@ -1371,6 +1371,7 @@
   "settingsHooksHideFile": "隐藏",
   "settingsHooksIfIgnored": "Infinitary 不读取它的 if 规则（{rule}），因此它会在其 matcher 覆盖的每次调用时运行。",
   "settingsHooksManagedOnly": "你的组织只运行它自己的钩子，所以你的钩子和你的项目的钩子都已关闭。",
+  "settingsHooksMissing": "它的脚本会加载 {files}，但 Infinitary 没有保留其副本，因此这个钩子可能会失败，让调用未经检查就继续。",
   "settingsHooksNone": "在你的 Claude Code 用户设置和项目的 .claude 设置中都没有找到钩子。",
   "settingsHooksNotRunEvent": "Infinitary 只运行调用前后的钩子。",
   "settingsHooksNotRunLargeFile": "它的命令指定了一个超过 1 MiB 的文件，Infinitary 不会保留其副本。",

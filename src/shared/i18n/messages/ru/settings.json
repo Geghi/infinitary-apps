@@ -1470,6 +1470,7 @@
   "settingsHooksHideFile": "Скрыть",
   "settingsHooksIfIgnored": "Infinitary не читает его правило if ({rule}), поэтому он запускается при каждом вызове, который охватывает его matcher.",
   "settingsHooksManagedOnly": "Ваша организация запускает только свои хуки, поэтому ваши хуки и хуки ваших проектов выключены.",
+  "settingsHooksMissing": "Его скрипт загружает {files}, но Infinitary не хранит копию, поэтому этот хук может завершиться ошибкой и пропускать вызовы без проверки.",
   "settingsHooksNone": "В ваших пользовательских настройках Claude Code и в настройках .claude ваших проектов хуков не найдено.",
   "settingsHooksNotRunEvent": "Infinitary запускает только хуки до и после вызова.",
   "settingsHooksNotRunLargeFile": "Его команда называет файл больше 1 МиБ, копию которого Infinitary не хранит.",
