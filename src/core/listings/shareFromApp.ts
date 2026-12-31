@@ -34,7 +34,7 @@ export function shareMarker({ kind, id }: ShareItem): string {
 /** Beside an item's share marker on a task asked to take its listing back. */
 export const TAKE_BACK_MARKER = "share-ask:take-back";
 
-type ShareParts = {
+export type ShareParts = {
   items: ShareHost["items"];
   runbooks: Pick<Runbooks, "list">;
   tasks: Pick<TaskService, "listLive" | "markersFinding" | "replaceMarkers" | "markersOf" | "get">;

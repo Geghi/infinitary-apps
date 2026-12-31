@@ -454,8 +454,7 @@ const REFUSALS: Readonly<
   "cards.done": (s, facts) =>
     cardRefusal(s) ?? (facts.answerDoneReady ? null : m.refuseThisCardHasNoDoneOrGot()),
   "cards.share-version": (s, facts) =>
-    cardRefusal(s) ??
-    (facts.shareVersionReady ? null : m.refuseThisCardHasNoNewVersion()),
+    cardRefusal(s) ?? (facts.shareVersionReady ? null : m.refuseThisCardHasNoNewVersion()),
   "cards.decline": (s, facts) =>
     cardRefusal(s) ?? (facts.declineReady ? null : m.refuseThisCardHasNoWayToSay()),
   "cards.maximize": cardRefusal,

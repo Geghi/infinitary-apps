@@ -1,3 +1,5 @@
+import type { ShareRequest, ShareStart } from "@shared/listingShare";
+import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import type { GithubGatewayService } from "../orchestrator/githubGateway";
 import type { Ticker } from "../orchestrator/ticker";
 import type { AppPaths } from "../paths";
@@ -6,6 +8,7 @@ import { NewVersionOffers } from "./newVersionOffers";
 import type { ShareHost } from "./shareCommand";
 import { SharedCopies, type SharedCopiesParts } from "./sharedCopies";
 import { SharedCopyStore } from "./sharedCopyStore";
+import { type ShareParts, startShare } from "./shareFromApp";
 
 /** The public list as the plugins hold it: as last read, or asked for again. */
 type Listed = Pick<SharedCopiesParts, "held" | "facts"> & {
@@ -24,22 +27,28 @@ export function homeSharedCopies({
   db,
   paths,
   shareHost,
+  runbooks,
   githubGateway,
   tasks,
   ticker,
-  redrawCards,
+  crew,
 }: {
   db: ConstructorParameters<typeof SharedCopyStore>[0];
   paths: Pick<AppPaths, "personalWorkspaceDir" | "personalCacheDir">;
   shareHost: ShareHost;
+  runbooks: ShareParts["runbooks"];
   githubGateway: Pick<GithubGatewayService, "shareSent">;
-  tasks: SharedCopiesParts["tasks"] & Pick<TaskService, "onChange" | "eventsOfKinds">;
+  tasks: SharedCopiesParts["tasks"] &
+    ShareParts["tasks"] &
+    Pick<TaskService, "onChange" | "eventsOfKinds">;
   ticker: Pick<Ticker, "now" | "register">;
-  /** Draws the open cards again; the stack is built after this. */
-  redrawCards: () => void;
+  /** Built after this, and asked only once the home runs. */
+  crew: () => Pick<CrewSupervisor, "cards" | "intake">;
 }): {
   sharedCopies: SharedCopies;
   newVersions: NewVersionOffers;
+  /** The press of Share, from Settings or a card. */
+  startShare: (item: ShareRequest) => Promise<ShareStart>;
   start: (listings: Listed) => void;
 } {
   let listed: Listed = {
@@ -63,7 +72,7 @@ export function homeSharedCopies({
     ahead: () => sharedCopies.ahead(),
     tasks,
     relist: () => listed.view(true),
-    redraw: redrawCards,
+    redraw: () => crew().cards.scheduleBroadcast(),
   });
   tasks.onChange((change) => newVersions.heard(change));
   githubGateway.shareSent = (share, at) => sharedCopies.sent(share, at);
@@ -77,6 +86,15 @@ export function homeSharedCopies({
   return {
     sharedCopies,
     newVersions,
+    startShare: (item) =>
+      startShare(item, {
+        items: shareHost.items,
+        runbooks,
+        tasks,
+        intake: crew().intake,
+        linkedShare: (own) => sharedCopies.linkedShare(own),
+        cardTitle: (id) => crew().cards.get(id)?.title,
+      }),
     start: (listings) => {
       listed = listings;
       void sharedCopies
