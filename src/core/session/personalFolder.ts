@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { access, constants, readdir, stat } from "node:fs/promises";
-import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { PersonalSourceRefusalWhy } from "@shared/personalSource";
-import { realPath } from "../claude/claudePlugins";
 import { OWN_FOLDER_PREFIX } from "../claude/claudeTranscript";
 import type { ProjectInstructions } from "./projectResources";
 
@@ -31,8 +30,6 @@ export const FOLDER_NEVER_SENT: ReadonlySet<string> = new Set([
 
 /** Claude Code's import depth: a file imports a file, five times over. */
 export const IMPORT_DEPTH = 5;
-/** The most one instruction file, and the instructions as a whole, may hold. */
-export const FOLDER_FILE_BYTES = 128 * 1024;
 
 /** Whether `path` is a file of a login or a conversation, whatever the import or link names it. */
 export function neverRead(path: string, folder?: string): boolean {
@@ -40,6 +37,15 @@ export function neverRead(path: string, folder?: string): boolean {
   if (folder === undefined) return false;
   const inside = relativeTo(folder, path);
   return inside !== undefined && NEVER_READ_FOLDERS.has(inside.split(sep)[0] ?? "");
+}
+
+/**
+ * Whether what `path` leads to, links followed, is a file of a login or a
+ * conversation: the check every read, listing, copy and link of a source's
+ * files makes on the target, so a link under an innocent name changes nothing.
+ */
+export function neverReadTarget(path: string, folder: string): boolean {
+  return neverRead(realOf(path), realOf(folder));
 }
 
 function relativeTo(root: string, path: string): string | undefined {
@@ -73,17 +79,19 @@ export function importsOf(text: string): string[] {
 /**
  * The folder's `CLAUDE.md` with the files it imports, as Claude Code loads
  * them: relative paths from the importing file, `~` for `home`, five levels
- * deep, each file at most 128 KiB and the whole at most 128 KiB, a file
- * once, and none of a login's or a conversation's files. The text is the
- * file and then each imported file under a line naming where it came from.
+ * deep, each file at most `limit` bytes and the whole at most `limit`, a file
+ * once, and none of a login's or a conversation's files, whatever name leads
+ * to them. The text is the file and then each imported file under a line
+ * naming where it came from.
  */
 export function folderInstructions(
   folder: string,
   home: string,
   textOf: (path: string) => string | undefined,
+  limit: number,
 ): ProjectInstructions | undefined {
   const path = join(folder, "CLAUDE.md");
-  const main = textOf(path);
+  const main = neverReadTarget(path, folder) ? undefined : textOf(path);
   if (main === undefined) return undefined;
   const seen = new Set<string>([realOf(path)]);
   const parts = [main];
@@ -100,18 +108,23 @@ export function folderInstructions(
       if (seen.has(real) || neverRead(real, realOf(folder)) || neverRead(target)) continue;
       const body = textOf(real);
       if (body === undefined) continue;
-      const added = Buffer.byteLength(body) + real.length + 32;
-      if (bytes + added > FOLDER_FILE_BYTES) continue;
+      // i18n-exempt: served to a model, never shown to a person
+      const part = `# Imported from ${real}\n\n${body}`;
+      // The two newlines that join it to the text before count as well.
+      const added = Buffer.byteLength(part) + 2;
+      if (bytes + added > limit) continue;
       seen.add(real);
       bytes += added;
-      // i18n-exempt: served to a model, never shown to a person
-      parts.push(`# Imported from ${real}\n\n${body}`);
+      parts.push(part);
       walk(body, real, depth + 1);
     }
   };
   walk(main, path, 0);
   return { path, content: parts.join("\n\n") };
 }
+
+/** `path` with its links followed; throws where it leads nowhere. */
+export const realPath = (path: string): string => realpathSync(path);
 
 function realOf(path: string): string {
   try {
@@ -163,11 +176,15 @@ export async function checkPersonalSource(
   } catch {
     return { ok: false, why: "unreadable" };
   }
-  const holds = async (name: string) => {
+  const holds = async (name: string, kind: "isFile" | "isDirectory") => {
     const entry = await stat(join(real, name)).catch(() => undefined);
-    return entry !== undefined && (entry.isFile() || entry.isDirectory());
+    return entry?.[kind]() === true;
   };
-  const found = await Promise.all(["CLAUDE.md", "skills", "plugins"].map(holds));
+  const found = await Promise.all([
+    holds("CLAUDE.md", "isFile"),
+    holds("skills", "isDirectory"),
+    holds("plugins", "isDirectory"),
+  ]);
   if (!found.some(Boolean)) return { ok: false, why: "nothing-to-read" };
   return { ok: true, folder: real };
 }

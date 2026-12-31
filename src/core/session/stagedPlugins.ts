@@ -1,8 +1,10 @@
 import { existsSync } from "node:fs";
-import { mkdir, open, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, open, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import type { ClaudePlugin } from "../claude/claudePlugins";
+import { neverReadTarget } from "./personalFolder";
 import {
+  folderSkillFiles,
   PERSONAL_SET_BUDGET_BYTES,
   PLUGIN_FILE_OPEN,
   pluginFiles,
@@ -55,6 +57,46 @@ export async function stagePluginTrees(
       .map((skill) => ({ name: skill.name, dir: join(into, relative(plugin.root, skill.dir)) }))
       .filter((skill) => existsSync(join(skill.dir, "SKILL.md")));
     if (skills.length > 0) staged.push({ ...plugin, root: into, skills });
+  }
+  return staged;
+}
+
+/**
+ * Each skill of an account's source folder as its own copy under `dir`, made
+ * of the files `folderSkillFiles` lists and nothing a link leads to a login
+ * or a conversation, so the client, which follows links inside a skill, is
+ * never given a path to one. Answers the skills with their copies' folders;
+ * one that cannot be copied is left out, with a `note`.
+ */
+export async function stageFolderSkills(
+  skills: readonly { name: string; dir: string }[],
+  folder: string,
+  dir: string,
+  note: (line: string) => void,
+): Promise<{ name: string; dir: string }[]> {
+  await rm(dir, { recursive: true, force: true });
+  const staged: { name: string; dir: string }[] = [];
+  for (const skill of skills) {
+    const into = join(dir, skill.name);
+    try {
+      const files = folderSkillFiles(skill.dir, folder);
+      if (!files) throw new Error(`it holds more than ${PERSONAL_SET_BUDGET_BYTES} bytes`);
+      for (const file of files) {
+        // Checked again at the copy, as a link may have moved since the listing.
+        if (neverReadTarget(file.abs, folder)) continue;
+        const at = join(into, ...file.path.split("/"));
+        await mkdir(dirname(at), { recursive: true });
+        await copyFile(file.abs, at);
+      }
+    } catch (error) {
+      await rm(into, { recursive: true, force: true });
+      // i18n-exempt: a line in the session's own log, for a developer.
+      note(
+        `the skill ${skill.name} was not staged: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      continue;
+    }
+    staged.push({ name: skill.name, dir: into });
   }
   return staged;
 }

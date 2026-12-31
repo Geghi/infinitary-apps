@@ -45,6 +45,9 @@ A refused choice leaves the account as it was and says why;
 a link is saved as the real folder it leads to (`src/core/pi/accountPersonalSource.ts`,
 `checkPersonalSource` in `src/core/session/personalFolder.ts`).
 Only Claude accounts choose; Codex and the other providers stay on Home.
+Settings shows the choice as one explanation for all accounts,
+which says that only this computer's Claude accounts choose a folder and that work on other computers reads Home,
+and one row per account with its current source and a Change button that opens the folder field (Escape closes it).
 
 With a folder the shared reader (`personalResources(home, excluded, source, folder)`) reads only the folder:
 
@@ -60,9 +63,11 @@ With a folder the shared reader (`personalResources(home, excluded, source, fold
 - `<folder>/skills`, one level of folders, and the plugins of `<folder>/plugins`.
   Which plugins are on is `enabledPlugins`,
   read through the client library's settings reader pointed at that folder (`CLAUDE_CONFIG_DIR`,
-  set for the one read under a queue,
+  set for the one read under a queue and hidden from every child process meanwhile (`withProcessEnv` in `src/core/hostEnv.ts`),
   `resolveSettings` in `src/core/claude/claudeAccess.ts`),
+  with the folder's own copy of the organization's policy (`remote-settings.json`) handed to the reader,
   so the folder's own settings and the organization's tier decide,
+  a managed disable over a plugin the folder turns on,
   never `~/.claude`'s.
 - Never `~/AGENTS.md`, `~/.agents/skills`, `~/.codex` or `~/.claude`, except an import; never hooks, which stay the home's (`~/.claude/settings.json`) for every account.
 
@@ -73,14 +78,23 @@ With a folder the shared reader (`personalResources(home, excluded, source, fold
 listed,
 copied or linked,
 whatever an import,
-a link or a plugin names;
+a link or a plugin names:
+every read,
+listing,
+copy and link checks the target a path leads to, links followed (`neverReadTarget`),
+so a link under another name,
+a skill's nested file,
+an install record or a plugin rooted at the folder reaches none of them,
+and a folder's skills are staged as copies of the files so listed (`stageFolderSkills`);
 a skill folder that holds the source folder is left out.
 The set keeps one version per source (`personal-source-versions` in SettingsStore, `HomePersonalSources`), so Home and each folder count on their own.
 A conversation reads the set of the account it is bound to,
 and a different account is a new conversation;
 changing the account's folder,
 or a file in it,
-changes the set's digest and renews the next conversation like a change to Home's files (`personalResourcesChanged`).
+changes the set's digest and renews the next conversation like a change to Home's files (`personalResourcesChanged`);
+the digest names the source too, so two folders holding the same files still renew one another.
+The history note and the Info tab name the folder read, by its own name, beside the version.
 A task on another computer binds that computer's own accounts,
 so a home account's folder is read only by conversations the home runs,
 and nothing of it travels or is kept on another computer;

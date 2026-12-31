@@ -1,17 +1,28 @@
-import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { installClaudePlugin, pluginSettings } from "../../../tests/helpers/claudePluginHome";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
-import { readEnabledClaudePlugins } from "../claude/claudePlugins";
-import { checkPersonalSource, FOLDER_FILE_BYTES, importsOf, sourceKey } from "./personalFolder";
+import { readEnabledClaudePlugins, turnedOnClaudePlugins } from "../claude/claudePlugins";
+import { checkPersonalSource, importsOf, sourceKey } from "./personalFolder";
 import {
+  PERSONAL_FILE_BYTES,
   type PersonalResources,
   personalResources,
   personalResourcesChanged,
 } from "./personalResources";
-import { personalSetFiles, personalSetVersion } from "./personalSet";
+import { personalSetFiles, personalSetVersion, pluginFiles } from "./personalSet";
+import { stageFolderSkills } from "./stagedPlugins";
 
 const SECRET = "SECRET-LOGIN-TOKEN";
 
@@ -84,7 +95,16 @@ describe("an account that chooses a Claude Code folder for its personal files", 
     });
     expect(home.skills.map((s) => s.name)).toEqual(["gamma", "alpha", "beta"]);
     expect(home.plugins.map((p) => p.id)).toEqual([world.homePlugin.id]);
-    expect((await read(world)).digests).toEqual(home.digests);
+  });
+
+  it("gives a home with one AGENTS.md the digests it gave before sources existed", () => {
+    const home = scratchDir("infinitary-personal-digest-home-");
+    put(join(home, "AGENTS.md"), "Home agents rules.");
+    // sha256 of the text and of an empty skill list, typed from the version that had no source.
+    expect(personalResources(home, new Set(), { enabled: undefined }).digests).toStrictEqual({
+      instructions: "9907c59bb1879a4617d445fae7171b8afa23d62874993a23d4335a0584a50899",
+      skills: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    });
   });
 
   it("reads only the folder's CLAUDE.md with its imports, its skills and its plugins", async () => {
@@ -161,12 +181,26 @@ describe("an account that chooses a Claude Code folder for its personal files", 
 
     const big = scratchDir("infinitary-personal-big-");
     put(join(big, "CLAUDE.md"), "head\n@first.md\n@second.md\n");
-    put(join(big, "first.md"), `FIRST${"x".repeat(FOLDER_FILE_BYTES - 6000)}`);
-    put(join(big, "second.md"), `SECOND${"y".repeat(FOLDER_FILE_BYTES - 6000)}`);
+    put(join(big, "first.md"), `FIRST${"x".repeat(PERSONAL_FILE_BYTES - 6000)}`);
+    put(join(big, "second.md"), `SECOND${"y".repeat(PERSONAL_FILE_BYTES - 6000)}`);
     const capped = instructionsOf(big, big) ?? "";
     expect(capped).toContain("FIRST");
     expect(capped).not.toContain("SECOND");
-    expect(Buffer.byteLength(capped)).toBeLessThanOrEqual(FOLDER_FILE_BYTES);
+    expect(Buffer.byteLength(capped)).toBeLessThanOrEqual(PERSONAL_FILE_BYTES);
+  });
+
+  it("counts the limit in bytes of the heading, the separators and the text", () => {
+    const home = scratchDir("infinitary-personal-bytes-home-");
+    const folder = scratchDir("infinitary-personal-bytes-é€-");
+    const main = "head\n@first.md\n";
+    put(join(folder, "CLAUDE.md"), main);
+    const heading = `# Imported from ${join(realpathSync(folder), "first.md")}\n\n`;
+    // As many characters as fit the limit exactly if each were one byte; the folder's name makes some two or three.
+    const fill = PERSONAL_FILE_BYTES - main.length - heading.length - 2;
+    put(join(folder, "first.md"), "x".repeat(fill));
+    const capped = instructionsOf(folder, home) ?? "";
+    expect(capped).toBe(main);
+    expect(Buffer.byteLength(capped)).toBeLessThanOrEqual(PERSONAL_FILE_BYTES);
   });
 
   it("finds an import after a space or a line start, never in code", () => {
@@ -204,9 +238,10 @@ describe("an account that chooses a Claude Code folder for its personal files", 
     expect(back.instructions?.content).toBe("Home agents rules.");
   });
 
-  it("keys a source by its folder", () => {
-    expect(sourceKey("/srv/one")).not.toBe(sourceKey("/srv/two"));
-    expect(sourceKey("/srv/one")).toBe(sourceKey("/srv/one"));
+  it("keys a source by its folder, with a name that is never a path", () => {
+    // f- and the first 16 hex digits of the folder path's sha256.
+    expect(sourceKey("/srv/one")).toBe("f-875fb59d40696cfc");
+    expect(sourceKey("/srv/two")).toBe("f-f76b606b1ad3713e");
   });
 });
 
@@ -246,17 +281,115 @@ describe("the checks when a folder is chosen", () => {
     expect(await checkPersonalSource(make())).toEqual({ ok: false, why });
   });
 
-  it("refuses a folder that cannot be listed", async () => {
+  it("refuses a folder whose CLAUDE.md is a folder and whose skills and plugins are files", async () => {
+    const folder = scratchDir("infinitary-personal-types-");
+    mkdirSync(join(folder, "CLAUDE.md"));
+    put(join(folder, "skills"), "not a folder");
+    put(join(folder, "plugins"), "not a folder");
+    expect(await checkPersonalSource(folder)).toEqual({ ok: false, why: "nothing-to-read" });
+  });
+
+  it.skipIf(process.getuid?.() === 0)("refuses a folder that cannot be listed", async () => {
     const folder = scratchDir("infinitary-personal-locked-");
     put(join(folder, "CLAUDE.md"), "x");
     chmodSync(folder, 0o000);
     try {
-      const answer = await checkPersonalSource(folder);
-      // A user that may read anything (a root test runner) reads it; nobody else does.
-      if (process.getuid?.() !== 0) expect(answer).toEqual({ ok: false, why: "unreadable" });
+      expect(await checkPersonalSource(folder)).toEqual({ ok: false, why: "unreadable" });
     } finally {
       chmodSync(folder, 0o700);
       rmSync(folder, { recursive: true, force: true });
     }
+  });
+});
+
+describe("a source folder's links never lead to its login", () => {
+  const login = (world: ReturnType<typeof fakeHomes>) => join(world.folder, ".credentials.json");
+  const allText = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? allText(join(dir, entry.name))
+        : [readFileSync(join(dir, entry.name), "utf8")],
+    );
+
+  it("reads no CLAUDE.md that is a link to the login, and no import that links to it", async () => {
+    const world = fakeHomes();
+    rmSync(join(world.folder, "CLAUDE.md"));
+    symlinkSync(login(world), join(world.folder, "CLAUDE.md"));
+    expect((await read(world, world.folder)).instructions).toBeUndefined();
+
+    rmSync(join(world.folder, "CLAUDE.md"));
+    put(join(world.folder, "CLAUDE.md"), "Ops rules.\n@notes.md\n");
+    symlinkSync(login(world), join(world.folder, "notes.md"));
+    const own = await read(world, world.folder);
+    expect(own.instructions?.content).toBe("Ops rules.\n@notes.md\n");
+  });
+
+  it("leaves out of a skill, a staged copy included, a nested link to the login", async () => {
+    const world = fakeHomes();
+    const skillDir = join(world.folder, "skills", "task-check");
+    mkdirSync(join(skillDir, "refs"), { recursive: true });
+    symlinkSync(login(world), join(skillDir, "refs", "notes.md"));
+    symlinkSync(join(world.folder, "sessions"), join(skillDir, "refs", "old"));
+    put(join(skillDir, "refs", "kept.md"), "Kept reference.");
+
+    const set = personalSetFiles(world.home, { plugins: {}, skillsDir: true }, [], world.folder);
+    expect(set.files.some((file) => file.data.includes(SECRET))).toBe(false);
+    expect(set.files.map((file) => file.path)).toContain(".claude/skills/task-check/refs/kept.md");
+
+    const staged = scratchDir("infinitary-personal-staged-");
+    const notes: string[] = [];
+    const own = await stageFolderSkills(
+      [{ name: "task-check", dir: skillDir }],
+      world.folder,
+      staged,
+      (line) => notes.push(line),
+    );
+    expect(notes).toEqual([]);
+    expect(own).toEqual([{ name: "task-check", dir: join(staged, "task-check") }]);
+    const bytes = allText(staged);
+    expect(bytes.some((text) => text.includes(SECRET))).toBe(false);
+    expect(bytes).toContain("Kept reference.");
+  });
+
+  it("serves no plugin rooted at the folder with its login, or an install record that links to it", async () => {
+    const world = fakeHomes();
+    const rooted = "rooted@local";
+    put(join(world.folder, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "rooted" }));
+    put(
+      join(world.folder, "plugins", "installed_plugins.json"),
+      JSON.stringify({
+        version: 2,
+        plugins: { [rooted]: [{ scope: "user", installPath: world.folder, version: "1" }] },
+      }),
+    );
+    const enabled = { plugins: { [rooted]: true }, skillsDir: false };
+    const [plugin] = turnedOnClaudePlugins(world.home, enabled, world.folder);
+    expect(plugin?.id).toBe(rooted);
+    if (!plugin) return;
+    const files = pluginFiles(plugin) ?? [];
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) expect(readFileSync(file.abs, "utf8")).not.toContain(SECRET);
+
+    rmSync(join(world.folder, "plugins", "installed_plugins.json"));
+    symlinkSync(login(world), join(world.folder, "plugins", "installed_plugins.json"));
+    const linked = turnedOnClaudePlugins(world.home, enabled, world.folder);
+    expect(linked.filter((p) => p.id === rooted)).toEqual([]);
+  });
+});
+
+describe("what makes one source differ from another", () => {
+  it("renews a conversation when an account switches between folders that hold the same files", async () => {
+    const text = "Same rules.\n";
+    const one = scratchDir("infinitary-personal-one-");
+    const two = scratchDir("infinitary-personal-two-");
+    put(join(one, "CLAUDE.md"), text);
+    put(join(two, "CLAUDE.md"), text);
+    const home = scratchDir("infinitary-personal-same-home-");
+    const digests = (folder?: string) =>
+      personalResources(home, new Set(), { enabled: undefined }, folder).digests;
+    expect(digests(one).instructions).toBe(digests(two).instructions);
+    expect(digests(one).skills).toBe(digests(two).skills);
+    expect(personalResourcesChanged(digests(one), digests(two))).toBe(true);
+    expect(personalResourcesChanged(digests(one), digests(one))).toBe(false);
   });
 });

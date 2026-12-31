@@ -2,7 +2,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { hostEnv, withProcessEnv } from "../hostEnv";
 import { resolveSettings } from "./claudeAccess";
+import { readEnabledClaudePlugins } from "./claudePlugins";
 
 // The client library names no folder option: it reads CLAUDE_CONFIG_DIR when asked
 // (docs/personal-resources.md, "A folder for an account"), so a read of an
@@ -60,4 +62,39 @@ it("keeps reads of two folders at once from reading each other's", async () => {
   ]);
   expect(userPlugins(first)).toEqual({ "one@marketplace": true });
   expect(userPlugins(second)).toEqual({ "two@marketplace": true });
+});
+
+it("applies the folder's server-managed policy over a plugin its own settings turn on", async () => {
+  const folder = folderWith({ "policy@marketplace": true, "free@marketplace": true });
+  writeFileSync(
+    join(folder, "remote-settings.json"),
+    JSON.stringify({ enabledPlugins: { "policy@marketplace": false } }),
+  );
+  expect((await readEnabledClaudePlugins(undefined, folder))?.plugins).toEqual({
+    "policy@marketplace": false,
+    "free@marketplace": true,
+  });
+  // The same folder with no policy file keeps both on.
+  const bare = folderWith({ "policy@marketplace": true });
+  expect((await readEnabledClaudePlugins(undefined, bare))?.plugins).toEqual({
+    "policy@marketplace": true,
+  });
+});
+
+it("gives a child started during a read of a folder the variable it had before", async () => {
+  process.env.CLAUDE_CONFIG_DIR = "/accounts/own-login";
+  const seen = await withProcessEnv("CLAUDE_CONFIG_DIR", "/sources/ops", async () => ({
+    process: process.env.CLAUDE_CONFIG_DIR,
+    child: hostEnv().CLAUDE_CONFIG_DIR,
+  }));
+  expect(seen).toEqual({ process: "/sources/ops", child: "/accounts/own-login" });
+  expect(hostEnv().CLAUDE_CONFIG_DIR).toBe("/accounts/own-login");
+
+  delete process.env.CLAUDE_CONFIG_DIR;
+  const unset = await withProcessEnv(
+    "CLAUDE_CONFIG_DIR",
+    "/sources/ops",
+    async () => "CLAUDE_CONFIG_DIR" in hostEnv(),
+  );
+  expect(unset).toBe(false);
 });

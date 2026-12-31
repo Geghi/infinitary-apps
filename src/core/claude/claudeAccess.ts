@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ResolvedSettings, ResolveSettingsOptions } from "@anthropic-ai/claude-agent-sdk";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
-import { loginPathCapture } from "../hostEnv";
+import { loginPathCapture, withProcessEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
 import { refusePolicyEscape } from "./claudeCrewShell";
 import { type ClaudeModePolicy, claudeModePolicy } from "./claudePermissionMode";
@@ -128,16 +128,15 @@ export const resolveSettings: ResolveClaudeSettings = ({ configDir, ...options }
   const read = async () => {
     const reader = (await import("@anthropic-ai/claude-agent-sdk")).resolveSettings;
     if (configDir === undefined) return reader(options);
+    // The folder's own copy of the organization's server-managed policy, which
+    // the library reads only when handed it, as the client of that account applies it.
+    const serverManagedSettings =
+      options.serverManagedSettings ?? (await readServerManagedCache(configDir));
     // The library takes the folder from this process's environment alone, so
     // a read of another folder holds the variable for its whole length.
-    const before = process.env.CLAUDE_CONFIG_DIR;
-    process.env.CLAUDE_CONFIG_DIR = configDir;
-    try {
-      return await reader(options);
-    } finally {
-      if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR;
-      else process.env.CLAUDE_CONFIG_DIR = before;
-    }
+    return withProcessEnv("CLAUDE_CONFIG_DIR", configDir, () =>
+      reader({ ...options, ...(serverManagedSettings ? { serverManagedSettings } : {}) }),
+    );
   };
   // One read at a time, so none reads while another holds the variable.
   const next = settingsReads.then(read, read);

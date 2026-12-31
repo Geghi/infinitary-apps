@@ -18,7 +18,7 @@ import {
   skippedProjectFilesText,
 } from "../session/projectResources";
 import type { SessionSpec } from "../session/session";
-import { stagePluginTrees } from "../session/stagedPlugins";
+import { stageFolderSkills, stagePluginTrees } from "../session/stagedPlugins";
 import {
   CLAUDE_TOOLS_PLUGIN,
   CLAUDE_TOOLS_PLUGIN_DIR,
@@ -273,8 +273,18 @@ export async function claudeProjectResources(
       ? personalInstructionsText(personal.instructions)
       : PERSONAL_RESOURCE_RULES;
     try {
+      // A folder's skills are copied: a link inside one could lead the client to the folder's login.
+      const own =
+        folder === undefined
+          ? personal.skills
+          : await stageFolderSkills(
+              personal.skills,
+              folder,
+              join(staged, "personal-skill-files"),
+              note,
+            );
       project.personalSkillsPlugin = await stageClaudeSkills(
-        personal.skills,
+        own,
         join(staged, "personal-skills"),
         "personal",
       );

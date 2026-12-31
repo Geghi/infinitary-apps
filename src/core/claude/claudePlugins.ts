@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, posix, sep } from "node:path";
+import { neverReadTarget, realPath } from "../session/personalFolder";
 import { skillFolders } from "../session/projectResources";
 import { type ResolveClaudeSettings, resolveSettings } from "./claudeAccess";
 
@@ -20,6 +21,8 @@ export type ClaudePlugin = {
   name: string;
   root: string;
   skills: { name: string; dir: string }[];
+  /** The folder an account chose as its source, when the plugin was found there: its login and conversations stay out of the plugin's files. */
+  sourceFolder?: string;
 };
 
 /** Where the personal set keeps each plugin it carries, by its id, whatever version the home has. */
@@ -127,9 +130,6 @@ const isFile = (path: string) => {
   }
 };
 
-/** `path` with its links followed; throws where it leads nowhere. */
-export const realPath = (path: string): string => realpathSync(path);
-
 /**
  * Whether `path`, its links followed, stays inside the plugin folder `root`,
  * its links followed too: a link to a file inside the plugin is its own,
@@ -218,13 +218,16 @@ function turnedOn(value: unknown, byDefault: boolean): boolean {
 export function turnedOnClaudePlugins(
   home: string,
   setting: EnabledClaudePlugins | undefined,
-  /** Claude Code's folder: `~/.claude`, or the folder an account reads its personal files from. */
-  claudeDir: string = join(home, ".claude"),
+  /** The folder an account reads its personal files from, in place of `~/.claude`. */
+  folder?: string,
 ): ClaudePlugin[] {
   if (!setting) return [];
+  const claudeDir = folder ?? join(home, ".claude");
   const on = setting.plugins;
   const out: ClaudePlugin[] = [];
-  const record = json(join(claudeDir, "plugins", "installed_plugins.json"));
+  const recordPath = join(claudeDir, "plugins", "installed_plugins.json");
+  const record =
+    folder !== undefined && neverReadTarget(recordPath, folder) ? undefined : json(recordPath);
   const installs =
     record?.version === 2 && record.plugins && typeof record.plugins === "object"
       ? (record.plugins as Record<string, unknown>)
@@ -256,7 +259,8 @@ export function turnedOnClaudePlugins(
     if (plugin && turnedOn(on[plugin.id], true)) out.push(strip(plugin));
   }
   // By id: where two plugins hold one skill name, the earlier id's wins.
-  return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return folder === undefined ? out : out.map((plugin) => ({ ...plugin, sourceFolder: folder }));
 }
 
 /** The plugins a kept set carries: every one, since the home sends only those turned on. */

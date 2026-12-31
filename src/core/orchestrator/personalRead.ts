@@ -37,9 +37,10 @@ export async function notePersonalRead(
     : { ...version, home: true, ...named };
   core.options.tasks.note(
     taskId,
-    said("recordNoteCrewPersonalRead", {
+    said(source === undefined ? "recordNoteCrewPersonalRead" : "recordNoteCrewPersonalReadFolder", {
       version: version.version.slice(0, 12),
       computer: there ? (there.name ?? saidPart("recordNoteCrewAnotherComputer")) : PLACE_SAID.this,
+      ...named,
     }),
     { news: false, data: { [PERSONAL_READ_FIELD]: read } },
   );

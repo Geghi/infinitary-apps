@@ -20,7 +20,7 @@ import {
   PLUGIN_MANIFEST,
   PLUGIN_SET_ROOT,
 } from "../claude/claudePlugins";
-import { FOLDER_NEVER_SENT, folderSkillsDir } from "./personalFolder";
+import { FOLDER_NEVER_SENT, folderSkillsDir, neverReadTarget } from "./personalFolder";
 import { personalResources } from "./personalResources";
 
 /**
@@ -96,6 +96,7 @@ function list(
   skip: ReadonlySet<string> = NEVER_SENT,
   prefix = "",
   within?: string,
+  folder?: string,
 ): number | undefined {
   let real: string;
   try {
@@ -117,6 +118,8 @@ function list(
     if (skip.has(name)) continue;
     const path = join(dir, name);
     if (within !== undefined && !insidePlugin(within, path)) continue;
+    // A link under any name that leads to a login or a conversation is left out, a folder of them whole.
+    if (folder !== undefined && neverReadTarget(path, folder)) continue;
     let stat: ReturnType<typeof statSync>;
     try {
       stat = statSync(path);
@@ -124,7 +127,7 @@ function list(
       continue;
     }
     if (stat.isDirectory()) {
-      const inside = list(path, base, out, budget - bytes, seen, skip, prefix, within);
+      const inside = list(path, base, out, budget - bytes, seen, skip, prefix, within, folder);
       if (inside === undefined) return undefined;
       bytes += inside;
     } else if (stat.isFile()) {
@@ -152,7 +155,7 @@ function list(
  * crewmate (`carriedPluginEntries`). Undefined past `budget`.
  */
 function listPlugin(
-  plugin: { id: string; root: string },
+  plugin: { id: string; root: string; sourceFolder?: string },
   out: Listed[],
   budget: number,
   prefix = `${PLUGIN_SET_ROOT}/${plugin.id}/`,
@@ -164,6 +167,7 @@ function listPlugin(
   for (const entry of own) {
     const path = join(plugin.root, entry);
     if (!insidePlugin(plugin.root, path)) continue;
+    if (plugin.sourceFolder !== undefined && neverReadTarget(path, plugin.sourceFolder)) continue;
     let stat: ReturnType<typeof statSync>;
     try {
       stat = statSync(path);
@@ -180,6 +184,7 @@ function listPlugin(
         NEVER_SENT_FROM_PLUGINS,
         prefix,
         plugin.root,
+        plugin.sourceFolder,
       );
       if (inside === undefined) return undefined;
       bytes += inside;
@@ -201,6 +206,30 @@ function listPlugin(
 }
 
 /**
+ * The files of a skill folder in an account's source folder, by their paths
+ * inside it, leaving out whatever a link leads to a login or a conversation
+ * (`neverReadTarget`). Undefined for a skill larger than the whole set may be.
+ */
+export function folderSkillFiles(
+  skillDir: string,
+  folder: string,
+): { path: string; abs: string; size: number }[] | undefined {
+  const out: Listed[] = [];
+  const size = list(
+    skillDir,
+    skillDir,
+    out,
+    PERSONAL_SET_BUDGET_BYTES,
+    new Set(),
+    new Set([...NEVER_SENT, ...FOLDER_NEVER_SENT]),
+    "",
+    undefined,
+    folder,
+  );
+  return size === undefined ? undefined : out.map(({ path, abs, size }) => ({ path, abs, size }));
+}
+
+/**
  * A plugin's files a crewmate may read, by their paths inside it: the same
  * files the set carries, each inside the plugin's own folder, whatever its
  * links say (`stagePluginTrees`). Undefined for a plugin larger than the
@@ -209,6 +238,7 @@ function listPlugin(
 export function pluginFiles(plugin: {
   id: string;
   root: string;
+  sourceFolder?: string;
 }): { path: string; abs: string; size: number }[] | undefined {
   const out: Listed[] = [];
   if (listPlugin(plugin, out, PERSONAL_SET_BUDGET_BYTES, "") === undefined) return undefined;
@@ -335,6 +365,8 @@ function listSet(
             new Set(),
             new Set([...NEVER_SENT, ...FOLDER_NEVER_SENT]),
             FOLDER_SET_SKILLS,
+            undefined,
+            folder,
           )
         : list(skill.dir, home, own, PERSONAL_SET_BUDGET_BYTES - bytes);
     if (size === undefined) {

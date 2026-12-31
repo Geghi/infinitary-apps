@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { installClaudePlugin } from "../../../tests/helpers/claudePluginHome";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { HomePersonalSet, HomePersonalSources } from "./homePersonalSet";
 import { sourceKey } from "./personalFolder";
@@ -77,5 +78,46 @@ describe("the home's set for an account's folder", () => {
   it("answers the same set again for the same folder", () => {
     const { folder, sources } = world();
     expect(sources.of(folder)).toBe(sources.of(folder));
+  });
+});
+
+describe("the version of a folder with a plugin its settings turn on", () => {
+  // Importing the client library writes this variable, and a read of a folder writes the other.
+  const names = ["NoDefaultCurrentDirectoryInExePath", "CLAUDE_CONFIG_DIR"] as const;
+  let kept: Record<string, string | undefined> = {};
+  beforeEach(() => {
+    kept = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  });
+  afterEach(() => {
+    for (const [name, value] of Object.entries(kept)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  /** The folder's version as the client library's own settings reader sees its plugins. */
+  async function versionOf(policy?: (id: string) => Record<string, unknown>) {
+    const home = scratchDir("infinitary-sources-plugin-home-");
+    const folder = join(home, ".claude-work");
+    put(join(folder, "CLAUDE.md"), "Ops rules.");
+    const plugin = installClaudePlugin(home, { name: "ops-plugin", folder });
+    put(join(folder, "settings.json"), JSON.stringify({ enabledPlugins: { [plugin.id]: true } }));
+    if (policy) put(join(folder, "remote-settings.json"), JSON.stringify(policy(plugin.id)));
+    const sources = new HomePersonalSources({
+      enabled: () => true,
+      saved: { get: () => undefined, set: () => {} },
+      now: () => 1,
+      home,
+    });
+    return {
+      files: (await sources.of(folder).read()).files.map((file) => file.path),
+    };
+  }
+
+  it("carries the plugin, and not when the folder's policy turns it off", async () => {
+    const on = await versionOf();
+    expect(on.files.some((path) => path.includes("ops-plugin"))).toBe(true);
+    const off = await versionOf((id: string) => ({ enabledPlugins: { [id]: false } }));
+    expect(off.files.some((path) => path.includes("ops-plugin"))).toBe(false);
   });
 });

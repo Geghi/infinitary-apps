@@ -1064,11 +1064,14 @@
           "personal",
           word("recordFactPersonal"),
           read.files === 0
-            ? word("recordPersonalNone", { computer })
-            : word("recordPersonalVersion", {
+            ? read.source
+              ? word("recordPersonalNoneFolder", { computer, source: read.source })
+              : word("recordPersonalNone", { computer })
+            : word(read.source ? "recordPersonalVersionFolder" : "recordPersonalVersion", {
                 version: read.version.slice(0, 12),
                 when,
                 computer,
+                ...(read.source ? { source: read.source } : {}),
               }),
         ),
       );

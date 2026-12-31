@@ -10,7 +10,13 @@ import {
   turnedOnClaudePlugins,
 } from "../claude/claudePlugins";
 import { INFINITARY_COMMAND } from "../integrations/commandWords";
-import { folderInstructions, folderSkillsDir, holdsFolder } from "./personalFolder";
+import {
+  folderInstructions,
+  folderSkillsDir,
+  holdsFolder,
+  neverReadTarget,
+  sourceKey,
+} from "./personalFolder";
 import { type ProjectInstructions, skillFolders } from "./projectResources";
 import type { SessionSpec } from "./session";
 
@@ -25,7 +31,12 @@ export const PERSONAL_FILE_BYTES = 128 * 1024;
  * person's skill of the same name out, were read only in part: the digest
  * would then say the skills changed when only the read did.
  */
-export type PersonalResourceDigests = { instructions: string | null; skills: string | null };
+export type PersonalResourceDigests = {
+  instructions: string | null;
+  skills: string | null;
+  /** The folder a set was read from; absent for Home, so a Home digest stays what it was. */
+  source?: string;
+};
 export type PersonalResources = {
   instructions?: ProjectInstructions;
   skills: { name: string; dir: string }[];
@@ -76,12 +87,14 @@ export function personalResourcesChanged(
   now: PersonalResourceDigests | undefined,
 ): boolean {
   if (!before || !now) return before !== now;
+  // Two folders holding the same files are still two sources.
+  if ((before.source ?? null) !== (now.source ?? null)) return true;
   if (before.instructions !== now.instructions) return true;
   return before.skills !== null && now.skills !== null && before.skills !== now.skills;
 }
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
-function read(path: string): string | undefined {
+function readFile(path: string): string | undefined {
   try {
     const stat = statSync(path);
     if (!stat.isFile() || stat.size > PERSONAL_FILE_BYTES) return undefined;
@@ -106,7 +119,11 @@ export function personalResources(
   folder?: string,
 ): PersonalResources {
   let instructions: ProjectInstructions | undefined;
-  if (folder !== undefined) instructions = folderInstructions(folder, home, read);
+  // A source's link may lead to a login or a conversation: those targets are never read.
+  const read = (path: string) =>
+    folder !== undefined && neverReadTarget(path, folder) ? undefined : readFile(path);
+  if (folder !== undefined)
+    instructions = folderInstructions(folder, home, read, PERSONAL_FILE_BYTES);
   else
     for (const name of PERSONAL_INSTRUCTION_FILES) {
       const path = join(home, name);
@@ -165,6 +182,7 @@ export function personalResources(
       skills: plugin.skills.map(({ name, dir }) => ({ name, dir })),
     })),
     digests: {
+      ...(folder !== undefined ? { source: sourceKey(folder) } : {}),
       instructions: instructions ? sha(instructions.content) : null,
       skills: sha(
         JSON.stringify(

@@ -36,7 +36,7 @@ describe("the personal source rows", () => {
     );
   });
 
-  it("says an account reads from Home until it has a folder, and then from the folder", () => {
+  it("says an account reads from Home until it has a folder, and then from the folder, once", () => {
     expect(render([account({})])).toContain(
       m.settingsSubscriptionsPersonalSourceReading({
         source: m.settingsSubscriptionsPersonalSourceHome(),
@@ -46,17 +46,25 @@ describe("the personal source rows", () => {
     expect(markup).toContain(
       m.settingsSubscriptionsPersonalSourceReading({ source: "/srv/claude-ops" }),
     );
-    expect(markup).toContain('value="/srv/claude-ops"');
+    expect(markup.split("/srv/claude-ops")).toHaveLength(2);
   });
 
-  it("shows the way back to Home only for an account with a folder, and names the field", () => {
-    const home = render([account({})]);
-    expect(home).not.toContain(m.settingsSubscriptionsPersonalSourceUseHome());
-    expect(home).toContain(
-      `aria-label="${m.settingsSubscriptionsPersonalSourceFolderLabel({ account: "Work" })}"`,
-    );
-    expect(render([account({ personalSource: "/srv/claude-ops" })])).toContain(
-      m.settingsSubscriptionsPersonalSourceUseHome(),
-    );
+  it("explains the choice once above all the rows, and each row offers one way to change it", () => {
+    const markup = render([
+      account({ id: "a", label: "Work" }),
+      account({ id: "b", label: "Ops", personalSource: "/srv/claude-ops" }),
+    ]);
+    expect(markup.split(m.settingsSubscriptionsPersonalSourceDescription())).toHaveLength(2);
+    for (const label of ["Work", "Ops"])
+      expect(markup).toContain(
+        `aria-label="${m.settingsSubscriptionsPersonalSourceChangeLabel({ account: label })}"`,
+      );
+    // The folder form opens on Change, so a closed row holds no field and no Use Home button.
+    expect(markup).not.toContain("<input");
+    expect(markup).not.toContain(m.settingsSubscriptionsPersonalSourceUseHome());
+  });
+
+  it("shows nothing when no Claude account is set up", () => {
+    expect(render([account({ providerId: "openai-codex" })])).toBe("");
   });
 });
