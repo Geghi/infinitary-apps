@@ -492,6 +492,27 @@ function standInHost(ways: MergeWays) {
  * app has read the branch without it, or it never lands.
  */
 export type PushCut = "landed" | "lands-later" | "lost";
+/**
+ * How git says a push got no answer: stopped by the time limit, or the connection dropped, which
+ * git over SSH ends with one exit code and git over HTTPS with the code of a refused push.
+ */
+export type PushSilence = "limit" | "ssh" | "https";
+const SILENCES: Record<PushSilence, { killed?: true; code: number | null; stderr: string }> = {
+  limit: { killed: true, code: null, stderr: "" },
+  ssh: {
+    code: 128,
+    stderr:
+      "Connection to github.com closed by remote host.\nfatal: Could not read from remote repository.",
+  },
+  https: {
+    code: 1,
+    stderr: [
+      "error: RPC failed; curl 52 Empty reply from server",
+      "send-pack: unexpected disconnect while reading sideband packet",
+      "fatal: the remote end hung up unexpectedly",
+    ].join("\n"),
+  },
+};
 /** A read a pass makes that a test can keep waiting (`slowRead`). */
 export type SlowRead = "combine" | "builtOnVersion" | "story" | "checks";
 
@@ -514,6 +535,10 @@ export function setup(
     schedule?: BatchesOptions["schedule"];
     /** The name a new batch takes and what a merged one shows of it, as `BatchNames` answers them. */
     names?: () => Pick<BatchNames, "forBatch" | "merged">;
+    /** What a waiting change sits on, as the app reads it from the change's branch. */
+    unnamedBase?: BatchesOptions["unnamedBase"];
+    /** Real git writes each combine, in a project the test keeps, in place of the stand-in's. */
+    combine?: (input: CombineInput) => Promise<Combined>;
     /** A migrated database the test opened and closes itself, for one that sets up many homes. */
     db?: ReturnType<typeof freshDatabase>;
   } = {},
@@ -591,6 +616,7 @@ export function setup(
   let pushRefusal: string | undefined;
   /** How each of the next pushes ends when the time limit cuts it, as `cutPushes` says. */
   const cuts: PushCut[] = [];
+  let silence: PushSilence = "limit";
   /** A cut push the host finishes only once the app has read the branch without it. */
   let landsLater: (() => void) | undefined;
   /** The looks for leftover branches waiting for the test to let them go, while `looksHeld`. */
@@ -774,6 +800,7 @@ export function setup(
             },
           }
         : {}),
+      ...(opts.unnamedBase ? { unnamedBase: opts.unnamedBase } : {}),
       combine: async (input: CombineInput): Promise<Combined> => {
         duringCombine?.();
         duringCombine = undefined;
@@ -781,6 +808,14 @@ export function setup(
         heard.combinedRegenerates.push(input.regenerates);
         heard.excludedHeads.push(input.excludeHeads);
         await slowReads.get("combine");
+        if (opts.combine) {
+          const real = await opts.combine(input);
+          host.carried.set(
+            real.head,
+            real.members.map(({ commit, title }) => ({ sha: commit, title })),
+          );
+          return real;
+        }
         const base = host.branches.get(input.defaultBranch) as string;
         let head = base;
         const members: BatchMember[] = [];
@@ -903,11 +938,13 @@ export function setup(
         if (!cut) return land();
         if (cut === "landed") land();
         if (cut === "lands-later") landsLater = land;
-        // As `runGitProcess` rejects a git the time limit stopped.
-        throw Object.assign(new Error("Command failed: git push --quiet"), {
-          killed: true,
-          signal: "SIGTERM",
-          stderr: "",
+        // As `runGitProcess` rejects a git that failed or that the time limit stopped.
+        const cmd = `git push --quiet origin ${input.head}:refs/heads/${input.branch}`;
+        const { stderr } = SILENCES[silence];
+        throw Object.assign(new Error(`Command failed: ${cmd}\n${stderr}`), {
+          killed: false,
+          cmd,
+          ...SILENCES[silence],
         });
       },
       // As git answers it (combine.test.ts): the generated commit written again on the
@@ -995,6 +1032,10 @@ export function setup(
     /** The next pushes are cut at the time limit, each ending as named. */
     cutPushes(...ends: PushCut[]) {
       cuts.push(...ends);
+    },
+    /** How git says it from now on when a push is cut (`cutPushes`). */
+    silencePushes(how: PushSilence) {
+      silence = how;
     },
     /**
      * The next pass past the hour stays running at its look for leftover branches, as one waiting

@@ -58,6 +58,7 @@ import {
 import { batchCombineInput } from "./combineInput";
 import { replacedWords } from "./commitWords";
 import { BatchControls } from "./controls";
+import { failedRead } from "./failedRead";
 import { type FixStopped, FixWaits } from "./fixWait";
 import { goesUpStands, heldBackFor, wentUp } from "./goesUp";
 import {
@@ -399,6 +400,10 @@ export class Batches {
       now: () => options.now(),
       name: (repoId) => options.repos.get(repoId)?.name ?? repoId,
       begins: (repoId) => settleRepair(this.heldAnswers, repoId),
+      dropped: (repoId, caught) =>
+        console.warn(
+          `[batches] ${repoId}: a read failed while the line changed, so the pass starts again: ${failedRead(caught)}`,
+        ),
       ...(options.request ? { request: options.request } : {}),
       ...(options.schedule ? { schedule: options.schedule } : {}),
     });
@@ -949,7 +954,7 @@ export class Batches {
     // A sign-in, the network or a busy host: the next pass reads again.
     if (!isSignInForgeFailure(caught) && !isTransientForgeFailure(caught))
       console.warn(
-        `[batches] ${repoId}: ${caught instanceof ForgeError ? caught.message : gitFailure(caught)}`,
+        `[batches] ${repoId}: ${caught instanceof ForgeError ? caught.message : failedRead(caught)}`,
       );
   }
 
@@ -1040,19 +1045,10 @@ export class Batches {
       record = await resumePush(this.pushes, repo, record);
     }
     lap("asks");
-    // Only a line with an ordinary change and a batch version to build on waits on git here.
-    if (
-      ((record.open?.members.length && !record.open.hold) || record.rebuilds?.length) &&
-      record.line.some(
-        (entry) =>
-          !entry.onBatch &&
-          declarationsOf(record, entry).length === 0 &&
-          !untoldStack(record, entry),
-      )
-    )
-      record = await this.rebuilds.markRebuilt(repo, record);
-    if (this.unnamedBases.asks(repo, record, "pass"))
-      record = await this.unnamedBases.mark(repo, record, "pass");
+    // Each approval has the whole line read again, so approvals that keep coming would keep a
+    // held batch's approved fix, whose combine reads none of the line, from ever starting.
+    const held = record.open?.hold !== undefined;
+    if (!held) record = await this.readLine(repo, record);
     lap("rebuilt");
     if (record.open) record = await this.follow(repo, record);
     // After the reading, so a batch merged or closed by hand, or passed on a rerun, ends what was
@@ -1062,6 +1058,10 @@ export class Batches {
     await startDeclaredTrial(this.trials, repoId);
     record = this.record(repoId);
     lap("follow");
+    if (held) {
+      record = await this.readLine(repo, record);
+      lap("rebuilt");
+    }
     if (record.rebuilds?.some((told) => told.merged))
       record = await this.rebuilds.wakeStanding(repo, this.options.forgeFor(repo));
     lap("standing");
@@ -1086,6 +1086,25 @@ export class Batches {
     lap("line");
     await this.leftovers.look(repo);
     lap("leftovers");
+  }
+
+  /** Marks each waiting change that sits on a batch version or on another task's version. */
+  private async readLine(repo: RepoView, given: BatchRecord): Promise<BatchRecord> {
+    let record = given;
+    // Only a line with an ordinary change and a batch version to build on waits on git here.
+    if (
+      ((record.open?.members.length && !record.open.hold) || record.rebuilds?.length) &&
+      record.line.some(
+        (entry) =>
+          !entry.onBatch &&
+          declarationsOf(record, entry).length === 0 &&
+          !untoldStack(record, entry),
+      )
+    )
+      record = await this.rebuilds.markRebuilt(repo, record);
+    if (this.unnamedBases.asks(repo, record, "pass"))
+      record = await this.unnamedBases.mark(repo, record, "pass");
+    return record;
   }
 
   /** A new batch's branch, under `name` or the one the project has as it is formed. */

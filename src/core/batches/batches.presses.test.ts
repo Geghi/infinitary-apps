@@ -1,6 +1,6 @@
 import type { BatchChange } from "@shared/batches";
 import { englishOf } from "@shared/i18n/said";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { passed, REPO, running, setup } from "../../../tests/helpers/batchesHarness";
 import { START_TRIES_MS } from "./asks";
 import { BATCH_WORDS } from "./batches";
@@ -358,6 +358,46 @@ describe("a batch whose push the time limit cut", () => {
     expect(new Set(home.heard.pushTries.map(({ head }) => head)).size).toBe(1);
     expect(home.heard.pushTries.length).toBeGreaterThanOrEqual(5);
     expect(home.host.pulls.size).toBe(1);
+  });
+
+  // Intent: the ask to check that a failed push never loses the combine behind it, after a batch
+  // was combined again for two minutes when its push failed.
+  it.each(["limit", "ssh", "https"] as const)(
+    "reads back and sends again a push that got no answer (%s), and combines nothing again",
+    async (how) => {
+      const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const home = setup();
+      home.silencePushes(how);
+      home.cutPushes("lost", "lands-later");
+      await home.approve(PARSER);
+      await home.pass();
+      await home.pass();
+      expect(home.open()).toMatchObject({ number: 31 });
+      expect(home.heard.combinedOn).toHaveLength(1);
+      expect(home.heard.pushes).toHaveLength(1);
+      const said = warned.mock.calls.map(([line]) => String(line));
+      expect(said).toEqual([
+        expect.stringContaining(
+          `the push of ${home.open().branch} at ${home.open().head} was not answered yet`,
+        ),
+      ]);
+    },
+  );
+
+  it("keeps the combined batch while the branch cannot be read back after a refusal", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const home = setup();
+    home.refusePushes(" ! [remote rejected] batch -> batch (Internal Server Error)");
+    vi.spyOn(home.forge, "branchHead").mockRejectedValue(new Error("no connection"));
+    await home.approve(PARSER);
+    await home.pass();
+    const kept = home.record().pushing?.head;
+    expect(kept).toBeDefined();
+    vi.mocked(home.forge.branchHead as () => Promise<string>).mockRestore();
+    home.refusePushes(undefined);
+    await home.pass();
+    expect(home.open().head).toBe(kept);
+    expect(home.heard.combinedOn).toHaveLength(1);
   });
 
   it("keeps a Start now starting while its push is sent again, and says so once it tried for ten minutes", async () => {
