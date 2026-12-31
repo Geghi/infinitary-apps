@@ -258,7 +258,7 @@ describe("CrewSupervisor", () => {
       const repo = record?.repoDir as string;
       mkdirSync(cloned ? join(repo, ".git") : repo, { recursive: true });
       if (cloned) writeFileSync(join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
-      rmSync(record?.worktreeDir as string, { recursive: true });
+      rmSync(record?.worktreeDir as string, { recursive: true, force: true });
 
       expect(() => supervisor.cardActions.act(shown.id, "merge")).toThrow(
         m.mergeRefusedBranchGone({ branch: record?.branch as string }),

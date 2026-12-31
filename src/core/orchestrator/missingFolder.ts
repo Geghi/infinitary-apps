@@ -5,19 +5,22 @@ import { saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
 import { isFolderRepair } from "@shared/routingPolicy";
 import type { TaskRecord } from "../storage/taskRecords";
+import { lastTakeover } from "../tasks/lastTakeover";
 
 /** One look on the calling thread: the click or message that asks is answered at once (`scripts/main-thread-waits.ts`). */
 const isThere = (path: string) => existsSync(path);
 
 /**
- * Whether a started task's own folder should be on this computer and is
- * gone, as after a takeover that could not bring it back (docs/devices.md,
- * "What the takeover brings back"). Its conversation cannot open without it,
- * however often it is tried. A task on another computer keeps its folder
- * there, and one moving here has none until its move makes it.
+ * Whether a started task has no folder on this computer because a takeover
+ * could not bring it back (docs/devices.md, "What the takeover brings back").
+ * Its conversation cannot open without it, however often it is tried. Any
+ * other missing folder may come back, so its words wait for it
+ * (docs/task-record.md, "A folder that is away"). A task on another computer
+ * keeps its folder there, and one moving here has none until its move makes it.
  */
 export function folderGone(
-  record: Pick<TaskRecord, "kind" | "status" | "deviceId" | "worktreeDir" | "shape">,
+  record: Pick<TaskRecord, "id" | "kind" | "status" | "deviceId" | "worktreeDir" | "shape">,
+  tasks: Parameters<typeof lastTakeover>[0],
 ): boolean {
   return (
     record.kind === "work" &&
@@ -26,7 +29,8 @@ export function folderGone(
     Boolean(record.worktreeDir) &&
     !record.shape?.computer_move &&
     !isFolderRepair(record.shape?.in_place) &&
-    !isThere(record.worktreeDir)
+    !isThere(record.worktreeDir) &&
+    lastTakeover(tasks, record.id)?.back === false
   );
 }
 

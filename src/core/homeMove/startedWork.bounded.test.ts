@@ -197,7 +197,7 @@ describe("the work a takeover brings back", () => {
         );
         if (!kept(c)) expect(await taskOfBranch(website, `inf/work-${index}`), label).toBe(id);
       } else {
-        expect(record && folderGone(record), label).toBe(true);
+        expect(record && folderGone(record, records), label).toBe(true);
         expect(existsSync(join(own, ".git")), label).toBe(c.path === "the task's folder, behind");
       }
       expect(existsSync(join(own, "earlier.txt")), label).toBe(c.path === "taken");

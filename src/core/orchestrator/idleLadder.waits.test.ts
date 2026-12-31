@@ -26,7 +26,6 @@ import {
   settle,
   wakesThroughInbox,
 } from "../../../tests/helpers/idleLadderHarness";
-import { seededWorkFolder } from "../../../tests/helpers/madeFolder";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { ForgeCheckState } from "../forge";
 import { createTaskTools } from "../pi/taskTools";
@@ -356,7 +355,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         id: "inf-1688",
         title: "Finish self-resolving stalls",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/waiting",
         sessionFile: "/tmp/waiting.jsonl",
       });
       const old = seedTask(tasks, { id: "inf-1550", title: "Runbooks piece 0", status: "running" });
@@ -409,7 +408,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         id: "inf-1688",
         title: "Finish self-resolving stalls",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/waiting",
         sessionFile: "/tmp/waiting.jsonl",
       });
       const old = seedTask(tasks, { id: "inf-1550", title: "Runbooks piece 0", status: "running" });
@@ -460,7 +459,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         title: "Ship the gauge",
         status: "completed",
         // A working copy: boot reads it as started work, not an unstarted claim.
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/waiting",
         sessionFile: "/tmp/waiting.jsonl",
       });
       const owner = seedTask(tasks, {
@@ -504,14 +503,14 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         id: "base",
         title: "Add the CSV export",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/base",
         sessionFile: "/tmp/base.jsonl",
       });
       const later = seedTask(tasks, {
         id: "later",
         title: "Show the export in the panel",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/later",
         sessionFile: "/tmp/later.jsonl",
         shape: {
           kind: "implement",
@@ -644,14 +643,14 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         id: "base",
         title: "Add the CSV export",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/base",
         sessionFile: "/tmp/base.jsonl",
       });
       const later = seedTask(tasks, {
         id: "later",
         title: "Show the export in the panel",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/later",
         sessionFile: "/tmp/later.jsonl",
         shape: {
           kind: "implement",
@@ -756,7 +755,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         title: "Add the CSV export",
         status: "completed",
         repoId: repo.id,
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/base",
         sessionFile: "/tmp/base.jsonl",
       });
       const later = seedTask(tasks, {
@@ -764,7 +763,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         title: "Show the export in the panel",
         status: "completed",
         repoId: repo.id,
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/later",
         sessionFile: "/tmp/later.jsonl",
         shape: {
           kind: "implement",
@@ -878,14 +877,14 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         id: "base",
         title: "Add the CSV export",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/base",
         sessionFile: "/tmp/base.jsonl",
       });
       const later = seedTask(tasks, {
         id: "later",
         title: "Show the export in the panel",
         status: "completed",
-        worktreeDir: seededWorkFolder(),
+        worktreeDir: "/work/later",
         sessionFile: "/tmp/later.jsonl",
         shape: {
           kind: "implement",

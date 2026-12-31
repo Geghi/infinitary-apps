@@ -592,7 +592,7 @@ export const LEDGER: Ledger = {
         "src/core/orchestrator/crewBrief.ts": [stands("one record", FOLDER_RECORD, 2)],
         "src/core/orchestrator/crewSessions.ts": [stands("one record", FOLDER_RECORD, 1)],
         "src/core/orchestrator/crewSupervisor.ts": [stands("one record", FOLDER_RECORD, 2)],
-        "src/core/orchestrator/crewTurns.ts": [stands("one record", FOLDER_RECORD, 1)],
+        "src/core/orchestrator/turnCommits.ts": [stands("one record", FOLDER_RECORD, 1)],
         "src/core/orchestrator/crewWatch.ts": [merges("copy-shape", 2)],
         "src/core/orchestrator/crewmateCards.ts": [stands("one record", FOLDER_RECORD, 1)],
         "src/core/orchestrator/doneClose.ts": [merges("copy-shape", 1)],

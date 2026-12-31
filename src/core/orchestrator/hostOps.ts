@@ -1025,7 +1025,9 @@ export class HostOps {
       const { blockers } = waits();
       if (blockers.length)
         return startWaitRefusal(record, handle, blockers, audience, true, chainHead(graph, record));
-      return folderGone(record) ? folderGoneText(record, audience) : undefined;
+      return folderGone(record, this.core.options.tasks)
+        ? folderGoneText(record, audience)
+        : undefined;
     }
     if (
       record.status === "open" &&
@@ -1037,7 +1039,9 @@ export class HostOps {
         : // i18n-exempt: served to the first mate's start tools, never shown to a person
           `${handle} is assigned to you and was handed to you already; no crewmate starts on it. ${inSeatCommands(FIRSTMATE_TASK_CLOSE_WORDS)}`;
     if (this.startsUnsaved(record))
-      return folderGone(record) ? folderGoneText(record, audience) : undefined;
+      return folderGone(record, this.core.options.tasks)
+        ? folderGoneText(record, audience)
+        : undefined;
     if (record.status !== "open" || record.kind !== "work") {
       return `Cannot start ${handle} now: it is ${describeStatus(record)}, not queued work.${record.status === "dropped" ? (audience === "tool" ? ` On the captain’s request, use ${seatTool("update_task")} start_again to create a replacement.` : " Use Start again on its record to create a replacement.") : ""}`;
     }
@@ -1415,7 +1419,11 @@ export class HostOps {
     panel?: string,
   ): string | undefined {
     const record = this.core.options.tasks.get(taskId);
-    if (record?.status === "active" && record.backlogSince != null && !folderGone(record)) {
+    if (
+      record?.status === "active" &&
+      record.backlogSince != null &&
+      !folderGone(record, this.core.options.tasks)
+    ) {
       this.startFromBacklog(record, "captain", from, panel);
       return undefined;
     }

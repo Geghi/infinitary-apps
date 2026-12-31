@@ -780,7 +780,7 @@ export class CrewWatch {
     }
     // Its folder is gone from this computer: no try can open its conversation,
     // so the guidance is kept on its timeline, not retried.
-    if (folderGone(record)) {
+    if (folderGone(record, this.core.options.tasks)) {
       this.core.restarts.recordRestartOutcome(taskId, "stopped", saidPart("restartWhyFolderGone"));
       this.orphanTaskGuidance(taskId, record, saidPart("restartWhyFolderGone"));
       return;

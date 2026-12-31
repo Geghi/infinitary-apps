@@ -13,7 +13,6 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { endTurn, fakeCrewmate, fakeCrewTimersEachTest } from "../../../tests/helpers/crewHarness";
 import { idleLadderHarness, minutes, settle } from "../../../tests/helpers/idleLadderHarness";
-import { seededWorkFolder } from "../../../tests/helpers/madeFolder";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
@@ -67,7 +66,7 @@ describe("a contributor's pull request review and the part its working copy star
       id: "base",
       title: "Review the badge pull request",
       status: "completed",
-      worktreeDir: seededWorkFolder(),
+      worktreeDir: "/work/base",
       sessionFile: "/tmp/base.jsonl",
     });
     const later = seedTask(tasks, {
@@ -75,7 +74,7 @@ describe("a contributor's pull request review and the part its working copy star
       title: "Review the pager pull request",
       status: "completed",
       repoDir: repo,
-      worktreeDir: seededWorkFolder(),
+      worktreeDir: "/work/later",
       sessionFile: "/tmp/later.jsonl",
       shape: {
         kind: "implement",

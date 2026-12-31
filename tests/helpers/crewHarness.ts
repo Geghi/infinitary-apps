@@ -71,7 +71,6 @@ import { afterEach, beforeEach, type Mock, onTestFinished, vi } from "vitest";
 import { completionCardBody } from "./completionCard";
 import { freshDatabase as openInMemoryDatabase } from "./database";
 import { type FakeSession, type FakeSessionOptions, fakeBinding, fakeSession } from "./fakeSession";
-import { madeFolder } from "./madeFolder";
 import { orderPolicyOnlyRoute, preparePolicyOnlyRoute } from "./policyOnlyRouting";
 import { scratchDir } from "./scratchDirs";
 
@@ -698,7 +697,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   const workspace = {
     createTaskWorktree: vi.fn(async (taskId: string) => ({
       taskId,
-      cwd: madeFolder(paths.worktreesDir, taskId),
+      cwd: join(paths.worktreesDir, taskId),
       branch: `fm/task-${taskId}`,
       repoDir: paths.defaultWorkspaceDir,
     })),

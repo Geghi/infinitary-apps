@@ -9,8 +9,8 @@ import { pathRulesOf } from "../folderMove/pathRules";
 import { appPathsFor } from "../paths";
 import { openDatabase } from "../storage/db";
 import { InboxStore } from "../storage/inboxStore";
-import type { TaskEventStore } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { lastTakeover, type Takeover } from "../tasks/lastTakeover";
 import { TaskWriter } from "../tasks/taskWriter";
 import { isAncestor, resolveCommit } from "../workspace/changeReading";
 import { NO_PROMPT } from "../workspace/clone";
@@ -55,21 +55,6 @@ export type BringBackInput = {
 
 type Remotes = HomeMoveManifestHead["projects"][number]["remotes"];
 type Back = { head: string; dir: string; kept?: true };
-
-/** What a takeover did with a started task, on its timeline for a later one: the computer and folder that have what it left behind. */
-const takeoverSchema = z.object({
-  back: z.boolean(),
-  computer: z.string(),
-  folder: z.string(),
-  commits: z.array(z.string()),
-});
-type Takeover = z.infer<typeof takeoverSchema>;
-
-export function lastTakeover(events: TaskEventStore, taskId: string): Takeover | undefined {
-  return takeoverSchema.safeParse(
-    events.latestWithObject(taskId, "note", "takeover")?.data?.takeover,
-  ).data;
-}
 
 /**
  * The earlier takeover's note while the work it left behind is still only

@@ -28,12 +28,10 @@ import { verifyHandoverFiles } from "../tasks/handoverFiles";
 import { TaskService } from "../tasks/taskService";
 import type { ReportDeclaration } from "../tasks/taskTurns";
 import { installSaid } from "../workspace/installText";
-import { syncTaskClone } from "../workspace/taskClone";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import { AccountRefusals } from "./accountRefusals";
 import { AccountTurnStops } from "./accountTurnStops";
 import { takeAppReport } from "./appTakenReports";
-import { recordUnpushedUnwatched } from "./checkedOutHead";
 import { computerOfTask, openTasksOn, tellConnectionBack } from "./crewConnection";
 import type { CrewCore } from "./crewCore";
 import { servesDirections } from "./crewDirections";
@@ -67,6 +65,7 @@ import { refusalsToStop } from "./refusalsToStop";
 import { implausibleReport } from "./reportPlausibility";
 import type { ReportSortResult } from "./reportSort";
 import { filedFacts, ReportSorting } from "./reportSorting";
+import { readTurnCommits } from "./turnCommits";
 import { refusedUnread, type ToldPrompt, tellAgain } from "./unreadPrompt";
 import { approvalLeftOut, boundLeftOut, endTurnLeftOut, releaseLeftOut } from "./useOnHold";
 import {
@@ -1598,30 +1597,7 @@ export class CrewTurns {
     const task = this.core.tasks.get(taskId);
     if (task) task.turnEndedAt = this.core.now();
     this.core.options.browsers?.turn?.(taskId, false);
-    // A clone's commits are read in the project's repository once its crewmate rests.
-    void syncTaskClone(this.core.options.tasks.get(taskId)?.worktreeDir ?? "")
-      .then((apart) => {
-        if (task && apart && task.branchApartAt !== apart.tip) {
-          this.core.options.tasks.note(
-            taskId,
-            said("crewmateCloneBranchApart", { branch: apart.branch }),
-            { news: true },
-          );
-        }
-        if (task) task.branchApartAt = apart?.tip;
-      })
-      .catch((caught) =>
-        console.warn(`[crew] the commits of ${taskId}'s clone did not come home:`, caught),
-      )
-      // After the sync: the folder of a copy inside a container holds this turn's commits only then.
-      .then(() =>
-        recordUnpushedUnwatched(this.core.options.tasks, taskId, (record) =>
-          this.core.watch.readsPushed(record),
-        ),
-      )
-      .catch((caught) =>
-        console.warn(`[crew] could not read the unpushed commits of ${taskId}:`, caught),
-      );
+    readTurnCommits(this.core, taskId);
   }
 
   /** Every idle boundary hands off its deferred work through this one exit. */

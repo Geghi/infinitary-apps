@@ -184,7 +184,8 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
   {
     owns: (path) =>
       path === "src/core/orchestrator/crewSupervisorOptions.ts" ||
-      path === "src/core/orchestrator/reportSort.ts",
+      path === "src/core/orchestrator/reportSort.ts" ||
+      path === "src/core/workspace/taskClone.ts",
     readers: [
       "src/core/orchestrator/crewSteer.test.ts",
       "src/core/orchestrator/crewTurns.failures.test.ts",

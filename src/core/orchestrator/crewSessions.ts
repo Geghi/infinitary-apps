@@ -977,7 +977,7 @@ export class CrewSessions {
       );
     const retired = this.retiredProviderOf(taskId);
     if (retired) throw new Error(retiredResumeText(taskId, retired));
-    if (folderGone(record)) throw folderGoneError(record);
+    if (folderGone(record, this.core.options.tasks)) throw folderGoneError(record);
     // A resume is an attachment point: re-check the recorded account and
     // move to a sibling (transcript intact) if it died or was removed.
     const previousProvider = this.core.options.router?.servedProvider(taskId);

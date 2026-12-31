@@ -9,6 +9,7 @@ import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
+  makeTaskFolder,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
@@ -27,6 +28,18 @@ afterEach(() => setCurrentLanguage("en"));
 
 type Harness = ReturnType<typeof setup>;
 
+/** Leaves the task as a takeover that could not bring it back does: no folder here, and its note on the timeline. */
+function leaveBehind(h: Harness, taskId: string) {
+  const folder = h.tasks.get(taskId)?.worktreeDir as string;
+  // Made first, or the harness would make it as the next turn fails.
+  makeTaskFolder(folder);
+  rmSync(folder, { recursive: true });
+  h.tasks.note(taskId, "No pushed branch was found for it.", {
+    news: true,
+    data: { takeover: { back: false, computer: "MacBook Pro", folder, commits: [] } },
+  });
+}
+
 /** A task whose crewmate ended its turn, then lost its conversation and its folder, as a takeover leaves one. */
 async function withoutItsFolder() {
   const crewmate = fakeCrewmate();
@@ -39,7 +52,7 @@ async function withoutItsFolder() {
   await endTurn(crewmate, taskId, "The meter counts every press.");
   const loseFolder = async () => {
     expect(await h.supervisor.sessions.releaseConversation(taskId)).toBe(true);
-    rmSync(h.tasks.get(taskId)?.worktreeDir as string, { recursive: true });
+    leaveBehind(h, taskId);
   };
   const said = () =>
     m.taskFolderGone({ task: `${h.tasks.get(taskId)?.key || taskId} "Count presses"` });
@@ -51,7 +64,7 @@ const feed = (h: Harness, taskId: string) =>
     event.type === "firstmate_note" && event.taskId === taskId ? [event.text] : [],
   );
 
-describe("a started task whose folder is gone from the first mate's computer", () => {
+describe("a started task whose folder a takeover could not bring back", () => {
   it("answers a message at once, keeps none of it for later and opens nothing", async () => {
     const { h, taskId, loseFolder, said } = await withoutItsFolder();
     await loseFolder();
@@ -97,6 +110,7 @@ describe("a started task whose folder is gone from the first mate's computer", (
       worktreeDir: join(root, "gone"),
       branch: "inf/count-presses",
     });
+    leaveBehind(h, "unsaved");
     setCurrentLanguage("de");
 
     const answered = await h.supervisor.starts.startQueuedNow("unsaved", { audience: "tool" });
@@ -114,7 +128,7 @@ describe("a started task whose folder is gone from the first mate's computer", (
       intent: intentOf("make the meter count every press"),
     });
     await tick();
-    rmSync(h.tasks.get(taskId)?.worktreeDir as string, { recursive: true });
+    leaveBehind(h, taskId);
     setCurrentLanguage("de");
 
     // Its turn meets the model's context limit.

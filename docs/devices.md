@@ -2192,7 +2192,8 @@ What was never pushed is only on the computer that made it, which is the old hom
   so Merge stays held until a newer version is pushed (`docs/delivery-rigor.md`).
 - A task with nothing to bring back says why: no pushed branch was found, where it was pushed could not be read, its project was not cloned, or its working copy could not be made.
   Its record then names a folder path where nothing stands, so files an earlier stay left are never taken for its own.
-  A message or a Start on it is refused at once in the same words (`missingFolder.ts`), and nothing retries it.
+  A message or a Start on it is refused at once in the same words (`folderGone`, `src/core/orchestrator/missingFolder.ts`), and nothing retries it.
+  A folder that is missing for any other reason may come back, so words for that task wait (`docs/task-record.md`, "A folder that is away").
 - The takeover's note on the task keeps which computer and folder have that work (`lastTakeover`),
   so a later takeover goes on naming them while the same commits are missing,
   and a computer that never had the work does not claim it in its own note when it steps down (`workOnlyHere`, `src/core/standby/stepDown.ts`).

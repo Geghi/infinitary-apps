@@ -16,10 +16,11 @@ import { writePrivate } from "../devices/identity";
 import type { ReturningIdentity } from "../devices/pairing";
 import type { HomeHandOver } from "../homeMove/outgoing";
 import { MOVED_AWAY_DIR } from "../homeMove/record";
-import { lastTakeover, workStillOn } from "../homeMove/startedWork";
+import { workStillOn } from "../homeMove/startedWork";
 import type { AppDatabase } from "../storage/db";
 import { TaskEventStore } from "../storage/taskEventStore";
 import { TaskStore } from "../storage/taskRecords";
+import { lastTakeover } from "../tasks/lastTakeover";
 
 /** What a home's welcome said, heard at one copy's addresses. */
 export type HeardHome = { homeNumber: number; takeOver: string | null; name: string | null };

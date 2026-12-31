@@ -22,7 +22,6 @@ import {
   workComputer,
 } from "../../../tests/helpers/crewHarness";
 import { deferred } from "../../../tests/helpers/deferred";
-import { seededWorkFolder } from "../../../tests/helpers/madeFolder";
 import { crewmateSessionsDir } from "../paths";
 import { compactionNow } from "../session/compaction";
 import { seedTask } from "../tasks/seedTask";
@@ -208,7 +207,7 @@ describe("a crewmate's session, as CrewSessions holds it", () => {
       id: "t-left",
       title: "Measure the build load",
       branch: "fm/task-t-left",
-      worktreeDir: seededWorkFolder(),
+      worktreeDir: "/work/t-left",
       sessionFile: "/sessions/t-left.jsonl",
       status: "idle",
     });
