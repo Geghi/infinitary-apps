@@ -1,5 +1,5 @@
 import { constants as cryptoConstants } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import {
   createServer as createHttpServer,
   type IncomingMessage,
@@ -52,10 +52,13 @@ import {
   sha256,
   takesBrotli,
 } from "./browserCopy";
-import { browserPage, type PageEntry, pageEntryOf } from "./browserPage";
+import { browserPage, filesOf, type PageEntry, pageEntryOf } from "./browserPage";
 import { type DoorFile, DoorFiles, pieces } from "./doorFiles";
 import { listenPastStarts } from "./listenPastStarts";
 import { TailnetListener } from "./tailnetListener";
+
+/** What the door makes its page from: what the window's build loads, the copy it is in, and what each file weighs. */
+type PageBuild = { entry: PageEntry; copy: BrowserCopy; sizes: BrowserPageFacts["files"] };
 
 /**
  * The browser door (docs/browser-door.md): a listener beside the device door
@@ -215,7 +218,7 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
   let tailscaleName: string | null = null;
   let closed = false;
   let tail = Promise.resolve();
-  let built: { copy: string; read: Promise<{ entry: PageEntry; copy: BrowserCopy }> } | null = null;
+  let built: { copy: string; read: Promise<PageBuild> } | null = null;
 
   const origins = (): DoorOrigin[] => {
     const here = loopbackOrigin(port);
@@ -289,16 +292,38 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
     }
   };
 
+  /**
+   * How much each file weighs in the page's count: its bytes in the copy, for
+   * a browser that gets it unpacked too, since only their shares are shown.
+   * A file the build lacks is left out, so nothing waits for it.
+   */
+  const sizesOf = async (files: BrowserDoorFiles, copy: BrowserCopy, paths: string[]) => {
+    const sized = await Promise.all(
+      paths.map(async (path) => {
+        const name = path.slice(1);
+        const listed = Object.hasOwn(copy.files, name) ? copy.files[name] : undefined;
+        if (!listed) return [];
+        const at = listed.packed ? join(files.copy, `${name}.br`) : join(files.renderer, name);
+        return stat(at).then(
+          ({ size }) => (size > 0 ? [{ path, bytes: size }] : []),
+          () => [],
+        );
+      }),
+    );
+    return sized.flat();
+  };
+
   /** What the page loads and the copy it loads it from, read once from this run's own build. */
   const buildOf = (files: BrowserDoorFiles) => {
     if (built?.copy === files.copy) return built.read;
     const read = Promise.all([
       readFile(join(files.renderer, "index.html"), "utf8"),
       readFile(join(files.copy, BROWSER_COPY_LIST), "utf8"),
-    ]).then(([html, list]) => ({
-      entry: pageEntryOf(html),
-      copy: browserCopySchema.parse(JSON.parse(list)),
-    }));
+    ]).then(async ([html, list]) => {
+      const entry = pageEntryOf(html);
+      const copy = browserCopySchema.parse(JSON.parse(list));
+      return { entry, copy, sizes: await sizesOf(files, copy, filesOf(entry)) };
+    });
     const reading = { copy: files.copy, read };
     built = reading;
     // A build that could not be read is asked for again.
@@ -351,7 +376,7 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
   const page = async (response: ServerResponse, own: DoorOrigin) => {
     const files = options.files();
     if (!files) return send(response, 503, "");
-    let read: { entry: PageEntry; copy: BrowserCopy };
+    let read: PageBuild;
     try {
       read = await buildOf(files);
     } catch (error) {
@@ -359,12 +384,10 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
       onProblem(`the window's page could not be read: ${(error as Error).message}`);
       return send(response, 503, "");
     }
-    const made = browserPage(
-      read.entry,
-      `${BROWSER_COPY_PATH}${read.copy.id}`,
-      own.origin,
-      options.facts(),
-    );
+    const made = browserPage(read.entry, `${BROWSER_COPY_PATH}${read.copy.id}`, own.origin, {
+      ...options.facts(),
+      files: read.sizes,
+    });
     send(response, 200, made.html, {
       // i18n-exempt: HTTP header values and status lines, which no person reads
       "Content-Type": "text/html; charset=utf-8",
