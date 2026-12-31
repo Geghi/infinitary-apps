@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { scratchDir } from "../tests/helpers/scratchDirs.ts";
+import { completeMigrationOrder } from "./migration-list.ts";
 import { openModuleRunner, REPO_ROOT } from "./moduleRunner.ts";
 
 const argument = process.argv[2];
@@ -32,6 +33,7 @@ process.env.INFINITARY_MANAGED_POLICY_DIR = join(root, "no-managed-policy");
 // part's someone-else's card) reads as unavailable on each health tick and never reaches GitHub with an invented
 // token, whose refusal would raise a sign-in card on the phone's deck mid-step.
 process.env.INFINITARY_GITHUB_API_URL = "http://127.0.0.1:9";
+completeMigrationOrder(REPO_ROOT);
 const runner = await openModuleRunner();
 const { startPhoneHome } = await runner.import<typeof import("../tests/helpers/phoneHome")>(
   join(REPO_ROOT, "tests/helpers/phoneHome.ts"),
