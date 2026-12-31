@@ -1,5 +1,4 @@
 import { generateKeyPairSync, type KeyObject, randomBytes, sign } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { type ClientRequest, request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { createServer, type Socket } from "node:net";
@@ -14,6 +13,7 @@ import { CONNECTION_PATH } from "@shared/connection";
 import type { TailscaleCaller } from "@shared/tailscale";
 import { afterEach, describe, expect, it } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
+import { writeDoorBuild } from "../../../tests/helpers/doorBuild";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { BrowserPairing } from "../browsers/browserPairing";
 import { createKeyIdentity } from "../devices/identity";
@@ -123,11 +123,7 @@ afterEach(async () => {
 
 async function opened() {
   const root = scratchDir("browser-door-tailnet-");
-  mkdirSync(join(root, "renderer"));
-  writeFileSync(
-    join(root, "renderer", "index.html"),
-    '<!doctype html><html><head><script type="module" src="./assets/index-Bx1.js"></script></head><body></body></html>',
-  );
+  const files = await writeDoorBuild(root);
   const pairing = new BrowserPairing({ dir: join(root, "browsers") });
   closing.push(async () => {
     await pairing.saved();
@@ -163,7 +159,7 @@ async function opened() {
 
   const door = startBrowserDoor({
     browsers: pairing,
-    files: () => ({ renderer: join(root, "renderer"), web: join(root, "web") }),
+    files: () => files,
     // The connection's own end is connection.test.ts's; here being handed over is getting in.
     accept: (_request, socket, _head, browser) =>
       socket.end(
