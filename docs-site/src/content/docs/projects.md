@@ -264,6 +264,7 @@ These buttons work the same in Infinitary's window on another computer that cont
 Its checks still running where the project lives are cancelled, except on Bitbucket Data Center, whose checks another service runs.
 **Try again** appears first on a held batch when a setting blocks the merge, no repair is working on it, or nothing is moving it (its repair stopped, no check runs and no fix is on its way), combining the batch again and running every check over.
 When nothing is moving a held batch, your first mate hears about it once and gets it moving: it nudges the repair, tries the batch again, or tells you what stops it.
+When an approved fix stops on its way into a held batch, because combining them failed or nothing moved for five minutes, your first mate and the repair hear about it once, with the reason.
 A batch waits for the checks its own pull request runs, even when each change's own branch ran none.
 When a batch waits two hours with no check started, your first mate hears about it once and offers a way out, such as turning off **Require pull request checks** for a project whose pull requests run no checks.
 Once a batch's checks pass, the **Batches** panel says **merging** instead of **checking**.
