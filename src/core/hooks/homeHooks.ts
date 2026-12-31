@@ -43,8 +43,9 @@ import { organizationRows, organizationRuns } from "./organizationHooks";
  * each file it names and of each file those load by a relative path, under
  * `files/<sha256>/<name>`; only those copies run, so a source changed since
  * shows as Changed and the approved copy keeps running until the person
- * turns the new one on. The administrator's hooks come from the managed policy, never from here, and
- * `allowManagedHooksOnly` leaves the person's off and unchangeable.
+ * turns the new one on. The administrator's hooks come from the managed
+ * policy, never from here, and `allowManagedHooksOnly` leaves the person's
+ * off and unchangeable.
  */
 
 /** A refusal the Settings row shows as it stands; its words are the reason. */
