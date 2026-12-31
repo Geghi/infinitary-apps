@@ -20,7 +20,8 @@ describe.runIf(process.platform === "win32")("read-only files staged for a copy"
   function run(what: string): unknown {
     const ran = inElectron(what, scratchDir("infinitary-staged-read-only-"));
     expect(ran.status, ran.stderr).toBe(0);
-    const { electron, answer } = JSON.parse(ran.stdout);
+    // The app's own code may print a line of its own before the answer.
+    const { electron, answer } = JSON.parse(ran.stdout.trim().split("\n").at(-1) ?? "");
     expect(electron).toBe(packageJson.devDependencies.electron);
     return answer;
   }
