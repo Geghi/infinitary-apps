@@ -26,23 +26,23 @@ export function removeTreeSync(path: string, options: { maxRetries?: number } = 
   try {
     remove();
   } catch {
-    unlinkEach(path, "files too");
+    unlinkEach(path, "everything");
     remove();
   }
 }
 
-function unlinkEach(path: string, which: "links" | "files too"): void {
+function unlinkEach(path: string, which: "links" | "everything"): void {
   const stat = lstatSync(path, { throwIfNoEntry: false });
   if (stat?.isDirectory()) unlinkInside(path, which);
-  else if (stat && (stat.isSymbolicLink() || which === "files too")) unlinkSync(path);
+  else if (stat && (stat.isSymbolicLink() || which === "everything")) unlinkSync(path);
 }
 
 // The listing's own types: Electron's `lstat` shows an `.asar` file as a folder.
-function unlinkInside(dir: string, which: "links" | "files too"): void {
+function unlinkInside(dir: string, which: "links" | "everything"): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) unlinkInside(path, which);
-    else if (entry.isSymbolicLink() || which === "files too") unlinkSync(path);
+    else if (entry.isSymbolicLink() || which === "everything") unlinkSync(path);
   }
 }
 

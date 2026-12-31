@@ -654,6 +654,7 @@ export class StandbyStream {
     try {
       removeTreeSync(path);
     } catch (error) {
+      // i18n-exempt: a log line, never shown to a person
       this.host.log(`could not clear the staged copies: ${String(error)}`);
     }
   }
