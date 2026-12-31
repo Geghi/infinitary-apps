@@ -736,7 +736,8 @@ Persistence:
   and so does every other close - always,
   with whatever never landed saved first as one commit on the hidden ref `refs/infinitary/kept/<task-id>` (a tree stays,
   said in the feed,
-  only when that save fails or a disk or folder is mounted in it;
+  only when that save fails,
+  a disk or folder is mounted in it or a program is using it;
   boot sweeps closed rows' trees and record-less directories under `userData/worktrees` the same way;
   a saved tree is reset clean into the warm worktree pool rather than deleted,
   see D-8);
