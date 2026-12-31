@@ -146,6 +146,8 @@ export type PlacedCopiesOptions = {
    * (`PlacedSessions.closeThere`); a move names its own order.
    */
   closeThere: (deviceId: string, taskId: string, orderId?: string) => Promise<unknown>;
+  /** What that computer holds for the task may be stops handed on, waiting for its place (`HandedAhead.waits`). */
+  stopsWait?: (deviceId: string, taskId: string) => boolean;
   /** A copy a task left on a computer it moved off while out of reach is kept now (`keepAwayCopy`). */
   awayCopyKept?: (taskId: string) => void;
   /**
@@ -1111,6 +1113,8 @@ export class PlacedCopies {
    * that never merged comes here first, onto the task's kept ref in the
    * project it was cloned from, and only then are the working copy and the
    * task's folder removed there. One with nothing unmerged goes at once.
+   * Stops a closed task handed on there to one with no computer yet stay
+   * until that one has a place or closes (`HandedAhead`).
    * One whose work has nowhere to go here - no project here cloned from
    * where it came from, a task this Mac records elsewhere, a kept ref here
    * that holds other work - stays there, and the feed says so once. Out of
@@ -1120,6 +1124,8 @@ export class PlacedCopies {
   retireLeftover(deviceId: string, taskId: string, folder?: string): Promise<void> {
     return this.serial(taskId, async () => {
       if (!this.options.devices.inReach(deviceId)) return;
+      // Stops handed on to a task with no computer yet wait there for its place.
+      if (this.options.stopsWait?.(deviceId, taskId)) return;
       const record = this.options.tasks.get(taskId);
       // Placed there again since: the record's own rule applies.
       if (record?.deviceId === deviceId) return;

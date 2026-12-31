@@ -238,7 +238,7 @@ export type PlacedHost = {
    */
   leftComputer?(taskId: string, deviceId: string, report: LeftoversReport, order: string): void;
   /**
-   * Decides the jobs a closed task left running on computers it moved off
+   * Decides the jobs a closed task left running for a close to decide
    * (`LeftoverPrograms.decideKept`), once a close order there answered after
    * the task closed recorded them.
    */
