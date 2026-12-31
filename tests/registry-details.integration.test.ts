@@ -194,6 +194,7 @@ describe("a panel's preview", () => {
     const hub = registry(value);
     const gh = hub.client();
     const checked = await checkListed({ gh, id: value.id, tools: tools(panelFolder(change, [])) });
+    if (checked.action !== "details") throw new Error(checked.action);
     expect(await settleDetails({ gh, checked })).toBe("written");
     expect(details(hub)[0]?.pictures).toEqual(pictures);
     expect(index(hub)).toEqual([value]);
@@ -329,6 +330,7 @@ describe("a picture a maintainer looks at", () => {
     const none = registry(value);
     const gh = none.client();
     const checked = await checkListed({ gh, id: value.id, tools: tools(panelFolder({}, [])) });
+    if (checked.action !== "details") throw new Error(checked.action);
     expect(await settleDetails({ gh, checked })).toBe("written");
     await expect(settleDetails({ gh: none.client(), checked: down })).rejects.toThrow(
       "lists no picture",
