@@ -252,7 +252,7 @@ The job makes each fresh machine over into a PC a person has, so it must only ev
   run once as the machine's administrator,
   takes away its Git,
   with Git's uninstall entry,
-  and the four Visual C++ runtime files,
+  the four Visual C++ runtime files, and every folder on the search path that is not Windows' own,
   makes a standard person with a random password,
   and signs them in at a 1600x1000 desktop of their own through Remote Desktop from the machine to itself,
   since the runner's own session holds the screen.

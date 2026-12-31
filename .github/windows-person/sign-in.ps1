@@ -1,6 +1,6 @@
 # Makes a GitHub-hosted Windows machine the PC the installer's checks need
-# (docs/windows.md, "The checks"): no Git, no Visual C++ runtime, and a
-# standard person signed in at a desktop of their own. Runs once a job, as the
+# (docs/windows.md, "The checks"): no Git, no Visual C++ runtime, none of the
+# image's developer tools on the search path, and a standard person signed in at a desktop of their own. Runs once a job, as the
 # machine's administrator; person-step.ps1 then runs the job's steps as that
 # person.
 $ErrorActionPreference = 'Stop'
@@ -22,13 +22,29 @@ foreach ($root in 'HKLM:\SOFTWARE', 'HKLM:\SOFTWARE\WOW6432Node') {
   }
 }
 # Renamed rather than deleted: Windows renames a library a program has loaded.
-foreach ($file in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll') {
+$runtime = 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll'
+foreach ($file in $runtime) {
   $path = Join-Path $env:SystemRoot "System32\$file"
   if (Test-Path -LiteralPath $path) {
     & takeown.exe /F $path /A | Out-Null
     & icacls.exe $path /grant '*S-1-5-32-544:F' /Q | Out-Null
     Rename-Item -LiteralPath $path -NewName "$file.away"
   }
+}
+# The image's tools each put a folder on the machine's search path, and some
+# carry a Visual C++ runtime of their own that any program would then load.
+# The runner keeps the path it started with, so person-step.ps1 reads the
+# list of what went.
+$steps = Join-Path $env:SystemDrive 'person-step'
+New-Item -ItemType Directory -Path $steps | Out-Null
+$folders = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';' | Where-Object { $_ }
+$away = @($folders | Where-Object { -not $_.StartsWith($env:SystemRoot, 'OrdinalIgnoreCase') })
+[Environment]::SetEnvironmentVariable('Path', (@($folders | Where-Object { $away -notcontains $_ }) -join ';'), 'Machine')
+Set-Content -LiteralPath (Join-Path $steps 'path-away.txt') -Value $away -Encoding UTF8
+"Took off the machine's search path:"
+foreach ($dir in $away) {
+  $carries = @($runtime | Where-Object { Test-Path -LiteralPath (Join-Path $dir $_) })
+  if ($carries) { "  $dir, which carries $($carries -join ', ')" } else { "  $dir" }
 }
 # Windows' question about a new listener takes no input a program sends.
 Set-NetFirewallProfile -All -NotifyOnListen False
@@ -49,8 +65,6 @@ foreach ($dir in (Split-Path $env:GITHUB_WORKSPACE), $env:RUNNER_TEMP) {
   if ($LASTEXITCODE) { throw "icacls $dir failed: $LASTEXITCODE" }
 }
 # The steps name their shell by this path, whatever folder they work in.
-$steps = Join-Path $env:SystemDrive 'person-step'
-New-Item -ItemType Directory -Path $steps | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'person-step.ps1') -Destination $steps
 
 # A first sign-in goes straight to the desktop.

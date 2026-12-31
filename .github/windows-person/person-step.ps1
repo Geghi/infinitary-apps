@@ -11,10 +11,12 @@ New-Item -ItemType Directory -Path $dir | Out-Null
 Copy-Item -LiteralPath $Script -Destination (Join-Path $dir 'step.ps1')
 
 # The job's variables go along, but what names the person and their folders
-# stays theirs.
+# stays theirs, and the folders sign-in.ps1 took off the machine's search path
+# stay off.
 $theirs = 'USERNAME', 'USERDOMAIN', 'USERDOMAIN_ROAMINGPROFILE', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'HOME',
   'APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP', 'SESSIONNAME', 'CLIENTNAME', 'LOGONSERVER', 'PSModulePath'
-$env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not $_.StartsWith($env:USERPROFILE, 'OrdinalIgnoreCase') }) -join ';'
+$away = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'path-away.txt') -Encoding UTF8)
+$env:Path = ($env:Path -split ';' | Where-Object { $_ -and $away -notcontains $_ -and -not $_.StartsWith($env:USERPROFILE, 'OrdinalIgnoreCase') }) -join ';'
 $vars = @{}
 Get-ChildItem Env: | Where-Object { $theirs -notcontains $_.Name } | ForEach-Object { $vars[$_.Name] = $_.Value }
 @{ folder = (Get-Location).ProviderPath; vars = $vars } | ConvertTo-Json -Depth 3 |

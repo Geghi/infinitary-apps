@@ -15,8 +15,12 @@ foreach ($dir in $machinePath -split ';' | Where-Object { $_ }) {
 foreach ($dir in "$env:ProgramFiles\Git", "${env:ProgramFiles(x86)}\Git", "$env:LOCALAPPDATA\Programs\Git") {
   if (Test-Path -LiteralPath $dir) { $wrong += "Git in $dir" }
 }
-foreach ($file in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll') {
-  if (Test-Path -LiteralPath (Join-Path $env:SystemRoot "System32\$file")) { $wrong += "Windows has $file" }
+# Windows looks for a program's library in System32 and then along this path.
+$reached = @(Join-Path $env:SystemRoot 'System32') + ("$machinePath;$env:Path" -split ';' | Where-Object { $_ })
+foreach ($dir in $reached | Select-Object -Unique) {
+  foreach ($file in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll') {
+    if (Test-Path -LiteralPath (Join-Path ([Environment]::ExpandEnvironmentVariables($dir)) $file) -ErrorAction SilentlyContinue) { $wrong += "$file in $dir" }
+  }
 }
 $os = Get-CimInstance Win32_OperatingSystem
 "$($me.Identity.Name), a standard person in session $session on $($os.Caption) $($os.Version), $env:PROCESSOR_ARCHITECTURE"
