@@ -817,6 +817,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // on GitHub's machines alone (docs/public-ci.md, "Outside contributors").
     "contributors.yml:paths",
     "contributors.yml:android-paths",
+    "contributors-mac.yml:paths",
     "contributor-stop.yml:watch",
     "contributor-stop.yml:stop",
     // The contributor agreement check, which holds a write token for an
@@ -1438,6 +1439,8 @@ describe("a release's hosted machines", () => {
       // contributors"): the swept batch's full check, its edited journeys'
       // rounds and its Windows build, and journeys.yml's Linux part on what
       // its caller passed.
+      "contributors-mac.yml:journeys",
+      "contributors-mac.yml:sweep",
       "contributors.yml:journeys",
       "contributors.yml:sweep",
       "contributors.yml:windows",
