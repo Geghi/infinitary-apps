@@ -435,9 +435,10 @@ Votre terminal affiche à nouveau la commande et ne l’exécute que lorsque vou
 Son issue revient dans le fil de la carte avec la fin de sa sortie, et une étape terminée par la réussite de sa commande se termine d’elle-même.
 Si l’étape indique le Mac ou l’ordinateur Linux de votre second, vous pouvez aussi choisir **Exécuter via SSH** dans une fenêtre sur un autre ordinateur.
 Vérifiez l’ordinateur, le compte et la commande, saisissez le mot de passe administrateur si nécessaire, puis choisissez **Exécuter la commande**.
-Seul sudo reçoit ce mot de passe, pas la commande ni votre second.
+Seuls la connexion à cet ordinateur et sudo reçoivent ce mot de passe, pas la commande ni votre second.
 La carte sait si la commande a réussi, mais ne reçoit pas sa sortie.
-Il vous faut une clé SSH qui vous permet de vous connecter depuis cet ordinateur et la Session à distance sur le Mac ou un serveur SSH sous Linux.
+Cet ordinateur doit avoir la Session à distance activée sur Mac ou un serveur SSH sous Linux.
+Infinitary se connecte avec une clé SSH que cet ordinateur accepte déjà et, s’il n’en accepte aucune, avec le mot de passe saisi ; depuis un PC Windows, il vous faut la clé.
 Si l’ordinateur cible tourne sous Windows, si vous êtes sur votre téléphone ou si vous n’avez pas SSH, choisissez **Copier** et exécutez la commande vous-même.
 Si vous avez exécuté la commande vous-même, choisissez **Je l’ai exécutée moi-même** sur la carte, dans n’importe quelle fenêtre ou sur votre téléphone, et l’étape se termine sur votre parole.
 Quand un équipier a besoin d’une telle étape avant toute approbation, comme un rapport du disque que seul un administrateur peut lancer, la carte propre à l’étape s’affiche aussitôt, et la carte de l’équipier indique qu’elle est affichée.
