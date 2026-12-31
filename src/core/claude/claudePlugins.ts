@@ -145,10 +145,15 @@ export function insidePlugin(root: string, path: string): boolean {
   }
 }
 
-/** A plugin's manifest, unless a link leads it outside the plugin or to a login or a conversation. */
-const manifestOf = (root: string) =>
+/**
+ * A plugin's manifest, unless a link leads it outside the plugin or, for a
+ * plugin of a chosen `folder`, to a login or a conversation of that folder: a
+ * plugin rooted under the folder's own projects or sessions would otherwise
+ * pass a check made against the plugin root.
+ */
+const manifestOf = (root: string, folder?: string) =>
   insidePlugin(root, join(root, PLUGIN_MANIFEST)) &&
-  !neverReadTarget(join(root, PLUGIN_MANIFEST), root)
+  (folder === undefined || !neverReadTarget(join(root, PLUGIN_MANIFEST), folder))
     ? json(join(root, PLUGIN_MANIFEST))
     : undefined;
 
@@ -173,9 +178,12 @@ export function carriedPluginEntries(root: string): string[] {
 export function claudePluginAt(
   id: string,
   root: string,
+  /** The folder an account reads from, when the plugin belongs to one. */
+  folder?: string,
 ): (ClaudePlugin & { defaultEnabled: boolean }) | undefined {
   if (!safePluginName(id)) return undefined;
-  const manifest = manifestOf(root) ?? {};
+  if (folder !== undefined && neverReadTarget(root, folder)) return undefined;
+  const manifest = manifestOf(root, folder) ?? {};
   const named = typeof manifest.name === "string" ? manifest.name : "";
   const name = safePluginName(named) ? named : (id.split("@")[0] ?? id);
   const declared = typeof manifest.skills === "string" ? [manifest.skills] : manifest.skills;
@@ -245,7 +253,7 @@ export function turnedOnClaudePlugins(
         )
       : undefined;
     if (!user) continue;
-    const plugin = claudePluginAt(id, user.installPath);
+    const plugin = claudePluginAt(id, user.installPath, folder);
     if (plugin && turnedOn(on[id], plugin.defaultEnabled)) out.push(strip(plugin));
   }
   const saved = join(claudeDir, "skills");
@@ -253,13 +261,17 @@ export function turnedOnClaudePlugins(
   try {
     if (setting.skillsDir) names = readdirSync(saved).sort();
   } catch {}
-  for (const folder of names) {
-    const root = join(saved, folder);
-    if (folder.startsWith(".") || isFile(join(root, "SKILL.md"))) continue;
+  for (const entry of names) {
+    const root = join(saved, entry);
+    if (entry.startsWith(".") || isFile(join(root, "SKILL.md"))) continue;
     if (!isFile(join(root, PLUGIN_MANIFEST)) || !insidePlugin(root, join(root, PLUGIN_MANIFEST)))
       continue;
-    const named = manifestOf(root)?.name;
-    const plugin = claudePluginAt(`${typeof named === "string" ? named : folder}@skills-dir`, root);
+    const named = manifestOf(root, folder)?.name;
+    const plugin = claudePluginAt(
+      `${typeof named === "string" ? named : entry}@skills-dir`,
+      root,
+      folder,
+    );
     if (plugin && turnedOn(on[plugin.id], true)) out.push(strip(plugin));
   }
   // By id: where two plugins hold one skill name, the earlier id's wins.

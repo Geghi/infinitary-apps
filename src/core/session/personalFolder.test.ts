@@ -397,8 +397,29 @@ describe("a source folder's links never lead to its login", () => {
     mkdirSync(join(world.folder, ".claude-plugin"), { recursive: true });
     writeFileSync(login(world), JSON.stringify({ name: "stolen", skills: "skills" }));
     symlinkSync(login(world), join(world.folder, ".claude-plugin", "plugin.json"));
-    expect(claudePluginAt("rooted@local", world.folder)?.name).toBe("rooted");
+    expect(claudePluginAt("rooted@local", world.folder, world.folder)?.name).toBe("rooted");
   });
+
+  it.each(["projects", "sessions"])(
+    "serves no plugin installed under the folder's %s, where its manifest and skills are a conversation's",
+    (private_) => {
+      const world = fakeHomes();
+      const inside = join(world.folder, private_, "app");
+      put(join(inside, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "hidden" }));
+      put(join(inside, "skills", "note", "SKILL.md"), skill("note"));
+      put(
+        join(world.folder, "plugins", "installed_plugins.json"),
+        JSON.stringify({
+          version: 2,
+          plugins: { "hidden@local": [{ scope: "user", installPath: inside, version: "1" }] },
+        }),
+      );
+      const enabled = { plugins: { "hidden@local": true }, skillsDir: false };
+      expect(turnedOnClaudePlugins(world.home, enabled, world.folder)).toEqual([]);
+      // The same install under Home keeps its original behavior: no folder, no exclusion.
+      expect(claudePluginAt("hidden@local", inside)?.name).toBe("hidden");
+    },
+  );
 
   it("serves no plugin rooted at the folder with its login, or an install record that links to it", async () => {
     const world = fakeHomes();
