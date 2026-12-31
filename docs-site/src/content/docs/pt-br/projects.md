@@ -186,7 +186,7 @@ Uma tarefa já iniciada fica com o provedor dela.
 
 A chave de API fica em [Segredos](/pt-br/secrets/), no computador onde seu imediato mora, então é esse computador que roda essas tarefas.
 Por enquanto, ele precisa ser um Mac ou um computador com Linux.
-Modelos cujas ferramentas próprias funcionam só no computador, como os do Claude, não pegam tarefas lá.
+Os modelos do Antigravity não podem trabalhar lá.
 
 ## Focar em um projeto {#focus-on-one-project}
 

@@ -186,7 +186,7 @@ Une tâche commencée reste chez son fournisseur.
 
 La clé API reste dans [Secrets](/fr/secrets/), sur l’ordinateur où vit votre second, c’est donc cet ordinateur qui exécute ces tâches.
 Pour l’instant, ce doit être un Mac ou un ordinateur Linux.
-Les modèles dont les outils propres ne fonctionnent que sur l’ordinateur, comme ceux de Claude, n’y prennent aucune tâche.
+Les modèles Antigravity ne peuvent pas y travailler.
 
 ## Se concentrer sur un projet {#focus-on-one-project}
 

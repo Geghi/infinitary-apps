@@ -2403,7 +2403,7 @@
   "settingsProjectsRowRunsInCloud": "命令在云沙盒中运行",
   "settingsProjectsRunsIn": "运行环境",
   "settingsProjectsRunsInCloud": "云沙盒",
-  "settingsProjectsRunsInCloudNote": "船员运行命令的地方。在云沙盒中，命令可以访问网络和任务文件的副本，而不能访问你的电脑。自带工具只能在电脑上使用的模型（例如 Claude 的模型）不会在那里接任务。已经开始的任务保持不变。",
+  "settingsProjectsRunsInCloudNote": "船员运行命令的地方。在云沙盒中，命令可以访问网络和任务文件的副本，而不能访问你的电脑。Antigravity 模型无法在那里工作。已经开始的任务保持不变。",
   "settingsProjectsRunsInContainer": "本地容器",
   "settingsProjectsRunsInDescription": "船员运行命令的地方。在容器或虚拟机中，命令只能访问网络以及任务自己的副本和文件夹，不能访问电脑上的其他文件。运行该项目任务的每台电脑都必须安装并运行相应的应用，否则任务不会开始。每台电脑的第一个虚拟机会下载其系统，通常有数十 GB。Antigravity 模型无法在容器或虚拟机中工作。已开始的任务保持不变。",
   "settingsProjectsRunsInGuest": "虚拟机",

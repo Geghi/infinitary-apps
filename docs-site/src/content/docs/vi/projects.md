@@ -186,7 +186,7 @@ Tác vụ đã bắt đầu ở lại với nhà cung cấp của nó.
 
 Khóa API ở lại trong [Bí mật](/vi/secrets/) trên máy tính nơi thuyền phó của bạn sống, nên máy tính đó chạy các tác vụ này.
 Hiện tại, máy đó phải là máy Mac hoặc máy tính Linux.
-Những mô hình có công cụ riêng chỉ chạy trên máy tính, như của Claude, không nhận tác vụ ở đó.
+Các mô hình Antigravity không thể làm việc ở đó.
 
 ## Tập trung vào một dự án {#focus-on-one-project}
 
