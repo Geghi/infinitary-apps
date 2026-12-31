@@ -17,7 +17,9 @@ import { startHomeQuota } from "./homeQuota";
  * The rule, in plain words: an account whose replies this period cost as much
  * as its budget takes no crew work until the period ends or the budget is
  * raised or removed, whatever else happens to the account; below its budget,
- * the budget never stops it.
+ * the budget never stops it. An account keeps one hold, so while its sign-in is
+ * lost that hold says so in the budget's place, and names the budget again once
+ * the sign-in is back.
  *
  * A bounded check: every order of up to three of the events below, on the
  * real account vault, usage ledger, home allowance readings and crew stop
@@ -93,6 +95,7 @@ async function budgeted() {
   let spent = 0;
   let budget: number | undefined;
   let paused = false;
+  let signedOut = false;
   const save = async (usd: number | null) => {
     budget = usd ?? undefined;
     await homeQuota.setBudget(account.id, usd === null ? null : { usd, period: "day" });
@@ -117,11 +120,16 @@ async function budgeted() {
         resetsAt: Date.now() + 60 * 60_000,
       }),
     "the login changes": () => {
+      signedOut = false;
       world.vault.noteCredentialRead(account.id, { login: `key-${++logins}` });
       world.vault.noteCredentialRead(account.id, { login: `key-${++logins}` });
     },
-    "the sign-in is lost": () => world.vault.noteCutOff(account.id, { class: "signed_out" }),
+    "the sign-in is lost": () => {
+      signedOut = true;
+      world.vault.noteCutOff(account.id, { class: "signed_out" });
+    },
     "the sign-in is back": () => {
+      signedOut = false;
       world.vault.noteAccepted(account.id);
     },
     pause: () => {
@@ -158,11 +166,11 @@ async function budgeted() {
       ),
     /** The budget the account's own hold names, which placed work and the crew's wakes read. */
     held: () => world.vault.cutOff(account.id)?.budget?.usd,
-    /** A lost sign-in takes no work either, and is all the account's one hold can say. */
     signedOut: () => world.vault.cutOff(account.id)?.class === "signed_out",
     /** What the rule says, from the events alone. */
     expected: () => ({
       paused,
+      signedOut,
       budget: !paused && budget !== undefined && spent >= budget ? budget : undefined,
     }),
   };
@@ -187,23 +195,25 @@ describe("an account with a spending budget", () => {
           await run.does[event]();
           const stop = run.stops();
           const expected = run.expected();
+          // A lost sign-in takes no work already, so a spent budget's stop is not asked for then.
+          const stopAsked = !expected.signedOut || expected.budget === undefined;
           expect({
             order,
             event,
             paused: stop?.class === "paused",
-            budget:
-              stop?.class === "no_headroom"
+            signedOut: run.signedOut(),
+            budget: !stopAsked
+              ? expected.budget
+              : stop?.class === "no_headroom"
                 ? stop.budget?.usd
-                : run.signedOut()
-                  ? expected.budget
-                  : undefined,
-            // A paused account's hold is not asked for: the pause already stops its work.
-            held: expected.paused || run.signedOut() ? undefined : run.held(),
+                : undefined,
+            // Nor is a paused account's hold: the pause already stops its work.
+            held: expected.paused ? undefined : run.held(),
           }).toEqual({
             order,
             event,
             ...expected,
-            held: run.signedOut() ? undefined : expected.budget,
+            held: expected.signedOut ? undefined : expected.budget,
           });
         }
       }
