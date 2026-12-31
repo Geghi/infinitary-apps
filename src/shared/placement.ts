@@ -1009,8 +1009,8 @@ export function placementCandidateLines(snapshot: PlacementSnapshot): string[] {
  * that many whole minutes in `from`'s line and `to` had room
  * (docs/heavy-runs.md, "Waiting work that moves"); `by` is then `firstmate` too.
  * `lacks`: the app asked it itself, because the task's crewmate said the cloud
- * sandbox Automatic picked lacks this (docs/helper.md, "Off a cloud
- * sandbox"); `by` is then `firstmate` too.
+ * sandbox Automatic picked lacks this
+ * (docs/helper/off-a-cloud-sandbox.md); `by` is then `firstmate` too.
  * `from` is `cloud` for a task that leaves its cloud sandbox.
  */
 export const computerMoveSchema = z.object({

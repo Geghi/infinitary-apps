@@ -14,8 +14,8 @@ import type { MovedFolder } from "../workspace/workMove";
  * computer that runs work in reach (`computer`), off the first mate's own
  * computer (`home`), off a computer out of reach (`away`, docs/helper.md,
  * "Moving a task off a computer that is out of reach"), and out of a cloud
- * sandbox onto the first mate's own computer (`cloud`, docs/helper.md, "Off a
- * cloud sandbox"). A move hands the
+ * sandbox onto the first mate's own computer (`cloud`,
+ * docs/helper/off-a-cloud-sandbox.md). A move hands the
  * task's first mate's own move (`joined`, docs/devices.md, "The work already
  * there") none of these: that one takes the work over where it already is.
  *

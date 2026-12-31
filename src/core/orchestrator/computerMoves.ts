@@ -923,8 +923,8 @@ export class ComputerMoves {
   }
 
   /**
-   * The move of a task out of its cloud sandbox (docs/helper.md, "Off a cloud
-   * sandbox"), whose stay it holds and whose rehearsal passed: what the
+   * The move of a task out of its cloud sandbox
+   * (docs/helper/off-a-cloud-sandbox.md), whose stay it holds and whose rehearsal passed: what the
    * sandbox holds comes to the task's working copy here, the record says once
    * that it runs here, and only then may the sandbox be deleted
    * (`retireMovedSource`). The conversation was always here, so the same one
