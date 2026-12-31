@@ -52,9 +52,9 @@ async function heldForFix(options: Parameters<typeof setup>[1] = {}) {
 }
 
 /** The fix goes in line, and the pass that approval asks for is lost. */
-async function approveUnheard(home: Home) {
+async function approveUnheard(home: Home, fix = FIX) {
   const lost = vi.spyOn(home.batches, "pass").mockResolvedValue(undefined);
-  await home.approve(FIX);
+  await home.approve(fix);
   await settle();
   lost.mockRestore();
 }
@@ -160,13 +160,21 @@ describe("an approved fix that stops moving", () => {
   });
 
   it.each([
-    ["withdrawn from the line", (home: Home) => home.batches.withdraw(REPO, FIX.taskId)],
+    [
+      "replaced by a newer version's",
+      (home: Home) =>
+        approveUnheard(home, {
+          ...FIX,
+          head: "b8e1f04a7c2d9e5b3f6a0c8d1e4b7a2f5c9d0e3b",
+          at: 9_000,
+        }),
+    ],
     [
       "ended before the line heard it",
       async (home: Home) => void home.approvals.delete(FIX.taskId),
     ],
   ])(
-    "says and asks nothing when the approval, %s, ended during the branch read",
+    "says and asks nothing about a wait whose approval was %s during the branch read",
     async (_, end) => {
       const home = await heldForFix();
       await approveUnheard(home);
