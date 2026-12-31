@@ -242,7 +242,8 @@ async function clearingLocks(gitFolder: string, pass: () => Promise<void>): Prom
 }
 
 /** The names of the settings by which git takes a project for a partial clone, in lower case as git lists them. */
-const PROMISOR_SETTING = /^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$/m;
+export const PROMISOR_SETTING =
+  /^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$/m;
 
 /** The jobs of `GC_JOBS` that `git gc` leaves out by the project's settings, which the jobs named alone do not read. */
 async function jobsGcLeavesOut(setting: Setting): Promise<string[]> {
