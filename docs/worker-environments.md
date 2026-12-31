@@ -238,6 +238,10 @@ What does not come back with the work:
 - Staging, hooks, settings and a half-finished merge or rebase stay in the copy, and are lost if it is made again.
 - An edit a person makes in the mirror's folder is replaced at the next reading.
 
+A move off a cloud sandbox leaves less behind, since the sandbox is deleted after it:
+it brings what is staged, checks clean submodules out again,
+and stops for a merge or rebase under way or any other repository in the copy ([Off a cloud sandbox](helper/off-a-cloud-sandbox.md)).
+
 A conversation stays on the computer, so nothing of the app's speaks through the journal yet: the standard's kit and its bounded check do.
 
 ### Where it ends

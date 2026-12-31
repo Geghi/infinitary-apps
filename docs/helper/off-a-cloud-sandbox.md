@@ -15,7 +15,12 @@ Then `ComputerMoves.leaveSandbox` goes in this order:
    edits,
    what is staged,
    the task's folders and each ignored file `keep` names arrive in the task's working copy here.
+   Each submodule checked out in the sandbox is checked out here again.
    A sandbox that cannot be read, is gone with work in it, or is in the middle of a merge or a rebase stops the move there.
+   So does work that no reading carries, which the reason names (`submodulesInside`):
+   a git repository in the working copy that is no submodule and that git does not ignore,
+   a submodule with changes, or with commits, branches or saved work that its remote does not have,
+   and in the task's folders a link, a git folder or a name on two lines.
 2. **The record says that it moved**, from where and why, and its commands run from then on where the project's Runs in says.
    Its key, branch, working copy, account and conversation stay the same.
 3. **The sandbox is left, then deleted** (`leaveCloud`, `deleteLeft`).

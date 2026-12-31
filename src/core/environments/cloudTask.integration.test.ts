@@ -2,15 +2,20 @@ import { spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
+import { englishOf } from "@shared/i18n/said";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apartExec } from "../../../tests/helpers/apartExec";
 import { freePort, gitRouteHere } from "../../../tests/helpers/containersHere";
@@ -21,6 +26,8 @@ import { configureGitRoute } from "../hostEnv";
 import { CloudConnectionStore } from "../storage/cloudConnectionStore";
 import { CloudSpendingStore } from "../storage/cloudSpendingStore";
 import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
+import { LeftoverPrograms } from "../tasks/leftoverPrograms";
+import { readStops, taskStopsCommand } from "../tasks/taskStops";
 import { git } from "../workspace/git";
 import { configureInsideCopies } from "../workspace/insideCopy";
 import { makeTaskClone, syncTaskClone } from "../workspace/taskClone";
@@ -203,15 +210,20 @@ async function project() {
   writeFileSync(join(repo, "page.html"), "<p>Before</p>\n");
   await git(repo, ["add", "-A"]);
   await git(repo, [...ME, "commit", "--quiet", "-m", "base"]);
-  await git(repo, ["branch", "inf/task"]);
-  const folder = join(root, "tasks", TASK);
+  return taskOf(repo, TASK, "inf/task");
+}
+
+/** A task of the project at `repo`, with a clone of its own. */
+async function taskOf(repo: string, taskId: string, branch: string) {
+  await git(repo, ["branch", branch, "main"]);
+  const folder = join(root, "tasks", taskId);
   const cwd = join(folder, "copy");
   const evidence = join(folder, "evidence");
   mkdirSync(evidence, { recursive: true });
-  await makeTaskClone({ cwd, repoDir: repo, branch: "inf/task", taskId: TASK });
-  const task = { taskId: TASK, runtime: "cloud" as const, cwd, folders: [evidence] };
-  const commits = () => git(repo, ["log", "--format=%s", "main..inf/task"]);
-  return { task, cwd, evidence, commits };
+  await makeTaskClone({ cwd, repoDir: repo, branch, taskId });
+  const task = { taskId, runtime: "cloud" as const, cwd, folders: [evidence] };
+  const commits = () => git(repo, ["log", "--format=%s", `main..${branch}`]);
+  return { task, repo, cwd, evidence, commits };
 }
 
 /** The app's own record of the task's machine and of the account it is in. */
@@ -440,6 +452,11 @@ describe.skipIf(process.platform === "win32")("a task at a cloud provider", () =
 describe.skipIf(process.platform === "win32")("a task that leaves its cloud sandbox", () => {
   /** Work a crewmate may leave behind at a pause, each a command that makes it. */
   const KINDS: Record<string, (evidence: string) => string> = {
+    // Before the rest, since a stash and a checkout take what is not committed yet.
+    stash: () =>
+      "echo '<p>Older</p>' >page.html; git stash -q; echo '<p>Saved</p>' >page.html; git stash -q",
+    branch: () =>
+      "git checkout -q -b other; echo '<p>Other</p>' >other.html; git add other.html; git commit -qm other; git checkout -q -",
     commit: () => "echo '<p>Committed</p>' >about.html; git add about.html; git commit -qm about",
     edit: () => "echo '<p>Edited</p>' >page.html",
     staged: () => "echo '<p>Staged</p>' >staged.html; git add staged.html",
@@ -448,10 +465,12 @@ describe.skipIf(process.platform === "win32")("a task that leaves its cloud sand
     deleted: () => "git rm -q --cached old.html; rm old.html",
     evidence: (evidence) => `echo shot >'${evidence}/shot.png'`,
   };
-  /** Every file git does not ignore, whole, with the commit, the index and the task's evidence. */
+  /** Every file git does not ignore, whole, with the commits, branches, saved work, index and the task's evidence. */
   const held = (evidence: string) =>
     [
       "git log --format='%H %s'",
+      "git symbolic-ref HEAD; git for-each-ref refs/heads",
+      "git stash list --format=%H",
       "git status --porcelain=v1 -uall",
       "git ls-files -s",
       `for path in $(git ls-files -co --exclude-standard | tr ' ' '?') '${evidence}'/*; do`,
@@ -465,67 +484,295 @@ describe.skipIf(process.platform === "win32")("a task that leaves its cloud sand
   async function sandbox() {
     const made = await project();
     const app = environments();
+    return { ...(await inSandbox(app, made)), app };
+  }
+
+  async function inSandbox(app: TaskEnvironments, made: Awaited<ReturnType<typeof taskOf>>) {
     const { enter } = await app.open(made.task);
     await run(enter, "echo old >old.html; git add old.html; git commit -qm old", made.cwd);
-    return { ...made, app, enter };
+    return { ...made, enter };
   }
 
   it("brings home exactly what the sandbox holds, for every combination of the work it can hold", async () => {
-    const { cwd, evidence, app, enter } = await sandbox();
-    const base = (await run(enter, "git rev-parse HEAD", cwd)).trim();
+    const { app, ...first } = await sandbox();
+    const lanes = [first];
+    for (const lane of ["t2", "t3", "t4"])
+      lanes.push(await inSandbox(app, await taskOf(first.repo, lane, `inf/${lane}`)));
     const kinds = Object.entries(KINDS);
-    for (let set = 0; set < 2 ** kinds.length; set++) {
-      const chosen = kinds.filter((_, at) => set & (1 << at));
-      const make = chosen.map(([, command]) => `${command(evidence)}\n`).join("");
-      // From nothing each time, so what an earlier combination brought here must go again.
-      const inside = await run(
-        enter,
-        `git reset -q --hard ${base}; git clean -qfd; rm -f '${evidence}'/*\n${make}${held(evidence)}`,
-        cwd,
-      );
-      await app.bringHome(TASK);
-      const name = chosen.map(([kind]) => kind).join(" and ") || "nothing";
-      expect(await here(cwd, evidence), name).toBe(inside);
-    }
+    let tried = 0;
+    // Each sandbox takes its share, all at once, since one alone takes minutes.
+    const ends = lanes.map(async ({ task, cwd, evidence, enter }, lane) => {
+      const base = (await run(enter, "git rev-parse HEAD", cwd)).trim();
+      for (let set = lane; set < 2 ** kinds.length; set += lanes.length) {
+        const chosen = kinds.filter((_, at) => set & (1 << at));
+        const make = chosen.map(([, command]) => `${command(evidence)}\n`).join("");
+        // From nothing each time, so what an earlier combination brought here must go again.
+        const inside = await run(
+          enter,
+          `git reset -q --hard ${base}; git clean -qfd; git stash clear; git branch -q -D other 2>/dev/null; rm -f '${evidence}'/*\n${make}${held(evidence)}`,
+          cwd,
+        );
+        await app.bringHome(task.taskId);
+        const name = chosen.map(([kind]) => kind).join(" and ") || "nothing";
+        expect(await here(cwd, evidence), name).toBe(inside);
+        tried++;
+      }
+    });
+    const failed = (await Promise.allSettled(ends)).find((end) => end.status === "rejected");
+    if (failed) throw failed.reason;
+    expect(tried).toBe(256);
   }, 240_000);
 
-  it("has the work here or in the sandbox wherever the move is cut off, and ends with it here", async () => {
-    const { task, cwd, evidence, app: first } = await sandbox();
-    let app = first;
-    let cut = true;
-    let at = 0;
-    for (; cut; at++) {
-      const { enter } = await app.open(task);
-      const work = `echo ${at} >page.html; echo ${at} >staged.html; git add staged.html; echo ${at} >'${evidence}/shot.png'`;
-      const make = `${work}; git commit -q --allow-empty -m 'step ${at}'\necho after >>page.html`;
-      const inside = await run(enter, `${make}\n${held(evidence)}`, cwd);
-      /** What was here each time the app took the work to be home, just before the sandbox was left. */
-      const home: string[] = [];
-      const move = async () => {
-        if (existsSync(join(root, "tasks", TASK, "environment.json"))) {
-          await app.bringHome(TASK);
-          home.push(await here(cwd, evidence));
-          await app.leaveCloud(TASK);
-        }
-        await app.deleteLeft(TASK);
-      };
-      writeFileSync(reach, `${at}\n`);
-      cut = await move().then(
-        () => false,
-        () => true,
-      );
-      // Whatever was cut off, one of the two sides has all of it.
-      if (standIn.machines.size === 0)
-        expect(await here(cwd, evidence), `deleted after ${at}`).toBe(inside);
-      rmSync(reach);
-      if (at % 2) app = environments();
-      await move();
-      expect(new Set(home), `home after ${at}`).toEqual(new Set([inside]));
-      expect(standIn.machines.size, `machines after ${at}`).toBe(0);
-      expect(await here(cwd, evidence), `ended after ${at}`).toBe(inside);
+  it.each([
+    ["goes on", false],
+    ["starts again", true],
+  ])(
+    "has the work here or in the sandbox wherever the move is cut off, and ends with it here once the app %s",
+    async (_name, restarts) => {
+      const { task, cwd, evidence, app: first } = await sandbox();
+      let app = first;
+      let cut = true;
+      let at = 0;
+      for (; cut; at++) {
+        const { enter } = await app.open(task);
+        const work = `echo ${at} >page.html; echo ${at} >staged.html; git add staged.html; echo ${at} >'${evidence}/shot.png'`;
+        const saved = `echo 'saved ${at}' >page.html; git stash -q; git branch 'other-${at}'`;
+        const make = `${saved}\n${work}; git commit -q --allow-empty -m 'step ${at}'\necho after >>page.html`;
+        const inside = await run(enter, `${make}\n${held(evidence)}`, cwd);
+        /** What was here each time the app took the work to be home, just before the sandbox was left. */
+        const home: string[] = [];
+        const move = async () => {
+          if (existsSync(join(root, "tasks", TASK, "environment.json"))) {
+            await app.bringHome(TASK);
+            home.push(await here(cwd, evidence));
+            await app.leaveCloud(TASK);
+          }
+          await app.deleteLeft(TASK);
+        };
+        writeFileSync(reach, `${at}\n`);
+        cut = await move().then(
+          () => false,
+          () => true,
+        );
+        // Whatever was cut off, one of the two sides has all of it.
+        if (standIn.machines.size === 0)
+          expect(await here(cwd, evidence), `deleted after ${at}`).toBe(inside);
+        rmSync(reach);
+        if (restarts) app = environments();
+        await move();
+        expect(new Set(home), `home after ${at}`).toEqual(new Set([inside]));
+        expect(standIn.machines.size, `machines after ${at}`).toBe(0);
+        expect(await here(cwd, evidence), `ended after ${at}`).toBe(inside);
+      }
+      expect(at).toBeGreaterThan(4);
+    },
+    240_000,
+  );
+
+  it.each(["is left", "is deleted"])(
+    "ends with the work here and no sandbox when the app quits before the sandbox %s",
+    async (before) => {
+      const { cwd, evidence, app, enter } = await sandbox();
+      const inside = await run(enter, `echo own >page.html\n${held(evidence)}`, cwd);
+      await app.bringHome(TASK);
+      if (before === "is deleted") await app.leaveCloud(TASK);
+      const next = environments();
+      // What a launch does for a record that says the task runs here.
+      await next.leaveCloud(TASK);
+      await next.deleteLeft(TASK);
+      expect(standIn.machines.size).toBe(0);
+      expect(await here(cwd, evidence)).toBe(inside);
+    },
+  );
+
+  // A stop's own words: what it stops is where it was registered (`docs/leftover-programs.md`).
+  it("runs the task's registered stops in the sandbox it left, before that is deleted, and none here", async () => {
+    const { cwd, app, enter } = await sandbox();
+    const own = join(cwd, ".git/only-inside");
+    await run(enter, `echo inside >'${own}'`, cwd);
+    const tasksDir = join(root, "tasks");
+    const ran = join(root, "ran");
+    const stops = (inside: boolean) =>
+      taskStopsCommand(join(tasksDir, TASK), Date.now, undefined, undefined, inside);
+    stops(true).add({ label: "server", command: `cat '${own}' >>'${ran}'` });
+    stops(false).add({ label: "machine", command: `echo here >>'${ran}'` });
+    const notes: string[] = [];
+    const leftovers = new LeftoverPrograms({
+      crewmatesDir: tasksDir,
+      environments: app,
+      tasks: {
+        get: () => undefined,
+        note: (_id, line) => notes.push(typeof line === "string" ? line : englishOf(line)),
+        graph: { carrierOf: () => undefined, escalatedTo: () => [] },
+      },
+    });
+    await app.bringHome(TASK);
+    await app.leaveCloud(TASK);
+    await leftovers.stopInLeft(TASK);
+    expect(readFileSync(ran, "utf8")).toBe("inside\n");
+    expect(notes).toEqual(['Leftovers at close: stop "server" ran.']);
+    expect(standIn.machines.size).toBe(1);
+    await app.deleteLeft(TASK);
+    await leftovers.stopInLeft(TASK);
+    expect(notes).toHaveLength(1);
+    expect(readStops(join(tasksDir, TASK)).stops.map(({ label }) => label)).toEqual(["machine"]);
+  });
+
+  const LIBRARY = "vendor/a library";
+  /** A sandbox whose working copy has the submodule `LIBRARY`, which lives in a folder here. */
+  async function withLibrary() {
+    const made = await sandbox();
+    const library = join(root, "library");
+    mkdirSync(library);
+    await git(library, ["init", "--quiet", "-b", "main"]);
+    await git(library, [...ME, "commit", "--quiet", "--allow-empty", "-m", "units"]);
+    // Git fetches a submodule from a folder only when told that it may.
+    vi.stubEnv("GIT_CONFIG_COUNT", "1");
+    vi.stubEnv("GIT_CONFIG_KEY_0", "protocol.file.allow");
+    vi.stubEnv("GIT_CONFIG_VALUE_0", "always");
+    const inner = (command: string) => run(made.enter, `cd '${LIBRARY}'; ${command}`, made.cwd);
+    await run(
+      made.enter,
+      `git -c protocol.file.allow=always submodule add -q '${library}' '${LIBRARY}' && git commit -qm library`,
+      made.cwd,
+    );
+    return { ...made, library, inner };
+  }
+
+  // Found in review: a repository inside the copy comes as its commit alone, so it went with the sandbox.
+  it("stays in the sandbox while it holds work no reading carries, and names it", async () => {
+    const { cwd, evidence, app, enter, inner } = await withLibrary();
+    const nested = (at: string) => `mkdir -p '${at}'; git -C '${at}' init -q`;
+    const changed = `its working copy has changes inside its submodule ${LIBRARY}, which`;
+    const own = `its submodule ${LIBRARY} holds commits only the sandbox has`;
+    const here = (command: string) => run(enter, command, cwd);
+    const cases: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
+      [
+        "holds tools/a kit, a repository of its own",
+        () => here(nested("tools/a kit")),
+        () => here("rm -rf tools"),
+      ],
+      [
+        "holds kit, a repository of its own",
+        () => here(`${nested("kit")}; echo file >kit/tracked; git update-index --add kit/tracked`),
+        () => here("git rm -qf --cached kit/tracked; rm -rf kit"),
+      ],
+      [
+        "holds tree, a repository of its own",
+        () => here("git worktree add -q tree -b tree"),
+        () => here("git worktree remove --force tree"),
+      ],
+      [changed, () => inner("echo new >draft"), () => inner("rm draft")],
+      [
+        own,
+        () => inner("git commit -q --allow-empty -m own; git -C ../.. commit -qam bump"),
+        () => here(`git reset -q --hard HEAD~; git -C '${LIBRARY}' reset -q --hard HEAD~`),
+      ],
+      [
+        own,
+        () => inner("echo saved >draft; git add draft; git stash -q"),
+        () => inner("git stash clear"),
+      ],
+      [
+        own,
+        () =>
+          inner("git checkout -q -b own; git commit -q --allow-empty -m own; git checkout -q -"),
+        () => inner("git branch -q -D own"),
+      ],
+      [
+        `${evidence}/latest.png, which is no plain file`,
+        () => here(`ln -s shot.png '${evidence}/latest.png'`),
+        () => here(`rm '${evidence}/latest.png'`),
+      ],
+      [
+        `${evidence}/.git, which is no plain file, or is in a git folder`,
+        () => here(`git -C '${evidence}' init -q`),
+        () => here(`rm -rf '${evidence}/.git'`),
+      ],
+      [
+        `${evidence}/two, which is no plain file, or is in a git folder, or has a name on two lines`,
+        () => here(`echo shot >'${evidence}/two\nlines'`),
+        () => here(`rm '${evidence}/two\nlines'`),
+      ],
+    ];
+    for (const [why, make, drop] of cases) {
+      await make();
+      await expect(app.bringHome(TASK), why).rejects.toThrow(why);
+      expect(standIn.machines.size).toBe(1);
+      await drop();
+      await app.bringHome(TASK);
     }
-    expect(at).toBeGreaterThan(4);
-  }, 240_000);
+  });
+
+  it("asks a sandbox that stopped with its work home for what no reading carried", async () => {
+    const { cwd, app, enter } = await sandbox();
+    await run(enter, "mkdir kit; git -C kit init -q", cwd);
+    await leaseEnds();
+    await expect(app.bringHome(TASK)).rejects.toThrow("holds kit, a repository of its own");
+  });
+
+  it("has a clean submodule here again, and leaves a repository git ignores", async () => {
+    const { cwd, app, enter, library } = await withLibrary();
+    writeFileSync(join(library, "units.txt"), "kWh\n");
+    await git(library, ["add", "-A"]);
+    await git(library, [...ME, "commit", "--quiet", "-m", "more units"]);
+    await run(
+      enter,
+      `cd '${LIBRARY}'; git -c protocol.file.allow=always pull -q; cd ../..; echo cache/ >.gitignore; git add -A; git commit -qm units; git init -q cache/kit; git init -q cache/kit/part`,
+      cwd,
+    );
+    await app.bringHome(TASK);
+    expect(readFileSync(join(cwd, LIBRARY, "units.txt"), "utf8")).toBe("kWh\n");
+    expect(await run("/bin/sh", "git status --porcelain; git submodule status", cwd)).toBe(
+      await run(enter, "git status --porcelain; git submodule status", cwd),
+    );
+  });
+
+  it("stays in the sandbox, with nothing of any submodule here, when one cannot be fetched here", async () => {
+    const { cwd, app, enter, library } = await withLibrary();
+    const second = `${library} two`;
+    await git(root, ["clone", "--quiet", library, second]);
+    await run(
+      enter,
+      `git -c protocol.file.allow=always submodule add -q '${second}' vendor/two && git commit -qm two`,
+      cwd,
+    );
+    renameSync(second, `${second} away`);
+    await expect(app.bringHome(TASK)).rejects.toThrow(
+      "A submodule of the moved work could not be checked out here",
+    );
+    const there = () => [LIBRARY, "vendor/two"].filter((at) => existsSync(join(cwd, at, ".git")));
+    expect(there()).toEqual([]);
+    renameSync(`${second} away`, second);
+    await app.bringHome(TASK);
+    expect(there()).toEqual([LIBRARY, "vendor/two"]);
+  });
+
+  // The move's own ask: "keep" names the files git ignores that come too (`docs/helper/off-a-cloud-sandbox.md`).
+  it("brings the ignored files the move names, and stays for one it cannot bring", async () => {
+    const { cwd, app, enter } = await sandbox();
+    await run(
+      enter,
+      [
+        "echo 'out/' >.gitignore; mkdir -p 'out/a folder' out/left",
+        "printf 'a\\000b' >'out/a folder/plain.bin'; echo run >'out/a folder/run.sh'; chmod +x 'out/a folder/run.sh'",
+        "ln -s plain.bin 'out/a folder/link'; echo left >out/left/file; git init -q out/kit",
+      ].join("\n"),
+      cwd,
+    );
+    for (const [path, why] of [
+      ["out/none", "out/none, named to move with it, is not in its working copy"],
+      ["../evidence", "../evidence, named to move with it, is not inside its working copy"],
+      ["out/kit", "named to move with it, could not be brought"],
+    ] as const)
+      await expect(app.bringHome(TASK, [path]), path).rejects.toThrow(why);
+    await app.bringHome(TASK, ["out/a folder"]);
+    expect(readdirSync(join(cwd, "out"))).toEqual(["a folder"]);
+    expect(readdirSync(join(cwd, "out/a folder")).sort()).toEqual(["link", "plain.bin", "run.sh"]);
+    expect(readFileSync(join(cwd, "out/a folder/plain.bin"), "utf8")).toBe("a\0b");
+    expect(statSync(join(cwd, "out/a folder/run.sh")).mode & 0o100).toBe(0o100);
+    expect(readlinkSync(join(cwd, "out/a folder/link"))).toBe("plain.bin");
+  });
 
   it("stays in the sandbox while a merge or a rebase is under way there", async () => {
     const { cwd, evidence, app, enter } = await sandbox();

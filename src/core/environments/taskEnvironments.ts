@@ -32,6 +32,7 @@ import {
   enterInside,
   forgetInside,
   type InsideCopy,
+  submodulesInside,
   takeOverInside,
 } from "../workspace/insideCopy";
 import { syncTaskClone, withCloneTurn } from "../workspace/taskClone";
@@ -562,7 +563,8 @@ export class TaskEnvironments {
    * Brings the work of a task in a cloud sandbox to its working copy here,
    * for a move off it (docs/helper/off-a-cloud-sandbox.md). The sandbox
    * stays as it is until `leaveCloud`. It throws when anything the sandbox
-   * holds of the work did not arrive, for a merge or the like under way in it,
+   * holds of the work did not arrive or cannot, such as a repository of its
+   * own in the working copy, for a merge or the like under way in it,
    * and for one that is gone with work in it: the task's next turn there opens
    * another from what is here, and can move.
    */
@@ -570,14 +572,14 @@ export class TaskEnvironments {
     return this.#inTurn(taskId, async () => {
       const kept = await readKept(this.#keptFile(taskId));
       if (kept?.runtime !== CLOUD) return;
-      // Its record without `home` once more: a sandbox that wakes for a named file holds what it held.
+      // Its record without `home`: what no reading carries is asked of the sandbox itself, which wakes for it.
       const { home: _, ...whole } = kept;
-      if (!kept.home || keep.length) {
-        const came = await this.#bringAll(taskId, whole, keep);
-        if (came === "gone" && (kept.entered || keep.length)) throw new Error(WORDS.sandboxGone);
-      }
+      let submodules: string[] = [];
+      if ((await this.#bringAll(taskId, whole, keep)) === "gone") {
+        if (keep.length || (kept.entered && !kept.home)) throw new Error(WORDS.sandboxGone);
+      } else submodules = await submodulesInside(this.#copyIn(whole), kept.entered?.kept ?? []);
       const cwd = kept.entered && kept.spec.workspace?.path;
-      if (cwd) await withCloneTurn(cwd, () => takeOverInside(cwd));
+      if (cwd) await withCloneTurn(cwd, () => takeOverInside(cwd, submodules));
     });
   }
 

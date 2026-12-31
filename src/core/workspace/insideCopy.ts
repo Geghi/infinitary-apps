@@ -9,7 +9,7 @@ import { cloneSettingsDir, ownGitDir } from "./cloneSettings";
 import { git, gitConfigValue } from "./git";
 import { OPERATION_UNDER_WAY } from "./operationUnderWay";
 import { stashesOf } from "./stashes";
-import { UnsupportedWork } from "./workMove";
+import { checkOutSubmodules, UnsupportedWork } from "./workMove";
 import { pathExists } from "./worktreeLink";
 
 /**
@@ -150,6 +150,52 @@ echo "tree $tree"
 git for-each-ref '--format=%(objectname) %(refname)' refs/heads refs/tags refs/remotes refs/infinitary
 `;
 
+/** Before a line that says why the work cannot come, and before one that names a submodule checked out inside. */
+const STAYS = "stays ";
+const SUBMODULE = "submodule ";
+
+/**
+ * <path> <the task's folders that come whole>...: what no reading carries, one
+ * line each. A repository inside the copy comes as its commit alone, so only a
+ * submodule whose every commit is where it lives can be made again; any other
+ * stays, unless git ignores it as it does build output. Of the folders, only
+ * plain files with a name on one line come, and none in a git folder.
+ */
+// i18n-exempt: a shell script run inside
+const INNER = `${GIT}
+shift
+quiet() { git -c safe.directory='*' -c core.quotepath=off "$@" 2>/dev/null; }
+find . -name .git -prune -print | while IFS= read -r at; do
+  dir=\${at%/.git}
+  [ "$dir" != . ] || continue
+  if [ "$dir" = "$at" ] || [ ! -e "$at" ]; then echo "${STAYS}its working copy holds a repository at $at, whose name spans lines"; continue; fi
+  [ -f "$at" ] || [ -e "$at/HEAD" ] || continue
+  name=\${dir##*/}
+  over=\${dir%/*}
+  dir=\${dir#./}
+  ! quiet check-ignore -q -- "./$dir" || continue
+  ! quiet -C "$over" check-ignore -q -- "./$name" || continue
+  case $(quiet -C "$over" --literal-pathspecs ls-files --stage -- "./$name") in
+    "160000 "*) ;;
+    *) echo "${STAYS}its working copy holds $dir, a repository of its own, which a move cannot carry"; continue ;;
+  esac
+  if ! outer=$(quiet -C "$over" --literal-pathspecs status --porcelain --ignore-submodules=none -- "./$name") ||
+    ! inner=$(quiet -C "$dir" status --porcelain --untracked-files=normal --ignore-submodules=none) ||
+    [ -n "$outer$inner" ]; then
+    echo "${STAYS}its working copy has changes inside its submodule $dir, which a move cannot carry"; continue
+  fi
+  saved=$(quiet -C "$dir" rev-parse --verify --quiet refs/stash)
+  if ! own=$(quiet -C "$dir" rev-list --max-count=1 HEAD --branches $saved --not --remotes) || [ -n "$own" ]; then
+    echo "${STAYS}its submodule $dir holds commits only the sandbox has, which a move cannot carry"; continue
+  fi
+  echo "${SUBMODULE}$dir"
+done
+for folder do
+  [ ! -d "$folder" ] || find "$folder" \\( -iname .git -prune -o ! -type f ! -type d -o -name '*
+*' -prune \\) -print | sed -n 's|^/.*|${STAYS}its task folders hold &, which is no plain file, or is in a git folder, or has a name on two lines|p'
+done
+`;
+
 /** <path> <branch>: goes to the branch, already given, unless that would lose an edit. */
 // i18n-exempt: a shell script run inside
 const CHECKOUT = `${GIT}
@@ -264,18 +310,42 @@ export async function bringOut(cwd: string, copy: InsideCopy): Promise<void> {
  * After its last reading (`bringOut`), makes the clone at `cwd` a working copy
  * to go on in: what was staged inside is staged here too. A merge or the like
  * under way inside is in no commit and no file, so it refuses one, as a move
- * between computers does (`packWork`).
+ * between computers does (`packWork`). Each of `submodules` is checked out here
+ * again, by the clone's own settings, since no command ever ran in it.
  */
-export async function takeOverInside(cwd: string): Promise<void> {
+export async function takeOverInside(cwd: string, submodules: string[]): Promise<void> {
   const at = (ref: string) => git(cwd, ["rev-parse", "--verify", "--quiet", ref]).catch(() => "");
   if (await at(UNDER_WAY_REF))
     // i18n-exempt: the same reason as `packWork`'s, which reaches a person as what the system answered
     throw new UnsupportedWork("its working copy is in the middle of a merge, rebase or similar");
   const staged = await at(STAGED_REF);
-  if (!staged) return;
-  await git(cwd, ["read-tree", staged]);
-  // It says with its exit code that files differ from the index, as edits do.
-  await git(cwd, ["update-index", "-q", "--refresh"]).catch(() => "");
+  if (staged) {
+    await git(cwd, ["read-tree", staged]);
+    // It says with its exit code that files differ from the index, as edits do.
+    await git(cwd, ["update-index", "-q", "--refresh"]).catch(() => "");
+  }
+  await checkOutSubmodules(cwd, { submodules }).catch(async (caught: unknown) => {
+    // The task stays inside, where it may drop a submodule whose files here no reading would remove.
+    await git(cwd, ["submodule", "deinit", "--force", "--all"], { cloneOwnSettings: true });
+    throw caught;
+  });
+}
+
+/**
+ * The submodules checked out in the copy inside, which `takeOverInside` checks
+ * out again. It throws, naming the path, for what a reading would leave there
+ * without a word (`INNER`), in the copy or in the task's own `folders`.
+ */
+export async function submodulesInside(
+  copy: InsideCopy,
+  folders: readonly string[],
+): Promise<string[]> {
+  const said = (await scriptInside(copy.start, INNER, [copy.path, ...folders])).split("\n");
+  const why = said.find((line) => line.startsWith(STAYS));
+  if (why) throw new UnsupportedWork(why.slice(STAYS.length));
+  return said
+    .filter((line) => line.startsWith(SUBMODULE))
+    .map((line) => line.slice(SUBMODULE.length));
 }
 
 /** The copy's environment is gone, and what it last said with it. */
