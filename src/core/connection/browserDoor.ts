@@ -79,11 +79,14 @@ import { TailnetListener } from "./tailnetListener";
  */
 
 export type BrowserDoorFiles = {
-  /** The window's built page (`out/renderer`), served as it is but for its `index.html`. */
+  /**
+   * The window's build (`out/renderer`): what the page names comes from its `index.html`, and the
+   * files the copy does not pack, such as typefaces, are served from it.
+   */
   renderer: string;
-  /** The web bridge's build (`out/web`), served under `/web/`. */
+  /** The web bridge's build (`out/web`): the worker, and the manifest and icons under `/web/`. */
   web: string;
-  /** The packed copy of both (`out/browser`), which a browser keeps (`browserCopy.ts`). */
+  /** The packed copy of both (`out/browser`), which the page loads and a browser keeps (`browserCopy.ts`). */
   copy: string;
 };
 

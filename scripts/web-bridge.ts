@@ -5,8 +5,8 @@ import { inlineCatalogPlugin } from "./generate-messages";
 
 /**
  * The browser door's page entry (docs/browser-door.md): `src/web/bridge.ts`
- * built on its own into `out/web/bridge.js`, which the door serves at
- * `/web/bridge.js` before the window's own scripts.
+ * built on its own into `out/web/bridge.js`, whose packed copy
+ * (`scripts/browser-copy.ts`) the page runs before the window's own scripts.
  *
  * It is a build of its own because the bridge reads the whole contract
  * (`src/shared/ipc.ts`) to answer as the preload does, and the window's page

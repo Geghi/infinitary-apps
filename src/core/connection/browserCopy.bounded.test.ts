@@ -238,13 +238,18 @@ describe("what a browser keeps of the browser door", () => {
     expect(styles).not.toContain("Each berth");
     const module = (await import(
       `data:text/javascript;base64,${Buffer.from(styles).toString("base64")}`
-    )) as { berthsFor(harbour: { berths: { number: number; free: boolean }[] }): number[] };
+    )) as {
+      berthsFor(harbour: { berths: { number: number; free: boolean }[] }): number[];
+      HarbourCard: { type(berths: number[]): string };
+    };
     const berths = [
       { number: 4, free: true },
       { number: 7, free: false },
     ];
     expect(module.berthsFor({ berths })).toEqual([4]);
     expect(String(module.berthsFor)).toMatch(/^function berthsFor\(harbour\)/);
+    // A view given to `memo` as the build writes one: nothing uses its name but a stack.
+    expect(String(module.HarbourCard.type)).toMatch(/^function HarbourCard2\(berths\)/);
     expect(arrived["web/bridge.js"]).toBe(readFileSync(join(files.web, "bridge.js"), "utf8"));
   });
 

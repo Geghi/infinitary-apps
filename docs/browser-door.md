@@ -291,7 +291,8 @@ A browser asks as a phone does: it is the captain, reaches only `reach: "views"`
 
 ## The page
 
-The door serves the window's own build, `out/renderer`, and `out/web/bridge.js`, the page's entry built on its own (`scripts/web-bridge.ts`).
+The page loads the window's own scripts and styles, and its entry, `src/web/bridge.ts`, built on its own (`scripts/web-bridge.ts`), from a packed copy ("The files a browser keeps").
+The door serves `out/renderer` for what that copy does not pack, such as typefaces, and `out/web` for the page's worker, manifest and icons.
 Its page (`browserPage`,
 `src/core/connection/browserPage.ts`) names every script and style sheet the window starts with,
 so the browser asks for them together (`modulepreload`, `preload`) and runs them once the bridge loads them,
@@ -321,7 +322,7 @@ and the yes there names the browser by its name in the list.
 The build also writes `out/browser`, a packed copy for the door alone (`scripts/browser-copy.ts`):
 every script and style sheet of `out/renderer`, languages included, and `out/web/bridge.js`, without comments and spacing and in Brotli.
 The desktop window's own files stay as they are.
-Function names stay as the source gives them, since a stack trace in WebKit shows the name in the script itself.
+Every function keeps the name its script gives it, since a stack trace in WebKit shows that name.
 
 The door serves the copy under `/app/<id>/`,
 where the id is a hash of every file in it (`browserCopyId`, `src/core/connection/browserCopy.ts`).

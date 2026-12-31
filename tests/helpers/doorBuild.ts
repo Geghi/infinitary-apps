@@ -9,12 +9,12 @@ const FONT = "src/renderer/src/design/assets/fonts/spacegrotesk-vietnamese.woff2
 export type DoorBuildText = { index: string; styles: string; sheet: string; bridge: string };
 
 const TEXT: DoorBuildText = {
-  index: `import { berthsFor } from "./styles-Dk7.js";
+  index: `import { berthsFor, HarbourCard } from "./styles-Dk7.js";
 /* The window's entry. */
 export function drawFirstCard(harbour) {
   const freeBerths = berthsFor(harbour);
   if (freeBerths.length === 0) throw new Error("no berth is free");
-  return freeBerths.join(", ");
+  return HarbourCard.type(freeBerths);
 }
 export const german = () => import("./de.generated-Ab3.js");
 `,
@@ -22,6 +22,11 @@ export const german = () => import("./de.generated-Ab3.js");
   // Each berth by its number.
   return harbour.berths.filter((berth) => berth.free).map((berth) => berth.number);
 }
+const memo = (type) => ({ type });
+export const HarbourCard = memo(function HarbourCard2(berths) {
+  if (berths.length === 0) throw new Error("no berth is free");
+  return berths.join(", ");
+});
 `,
   sheet: `@font-face {
   font-family: "Space Grotesk";

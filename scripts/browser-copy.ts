@@ -14,10 +14,12 @@ import {
 const pack = promisify(brotliCompress);
 
 /**
- * Makes one of the window's scripts or style sheets smaller. Names stay as
- * the source gives them: a stack trace in WebKit, which every iPhone browser
- * runs on, shows the name in the script itself, never the one `keepNames`
- * restores, so shortened names would make a reported error unreadable there.
+ * Makes one of the window's scripts or style sheets smaller. Every function
+ * keeps the name its script gives it: a stack trace in WebKit, which every
+ * iPhone browser runs on, shows that name, never the one `keepNames`
+ * restores. So a script loses only its comments and spacing: esbuild's
+ * `minifySyntax` drops the name of a function expression that never uses it,
+ * such as `memo(function Card() {})`.
  */
 async function minified(path: string, source: string): Promise<string> {
   const css = path.endsWith(".css");
@@ -25,7 +27,7 @@ async function minified(path: string, source: string): Promise<string> {
     loader: css ? "css" : "js",
     ...(css ? {} : { format: "esm" as const }),
     minifyWhitespace: true,
-    minifySyntax: true,
+    minifySyntax: css,
     charset: "ascii",
     sourcemap: false,
   });
@@ -64,7 +66,7 @@ export async function writeBrowserCopy(folders: {
     const at = join(folders.copy, `${path}.br`);
     await mkdir(dirname(at), { recursive: true });
     await writeFile(at, packed);
-    files[path] = { packed: true, sha256: sha256(packed), plain: sha256(plain) };
+    files[path] = { packed: true, sha256: sha256(packed) };
   };
   await rm(folders.copy, { recursive: true, force: true });
   const built = (await filesIn(folders.renderer)).filter((path) => path.startsWith("assets/"));
@@ -73,8 +75,7 @@ export async function writeBrowserCopy(folders: {
       const bytes = await readFile(join(folders.renderer, path));
       if (/\.(m?js|css)$/.test(path))
         return add(path, Buffer.from(await minified(path, bytes.toString("utf8"))));
-      const same = sha256(bytes);
-      files[path] = { packed: false, sha256: same, plain: same };
+      files[path] = { packed: false, sha256: sha256(bytes) };
     }),
     // Built small already (scripts/web-bridge.ts).
     readFile(join(folders.web, "bridge.js")).then((bytes) => add(BROWSER_COPY_BRIDGE, bytes)),

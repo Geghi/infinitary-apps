@@ -37,8 +37,6 @@ export const browserCopySchema = z.strictObject({
       packed: z.boolean(),
       /** Of the bytes on disk, which the door checks before it lets a browser keep them. */
       sha256: digest,
-      /** Of the bytes a browser ends up with. */
-      plain: digest,
     }),
   ),
 });
@@ -48,10 +46,10 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-/** The folder's name: another one whenever a file's name, packed bytes or plain bytes change. */
+/** The folder's name: another one whenever a file's name or bytes change. */
 export function browserCopyId(files: BrowserCopy["files"]): string {
   const lines = Object.entries(files)
-    .map(([path, file]) => `${path} ${file.sha256} ${file.plain}\n`)
+    .map(([path, file]) => `${path} ${file.sha256}\n`)
     .sort();
   return sha256(Buffer.from(lines.join(""))).slice(0, 32);
 }
