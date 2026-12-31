@@ -246,7 +246,7 @@ describe("a task named for a cloud sandbox that cannot take it", () => {
     expect(h.opWakes.map(({ wake }) => wake.facts)).toContainEqual(
       expect.objectContaining({
         kind: "named-model-wait",
-        model: `${claude.provider}/${claude.id}`,
+        model: `${antigravity.provider}/${antigravity.id}`,
         cloud: true,
       }),
     );
