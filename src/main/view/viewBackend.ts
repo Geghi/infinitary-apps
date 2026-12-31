@@ -88,6 +88,7 @@ import {
 import type { MacApproverHost } from "../../core/secrets/approverKey";
 import type { SecretClipboard } from "../../core/secrets/clipboard";
 import { CallsOverLink } from "../callsHere";
+import type { FollowedWaits, WindowWaits } from "../windowWaits";
 import { BrowserPicks } from "./browserPicks";
 import { BrowserWatches, isBrowserWatchChannel } from "./browserWatches";
 import { skippedAnswersFor } from "./cardAnswerSkipped";
@@ -218,6 +219,8 @@ export type ViewBackendOptions = ViewNetworkOptions & {
    * and the window carries on as the other.
    */
   fold?: DeviceFold;
+  /** This window's record of its own slow waits (docs/freeze-recorder.md, "A window's own waits"). */
+  waits?: Pick<WindowWaits, "follow">;
   /** Opens the link to the other Mac; tests stand in their own. */
   link?: (options: HomeLinkOptions) => Link;
   /**
@@ -401,6 +404,7 @@ export class ViewBackend {
   private homeSaid: string | null = null;
   /** The window shows another first mate (`ViewBackendOptions.background`). */
   private background: boolean;
+  private readonly waits: FollowedWaits | undefined;
 
   private picks: BrowserPicks;
 
@@ -523,8 +527,10 @@ export class ViewBackend {
       (callId) => this.link.invoke("inf:call:end", [callId]),
     );
     const open = options.link ?? ((linkOptions) => new HomeLink(linkOptions));
+    this.waits = options.waits?.follow(!this.background);
     this.link = open({
       grant: options.record.grant,
+      ...(this.waits ? { slowAnswers: this.waits.answers } : {}),
       // A Mac that also runs this home's work says this connection controls it.
       as: "view",
       ...(options.appVersion ? { appVersion: options.appVersion } : {}),
@@ -1122,6 +1128,7 @@ export class ViewBackend {
     this.calls.dropped();
     this.pages.dispose();
     this.link.close();
+    this.waits?.close();
   }
 
   /**
@@ -1167,6 +1174,7 @@ export class ViewBackend {
   showing(shown: boolean): void {
     if (this.background !== shown || this.disposed) return;
     this.background = !shown;
+    this.waits?.showing(shown);
     if (!shown) {
       this.releasePicks();
       this.follows.stepAside();
