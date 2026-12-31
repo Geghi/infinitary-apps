@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { dirname, isAbsolute, join, normalize, sep } from "node:path";
 import { preparedPublicationRemote } from "@shared/contributions";
@@ -58,7 +58,6 @@ import { defaultTaskBranch } from "../workspace/taskBranches";
 import { bringTaskBranch } from "../workspace/taskClone";
 import { type MovedFolders, packHomeCopy, packWork, unpackWork } from "../workspace/workMove";
 import type { DependencyInstall } from "../workspace/workspaceService";
-import { pathExists } from "../workspace/worktreeLink";
 import { ANSWER_BOUND, ComputerMoveEligibility } from "./computerMoveEligibility";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { type MovePath, outcomeKind } from "./moveCrossing";
@@ -1171,30 +1170,51 @@ export class ComputerMoves {
     if (!record || move?.phase !== "undoing" || this.clearingMoves.has(taskId)) return;
     this.clearingMoves.add(taskId);
     try {
+      let saved: string | undefined;
       if (move.to === RUNS_ON_THIS_MAC) {
         const cwd = join(this.options.paths.worktreesDir, taskId);
         // The branch here is the copy this Mac holds of a task on another
         // computer, and an away move's only one in reach: only the tree goes.
-        if (existsSync(cwd) && cwd !== record.worktreeDir)
-          await this.options.workspace.removeTaskWorktree(
+        if (cwd !== record.worktreeDir)
+          saved = await this.options.workspace.removeMovedCopy(
             {
               taskId,
               cwd,
               branch: record.branch || defaultTaskBranch(taskId),
               repoDir: record.repoDir,
             },
+            move.at,
             { keepBranch: move.from !== RUNS_ON_THIS_MAC },
           );
       } else {
-        await this.options.machines?.retireMoved?.(move.to, taskId, move.at);
+        saved = await this.options.machines?.retireMoved?.(move.to, taskId, move.at);
       }
-      if (this.sameMove(taskId, move)) this.options.tasks.placement.setComputerMove(taskId, null);
+      if (this.sameMove(taskId, move))
+        this.options.tasks.placement.setComputerMove(
+          taskId,
+          null,
+          saved ? this.removedWithSave(move.to, saved) : undefined,
+        );
     } catch (caught) {
       // Kept, and tried again on the next tick.
       console.warn("[crew] a moved copy could not be removed yet:", caught);
     } finally {
       this.clearingMoves.delete(taskId);
     }
+  }
+
+  /** The line of a moved copy that stayed for a while and is gone now, naming where what it held is saved. */
+  private removedWithSave(computer: string, ref: string) {
+    return {
+      ...saidLine(
+        said("recordNoteAwayCopyRemovedSaved", {
+          computer: computerSaid(computer, this.computerName(computer)),
+          here: PLACE_SAID.here,
+          ref,
+        }),
+      ),
+      actor: "host" as const,
+    };
   }
 
   /** The task's move is still `move` in the same phase: a newer ask is never cleared by an older one's end. */
@@ -1227,27 +1247,37 @@ export class ComputerMoves {
     }
     this.clearingMoves.add(taskId);
     try {
+      let saved: string | undefined;
       if (move.from === RUNS_ON_THIS_MAC) {
         const left = await this.options.leftovers?.leave?.(taskId);
         if (left && reportsAnything(left))
           this.tellLeftComputer(taskId, RUNS_ON_THIS_MAC, left, String(move.at));
-        if (move.fromDir && (await pathExists(move.fromDir)))
-          await this.options.workspace.removeTaskWorktree({
-            taskId,
-            cwd: move.fromDir,
-            branch: record.branch || defaultTaskBranch(taskId),
-            repoDir: record.repoDir,
-          });
+        if (move.fromDir)
+          saved = await this.options.workspace.removeMovedCopy(
+            {
+              taskId,
+              cwd: move.fromDir,
+              branch: record.branch || defaultTaskBranch(taskId),
+              repoDir: record.repoDir,
+            },
+            move.at,
+          );
       } else {
         if (!this.options.machines?.retireMoved)
           throw new Error(`${this.computerName(move.from)} cannot remove it`);
-        await this.options.machines.retireMoved(move.from, taskId, move.at);
+        saved = await this.options.machines.retireMoved(move.from, taskId, move.at);
       }
       if (this.sameMove(taskId, move))
-        this.options.tasks.placement.setComputerMove(taskId, null, {
-          text: `the working copy it left on ${this.computerName(move.from)} was removed`,
-          actor: "host",
-        });
+        this.options.tasks.placement.setComputerMove(
+          taskId,
+          null,
+          saved
+            ? this.removedWithSave(move.from, saved)
+            : {
+                text: `the working copy it left on ${this.computerName(move.from)} was removed`,
+                actor: "host",
+              },
+        );
     } catch (caught) {
       const error = failureSaid(caught);
       const problem = saidLine(

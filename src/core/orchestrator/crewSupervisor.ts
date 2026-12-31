@@ -713,8 +713,9 @@ export class CrewSupervisor {
         ...(machines ? { placedStatus: (taskId: string) => machines.workStatus(taskId) } : {}),
         ...(machines?.retireMoved
           ? {
-              retireThere: (deviceId: string, taskId: string) =>
-                machines.retireMoved?.(deviceId, taskId, this.now()) ?? Promise.resolve(),
+              retireThere: async (deviceId: string, taskId: string) => {
+                await machines.retireMoved?.(deviceId, taskId, this.now());
+              },
             }
           : {}),
         moving: (taskId) => this.moves.isMoving(taskId),
