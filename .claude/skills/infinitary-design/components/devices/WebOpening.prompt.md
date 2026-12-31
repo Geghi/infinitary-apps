@@ -9,8 +9,9 @@ The page is never a surface without words.
 - **The line**: 14/20 in `--fg-1`, centered, at most 340 pixels wide, after an 8-pixel hollow dot in the accent.
   One line says one thing: "Reaching Mac mini…", then "Loading your cards…".
   It is a status for a screen reader, which hears each new line once.
-- **The count**: after 3 seconds of download the line becomes "Downloading Infinitary… 0.9 MB of 1.7 MB" in tabular figures, over a bar 220 by 3 pixels, the accent on `--fg-3` at 30%.
-  Never a percentage, and never a bar without its numbers.
+- **The count**: after 3 seconds of download the line becomes "Loading Infinitary… 52%" in tabular figures, over a bar 220 by 3 pixels, the accent on `--fg-3` at 30%.
+  The percentage rounds down, so it never says 100 while a file is on its way.
+  Never "Downloading", never megabytes, and never a bar without its number.
 - **When it stops**: the first mate dims to 55%, the dot fills with `--warn`, and under the line come one sentence in `--fg-2` on what to check, Try again as the filled button, 44 pixels tall, and "It also tries again by itself." in `--fg-3`.
   "Out of reach" is the line for a computer that keeps silent and for a device that is offline; "Part of Infinitary did not arrive" is the line for a file that failed.
   A press puts the first mate and "Reaching…" back while it tries, with the button in its place and its focus kept.

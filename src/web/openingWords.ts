@@ -6,7 +6,7 @@ import type { OpeningView } from "./openingState";
 export type OpeningWords = {
   line: string;
   why?: string;
-  /** The share that arrived, 0 to 1, drawn as a bar. */
+  /** The percentage that arrived, drawn as a bar. */
   bar?: number;
   /** The button that tries at once, and under it what the page does by itself. */
   again?: { press: string; note?: string };
@@ -15,9 +15,6 @@ export type OpeningWords = {
   /** The page's last words stand without the dot, which says how a start goes. */
   last?: boolean;
 };
-
-const megabytes = (bytes: number) =>
-  formatNumber(bytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** `here` says the computer is the one this browser runs on, which Tailscale has no part in. */
 export function openingWords(
@@ -36,15 +33,15 @@ export function openingWords(
       return { line: reaching(), still: false };
     case "cards":
       return { line: m.devicesBrowserOpeningCards(), still: false };
-    case "downloading":
+    case "downloading": {
+      // Rounded down, so it never says 100 while a file is still on its way.
+      const percent = view.of > 0 ? Math.floor((view.bytes * 100) / view.of) : 0;
       return {
-        line: m.devicesBrowserOpeningDownload({
-          done: megabytes(view.bytes),
-          total: megabytes(view.of),
-        }),
-        bar: view.of > 0 ? view.bytes / view.of : 0,
+        line: m.devicesBrowserOpeningLoading({ percent: formatNumber(percent) }),
+        bar: percent,
         still: false,
       };
+    }
     case "away":
       return {
         line: view.trying ? reaching() : m.phoneReachOutOfReach(),

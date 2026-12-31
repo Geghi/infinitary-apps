@@ -84,12 +84,9 @@ async function counted(tab: Page, ...arrived: string[]): Promise<string> {
   const files: { path: string; bytes: number }[] = await tab.evaluate(
     () => JSON.parse(document.getElementById("inf-browser-page")?.textContent ?? "{}").files,
   );
-  const megabytes = (of: typeof files) =>
-    (of.reduce((sum, { bytes }) => sum + bytes, 0) / 1_000_000).toFixed(1);
-  return m.devicesBrowserOpeningDownload({
-    done: megabytes(files.filter(({ path }) => arrived.includes(path))),
-    total: megabytes(files),
-  });
+  const sum = (of: typeof files) => of.reduce((bytes, file) => bytes + file.bytes, 0);
+  const share = sum(files.filter(({ path }) => arrived.includes(path))) / sum(files);
+  return m.devicesBrowserOpeningLoading({ percent: String(Math.floor(share * 100)) });
 }
 
 test("a slow start names the computer, counts what arrives once, and gives way to the first card", async () => {

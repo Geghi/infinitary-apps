@@ -357,7 +357,7 @@ The page's script policy stays as it is, since the script is a file of the door'
 | --- | --- |
 | Nothing yet | Reaching the computer, by the name this browser kept from its last visit, else your first mate's computer |
 | The computer answered | Loading your cards |
-| Files are still on their way after 3 seconds | How much of the download arrived, over a bar |
+| Files are still on their way after 3 seconds | Loading Infinitary, with the percentage that arrived, over a bar |
 | No answer for 10 seconds, or the browser says it is offline | Out of reach, what to check, and Try again, while it goes on trying by itself |
 | A script or a style sheet did not arrive | That part of Infinitary did not arrive, with Try again |
 | An administrator's policy waits for a yes on that computer | That it waits for that yes |

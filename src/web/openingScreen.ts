@@ -253,7 +253,7 @@ class OpeningScreen {
     const bar = this.part("bar");
     bar.hidden = says.bar === undefined;
     const filled = bar.firstElementChild as HTMLElement;
-    filled.style.inlineSize = `${Math.round((says.bar ?? 0) * 100)}%`;
+    filled.style.inlineSize = `${says.bar ?? 0}%`;
   }
 
   /**
