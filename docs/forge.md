@@ -83,13 +83,14 @@ The first mate's `create_task`, `spawn_crewmate` and `update_task`, before the s
 The call refuses,
 in words naming why,
 a branch that is not where the project lives (on origin,
-or in the folder of a project kept on this computer),
+or in the folder when the work merges on this computer,
+an origin beside it or not),
 one of the project's batch branches (`isBatchBranch`),
 the task's own branch,
 a task with no project,
 and any task on the personal workspace;
 a refused call files and changes nothing.
-A branch that is already the project's own keeps nothing, so the task follows its project.
+A branch that is already the project's own keeps nothing, so the task follows its project; while the host cannot say which branch that is, the call refuses and says to try again.
 Without a checker wired to the tool, `into` is refused rather than kept unchecked, and an unstarted task naming one cannot move to another repository or project until `into` is cleared, nor set `into` in the same update as such a move, since `into` is checked only in the repository the task is in; started work that names one keeps its repository.
 `branch_from` still sets only where the work starts.
 
@@ -103,7 +104,23 @@ An `open_change` or `show_merge_card` that names no base, for a branch whose pul
 The host is asked for the pull request the task names for the branch (its current change or its published story's), so when it answers another while that one is still open, the call stops and writes nothing.
 A change going into a branch other than the project's working branch opens its own pull request onto it and merges alone at the captain's click, on a batched project too; a batch never carries it.
 `github_write` refuses moving or deleting the branch an open task of that project goes into, as it refuses the working branch.
-The task's details, the merge card's fact strip and the phone's task page name the branch while it is not the project's own.
+A task's own pull request goes into the branch the task was given or onto the task's own branch, and onto no other (`goesElsewhere`, `src/core/orchestrator/otherBranch.ts`).
+`open_change` and `show_merge_card` refuse one onto another base,
+and every merge reads the base again, one past the branch rules included,
+in a project that merges by itself too,
+since the host can move an open pull request after it was approved.
+The captain's words pass it, as the soft hold `other-branch` (`docs/delivery-rigor.md`).
+A plan's part carries the branch to the task it files (`docs/task-graph.md`, "A part's branch").
+Every merge card's fact strip names the branch its change goes into,
+the project's own included (`ChangeBase`,
+`src/core/orchestrator/changeBase.ts`):
+the pull request's own base as last read,
+else the branch the task's work goes into,
+else the one the merge itself takes (`branchProjectMergesInto`, `src/core/orchestrator/projectBranch.ts`):
+the default the host names now, read at most once a minute, or where a local merge lands (`landingBranch`).
+The folder's own `origin/HEAD` never answers for a host, since a clone keeps the default it was made with;
+a host that cannot be read leaves the last answer, or none.
+The task's details and the phone's task page name the branch while it is not the project's own.
 
 ## One branch onto several bases
 
