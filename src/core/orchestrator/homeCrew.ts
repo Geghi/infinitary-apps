@@ -58,7 +58,7 @@ import type { SecretsSettings } from "../secrets/settings";
 import { readSelfSourceAsync } from "../selfSource/resolve";
 import type { SessionBinder } from "../session/binding";
 import type { JobEnds } from "../session/conversationRules";
-import type { HomePersonalSet } from "../session/homePersonalSet";
+import type { HomePersonalSet, HomePersonalSources } from "../session/homePersonalSet";
 import { LOCAL_MACHINE_ID, type SessionFactories } from "../session/session";
 import type { AgentSql } from "../sql/agentSql";
 import type { CardStore } from "../storage/cardStore";
@@ -115,6 +115,7 @@ export function startHomeCrew({
   slots,
   settings,
   homePersonalSet,
+  homePersonalSources,
   homeHooks,
   runbooks,
   sourceLocation,
@@ -212,6 +213,7 @@ export function startHomeCrew({
   slots: Pick<ModelSlots, "speed" | "nameOf" | "slotsOf" | "offersPersistent">;
   settings: SettingsStore;
   homePersonalSet: Pick<HomePersonalSet, "current">;
+  homePersonalSources: Pick<HomePersonalSources, "of">;
   homeHooks: Pick<import("../hooks/homeHooks").HomeHooks, "runsFor" | "copies">;
   runbooks: Runbooks;
   sourceLocation: Parameters<typeof readSelfSourceAsync>[0];
@@ -447,7 +449,13 @@ export function startHomeCrew({
     ...(webSearch ? { webSearch } : {}),
     ...(images ? { images } : {}),
     ...(videos ? { videos } : {}),
-    personalVersion: async (plugins) => (await homePersonalSet.current(plugins)).version,
+    personalVersion: async (plugins, folder) =>
+      (
+        await (folder === undefined ? homePersonalSet : homePersonalSources.of(folder)).current(
+          plugins,
+        )
+      ).version,
+    personalSourceOf: (accountId) => vault.get(accountId)?.personalSource,
     runbooks,
     build: host.app.version,
     source: () => readSelfSourceAsync(sourceLocation),

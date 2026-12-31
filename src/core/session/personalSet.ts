@@ -20,6 +20,7 @@ import {
   PLUGIN_MANIFEST,
   PLUGIN_SET_ROOT,
 } from "../claude/claudePlugins";
+import { FOLDER_NEVER_SENT, folderSkillsDir } from "./personalFolder";
 import { personalResources } from "./personalResources";
 
 /**
@@ -38,6 +39,10 @@ export type { PersonalVersion } from "@shared/personalSet";
  * the base64 it rides in and the order around it still fit.
  */
 export const PERSONAL_SET_BUDGET_BYTES = CONNECTION_MAX_FRAME_BYTES / 2;
+
+/** Where a folder source's set holds its instruction file and skills, as a home's `.claude` does. */
+const FOLDER_SET_INSTRUCTIONS = ".claude/CLAUDE.md";
+const FOLDER_SET_SKILLS = ".claude/skills/";
 
 /** A skill's own git folder is how it was fetched, not what it says. */
 const NEVER_SENT: ReadonlySet<string> = new Set([".git"]);
@@ -296,24 +301,42 @@ function listSet(
   home: string,
   enabled: EnabledClaudePlugins | undefined,
   extraBytes = 0,
+  folder?: string,
 ): {
   instructions: PersonalFile | undefined;
   listed: Listed[];
   left: string[];
 } {
-  const read = personalResources(home, new Set(), { enabled });
+  const read = personalResources(home, new Set(), { enabled }, folder);
   let bytes = extraBytes;
   let instructions: PersonalFile | undefined;
   if (read.instructions) {
     const data = Buffer.from(read.instructions.content, "utf8");
-    instructions = { path: posix(relative(home, read.instructions.path)), data, exec: false };
+    // A folder's set holds its instructions, imports inlined, where the reader of a kept set looks for Claude's own file.
+    const path =
+      folder !== undefined
+        ? FOLDER_SET_INSTRUCTIONS
+        : posix(relative(home, read.instructions.path));
+    instructions = { path, data, exec: false };
     bytes += data.length;
   }
   const listed: Listed[] = [];
   const left: string[] = [];
   for (const skill of read.skills) {
     const own: Listed[] = [];
-    const size = list(skill.dir, home, own, PERSONAL_SET_BUDGET_BYTES - bytes);
+    // A folder's skills sit beside its CLAUDE.md and travel under the set's Claude skill folder.
+    const size =
+      folder !== undefined
+        ? list(
+            skill.dir,
+            folderSkillsDir(folder),
+            own,
+            PERSONAL_SET_BUDGET_BYTES - bytes,
+            new Set(),
+            new Set([...NEVER_SENT, ...FOLDER_NEVER_SENT]),
+            FOLDER_SET_SKILLS,
+          )
+        : list(skill.dir, home, own, PERSONAL_SET_BUDGET_BYTES - bytes);
     if (size === undefined) {
       left.push(skill.name);
       continue;
@@ -370,9 +393,10 @@ export function personalSetVersion(
   digests: PersonalDigests,
   enabled: EnabledClaudePlugins | undefined,
   extra: readonly PersonalFile[] = [],
+  folder?: string,
 ): { version: string; files: number; left: string[] } {
   const fit = extraWithinBudget(extra);
-  const { instructions, listed, left: skills } = listSet(home, enabled, fit.bytes);
+  const { instructions, listed, left: skills } = listSet(home, enabled, fit.bytes, folder);
   const left = [...fit.left, ...skills];
   const entries: [string, string, boolean][] = fit.files.map((file) => [
     file.path,
@@ -410,12 +434,13 @@ export function personalSetFiles(
   home: string,
   enabled: EnabledClaudePlugins | undefined,
   extra: readonly PersonalFile[] = [],
+  folder?: string,
 ): {
   files: PersonalFile[];
   left: string[];
 } {
   const fit = extraWithinBudget(extra);
-  const { instructions, listed, left: skills } = listSet(home, enabled, fit.bytes);
+  const { instructions, listed, left: skills } = listSet(home, enabled, fit.bytes, folder);
   const left = [...fit.left, ...skills];
   const files: PersonalFile[] = [...fit.files, ...(instructions ? [instructions] : [])];
   for (const file of listed) {

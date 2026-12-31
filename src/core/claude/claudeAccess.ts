@@ -110,15 +110,40 @@ export type ClaudeAccessRead = {
 export const CLAUDE_DIRECT_ROUTE = "direct";
 
 /** The settings reader's shape; production is the client library's own. */
-export type ResolveClaudeSettings = (options: ResolveSettingsOptions) => Promise<ResolvedSettings>;
+export type ResolveClaudeSettings = (
+  options: ResolveSettingsOptions & {
+    /** A Claude Code folder to read as the client does with CLAUDE_CONFIG_DIR naming it; absent is this process's own. */
+    configDir?: string;
+  },
+) => Promise<ResolvedSettings>;
+
+let settingsReads: Promise<unknown> = Promise.resolve();
 
 /**
  * The client library's own reader, loaded when first asked for: loading the
  * library sets a process-wide environment variable, which a module that
  * only imports the Claude sign-in must not do.
  */
-export const resolveSettings: ResolveClaudeSettings = async (options) =>
-  (await import("@anthropic-ai/claude-agent-sdk")).resolveSettings(options);
+export const resolveSettings: ResolveClaudeSettings = ({ configDir, ...options }) => {
+  const read = async () => {
+    const reader = (await import("@anthropic-ai/claude-agent-sdk")).resolveSettings;
+    if (configDir === undefined) return reader(options);
+    // The library takes the folder from this process's environment alone, so
+    // a read of another folder holds the variable for its whole length.
+    const before = process.env.CLAUDE_CONFIG_DIR;
+    process.env.CLAUDE_CONFIG_DIR = configDir;
+    try {
+      return await reader(options);
+    } finally {
+      if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+      else process.env.CLAUDE_CONFIG_DIR = before;
+    }
+  };
+  // One read at a time, so none reads while another holds the variable.
+  const next = settingsReads.then(read, read);
+  settingsReads = next.catch(() => undefined);
+  return next;
+};
 
 /** The development fixture stands in only for the server-managed policy payload. */
 export function resolvePlacedClaudePolicyFixture(path: string): ResolveClaudeSettings {

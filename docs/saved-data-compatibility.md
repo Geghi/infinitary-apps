@@ -361,6 +361,12 @@ A file saved before `protocol` existed reads as OTLP/HTTP, and only a connection
 A build without it ignores the field and posts OTLP/HTTP to the gRPC collector's origin, which turns it away, so its Settings → Usage warns that the crew's usage is not reaching that host; its next save drops the field, so going back to a newer build reads the connection as OTLP/HTTP until the person chooses OTLP/gRPC again.
 The format revision therefore stays at 1.
 
+## An account's personal source
+
+A Claude account record may carry `personalSource`, the real path of a Claude Code folder its crewmates read the person's own instructions, skills and plugins from (`docs/personal-resources.md`, "A folder for an account").
+A record without it reads Home exactly as before, with the same digest; no migration writes it.
+SettingsStore's `personal-source-versions` keeps one set version per folder, and an older build ignores both.
+
 ## Web search services you add
 
 The Web search list keeps the plan rows' and Exa Free's switches under the settings key `web-search`, and each service added with the person's key under `web-search-services`: its name, its switch when off, whether its key was refused, and its key's Secrets reference, never the key (`docs/web-search.md`, "Services you add").

@@ -72,9 +72,14 @@ const namesSkillsDir = (list: MarketplaceList) =>
  */
 export async function readEnabledClaudePlugins(
   resolve: ResolveClaudeSettings = resolveSettings,
+  /** A Claude Code folder whose settings are read in place of `~/.claude`'s. */
+  configDir?: string,
 ): Promise<EnabledClaudePlugins | undefined> {
   try {
-    const resolved = await resolve({ settingSources: ["user"] });
+    const resolved = await resolve({
+      settingSources: ["user"],
+      ...(configDir !== undefined ? { configDir } : {}),
+    });
     const tier = (source: string) =>
       Object.assign(
         {},
@@ -122,6 +127,9 @@ const isFile = (path: string) => {
   }
 };
 
+/** `path` with its links followed; throws where it leads nowhere. */
+export const realPath = (path: string): string => realpathSync(path);
+
 /**
  * Whether `path`, its links followed, stays inside the plugin folder `root`,
  * its links followed too: a link to a file inside the plugin is its own,
@@ -129,8 +137,8 @@ const isFile = (path: string) => {
  */
 export function insidePlugin(root: string, path: string): boolean {
   try {
-    const real = realpathSync(root);
-    const at = realpathSync(path);
+    const real = realPath(root);
+    const at = realPath(path);
     return at === real || at.startsWith(real + sep);
   } catch {
     return false;
@@ -210,11 +218,13 @@ function turnedOn(value: unknown, byDefault: boolean): boolean {
 export function turnedOnClaudePlugins(
   home: string,
   setting: EnabledClaudePlugins | undefined,
+  /** Claude Code's folder: `~/.claude`, or the folder an account reads its personal files from. */
+  claudeDir: string = join(home, ".claude"),
 ): ClaudePlugin[] {
   if (!setting) return [];
   const on = setting.plugins;
   const out: ClaudePlugin[] = [];
-  const record = json(join(home, ".claude", "plugins", "installed_plugins.json"));
+  const record = json(join(claudeDir, "plugins", "installed_plugins.json"));
   const installs =
     record?.version === 2 && record.plugins && typeof record.plugins === "object"
       ? (record.plugins as Record<string, unknown>)
@@ -231,7 +241,7 @@ export function turnedOnClaudePlugins(
     const plugin = claudePluginAt(id, user.installPath);
     if (plugin && turnedOn(on[id], plugin.defaultEnabled)) out.push(strip(plugin));
   }
-  const saved = join(home, ".claude", "skills");
+  const saved = join(claudeDir, "skills");
   let names: string[] = [];
   try {
     if (setting.skillsDir) names = readdirSync(saved).sort();

@@ -360,6 +360,7 @@ const ROW_CHANGES: {
   servedOnCredits: { to: true, signIn: false },
   useSavedResets: { to: true, signIn: false },
   useOn: { to: ["infinitary"], signIn: false },
+  personalSource: { to: "/srv/claude-work", signIn: false },
   goesByAnswers: { to: true, signIn: false },
   savedResetAttempt: { to: { key: "b1f7c3d2" }, signIn: false },
   quotaWait: { to: { until: 1798050000000, login: "5b0c9e7712ad43f8" }, signIn: false },

@@ -237,6 +237,7 @@ export async function claudeProjectResources(
     | "cwd"
     | "personalResources"
     | "personalRoot"
+    | "personalSource"
     | "runbookSkills"
     | "runbookSkillsUnstaged"
     | "noClaudePluginSkills"
@@ -263,8 +264,9 @@ export async function claudeProjectResources(
     note(`the working copy's skills were not staged: ${String(error)}`);
   }
   const names = new Set(skills.map((skill) => skill.name));
+  const folder = spec.personalSource?.();
   const personal = spec.personalResources
-    ? personalResources(home, names, await personalPluginSource(spec))
+    ? personalResources(home, names, await personalPluginSource(spec, folder), folder)
     : undefined;
   if (personal) {
     project.personalInstructions = personal.instructions
