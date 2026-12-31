@@ -78,6 +78,9 @@ export type CardAuthor = z.infer<typeof cardAuthorSchema>;
 /** The id of the Merge anyway action the host adds beside a merge on failed checks (`passes`). */
 export const MERGE_ANYWAY_ACTION = "merge-anyway";
 
+/** The id of the Merge without an approval action the host adds beside the merge (`withoutApproval`). */
+export const MERGE_WITHOUT_APPROVAL_ACTION = "merge-without-approval";
+
 export const cardActionSchema = z.object({
   id: z.string(),
   label: z.string(),
@@ -123,6 +126,14 @@ export const cardActionSchema = z.object({
    * press it.
    */
   passes: z.literal("checks").optional(),
+  /**
+   * Merge without an approval: the click's own merge does not wait for the
+   * approval the project's Merges need a review asks for
+   * (docs/forge.md, "A project whose merges need a review"). Only the host
+   * adds it, on the same terms as `passes`; a field of its own, since an
+   * older window or phone refuses a `passes` it does not know.
+   */
+  withoutApproval: z.literal(true).optional(),
   /**
    * Critique on a ready plan card (#426, docs/delivery-rigor.md "Critiquing
    * a plan"): the press starts a critique of the plan shown and resolves
@@ -173,6 +184,11 @@ export function asksSideStep(card: Pick<Card, "actions" | "attachment">): boolea
     card.actions.some(({ effect }) => effect?.kind === "request_write") ||
     (card.attachment?.kind === "browser" && card.attachment.handoff === true)
   );
+}
+
+/** Whether the host added this merge beside the card's own, to pass a hold on the click. */
+export function passesHold(action: Pick<CardAction, "passes" | "withoutApproval">): boolean {
+  return action.passes !== undefined || action.withoutApproval === true;
 }
 
 /**
