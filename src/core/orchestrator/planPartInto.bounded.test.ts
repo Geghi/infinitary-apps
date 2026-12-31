@@ -7,11 +7,14 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
+import { askedOn, fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
 import { firstmateUpdateTask } from "../../../tests/helpers/firstmateUpdateTask";
 import { GUARD, lines, plannerWithPlanCard, strip } from "../../../tests/helpers/planCards";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { REPLY_TOOL } from "../pi/crewmateTaskTools";
+import { bindTool } from "../session/tools";
 import { seedProject } from "../workspace/seedProject";
+import type { CrewmateSpec } from "./crewSession";
 
 // Integration budget (docs/test-cohorts.md): real git, the slowest case under a second.
 vi.setConfig({ testTimeout: 10_000 });
@@ -176,6 +179,54 @@ describe("a plan part's branch", () => {
     expect(answer).not.toContain("release");
     expect(taskOf(h, GUARD.title)).toBeDefined();
     expect(taskOf(h, GUARD.title)?.shape?.into).toBeUndefined();
+  });
+
+  // INF-23436: a saved plan's kept picks decide its parts, and a plan's branch reaches the work it starts.
+  it("checks and makes the branches of the parts a saved plan's kept picks file", async () => {
+    const { h, lives } = await planOn("on origin", []);
+    await h.planCard({
+      body: `<fieldset data-inf-options-only><legend>List the readings too?</legend>
+<label><input type="radio" name="readings" value="yes"> Yes</label>
+<label><input type="radio" name="readings" value="no" data-inf-recommended> No</label></fieldset>`,
+      actions: [
+        { id: "abandon", label: "Abandon", declines: true },
+        { id: "defer", label: "Save and defer", until: { kind: "word", backlog: true } },
+        { id: "build", label: "Approve and build", default: true },
+      ],
+      parts: [
+        { ...GUARD, repo: "meter", into: "release" },
+        {
+          ...LIST,
+          repo: "meter",
+          into: "feature/readings",
+          into_new: true,
+          when: { question: "readings", values: ["yes"] },
+        },
+      ],
+      required_actions: [],
+    });
+    const answers = [{ name: "readings", values: ["yes"], labels: ["Yes"], changed: true }];
+    // Saved by a reply, no click holds the picks, so only the save's own copy does.
+    h.cardDrafts.change(h.plan.id, {
+      since: 0,
+      ...(h.plan.lifecycleId ? { lifecycle: h.plan.lifecycleId } : {}),
+      answers,
+    });
+    h.supervisor.cardActions.replyToCard(h.plan.id, "save it for later");
+    await tick();
+    await bindTool(REPLY_TOOL, h.specs.at(-1) as CrewmateSpec).run({
+      card_id: h.plan.id,
+      text: "Saved.",
+      answers_message: askedOn(h.supervisor, h.plan.id),
+      puts_off: { kind: "word", backlog: true },
+    } as never);
+    await tick();
+    expect(h.tasks.get(h.taskId)?.backlogSince).toEqual(expect.any(Number));
+
+    await firstmateUpdateTask(h)({ task: h.taskId, start_plan: {} });
+    expect(branchAt(lives, "feature/readings")).toBe(branchAt(lives, "main"));
+    expect(taskOf(h, GUARD.title)?.shape?.into).toBe("release");
+    expect(taskOf(h, LIST.title)?.shape?.into).toBe("feature/readings");
   });
 
   // Work built on another branch's unmerged change would carry it into its own.

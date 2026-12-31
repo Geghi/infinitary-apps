@@ -480,6 +480,8 @@ export class CrewFacts {
    * `SERVABLE_BOUND_MS` is not one: the sweep serves a due row within a
    * tick, so one left that long is a leftover nothing is serving, and
    * counting it would hide idle work for as long as it stays (INF-7116).
+   * In the backlog a turn takes only the rows a send let through (`admit`),
+   * so what waits there for a Start is not one either.
    */
   servesTurn(taskId: string, now: number): boolean {
     const fresh = this.core.options.inbox.deliverable(
@@ -487,7 +489,12 @@ export class CrewFacts {
       INBOX_ATTEMPT_MAX,
       now - SERVABLE_BOUND_MS,
     );
-    return this.served(taskId, fresh).length > 0;
+    if (fresh.length === 0) return false;
+    const through = this.inBacklog(taskId)
+      ? (this.sendBounds.get(taskId) ?? -1)
+      : Number.POSITIVE_INFINITY;
+    const goes = fresh.filter((row) => row.id <= through && !this.stopHolds(taskId, row.facts));
+    return this.served(taskId, goes).length > 0;
   }
 
   /** The rows of `rows` a turn would serve, or none when none may start or join one. */
@@ -633,8 +640,14 @@ export class CrewFacts {
     return record?.status === "active" && record.backlogSince != null;
   }
 
-  /** Whether a crew stop holds this message on the task's lane until a recorded start (#357). */
+  /**
+   * Whether a message waits on the task's lane until a recorded start: a
+   * review handoff a crew stop holds (#357), and the choice that saved a
+   * plan, which is no word to work on now.
+   */
   stopHolds(taskId: string, facts: WakeFacts | undefined): boolean {
+    if (facts?.kind === "card-choice")
+      return this.core.cards.putOffs.savedOn(taskId).some((card) => card.id === facts.card.id);
     return reviewHandoff(facts) && this.crewStopped(taskId);
   }
 
@@ -1039,14 +1052,18 @@ export class CrewFacts {
           : inLanguage(SOURCE_LANGUAGE, () => startQueueWait(this.core.options.tasks, record));
       // A stop its crew declared (#357) names who, why and until, and what a start rests on.
       const stop = this.core.options.tasks.starts.crewStopOf(record);
-      const dependency = start?.blockers.length ? blockedText(start.blockers) : undefined;
+      const saved = this.core.cards.putOffs.savedOn(record.id).length > 0;
+      const dependency = !saved && start?.blockers.length ? blockedText(start.blockers) : undefined;
       // crew_status says how long; the first mate's context says since when (`times.gate`).
       const backlogWords = (how: string) =>
         stop
           ? // i18n-exempt: crew_status, served only to the first mate's model
             `stopped by ${stop.by === "review" ? `its review ${stop.review ?? ""}` : "its crewmate"}, in the backlog ${how}: ${stop.why}; until ${stop.until}${dependency ? `; ${dependency}` : ""}`
-          : // i18n-exempt: crew_status, served only to the first mate's model
-            `started, in the backlog ${how}${dependency ? `; ${dependency}` : ""}`;
+          : saved
+            ? // i18n-exempt: crew_status, served only to the first mate's model
+              `a plan the captain saved, in the backlog ${how}: its start brings the plan's card back and builds nothing`
+            : // i18n-exempt: crew_status, served only to the first mate's model
+              `started, in the backlog ${how}${dependency ? `; ${dependency}` : ""}`;
       const backlogSince =
         record.status === "active" && record.backlogSince != null ? record.backlogSince : undefined;
       const backlog =
