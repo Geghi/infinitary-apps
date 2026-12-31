@@ -1342,11 +1342,13 @@ A locked login keychain must still offer its unlock dialog on Retry at the Mac i
 - **The latch.**
   Security.framework settles, per process and per store, whether that process may ever show the store's unlock dialog.
   It settles it at the process's first touch of the store, with the interaction flag as it was at that moment.
-  - A long-lived reader's first touch is the silent startup tick.
-    After it, nothing in-process can raise the unlock dialog again, measured on scratch keychains:
+  - When that first touch is silent, nothing in-process can raise the unlock dialog again, measured on scratch keychains:
     - the legacy read, and `SecItemCopyMatching` with any `kSecUseAuthenticationUI` or `LAContext`;
     - a reopened handle, or another spelling of the same path;
     - an explicit `SecKeychainUnlock`.
+  - In the app's main process the first touch can be Chromium's: its https certificate checks touch the login keychain with dialogs allowed, measured on macOS 26.6.
+    A later read made with dialogs off then still shows the unlock dialog on a locked keychain and holds the main thread until someone answers.
+    So custody's silent calls read the lock first and never reach a locked store (`silentWhileLocked`, `src/main/host/darwinSecretCustody.ts`).
   - The ACL-grant prompt is not latched, so the grant story in §16.5 is unaffected.
   - A status query made before the flag is set counts as a first touch too.
     The darwin host therefore sets the flag before every call.
