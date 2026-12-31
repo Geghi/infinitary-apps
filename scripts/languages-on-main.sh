@@ -32,5 +32,4 @@ merged_onto_main "$main" "Languages on main"
 [[ -n $MERGED ]] || exit 0
 ln -s "$PWD/node_modules" "$MERGED/node_modules"
 echo "Reading the branch merged onto $main: a failure below is a word or page main's languages need."
-# The generators number main's own migration steps first, as the batch's do (batch-checks.yml).
-RELEASED_MIGRATIONS_AT=$main node "$here/stale-version.ts" --in "$MERGED" bash "$here/languages-check.sh"
+node "$here/stale-version.ts" --in "$MERGED" bash "$here/languages-check.sh"
