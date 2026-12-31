@@ -192,10 +192,12 @@ Comunidad tiene cuatro pestañas y se abre en la última que usaste, hasta que c
   La página también tiene sus versiones, su licencia, su repositorio, **Denunciar** y más de la misma persona; el botón para volver o Esc te devuelve a donde estabas en la lista.
   **Agregar** abre la misma tarjeta que pedírselo a tu primer oficial, y no se agrega nada hasta que pulsas **Agregar** en ella.
 - **Agregados** muestra cada manual y panel que agregaste de otra parte, con **Quitar**, y con **Actualizar** cuando hay una versión más nueva en la lista.
+  Lo que trae la versión nueva, en palabras de quien la hizo, aparece junto a **Actualizar** y en la página del elemento.
 - **Míos** muestra cada manual y panel que creaste, y si cada uno está compartido.
   Uno compartido dice qué copia cambió desde la última vez que lo compartiste: la tuya, la de GitHub o las dos.
   **Qué cambió** lo cuenta con las palabras de los informes de tu tripulación y de los cambios en GitHub, y **Guardar para mí** deja un cambio tuyo fuera de las versiones siguientes.
   **Compartir**, **Compartir versión nueva** y **Retirar** ponen a trabajar a un tripulante, y nada se hace público ni se retira antes de que pulses el botón de su tarjeta.
+  Una versión nueva parte de la copia de GitHub tal como está ahora y agrega lo que cambió en la tuya, así que no deshace el cambio de nadie; su tarjeta dice con palabras qué cambió, qué conserva de GitHub y qué deja fuera.
 - **GitHub, Discord y X** reúne los lugares donde se encuentran quienes usan Infinitary.
 
 Cada botón de esa última pestaña abre una página en tu navegador.
