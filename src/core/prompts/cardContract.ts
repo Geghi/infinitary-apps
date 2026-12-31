@@ -370,7 +370,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
     `A read-only planner defaults a product change to "${APPROVE_AND_BUILD}" and an operation to "${START_THE_NEXT_STEP}", beside "${SAVE_AND_DEFER}" and "${ABANDON}", with changes by reply. Give ${SAVE_AND_DEFER} until {"kind": "word", "backlog": true}, which puts this same task back in the backlog with its card and picks. Read-only limits the planner, not its authorized successor.`,
   ),
   crewOnly(
-    "Declare asking true on a question card and design_only true for design-only exploration. Do not guess either from sentences, and repeat it on a revision.",
+    "Declare asking true on a question card, never on a plan card with parts, and design_only true for design-only exploration. Do not guess either from sentences, and repeat it on a revision.",
   ),
   readBy(
     ["firstmate", "basis"],
@@ -663,7 +663,7 @@ export const CARD_PARAMS = {
     "Body: short text narrow; wide 800 px; full ≤1,040 px; pass it only to require more room; it only widens.",
   actions: `${ACTIONS_EFFECTS}${ACTIONS_OPEN_FOLDER}${ACTIONS_UNTIL}`,
   risk: RISK_PARAM,
-  asking: "True on a question card, not a ready plan.",
+  asking: "True on a card that only asks, never on a plan card with parts.",
   design_only: "True only as the declared design-only fact.",
   continues: "True when its choice is not your answer.",
   answering:
