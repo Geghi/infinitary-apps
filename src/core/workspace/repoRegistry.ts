@@ -8,7 +8,6 @@ import {
   readlinkSync,
   realpathSync,
   statSync,
-  symlinkSync,
   unlinkSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
@@ -69,7 +68,6 @@ import { seatTool } from "../axi/appToolWords";
 import type { FolderComputers } from "../computers/folders";
 import type { FileRouter } from "../files/fileRouter";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
-import { folderLinkType } from "../platform";
 import { noteSave, refuseLateSave } from "../storage/changeTurns";
 import { CostLimitStore } from "../storage/costLimitStore";
 import type { AppDatabase } from "../storage/db";
@@ -100,26 +98,9 @@ import {
   sameProject,
 } from "./repoFolders";
 import { forgetProjectServers, hostOf, hostRows, projectServers } from "./repoHosts";
+import { exists, isRealFolder, linkFolder, realPath } from "./repoPaths";
 import { fromRow, ROW_COLUMNS, type Row, saveNewRepo } from "./repoRows";
 import { applyRepositoryMove, planRepositoryMove, type RepositoryMove } from "./repositoryMove";
-
-/** A folder itself, never a link to one: a fleet-root index link is not a project's folder. */
-function isRealFolder(path: string): boolean {
-  try {
-    return lstatSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-function exists(path: string): boolean {
-  try {
-    lstatSync(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * A folder's origin as its git settings hold it, less any sign-in written
@@ -139,19 +120,6 @@ async function remoteOf(dir: string): Promise<string | undefined> {
   } catch {
     return undefined;
   }
-}
-
-function realPath(path: string): string {
-  try {
-    return realpathSync(path);
-  } catch {
-    return resolve(path);
-  }
-}
-
-/** A fleet-root link to a project folder: a junction on Windows (`folderLinkType`). */
-function linkFolder(target: string, path: string): void {
-  symlinkSync(target, path, folderLinkType());
 }
 
 /**

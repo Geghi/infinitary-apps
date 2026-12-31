@@ -147,6 +147,38 @@ export async function requireProjectAccount(
 }
 
 /**
+ * What follows the save of a new project: the sign-ins the person allowed to
+ * work on it, the ones that could not be set returned as `accountAccessFailed`,
+ * and the account they confirmed (`applyProjectAccount`) as `accountNote` when
+ * it was refused late.
+ */
+export async function settleProjectAccounts(
+  services: Services & Pick<CoreServices, "computerPort">,
+  projectId: string | undefined,
+  spec: RepoSetupSpec,
+  accounts: readonly ProjectAccountRef[] | undefined,
+): Promise<{ accountAccessFailed?: ProjectAccountRef[]; accountNote?: string }> {
+  const accountAccessFailed: ProjectAccountRef[] = [];
+  if (projectId && accounts)
+    for (const account of accounts) {
+      try {
+        await services.computerPort.at(account.deviceId ?? null).signIns.set({
+          kind: "allow-new-project",
+          accountId: account.accountId,
+          projectId,
+        });
+      } catch {
+        accountAccessFailed.push(account);
+      }
+    }
+  const accountNote = await applyProjectAccount(services, projectId, spec);
+  return {
+    ...(accountAccessFailed.length ? { accountAccessFailed } : {}),
+    ...(accountNote ? { accountNote } : {}),
+  };
+}
+
+/**
  * Fix the account the person confirmed for a project just saved (`null` or
  * none leaves it on any account its Use on allows). The refusal a new
  * project's Use on could still bring after the check is returned as the note

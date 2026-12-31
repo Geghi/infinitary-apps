@@ -1123,7 +1123,6 @@ async function buildServices(
   holdUpdates = presentation.holdUpdates;
   scheduleWorkPresentation = presentation.scheduleWorkPresentation;
   crewCountsPass = presentation.crewCountsPass;
-
   settleRestoredCards({ supervisor, notifier, runNote, homeName, integrationInbox });
   const { pluginInstaller, listings, removePanel, removeRunbook, added } = await startHomePlugins({
     pluginRecords,
