@@ -1708,6 +1708,7 @@ A full or failing disk can refuse any one commit of a crewmate's start, of its t
   The refused line leaves the file as it was,
   and a new file goes away again (`_persist` in `patches/@earendil-works__pi-coding-agent@1.10.0.patch`):
   half a line would swallow the next one and cut off the history before it.
+  Pi and another computer pass on only the words of such a refusal, so its code is read back from them (`src/core/session/noSpace.ts`).
 - **A cancel during a start stands.**
   Whatever fails that start, the disk included, the task closes as cancelled.
 - **The pass ends what is left.**

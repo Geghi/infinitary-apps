@@ -1,13 +1,11 @@
 import { capWithOverflow } from "../overflow";
+import { isNoSpace } from "../session/noSpace";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
 
 /** SQLite's answers that pass with time: a full or failing disk, a locked or read-only file. */
 const REFUSED = /^SQLITE_(FULL|IOERR|BUSY|LOCKED|READONLY|CANTOPEN|NOMEM|PROTOCOL)/;
-
-/** The system's answers to a plain file, such as a conversation's transcript, on a full disk or past a quota. */
-const NO_SPACE = /^(ENOSPC|EDQUOT)$/;
 
 function codeOf(caught: unknown): string {
   const code = caught instanceof Error ? (caught as { code?: unknown }).code : undefined;
@@ -17,7 +15,7 @@ function codeOf(caught: unknown): string {
 /** Whether the disk refused a write, of the record or of a file beside it, rather than the write being wrong. */
 export function refusedWrite(caught: unknown): boolean {
   const code = codeOf(caught);
-  return REFUSED.test(code) || NO_SPACE.test(code);
+  return REFUSED.test(code) || isNoSpace(code);
 }
 
 function wordsOf(caught: unknown): string {
