@@ -16,6 +16,7 @@ const copyStateSchema = z.object({
   commit: z.string(),
   tree: z.string(),
   files: filesSchema,
+  behind: filesSchema.optional(),
 }) satisfies z.ZodType<CopyState>;
 
 const keptChangeSchema = z.object({
@@ -61,6 +62,8 @@ const factsSchema = z.object({
   /** The shared commit then; its files are null until GitHub was asked for them. */
   shared: z.object({ commit: z.string(), files: filesSchema.nullable() }),
   kept: z.array(keptChangeSchema),
+  /** The made-up answers the shared pictures were drawn from, as JSON (`panelSamplesSchema`). */
+  samples: z.string().optional(),
   reading: readingSchema.optional(),
   /** When GitHub was last asked, and how that failed. */
   asked: z.object({ at: z.number(), failed: z.enum(COPY_READ_FAILURES).optional() }).optional(),

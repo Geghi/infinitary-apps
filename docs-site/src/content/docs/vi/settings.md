@@ -190,10 +190,12 @@ Cộng đồng có bốn thẻ mục và mở ở thẻ mục bạn dùng gần 
   Trang còn có các phiên bản, giấy phép, kho mã, **Báo cáo** và các mục khác của cùng người đó; nút quay lại hoặc Esc đưa bạn về đúng chỗ trong danh sách.
   **Thêm** mở cùng một thẻ như khi bạn nhờ thuyền phó, và không có gì được thêm cho đến khi bạn nhấn **Thêm** trên thẻ đó.
 - **Đã thêm** liệt kê mọi quy trình và bảng bạn đã thêm từ nơi khác, kèm **Gỡ bỏ**, và **Cập nhật** khi danh sách có phiên bản mới hơn.
+  Phiên bản mới mang lại điều gì, theo lời người làm ra nó, hiện cạnh **Cập nhật** và trên trang của mục.
 - **Của tôi** liệt kê mọi quy trình và bảng bạn đã tạo, và cho biết mục nào đang được chia sẻ.
   Mục đã chia sẻ cho biết bản nào đã thay đổi kể từ lần chia sẻ gần nhất: bản của bạn, bản trên GitHub hoặc cả hai.
   **Có gì thay đổi** kể lại bằng lời trong báo cáo của thủy thủ đoàn và trong các thay đổi trên GitHub, còn **Giữ cho riêng tôi** để thay đổi của bạn nằm ngoài các phiên bản sau.
   **Chia sẻ**, **Chia sẻ phiên bản mới** và **Rút lại** đều giao việc cho một thủy thủ, và không có gì được công khai hay rút lại trước khi bạn nhấn nút trên thẻ của thủy thủ đó.
+  Phiên bản mới bắt đầu từ bản trên GitHub như hiện tại rồi thêm những gì đã thay đổi trong bản của bạn, nên không hủy thay đổi của ai ở đó; thẻ của nó nói bằng lời điều gì đã thay đổi, điều gì được giữ lại từ GitHub và điều gì bị để ra ngoài.
 - **GitHub, Discord và X** có những nơi mà người dùng Infinitary gặp nhau.
 
 Mỗi nút trong thẻ mục cuối đó mở một trang trong trình duyệt của bạn.
