@@ -14,7 +14,7 @@ import type { ConversationLane } from "../orchestrator/repairLane";
 import { capWithOverflow, MESSAGE_EXCERPT_LIMIT } from "../overflow";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import { conversationOf } from "../session/tokenFile";
-import { withoutOutsideWords } from "../storage/outsideDataScrub";
+import { recordedSteerText } from "../storage/outsideDataScrub";
 import type { TaskEvent, TaskEventActor, TurnEnd } from "../storage/taskEventStore";
 import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRecords";
 import type { TaskSession } from "../storage/taskSessionStore";
@@ -958,7 +958,8 @@ export class TaskTurns {
    * from outside it carries - a hold's event, fenced - stay only in the
    * steer the crewmate's conversation holds, which the outside-data pass
    * visits; the timeline keeps a note in their place (docs/automation.md,
-   * "A rule that ends a hold"). Returns the
+   * "A rule that ends a hold"), but an unsafe data reader's words between
+   * their marks (`recordedSteerText`). Returns the
    * event id, which the issuing decision lists in its `controls`.
    */
   recordSteer(
@@ -969,7 +970,7 @@ export class TaskTurns {
     const run = this.writer.write((): number | undefined => {
       if (!this.writer.store.get(id)) return undefined;
       this.writer.patch(id, { updatedAt: at });
-      const redact = (part: string) => redactObserveText(withoutOutsideWords(part, at));
+      const redact = (part: string) => redactObserveText(recordedSteerText(part, at));
       // Each side of the left-out files block is redacted alone, so where it stood holds in the
       // text kept, which the transcript matches against the prompt around it.
       const head =
@@ -996,7 +997,7 @@ export class TaskTurns {
               files: input.files,
               // Scrubbed and redacted as the steer's text is, so it keeps nothing that text drops.
               typed: redactObserveText(
-                withoutOutsideWords(
+                recordedSteerText(
                   input.words ? input.text.slice(input.words.from, input.words.to).trim() : "",
                   at,
                 ),
