@@ -51,6 +51,7 @@ import { stallCardId } from "./idleLadder";
 import { awaitsGo } from "./readyGo";
 import { crewRefusedOf } from "./refusedAccounts";
 import { REQUIRED_ACTION_TERMINAL } from "./requiredActionCard";
+import { type ParkedFacts, parkedFacts } from "./restartTold";
 import type { SettingPressCards } from "./settingPressCards";
 import { describeStatus } from "./settleService";
 import { planUnfiledWake, REOPENED_PLAN_FIRST } from "./startWakes";
@@ -102,11 +103,17 @@ function tagWaitRefusal(handle: string, audience: "tool" | "captain"): string {
   return `Cannot start ${handle} now: its moment is a tag, and it starts once one of its project's tags, matching its moment_tag when one is set, holds all the merged work it waits on, which Infinitary looks for every few minutes. Work that waits on nothing merged never reaches a tag.`;
 }
 
-/** The one line a Start puts before what waited on a started task's lane in the backlog. */
+/**
+ * The one line a Start puts before what waited on a started task's lane in
+ * the backlog. It says why the task was parked whether or not its
+ * conversation is new, since the reason is on the record alone and can hold
+ * a limit the start does not lift (#3666).
+ */
 export function backlogLeftLine(
   actor: "captain" | "firstmate",
   basis?: BacklogStart,
   saved: readonly { id: string; title: string }[] = [],
+  parked: ParkedFacts = {},
 ): string {
   // i18n-exempt: served to the crewmate's model, never shown to a person
   const on = !basis
@@ -114,12 +121,20 @@ export function backlogLeftLine(
     : "words" in basis
       ? `, citing the captain: "${basis.words.trim()}"`
       : ` because ${basis.reason.trim().replace(/[.!?]+$/, "")}`;
+  const why = parked.reason
+    ? ` Its move there, by ${parked.reason.who}, gave this reason: "${parked.reason.words}". This start ends the wait, not a limit that reason puts on the work, such as keeping it unpublished, which holds until the captain's or the first mate's words lift it.`
+    : "";
+  // i18n-exempt: served to the crewmate's model, never shown to a person
+  const goal = parked.goal
+    ? ` Its goal was edited since you last started; it now reads: "${parked.goal}".`
+    : "";
   if (saved.length > 0) {
     const cards = saved.map((card) => `"${card.title}" (${card.id})`).join(", ");
     // i18n-exempt: served to the crewmate's model, never shown to a person
-    return `The captain saved this plan, and it is open again: ${actor === "captain" ? "the captain" : "the first mate"} reopened it${on}. Its card ${cards} is back in front of the captain as they left it, with their earlier picks unsent. Nothing is approved and nothing is built; anything they wrote with the save is below. ${REOPENED_PLAN_FIRST}: the code the plan touches, the default branch and related tasks. When something changed what the plan says, revise that same card under its id: say what changed first, keep every question whose meaning holds under the same name and option values so their picks stay, and end in the same choices. When nothing did, leave the card as it is and end your turn.`;
+    return `The captain saved this plan, and it is open again: ${actor === "captain" ? "the captain" : "the first mate"} reopened it${on}. Its card ${cards} is back in front of the captain as they left it, with their earlier picks unsent. Nothing is approved and nothing is built; anything they wrote with the save is below.${why}${goal} ${REOPENED_PLAN_FIRST}: the code the plan touches, the default branch and related tasks. When something changed what the plan says, revise that same card under its id: say what changed first, keep every question whose meaning holds under the same name and option values so their picks stay, and end in the same choices. When nothing did, leave the card as it is and end your turn.`;
   }
-  return `This task left the backlog: ${actor === "captain" ? "the captain" : "the first mate"} started it again${on}. Carry on from where you stopped, with anything that waited on this task while it was there.`;
+  // i18n-exempt: served to the crewmate's model, never shown to a person
+  return `This task left the backlog: ${actor === "captain" ? "the captain" : "the first mate"} started it again${on}.${why}${goal} Carry on from where you stopped, with anything that waited on this task while it was there.`;
 }
 
 /**
@@ -924,6 +939,8 @@ export class HostOps {
     const crashHeld = this.core.options.inbox.holds.stuck(record.id)?.crashes !== undefined;
     // Read before the task leaves: a plan is saved only while it waits there.
     const saved = this.core.cards.putOffs.savedOn(record.id);
+    // Read before the leaving is recorded, which ends the stay it describes.
+    const parked = parkedFacts(this.core.options.tasks, record);
     const left = this.core.options.tasks.starts.leaveBacklog(record.id, {
       actor,
       ...(from ? { via: from } : {}),
@@ -939,7 +956,10 @@ export class HostOps {
     // once that Not now has ended (`CrewFacts.waitForYes`).
     this.core.facts.startedAfterYesWait(record.id);
     this.core.steer.announceReach(record.id);
-    const line = this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor, basis, saved));
+    const line = this.core.options.inbox.enqueue(
+      record.id,
+      backlogLeftLine(actor, basis, saved, parked),
+    );
     this.core.facts.admit(record.id, line);
     const task = this.core.tasks.get(record.id);
     if (task?.session && !task.turn.closing) {
