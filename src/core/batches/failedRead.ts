@@ -6,11 +6,14 @@ import { gitFailure } from "../workspace/git";
 const COMMAND_CHARS = 1_000;
 
 /**
- * `caught`, saying what the app was at when git failed. The failure itself is kept, since its
+ * `caught`, saying what the app was at when git failed, ahead of what a step inside it already
+ * said. The failure itself is kept, since its
  * exit code and what git wrote say what the next pass does.
  */
 export function whileAt(caught: unknown, at: string): unknown {
-  return caught instanceof Error ? Object.assign(caught, { at }) : caught;
+  if (!(caught instanceof Error)) return caught;
+  const { at: inner } = caught as { at?: unknown };
+  return Object.assign(caught, { at: typeof inner === "string" ? `${at}: ${inner}` : at });
 }
 
 /**

@@ -58,7 +58,7 @@ import {
 import { batchCombineInput } from "./combineInput";
 import { replacedWords } from "./commitWords";
 import { BatchControls } from "./controls";
-import { failedRead } from "./failedRead";
+import { failedRead, whileAt } from "./failedRead";
 import { type FixStopped, FixWaits } from "./fixWait";
 import { goesUpStands, heldBackFor, wentUp } from "./goesUp";
 import {
@@ -381,6 +381,7 @@ export class Batches {
   private readonly rebuilds: BatchRebuilds;
   private readonly practice: BatchPractice;
   private readonly unnamedBases: UnnamedBases;
+  private readonly practiceFailures = new WeakSet<Error>();
   private readonly batchBranch: BatchBranch;
   private readonly ahead: SentAhead;
   private readonly stories: BatchStories;
@@ -437,6 +438,7 @@ export class Batches {
         this.stories.sendAhead(repo, membersOf(tip), this.options.forgeFor(repo));
       },
       tried: ({ id }) => this.outsideAsks(() => void this.pass(id)),
+      runFailed: (repoId, caught) => this.practiceFailed(repoId, caught),
       kept: (repo) => this.ahead.kept(repo),
     });
     this.stories = new BatchStories({
@@ -623,7 +625,7 @@ export class Batches {
     const repo = this.options.repos.get(repoId);
     if (!repo || !this.options.practice) return;
     void outsideTurn(() => this.practice.tryEarly(repo, change)).catch((caught: unknown) =>
-      this.turnFailed(repoId, caught),
+      this.practiceFailed(repoId, caught),
     );
   }
 
@@ -950,6 +952,16 @@ export class Batches {
     return Boolean(this.options.repos.get(repoId)?.batchAsks?.waiting.length);
   }
 
+  /** Every pass that joined a practice run gets its one failure, which the log says once. */
+  private practiceFailed(repoId: string, caught: unknown): void {
+    if (caught instanceof Error) {
+      if (this.practiceFailures.has(caught)) return;
+      this.practiceFailures.add(caught);
+    }
+    // i18n-exempt: for the app's log, never shown to a person
+    this.turnFailed(repoId, whileAt(caught, "the practice run on the waiting changes"));
+  }
+
   private turnFailed(repoId: string, caught: unknown): void {
     // A sign-in, the network or a busy host: the next pass reads again.
     if (!isSignInForgeFailure(caught) && !isTransientForgeFailure(caught))
@@ -1079,7 +1091,7 @@ export class Batches {
     // The tip tries each waiting change, on the open batch's version too, outside this turn.
     if (this.options.practice)
       void outsideTurn(() => this.practice.run(repo)).catch((caught: unknown) =>
-        this.turnFailed(repoId, caught),
+        this.practiceFailed(repoId, caught),
       );
     else await this.rebuilds.tryLine(repo);
     this.clashesEnded(repoId);

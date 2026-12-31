@@ -177,6 +177,8 @@ export type PracticeOwner = {
   fitted?: (repo: RepoView, tip: WaitingTip) => void;
   /** A run ended with tries a batch forming by itself waits for: it may form now (`form`). */
   tried?: (repo: RepoView) => void;
+  /** A run failed: told by each ask that joined it, with the one failure they all got. */
+  runFailed?: (repoId: string, caught: unknown) => void;
   /** A ref among `BatchRecord.practiced` that stays though no told rebuild names it. */
   kept?: (repo: RepoView) => string | undefined;
   /**
@@ -408,9 +410,7 @@ export class BatchPractice {
           if (this.stackProbes.get(repo.id) === key)
             this.stackProbes.set(repo.id, `checked:${key}`);
         })
-        .catch((caught: unknown) =>
-          console.warn("[batches] checking a stack:", gitFailure(caught)),
-        );
+        .catch((caught: unknown) => this.host.runFailed?.(repo.id, caught));
     }
     return "wait";
   }

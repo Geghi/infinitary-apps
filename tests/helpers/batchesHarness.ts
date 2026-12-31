@@ -522,6 +522,8 @@ export function setup(
   /** Whether a crewmate is told to rebuild a change that clashes with the open batch, as the app does. */
   opts: {
     rebuilding?: boolean;
+    /** Waiting changes are tried before their batch, as in the app; it needs `rebuilding`. */
+    practice?: boolean;
     /** The project lives on a host that runs no checks, as a plain Git host. */
     hostWithoutChecks?: boolean;
     /** An interruption here tests delivery persistence after receipt lookup but before completion. */
@@ -786,6 +788,7 @@ export function setup(
       ...(opts.mergeWait ? { mergeWait: opts.mergeWait } : {}),
       ...(opts.request ? { request: opts.request } : {}),
       ...(opts.schedule ? { schedule: opts.schedule } : {}),
+      ...(opts.practice ? { practice: true } : {}),
       ...(opts.rebuilding
         ? {
             rebuild: ({ change, reason, told }) =>
