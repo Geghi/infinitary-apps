@@ -820,9 +820,13 @@ function renderBatchFixStopped(facts: Extract<WakeFacts, { kind: "batch-fix-stop
   // i18n-exempt: served to the crew inside a wake, never shown to a person
   const not =
     "Do not press Try again, push or merge the batch's branch by hand, or ask for the fix's approval again: none of these ends what stopped it.";
+  // i18n-exempt: served to the first mate, never shown to a person
+  const again = quiet
+    ? "You hear this once for this wait, and a failed pass once if you have not already."
+    : "You hear a failed pass once for this wait, however many follow, and once more only if five minutes then go by with no pass ending.";
   if (facts.lane === "firstmate")
     // i18n-exempt: served to the first mate, never shown to a person
-    return `[fm-op] an approved fix stopped on its way into a held batch in project "${facts.project.name}" (repo_id ${facts.project.id}): ${fix.task}'s fix at ${fix.head}, for the held batch${batch}, ${why}. ${fixFound(quiet)} ${stands} ${not} The batch's repair, or the fix's own task where none is recorded, heard this too: have the cause found and repaired, by it or by a task of its own, and tell the captain only when the way out needs them. You hear this once for this wait, and once more if a pass fails after it.`;
+    return `[fm-op] an approved fix stopped on its way into a held batch in project "${facts.project.name}" (repo_id ${facts.project.id}): ${fix.task}'s fix at ${fix.head}, for the held batch${batch}, ${why}. ${fixFound(quiet)} ${stands} ${not} The batch's repair, or the fix's own task where none is recorded, heard this too: have the cause found and repaired, by it or by a task of its own, and tell the captain only when the way out needs them. ${again}`;
   // i18n-exempt: served to a crewmate, never shown to a person
   const whose = fix.own ? "Your approved fix" : `${fix.task}'s approved fix`;
   // i18n-exempt: served to a crewmate, never shown to a person

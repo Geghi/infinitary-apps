@@ -76,8 +76,9 @@ describe("an approved fix that stops moving", () => {
     expect(home.heard.fixStopped).toEqual([]);
     expect(home.members()).toEqual(["t-parser", "t-export"]);
 
+    // No pass but the one the look asks for.
     await lookAfter(home, 2 * MINUTE);
-    await home.pass();
+    await vi.waitFor(() => expect(home.members()).toContain("t-fix"));
     expect(home.heard.fixStopped).toMatchObject([
       { cause: "quiet", state: "idle", stage: "waiting", asked: true, passes: 0 },
     ]);
@@ -85,6 +86,37 @@ describe("an approved fix that stops moving", () => {
     expect(home.heard.pushes).toHaveLength(pushes + 1);
     await lookAfter(home, 10 * MINUTE);
     expect(home.heard.fixStopped).toHaveLength(1);
+  });
+
+  it("takes the fix onto the default branch as it moved during the wait, with the pass it asks for", async () => {
+    const home = await heldForFix();
+    await approveUnheard(home);
+    const moved = "2b4d6f8a0c1e3a5c7e9b1d3f5a7c9e1b3d5f7a9c";
+    expect(home.open().base).not.toBe(moved);
+    home.host.branches.set("main", moved);
+    await lookAfter(home, 6 * MINUTE);
+    await vi.waitFor(() => expect(home.members()).toEqual(["t-parser", "t-export", "t-fix"]));
+    expect(home.open().base).toBe(moved);
+    expect(home.heard.fixStopped).toMatchObject([{ state: "idle", asked: true }]);
+  });
+
+  it("asks and says nothing for a batch the project's changed address left behind", async () => {
+    const home = await heldForFix();
+    const get = home.repos.get.bind(home.repos);
+    vi.spyOn(home.repos, "get").mockImplementation((id) => {
+      const repo = get(id);
+      return repo && { ...repo, origin: "https://github.com/acme/new-meter.git" };
+    });
+    // The fix is approved at the new address, so only the batch's own address stops the pass.
+    await approveUnheard(home);
+    const pushes = home.heard.pushTries.length;
+    const asked = vi.spyOn(home.batches, "pass");
+    const read = vi.spyOn(home.forge, "branchHead");
+    await lookAfter(home, 6 * MINUTE);
+    expect(read).toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
+    expect(home.heard.fixStopped).toEqual([]);
+    expect(home.heard.pushTries).toHaveLength(pushes);
   });
 
   it("asks for that pass once, however long the fix goes on waiting", async () => {

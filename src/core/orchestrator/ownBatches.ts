@@ -18,7 +18,7 @@ import { StalledBatches } from "../batches/stalled";
 import type { WorkflowRun } from "../forge";
 import { currentRequest } from "../session/requestLimit";
 import { answerAsks } from "../storage/decisionStore";
-import { FIRSTMATE_RECIPIENT, type InboxStore } from "../storage/inboxStore";
+import type { InboxStore } from "../storage/inboxStore";
 import type { MergeAuthorization, TaskRecord } from "../storage/taskRecords";
 import { TaskGraph } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
@@ -73,7 +73,7 @@ export function createOwnBatches(owners: {
   ticker: Pick<Ticker, "now" | "register">;
   tasks: TaskService;
   presentations: Pick<ChangePresentations, "batchRegion" | "batchSubject" | "confirmedOnBranch">;
-  inbox: Pick<InboxStore, "enqueue" | "enqueueWake" | "allFor" | "withdraw">;
+  inbox: Pick<InboxStore, "enqueue" | "enqueueWake" | "allOfKind" | "withdraw">;
   /** Owners built after this one, read when a callback runs. */
   late: () => {
     /** Comments on the batch's pull request, handed to the changes they are about. */
@@ -627,15 +627,13 @@ export function createOwnBatches(owners: {
           repair.id,
         );
     },
-    fixWaitOver: ({ repo, open, wait, fix }) => {
-      for (const lane of new Set([FIRSTMATE_RECIPIENT, repairIdOf(repo, open) ?? fix, fix]))
-        owners.inbox.withdraw(
-          owners.inbox
-            .allFor(lane)
-            .filter((row) => row.facts?.kind === "batch-fix-stopped" && row.facts.wait === wait)
-            .map((row) => row.id),
-        );
-    },
+    fixWaitOver: (wait) =>
+      owners.inbox.withdraw(
+        owners.inbox
+          .allOfKind("batch-fix-stopped")
+          .filter((row) => row.facts.wait === wait)
+          .map((row) => row.id),
+      ),
     // A batch version GitHub, or any host, never started a check for reaches the first
     // mate once (docs/forge.md, "A project with no checks"); each pass past the two hours
     // tells it again and the inbox's once rule drops a repeat.

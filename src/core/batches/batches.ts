@@ -300,8 +300,8 @@ export type BatchesOptions = TaskReads & {
    * nobody hears it.
    */
   fixStopped?: (stopped: FixStopped) => void;
-  /** That wait ended, by a new version, a withdrawal or a replacement: `open` is the batch it waited for. */
-  fixWaitOver?: (over: { repo: RepoView; open: OpenBatch; wait: string; fix: string }) => void;
+  /** That wait (`FixStopped.wait`) ended, by a new version, a new hold, a withdrawal or a replacement. */
+  fixWaitOver?: (wait: string) => void;
   /** A Start now the first mate asked for started no batch: it hears why. Absent, nobody hears it. */
   startFailed?: (facts: { repo: RepoView; reason: string; at: number }) => void;
   /** A line for the Activity feed, as a fact so it follows the language. */

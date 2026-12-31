@@ -32,7 +32,7 @@ export type FixWaitState =
 export type FixStopped = {
   repo: RepoView;
   open: OpenBatch;
-  /** Names this wait: the held version, the fix's version and the approval that put it in line. */
+  /** Names this wait: the held version and its hold, the fix's version and its approval in line. */
   wait: string;
   fix: Pick<BatchChange, "taskId" | "head">;
   /** Since this run of the app first saw the fix wait. */
@@ -65,7 +65,7 @@ type Wait = {
   at: FixWaitStage;
   passes: number;
   /** `tell`: told at once, where a sign-in or a busy host waits for the quiet limit. */
-  failure?: { stage: FixWaitStage; reason: string; tell: boolean };
+  failure?: { at: number; stage: FixWaitStage; reason: string; tell: boolean };
   /** What the one idle reading of this wait found; `reading` while it runs. */
   idle?: "reading" | { state: "unknown" | "elsewhere" | "idle"; asked?: true };
 };
@@ -102,9 +102,18 @@ function dueFix(record: BatchRecord): BatchChange | undefined {
 
 function waitKey(record: BatchRecord): string | undefined {
   const fix = dueFix(record);
-  const held = record.open?.head;
-  return fix && held
-    ? [held, fix.taskId, fix.head, fix.approval ?? "", fix.at, fix.admitted ?? ""].join(":")
+  const open = record.open;
+  // The hold's start: checks run again can hold the same version anew.
+  return fix && open?.hold
+    ? [
+        open.head,
+        open.hold.at,
+        fix.taskId,
+        fix.head,
+        fix.approval ?? "",
+        fix.at,
+        fix.admitted ?? "",
+      ].join(":")
     : undefined;
 }
 
@@ -152,14 +161,7 @@ export class FixWaits {
     this.watch(repoId, () => {
       const ended = waitKey(before);
       const now = this.waiting(repoId);
-      const repo = this.owner.options.repos.get(repoId);
-      if (ended && ended !== now?.key && repo)
-        this.owner.options.fixWaitOver?.({
-          repo,
-          open: before.open as OpenBatch,
-          wait: ended,
-          fix: (dueFix(before) as BatchChange).taskId,
-        });
+      if (ended && ended !== now?.key) this.owner.options.fixWaitOver?.(ended);
     });
   }
 
@@ -193,6 +195,7 @@ export class FixWaits {
       if (!wait || !repo) return;
       wait.passes += 1;
       wait.failure = {
+        at: this.owner.options.now(),
         stage: wait.at,
         reason: failureReason(caught, repo),
         tell:
@@ -229,7 +232,8 @@ export class FixWaits {
     // Told again on each look: the first mate may not have been built at the failure itself.
     if (wait.failure?.tell) {
       this.tellFailed(repo, wait);
-      return;
+      // Passes that go on failing say no more; one that never ends, or none at all, does.
+      if (this.owner.options.now() - wait.failure.at < FIX_WAIT_QUIET_MS) return;
     }
     if (this.quietMs(repo.id, wait) < FIX_WAIT_QUIET_MS) return;
     const doing = this.owner.doing(repo.id);

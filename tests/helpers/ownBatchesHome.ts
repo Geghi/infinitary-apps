@@ -189,7 +189,7 @@ export function home(
           if (id !== null) heard.steered.push({ taskId, wake: wake as TypedWake });
           return id;
         },
-        allFor: (recipient) => store.allFor(recipient),
+        allOfKind: (kind) => store.allOfKind(kind),
         withdraw: (ids) => store.withdraw(ids),
       },
       late: () => ({

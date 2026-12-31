@@ -68,6 +68,14 @@ it("tells the first mate and the repair once, as it fails, why git could not com
   await approve(fix);
   await at.pass();
 
+  /** The app's tick: a look, then a pass that git fails again. */
+  const minutes = async (count: number) => {
+    for (let minute = 0; minute < count; minute++) {
+      at.advance(MINUTE);
+      look(at);
+      await at.pass();
+    }
+  };
   const [told] = toldOf(at);
   expect(told).toMatchObject({
     lane: "firstmate",
@@ -82,14 +90,10 @@ it("tells the first mate and the repair once, as it fails, why git could not com
   expect(told?.reason).not.toMatch(/hunter2|mae|\/gone|infinitary-batch-combine/);
 
   await at.pass();
-  at.advance(10 * MINUTE);
-  look(at);
-  await at.pass();
+  await minutes(6);
   at.restart();
   await at.pass();
-  at.advance(10 * MINUTE);
-  look(at);
-  await at.pass();
+  await minutes(6);
   expect(toldOf(at)).toHaveLength(1);
   expect(steeredOf(at)).toMatchObject([
     { taskId: fix.taskId, facts: { lane: "crewmate", fix: { own: true }, reason: told?.reason } },

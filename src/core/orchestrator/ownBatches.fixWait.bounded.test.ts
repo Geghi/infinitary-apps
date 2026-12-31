@@ -20,7 +20,8 @@ import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 // 1. For one wait - a held version, a fix's version and its approval - the first mate and the
 //    repair each hear at most one notice that nothing moves and at most one that a pass failed.
 // 2. While that wait lasts, a look five minutes after its last step forward always leaves them
-//    told, and a pass that git fails leaves them told at once.
+//    told, and a pass that git fails leaves them told at once; a git read that hangs for five
+//    minutes is told even after a failed pass was.
 // 3. No notice that nothing moves comes sooner than those five minutes, however often passes are
 //    asked for.
 // 4. Once the wait ends, no notice about it is told or still waits to be handed over.
@@ -66,6 +67,9 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
   let git: "works" | "fails" | "hangs" = "works";
   let run = 0;
   let combining = 0;
+  /** When the git read that hangs now began, by this test's clock. */
+  let hungAt: number | undefined;
+  let now = 0;
   let release: (() => void)[] = [];
   const pushed: string[] = [];
   const at = home((forge) => {
@@ -77,7 +81,10 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
         combining += 1;
         if (combining > 1) broken.push("5: two combines at once");
         try {
-          if (git === "hangs") await new Promise<void>((go) => release.push(go));
+          if (git === "hangs") {
+            hungAt = now;
+            await new Promise<void>((go) => release.push(go));
+          }
           // The app that asked closed: its git goes nowhere.
           if (mine !== run) return await new Promise<never>(() => {});
           if (git === "fails")
@@ -108,9 +115,8 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
   await settle();
 
   let approvals = 0;
-  let now = 0;
   /** The approved fix the held batch waits to take, as the events say it, never as the app reads it. */
-  let wait: { head: string; approval: number; stepped: number; begun: boolean } | undefined;
+  let wait: { head: string; stepped: number } | undefined;
   const heard = () =>
     [
       ...at.heard.told.map(({ wake }) => ({ lane: "firstmate", wake })),
@@ -118,6 +124,15 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
     ].flatMap(({ lane, wake: { facts } }) =>
       facts.kind === "batch-fix-stopped" ? [{ lane, facts }] : [],
     );
+
+  let quietHeard = 0;
+  /** Judged by this test's clock, never by the minutes a notice names. */
+  const early = () => {
+    const quiet = heard().filter(({ facts }) => facts.quiet).length;
+    if (quiet > quietHeard && wait && now - wait.stepped < QUIET)
+      broken.push("3: told before five minutes");
+    quietHeard = quiet;
+  };
 
   for (const event of sequence) {
     const { told, steered } = at.heard;
@@ -139,7 +154,8 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
           body: "",
           at: 7_000 + approvals,
         });
-        wait = { head, approval: approvals, stepped: now, begun: false };
+        // The same version approved again never left the line (docs/forge.md), so it waits on.
+        if (wait?.head !== head) wait = { head, stepped: now };
         break;
       }
       case "withdraw":
@@ -152,7 +168,10 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
       case "git-hangs":
       case "git-works":
         git = event === "git-fails" ? "fails" : event === "git-hangs" ? "hangs" : "works";
-        if (git !== "hangs") for (const go of release.splice(0)) go();
+        if (git !== "hangs") {
+          hungAt = undefined;
+          for (const go of release.splice(0)) go();
+        }
         break;
       case "three-minutes":
         for (let minute = 0; minute < 3; minute++) {
@@ -161,12 +180,14 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
           at.heard.ticks.find((tick) => tick.name === "batches")?.run(0);
           await settle();
           await settle();
+          early();
         }
         break;
       case "restart":
         run += 1;
         combining = 0;
         release = [];
+        hungAt = undefined;
         at.restart();
         if (wait) wait.stepped = now;
         break;
@@ -182,8 +203,7 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
       const count = causes.filter((other) => other === name).length;
       if (count > 1) broken.push(`1: ${name} told ${count} times`);
     }
-    if (all.some(({ facts }) => facts.quiet && facts.quiet.ms < QUIET))
-      broken.push("3: told before five minutes");
+    early();
     const waiting = [FIRSTMATE_RECIPIENT, FIX.id].flatMap((lane) =>
       at
         .undelivered(lane)
@@ -200,6 +220,9 @@ async function play(sequence: readonly Event[]): Promise<{ broken: string[]; tol
       if (current.length < 2) broken.push("2: five quiet minutes and nobody was told");
     if (wait && event === "three-minutes" && git === "fails" && current.length < 2)
       broken.push("2: a failed pass told nobody");
+    if (wait && hungAt !== undefined && now - Math.max(hungAt, wait.stepped) >= QUIET)
+      if (current.filter((facts) => facts.quiet).length < 2)
+        broken.push("2: a read hung for five minutes and nobody was told");
   }
   for (const go of release) go();
   return { broken, told: heard().length };

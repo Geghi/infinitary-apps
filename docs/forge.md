@@ -3877,11 +3877,12 @@ not another reading of a stalled batch:
 `batchHoldState` still counts a fix that joins next as something moving,
 and "Joins next" stays on the panel.
 
-A wait is one held version, one fix at one version and one approval of it (`waitKey`), read from the project's record, so nothing new is saved.
+A wait is one hold of one version, one fix at one version and one approval of it (`waitKey`), read from the project's record, so nothing new is saved.
+Checks that run again and fail again at the same version start a new hold, and so a new wait.
 It starts at the first look or pass that finds the fix due,
 and ends when the batch moves,
 the approval is withdrawn or another version replaces it;
-the save that ends it takes back its notices that were not delivered yet.
+the save that ends it takes back its notices that were not delivered yet, whoever they wait for.
 A fix whose early run failed is not due, since it waits for an answer, and none is due while an earlier fix's next version is still to come (`fixLeft`).
 Of several due fixes the first in line is the one watched and named, since one pass takes them all.
 
@@ -3892,6 +3893,7 @@ Reading the checks of a fix's early run that has not passed counts as movement t
 - A pass that fails while the fix is due tells its owners at once, with the step it failed at and one line of why, which names no sign-in and no local path (`failureReason`).
 - A sign-in the host refused, a busy host and a push whose answer is unknown are not told at once; they wait for the limit below, and that notice names the reason.
 - Five minutes with no movement (`FIX_WAIT_QUIET_MS`) tells them at the next look, whatever the cause.
+  Once a failed pass was told, those minutes count from the last failure: passes that go on failing add nothing, while a pass that then never ends, or none starting, is told.
 
 That second notice says which of four things the look found:
 
@@ -3915,7 +3917,7 @@ each hear the `batch-fix-stopped` wake (`renderBatchFixStopped`,
 `src/core/orchestrator/deliveryWakes.ts`) once for each wait and each of the two causes,
 across looks and restarts,
 since the inbox keeps its once key.
-So a failure after a quiet notice is still told, and a quiet notice never repeats.
+So each cause can follow the other, and neither repeats.
 A restart starts the five minutes again.
 The look runs in the "batches" tick before that tick asks for its passes,
 so it reads the queue as the last ones left it;
