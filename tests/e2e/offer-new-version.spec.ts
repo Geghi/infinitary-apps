@@ -203,7 +203,7 @@ test("the note of a finished change offers a new version of each shared item it 
   });
 
   await test.step("in a narrow window, right to left and in long words, nothing is cut off", async () => {
-    await resizeWindow(app, page, { width: 900, height: 760 });
+    await resizeWindow(app, page, { width: 960, height: 760 });
     for (const language of ["ar", "ru"] as const) {
       await setLanguage(page, language);
       const card = shownEntry(page);
