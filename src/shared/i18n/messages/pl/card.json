@@ -770,6 +770,8 @@
   "cardMoveBackStay": "Zostań przy dostawcy {provider}",
   "cardMoveBackStayHere": "Zostań przy obecnym dostawcy",
   "cardMoveBackTitle": "Przenieść twojego pierwszego oficera z powrotem do dostawcy {provider}?",
+  "cardNewVersionChanged": "{name}: od udostępnienia wersji {version} coś się zmieniło.",
+  "cardNewVersionSharing": "{name}: trwa udostępnianie nowej wersji. Zanim cokolwiek będzie publiczne, zapyta cię karta.",
   "cardNoteAnnotate": "Dodaj uwagi",
   "cardNoteCancel": "Anuluj",
   "cardNoteCommentLabel": "Skomentuj tę część",

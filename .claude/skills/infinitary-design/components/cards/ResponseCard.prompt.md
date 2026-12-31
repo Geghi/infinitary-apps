@@ -419,6 +419,21 @@ A task record supplies its host header and lifecycle footer to the same surface 
 A card whose own code asks for the camera or microphone gets one row under its head, above its title, that stays while the body is read on and scrolls away only in a card too short for both (`capture`), with Allow and Not now, then Stop while it runs: `../voice/VoiceInput.prompt.md`, "A card's camera and microphone".
 No other card has the row, and it takes no room before the card asks.
 
+## A new version to share
+
+A crewmate's note about a finished change to a panel or runbook the person shared offers to share it as a new version.
+It is host chrome between the body and the buttons, under any attachment and files, one row for each such item, `--space-2` apart.
+
+- The line says what changed and since when: "Tokyo has changed since you shared version 1.0.0."
+  It uses `--font-ui` `--text-xs` `--fg-3`, takes the row's free width and wraps rather than cuts.
+- Share new version is a small secondary Button at the row's end, never the filled one: Got it stays the note's one primary.
+  Its accessible name adds the item's name, since two rows may stand together.
+- Once a share is open the button goes and the line reads "A new version of Tokyo is being shared.
+  A card asks you before anything is public."
+- A refused press keeps the button and puts the reason in the line, in `--fg-1`.
+
+The iPhone and iPad draw the row the same way while both fit, else the button under the line at the trailing edge; Android always draws it under the line.
+
 ## Task keys in a body (FI3-594)
 
 A task key a body writes as text - `FI3-572` in a sentence, in `inf-mono`, or in the "Filed while working on this" rows - is a link to that task, with no markup from the author, by the core rule (`../core/TaskKey`): which words link, its two parts, how a key reads in words, the keyboard, closing and the click.

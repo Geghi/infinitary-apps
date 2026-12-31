@@ -566,6 +566,8 @@ export type CrewSupervisorOptions = {
   forgeAccounts?: (host: string) => import("@shared/forgeAccounts").HeldAccount[];
   /** Draws someone else's own story on a card about their pull request; absent, none is drawn. */
   theirStories?: Pick<import("./theirStory").TheirStories, "draw">;
+  /** The new versions a card offers of what its own work changed; absent, no card offers one. */
+  newVersions?: import("./cardStackTypes").CardServiceHost["newVersions"];
   /** Resolve a project's contribution destination before starting code work, on either computer. */
   prepareContribution?: (taskId: string) => Promise<string | undefined>;
   /** The one task writer (task-system P0): every record change goes through it. */

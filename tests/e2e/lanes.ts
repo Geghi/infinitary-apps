@@ -70,6 +70,7 @@ export const APPLICATION_SUITES = [
   "integrations-discord.spec.ts",
   "listed-adds.spec.ts",
   "named-task-wake.spec.ts",
+  "offer-new-version.spec.ts",
   "pi-crew-commands.spec.ts",
   "plan-critique.spec.ts",
   "priority-notice.spec.ts",

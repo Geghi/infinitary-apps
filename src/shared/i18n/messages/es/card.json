@@ -737,6 +737,8 @@
   "cardMoveBackStay": "Seguir en {provider}",
   "cardMoveBackStayHere": "Seguir en el proveedor actual",
   "cardMoveBackTitle": "¿Devolver a tu primer oficial a {provider}?",
+  "cardNewVersionChanged": "{name} ha cambiado desde que compartiste la versión {version}.",
+  "cardNewVersionSharing": "Se está compartiendo una versión nueva de {name}. Una tarjeta te pregunta antes de que algo sea público.",
   "cardNoteAnnotate": "Anotar",
   "cardNoteCancel": "Cancelar",
   "cardNoteCommentLabel": "Comentar esta parte",

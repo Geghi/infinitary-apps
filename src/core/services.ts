@@ -56,7 +56,6 @@ import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type KeysReady, keysReadyGate } from "./integrations/keysReady";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
 import { homeSharedCopies } from "./listings/homeSharedCopies";
-import { startShare } from "./listings/shareFromApp";
 import { homeShareHost } from "./listings/shareHost";
 import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
 import { startHomeObserve } from "./observe/homeObserve";
@@ -924,14 +923,17 @@ async function buildServices(
     drawPreview: host.panelPreviewer,
     now: ticker.now,
   });
-  const { sharedCopies, start: startSharedCopies } = homeSharedCopies({
+  const shares = homeSharedCopies({
     db,
     paths,
     shareHost,
+    runbooks,
     githubGateway,
     tasks,
     ticker,
+    crew: () => supervisor,
   });
+  const { sharedCopies, newVersions } = shares;
   // A call's voice reads the card in front with its picks, so a change to its draft reaches the call too.
   let draftChanged = () => {};
   const cardDrafts = new CardDrafts(db, (draft) => {
@@ -964,6 +966,7 @@ async function buildServices(
   const watchGate = new WatchGate(forges.calls);
   const supervisor: CrewSupervisor = startHomeCrew({
     theirStories,
+    newVersions: (card) => newVersions.of(card),
     boardTasks: async () => (await taskProtocol.boardRead()).tasks,
     onSpentAt: credits.onSpentAt,
     watchGate,
@@ -1140,8 +1143,9 @@ async function buildServices(
       counter: sharing,
     },
     addedChanged: () => emit("inf:settings:added:changed", {}),
+    listRead: () => void newVersions.refresh(),
   });
-  startSharedCopies(listings);
+  shares.start(listings);
   startTimings.mark("crew-plugins");
   const { projectContributions, projectSetups, projectChanges, teamQueueLeft } = startHomeProjects({
     repos,
@@ -1712,14 +1716,7 @@ async function buildServices(
     removeRunbook,
     added,
     listings,
-    startShare: (item) =>
-      startShare(item, {
-        items: shareHost.items,
-        runbooks,
-        tasks,
-        intake: supervisor.intake,
-        linkedShare: (own) => sharedCopies.linkedShare(own),
-      }),
+    startShare: shares.startShare,
     sharedCopies,
     panelMounts,
     get browsers() {

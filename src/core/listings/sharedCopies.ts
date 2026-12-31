@@ -22,6 +22,7 @@ import type { TaskService } from "../tasks/taskService";
 import { changedFiles, copyStands, type SideChange, sideChange } from "./copyStands";
 import { commitsTold } from "./githubChanges";
 import { type ItemLink, madeItems, ownListing } from "./madeItems";
+import type { AheadItem } from "./newVersionOffers";
 import {
   type ItemPlace,
   type OwnChange,
@@ -253,6 +254,30 @@ export class SharedCopies {
       ),
       unmatched: unmatchedOf(listings ?? [], login, items, links),
     };
+  }
+
+  /**
+   * Each shared item whose own copy changed since the last share, with the
+   * commits that changed it, read from what is saved here alone.
+   */
+  async ahead(): Promise<AheadItem[]> {
+    const { parts } = this;
+    const links = parts.store.list();
+    if (links.length === 0) return [];
+    const items = await parts.items();
+    const found = await Promise.all(
+      (await this.made()).map(async ({ kind, id, name, stands, version, listing }) => {
+        const own = links.find((link) => link.listing === listing)?.own;
+        const place = this.placeOf(items, { kind, id });
+        if (stands !== "shared" || !version || !own || !place) return [];
+        const now = await ownNow(place, this.scratch());
+        const files = now ? changedFiles(own.files, now.files) : [];
+        if (files.length === 0) return [];
+        const commits = (await ownChanges(place, own, files)).map(({ commit }) => commit);
+        return [{ kind, id, name, version, commits }];
+      }),
+    );
+    return found.flat();
   }
 
   private async copyOf(link: SharedCopyLink, place: ItemPlace): Promise<SharedCopy> {

@@ -671,6 +671,8 @@
   "cardMoveBackStay": "{provider} のままにする",
   "cardMoveBackStayHere": "現在のプロバイダのままにする",
   "cardMoveBackTitle": "一等航海士を {provider} に戻しますか？",
+  "cardNewVersionChanged": "バージョン {version} を共有した後、{name} が変わりました。",
+  "cardNewVersionSharing": "{name} の新しいバージョンを共有する準備中です。公開する前にカードで確認します。",
   "cardNoteAnnotate": "注釈を付ける",
   "cardNoteCancel": "キャンセル",
   "cardNoteCommentLabel": "この部分へのコメント",

@@ -671,6 +671,8 @@
   "cardMoveBackStay": "留在 {provider}",
   "cardMoveBackStayHere": "留在当前提供方",
   "cardMoveBackTitle": "把你的大副移回 {provider}？",
+  "cardNewVersionChanged": "你分享版本 {version} 之后，{name} 有更改。",
+  "cardNewVersionSharing": "正在分享 {name} 的新版本。公开任何内容之前，会有卡片先问你。",
   "cardNoteAnnotate": "批注",
   "cardNoteCancel": "取消",
   "cardNoteCommentLabel": "对这个部分的评论",
