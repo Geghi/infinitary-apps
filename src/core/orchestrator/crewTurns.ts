@@ -40,7 +40,7 @@ import { leavesTaskAsItWas } from "./crewFacts";
 import { handedFold } from "./crewFolds";
 import { CrewLane } from "./crewLane";
 import { CrewRenewals } from "./crewRenewals";
-import { isQuietTurn, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
+import { clearLastFailure, isQuietTurn, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { handServedFacts } from "./crewServedFacts";
 import { CrewServing } from "./crewServing";
 import { isSignInFailure } from "./crewTurnSignIn";
@@ -525,17 +525,7 @@ export class CrewTurns {
     task.explicitSummary = undefined;
     task.explicitDeclared = undefined;
     task.relayWoken = undefined;
-    task.lastTurnError = undefined;
-    task.lastTurnCutOff = undefined;
-    task.lastTurnContextOverflow = undefined;
-    task.lastTurnWindowTooSmall = undefined;
-    task.lastTurnSummaryRefused = undefined;
-    task.lastTurnTooLong = undefined;
-    task.lastTurnStartShortage = undefined;
-    task.lastTurnFolderMissing = undefined;
-    task.lastTurnRefused = undefined;
-    task.lastTurnServerReason = undefined;
-    task.lastTurnReplyRefused = undefined;
+    clearLastFailure(task);
     task.retryFoldSteered = undefined;
     task.heardRows = undefined;
     task.lastEventAt = this.core.now();
@@ -989,17 +979,7 @@ export class CrewTurns {
             serverReason,
             replyRefused,
           });
-    task.lastTurnError = undefined;
-    task.lastTurnCutOff = undefined;
-    task.lastTurnContextOverflow = undefined;
-    task.lastTurnWindowTooSmall = undefined;
-    task.lastTurnSummaryRefused = undefined;
-    task.lastTurnTooLong = undefined;
-    task.lastTurnStartShortage = undefined;
-    task.lastTurnFolderMissing = undefined;
-    task.lastTurnRefused = undefined;
-    task.lastTurnServerReason = undefined;
-    task.lastTurnReplyRefused = undefined;
+    clearLastFailure(task);
     task.lastTurnBypassWithheld = undefined;
     const recoverContext = overflowed && !windowTooSmall && !task.contextRecovered;
     if (!providerError && !paused && !cut) task.contextRecovered = undefined;
