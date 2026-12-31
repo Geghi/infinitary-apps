@@ -71,6 +71,7 @@ async function planUp(
   parts: object[],
   extras: SetupExtras = { machines },
   prepare?: (h: ReturnType<typeof setup>) => void,
+  fields: Record<string, unknown> = {},
 ) {
   paired = false;
   const h = await plannerWithPlanCard(
@@ -85,7 +86,7 @@ async function planUp(
         runsOn: null,
       });
       prepare?.(h);
-      return { parts, required_actions: parts.length ? [] : [GOOGLE_REQUEST] };
+      return { parts, required_actions: parts.length ? [] : [GOOGLE_REQUEST], ...fields };
     },
     {
       ...extras,
@@ -101,6 +102,16 @@ async function planUp(
   paired = true;
   return h;
 }
+
+/** INF-24052's question 1, without its two drawings. */
+const LOOK = {
+  body:
+    "<p>The page shows a loading screen until the first card can be read.</p>" +
+    "<fieldset><legend>1. What should the loading screen show?</legend>" +
+    '<label><input type="radio" name="opening_look" value="first-mate" data-inf-recommended> The first mate and one line. The words are the first thing you read.</label>' +
+    '<label><input type="radio" name="opening_look" value="outline"> An outline of the screen. The bar and card keep their places when they fill in.</label>' +
+    '<label><input type="radio" name="opening_look" value="other" data-inf-write-in> Something else</label></fieldset>',
+};
 
 const PICKS: BuildSettings = { computer: "this-mac", priority: "urgent", merging: "own" };
 
@@ -185,6 +196,31 @@ describe("the settings menu on a plan's approval", () => {
       });
     const steps = await planUp([]);
     expect(steps.plan.actions.filter(hasBuildMenu)).toEqual([]);
+  });
+
+  // INF-24052's plan card declared two parts and one question its approval answers, and its planner marked it asking.
+  // The captain's words: "why this card's approve and build button doesn't have the dropdown options? bug?"
+  it("opens from an approval that also answers the card's question, and the press carries the picks with the answer", async () => {
+    const h = await planUp([BUILD, ANSWER], { machines }, undefined, { ...LOOK, asking: true });
+    expect(h.plan.actions.filter(hasBuildMenu).map((action) => action.id)).toEqual(["build"]);
+    expect(
+      await h.supervisor.cardActions.buildMenus.read(h.plan.id, "build", null, HOME),
+    ).toMatchObject({ ok: true, merging: true });
+    const look = { name: "opening_look", values: ["outline"], changed: true };
+    h.supervisor.cardActions.act(h.plan.id, "build", "chrome", {
+      answers: [look],
+      buildSettings: PICKS,
+    });
+    await tick();
+    const kept = h.supervisor.cards.newestResolutionForTask(h.taskId);
+    expect(kept?.buildSettings).toEqual(PICKS);
+    expect(kept?.answers).toMatchObject([look]);
+    const filed = h.supervisor.startPlan(h.taskId, { changes: [] });
+    if ("refused" in filed) throw new Error(filed.refused);
+    expect(filed.filed.map(({ task }) => [task.shape?.runs_on_ask, task.priority])).toEqual([
+      ["this-mac", 0],
+      ["this-mac", 0],
+    ]);
   });
 });
 
