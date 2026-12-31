@@ -78,7 +78,7 @@ function mount() {
         root.render(
           <TasksPanel
             {...(fixed as unknown as PanelProps)}
-            view={{ openTaskIds: [], litTaskId: null, focusedProjectId } as PanelProps["view"]}
+            view={{ openTaskIds: [], shownTaskId: null, litTaskId: null, focusedProjectId }}
           />,
         ),
       ),
