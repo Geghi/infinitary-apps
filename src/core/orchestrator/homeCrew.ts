@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import type { BatchHoldRow } from "@shared/batches";
 import { isCustomApiProvider } from "@shared/customApi";
-import type { DeviceView } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { saidLine } from "@shared/i18n/said";
 import { catalogEntry } from "@shared/providers";
@@ -154,7 +153,6 @@ export function startHomeCrew({
   jobs,
   jobEnds,
   computerLoads,
-  deviceById,
   ledger,
   changeDelivery,
   integrations,
@@ -225,7 +223,10 @@ export function startHomeCrew({
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
   reachOf: HomeDevices["reachOf"];
-  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns">;
+  homeDevices: Pick<
+    HomeDevices,
+    "pairing" | "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns"
+  >;
   crewBinder: SessionBinder;
   vault: AccountVault;
   classifier: DecisionKindClassifier;
@@ -259,7 +260,6 @@ export function startHomeCrew({
   jobs: JobManager;
   jobEnds: JobEnds;
   computerLoads: HomeDevices["computerLoads"];
-  deviceById: (id: string) => DeviceView | undefined;
   ledger: DecisionStore;
   changeDelivery: ChangeDelivery;
   integrations: IntegrationsService;
@@ -735,7 +735,8 @@ export function startHomeCrew({
             onWindows: (machine: string) =>
               machine === LOCAL_MACHINE_ID
                 ? hostPlatform() === "win32"
-                : deviceById(machine)?.system === "windows",
+                : homeDevices.pairing.list().find((device) => device.id === machine)?.system ===
+                  "windows",
           },
         }
       : {}),
