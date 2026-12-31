@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { onTestFinished, vi } from "vitest";
+import { type MockInstance, onTestFinished, vi } from "vitest";
 import type { Batches } from "../../src/core/batches/batches";
 import type { ConfirmedFix } from "../../src/core/batches/trial";
 import { batchesViewOf } from "../../src/core/batches/viewSources";
@@ -74,29 +74,37 @@ type OwnGit = NonNullable<Parameters<typeof createOwnBatches>[0]["git"]>;
 /** The project's folder where a test names none: not there, so git could only refuse it. */
 const NO_FOLDER = "/code/meter";
 
-/** The running test's homes with no folder, each as the end of the tries under way on its tip. */
-const withoutFolder = new Set<() => Promise<unknown>>();
+/**
+ * The running test's homes with no folder, by each run of the app they had. Held weakly, or a test
+ * of hundreds of homes would keep every one's database until it ends; a try still under way on a
+ * run's tip keeps its own run.
+ */
+const withoutFolder = new Set<WeakRef<Batches>>();
+let refused: MockInstance<typeof gitStarts.start> | undefined;
 
 /**
  * Refuses every git the app starts as git refuses `NO_FOLDER`, with no program started, until the
  * running test ends: the app asks git more than `standInGit` answers, such as for the tip it kept,
  * and in a case of 49 homes those starts alone can take most of a unit test's 5 seconds.
  */
-function refuseGit(triesEnded: () => Promise<unknown>): void {
+function refuseGit(run: Batches): void {
   if (withoutFolder.size === 0) {
     const stderr = `fatal: cannot change to '${NO_FOLDER}': No such file or directory\n`;
-    const refused = vi.spyOn(gitStarts, "start").mockImplementation(async () => {
+    const refusing = vi.spyOn(gitStarts, "start").mockImplementation(async () => {
       throw Object.assign(new Error(`Command failed: git\n${stderr}`), { code: 128, stderr });
     });
     onTestFinished(async () => {
-      const ends = [...withoutFolder];
+      const runs = [...withoutFolder];
       withoutFolder.clear();
       // No pass waits for its tries, and one still under way would start git once this is undone.
-      await Promise.allSettled(ends.map((ended) => ended()));
-      refused.mockRestore();
+      await Promise.allSettled(runs.map((held) => held.deref()?.fitted(REPO)));
+      refusing.mockRestore();
     });
+    refused = refusing;
   }
-  withoutFolder.add(triesEnded);
+  // A spy keeps every call's answer, and V8 keeps the home that asked in a refusal's stack.
+  refused?.mockClear();
+  withoutFolder.add(new WeakRef(run));
 }
 
 export function home(
@@ -222,11 +230,12 @@ export function home(
           }
         : {}),
     });
-  let batches = start();
-  /** Every run of the app this home has had. */
-  const runs = [batches];
-  if (options.path === undefined)
-    refuseGit(() => Promise.allSettled(runs.map((run) => run.fitted(REPO))));
+  const open = () => {
+    const run = start();
+    if (options.path === undefined) refuseGit(run);
+    return run;
+  };
+  let batches = open();
   /** A change whose merge card the captain approved, put in line as the merge does. */
   const approve = (change: Change, approval: MergeAuthorization = approvalOf(change)) => {
     insertTask(tasks, { id: change.id, repoId: REPO, branch: branchOf(change) });
@@ -281,8 +290,7 @@ export function home(
     batches: () => batches,
     restart() {
       heard.ticks.length = 0;
-      batches = start();
-      runs.push(batches);
+      batches = open();
     },
   };
 }

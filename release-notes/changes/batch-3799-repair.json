@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-3799-repair",
+      "reason": "Repairs of the tests where changes of one batch met: the journey of closing a task as done expects the request the close now makes, and a long test of an approved batch fix frees its memory as it runs."
+    }
+  ]
+}

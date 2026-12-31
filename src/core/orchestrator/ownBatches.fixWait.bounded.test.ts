@@ -10,6 +10,7 @@ import {
   REPO,
 } from "../../../tests/helpers/ownBatchesHome";
 import { insertTask } from "../../../tests/helpers/prCiHarness";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 
@@ -245,6 +246,7 @@ it.each(STARTS.map((start) => ({ from: start.join(", ") || "a fix not approved y
       const found = await play(order);
       told += found.told;
       broken.push(...found.broken.map((rule) => `${order.join(", ")}: ${rule}`));
+      await freeSpentMemory();
     }
     expect(broken.slice(0, 20)).toEqual([]);
     expect(told).toBeGreaterThan(20);
