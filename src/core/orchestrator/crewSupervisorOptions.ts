@@ -832,6 +832,8 @@ export type CrewSupervisorOptions = {
     mergeTask?: string,
     place?: { host: string; owner: string; name: string },
   ) => Promise<ForgePull | undefined>;
+  /** The pull requests open from the task's own branches (`SettleServiceHost.openPulls`). */
+  openPulls?: (taskId: string) => Promise<import("./openPulls").OpenPulls>;
   /** The merge card a pull request read merged outside the app can show, or why none (INF-3799). */
   mergedStory?: (taskId: string, pull: ForgePull) => MergedStory | undefined;
   removeQueuedApproval?: (

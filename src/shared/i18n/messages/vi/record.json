@@ -318,6 +318,7 @@
   "recordDeliveredAnswerCarriesOn": "Câu trả lời của nó được tiếp nối trong {key} “{title}”",
   "recordDeliveredAnswerNone": "Thủy thủ của nó không báo cáo câu trả lời nào",
   "recordDeliveredAnswerReported": "Thủy thủ của nó đã báo cáo câu trả lời",
+  "recordDeliveredBranchPullsUnread": "Không thể đọc liệu có pull request nào đang mở từ nhánh {branch} của tác vụ hay không",
   "recordDeliveredCommitNotFound": "Không tìm thấy commit {commit}",
   "recordDeliveredCommitNotOnMain": "Commit {commit} không nằm trên nhánh chính",
   "recordDeliveredCommitOnMain": "Commit {commit} nằm trên nhánh chính",

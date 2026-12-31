@@ -333,6 +333,7 @@
   "recordDeliveredAnswerCarriesOn": "Jego odpowiedź jest kontynuowana w zadaniu {key} „{title}”",
   "recordDeliveredAnswerNone": "Jego członek załogi nie zgłosił odpowiedzi",
   "recordDeliveredAnswerReported": "Jego członek załogi zgłosił odpowiedź",
+  "recordDeliveredBranchPullsUnread": "Nie udało się odczytać, czy z jego gałęzi {branch} jest otwarty pull request",
   "recordDeliveredCommitNotFound": "Nie udało się znaleźć commita {commit}",
   "recordDeliveredCommitNotOnMain": "Commita {commit} nie ma na gałęzi głównej",
   "recordDeliveredCommitOnMain": "Commit {commit} jest na gałęzi głównej",

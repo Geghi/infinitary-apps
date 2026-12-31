@@ -328,6 +328,7 @@
   "recordDeliveredAnswerCarriesOn": "Su respuesta continúa en {key} «{title}»",
   "recordDeliveredAnswerNone": "Su tripulante no informó ninguna respuesta",
   "recordDeliveredAnswerReported": "Su tripulante informó la respuesta",
+  "recordDeliveredBranchPullsUnread": "No se pudo leer si hay una solicitud de incorporación de cambios abierta desde su rama {branch}",
   "recordDeliveredCommitNotFound": "No se encontró la confirmación {commit}",
   "recordDeliveredCommitNotOnMain": "La confirmación {commit} no está en la rama principal",
   "recordDeliveredCommitOnMain": "La confirmación {commit} está en la rama principal",

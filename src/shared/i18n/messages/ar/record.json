@@ -343,6 +343,7 @@
   "recordDeliveredAnswerCarriesOn": "تستمر إجابتها في {key} «{title}»",
   "recordDeliveredAnswerNone": "لم يقدّم فرد الطاقم إجابة في تقريره",
   "recordDeliveredAnswerReported": "قدّم فرد الطاقم الإجابة في تقريره",
+  "recordDeliveredBranchPullsUnread": "تعذّرت معرفة ما إذا كان هناك طلب سحب مفتوح من فرعها {branch}",
   "recordDeliveredCommitNotFound": "تعذّر العثور على الإيداع {commit}",
   "recordDeliveredCommitNotOnMain": "الإيداع {commit} ليس على الفرع الرئيسي",
   "recordDeliveredCommitOnMain": "الإيداع {commit} موجود على الفرع الرئيسي",
