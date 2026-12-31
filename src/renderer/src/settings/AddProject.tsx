@@ -33,6 +33,7 @@ import { startFirstmateMove } from "./firstmateMove";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { type ProjectAccountChoice, ProjectAccountChoices } from "./ProjectAccountChoices";
 import type { GroupProject } from "./projectGroups";
+import { useFocusAfter } from "./UsageConnectionRow";
 
 /** The add row's mode that takes a folder's path on the first mate's computer. */
 const FOLDER_MODE = "folder";
@@ -114,6 +115,7 @@ export function AddProject({
     key: string;
     offer: ProjectAccountOffer;
   } | null>(null);
+  const focusAfter = useFocusAfter(() => document.body, [asking]);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(notice ?? null);
   const [folder, setFolder] = useState("");
@@ -423,6 +425,7 @@ export function AddProject({
             size="sm"
             style={{ borderRadius: "var(--radius-pill)" }}
             disabled={!!busy}
+            data-add-project-folder=""
             {...(folderForm ? { "aria-expanded": mode === FOLDER_MODE } : {})}
             onClick={() =>
               folderForm
@@ -794,10 +797,14 @@ export function AddProject({
       )}
       {asking && (
         <AddProjectAccountAsk
+          key={asking.spec.path}
           offer={asking.offer}
           busy={!!busy}
           onAnswer={(projectAccount) => void add({ ...asking.spec, projectAccount }, asking.key)}
-          onClose={() => setAsking(null)}
+          onClose={() => {
+            setAsking(null);
+            focusAfter("[data-add-project-folder]");
+          }}
         />
       )}
       <div

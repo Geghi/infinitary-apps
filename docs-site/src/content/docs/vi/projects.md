@@ -341,7 +341,7 @@ Danh sách của nó chỉ có các tài khoản mà **Dùng cho** bao gồm d�
 Khi đã chọn một tài khoản, công việc của dự án chạy trên tài khoản đó và không trên tài khoản nào khác, dù thuộc nhà cung cấp nào; thuyền phó của bạn và các dự án chưa chọn tài khoản không bị ảnh hưởng.
 Nếu tài khoản đã chọn bị tạm dừng, đã đăng xuất, hết hạn mức hoặc đã bị xóa, công việc của dự án sẽ chờ và nói rõ nó đang chờ tài khoản nào, và không bao giờ chuyển sang tài khoản khác.
 Tài khoản hết hạn mức tiếp tục khi đặt lại, hoặc dùng tín dụng nếu **Tiếp tục dùng tín dụng** đã bật cho nó.
-Một kho mã thêm vào dự án dùng cùng tài khoản đó, và một dự án mới trong thư mục bên trong nó được đề xuất cùng tài khoản, bạn có thể đổi trên trang của dự án.
+Một kho mã thêm vào dự án dùng cùng tài khoản đó, và một dự án mới trong thư mục bên trong nó hỏi dùng tài khoản nào trước khi được lưu, với tài khoản này được chọn sẵn để bạn giữ hoặc đổi.
 Để giới hạn một tài khoản cho một số dự án thay vào đó, hãy mở menu của tài khoản trong **Cài đặt → Trí tuệ** và chọn **Dùng cho**; xem [Chọn tài khoản nào làm việc gì](/vi/subscriptions-and-quota/#choose-which-account-does-what).
 
 ## Gỡ bỏ một dự án {#remove-a-project}

@@ -306,8 +306,10 @@ Add and Close (Escape closes it);
 the setup card,
 which a dropped folder,
 the first mate's proposal and the greeting's folder starter raise,
-carries the same question as its Account row,
-and its Add project is the confirmation.
+carries the same question and its Account row above its settings fold, on a card that carries work and on each row of a batch card,
+and its Start or Add project is the confirmation.
+A card that offers a fresh clone beside the folder carries the account on the clone too (`requireProjectAccount` holds it to an account the new project may fix).
+Add project's question starts on each folder's own proposal, and Escape closes only the question and returns the keyboard to Add folder.
 `inf:projects:account-offer` reads the question (`accountOfferFor`) without writing anything.
 The answer goes back as the setup's `projectAccount`: an account key, or null for any account its Use on allows.
 `inf:repos:setup` refuses a folder of this kind with no answer, or one the new project's Use on would refuse, naming what passes, and creates nothing (`requireProjectAccount`).
@@ -315,7 +317,9 @@ Only accounts on All projects are offered,
 and those the person is allowing to take the new project in the same Add project;
 an account with a list of projects cannot name a project that does not exist yet,
 so it is chosen on the new project's page.
-The account is fixed once the project is saved, and the setup result's `accountNote` says why when it could not be.
+The account is fixed once the project is saved, and the setup result's `accountNote` says why when it could not be:
+Add project shows it,
+and the setup card tells the first mate the account is pending, so no work starts on the project until the person chooses its account on its page.
 A folder that joins a project, one already on the list and one whose enclosing project fixed no account ask nothing.
 A phone's Projects page says "Account: only" the account, or why the work waits, in the project's notes (`projectAccountNote`); it draws no control of its own.
 `accountUseOn.test.ts` owns the rule; `accountRouter.projectAccount.test.ts`, `conversations.bindHere.test.ts` and `useOnHold.pinned.test.ts` own what each reader does with it.

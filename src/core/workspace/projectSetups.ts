@@ -640,7 +640,7 @@ export class ProjectSetups {
       kind: "project-setup",
       outcome: "batch",
       rows,
-      ...(offer.work ? { work: offer.work } : {}),
+      ...(offer.work && !accountPending(rows) ? { work: offer.work } : {}),
     });
   }
 
@@ -710,7 +710,7 @@ export class ProjectSetups {
           kind: "project-setup",
           outcome: "batch",
           rows: group.rows,
-          ...(group.work ? { work: group.work } : {}),
+          ...(group.work && !accountPending(group.rows) ? { work: group.work } : {}),
         });
       }
     }
@@ -752,7 +752,8 @@ export class ProjectSetups {
       repoId: outcome.repoId,
       settings: outcome.settings,
       ...(outcome.reason ? { reason: outcome.reason } : {}),
-      ...(offer.work ? { work: offer.work } : {}),
+      ...(outcome.accountPending ? { accountPending: true as const } : {}),
+      ...(offer.work && !outcome.accountPending ? { work: offer.work } : {}),
     });
   }
 
@@ -764,9 +765,10 @@ export class ProjectSetups {
     const key = specKey(choice.spec);
     this.waitingForSignIn.delete(key);
     let repo: RepoView;
+    let accountNote: string | undefined;
     try {
       const result = await dispatch("inf:repos:setup", [
-        choice.projectAccount !== undefined && choice.spec.kind === "adopt"
+        choice.projectAccount !== undefined && choice.spec.kind !== "init"
           ? { ...choice.spec, projectAccount: choice.projectAccount }
           : choice.spec,
       ]);
@@ -774,6 +776,7 @@ export class ProjectSetups {
         return { outcome: "already", name: result.repo.name, repoId: result.repo.id };
       }
       repo = result.repo;
+      accountNote = result.accountNote;
     } catch (error) {
       const refusal = error instanceof SignInRequiredError ? error.refusal : undefined;
       if (refusal && options.retainOnSignIn) {
@@ -798,6 +801,10 @@ export class ProjectSetups {
       ...(choice.rigor !== repo.rigor ? { rigor: choice.rigor } : {}),
     };
     const unsaved: string[] = [];
+    if (accountNote) {
+      unsaved.push(accountNote);
+      this.options.broadcast({ type: "firstmate_note", text: `${repo.name}: ${accountNote}` });
+    }
     if (Object.keys(patch).length > 0) {
       try {
         repo = await dispatch("inf:repos:configure", [repo.id, patch as RepoPolicyPatch]);
@@ -817,6 +824,7 @@ export class ProjectSetups {
       name: repo.name,
       repoId: repo.id,
       settings: setupSettingsWords(repo, this.options.devices()),
+      ...(accountNote ? { accountPending: true as const } : {}),
       ...(unsaved.length > 0
         ? { reason: `These settings could not be saved: ${unsaved.join(" ")}` }
         : {}),
@@ -886,6 +894,10 @@ export class ProjectSetups {
     });
   }
 }
+
+/** A row whose confirmed account was refused after its save: the card's work waits for the person's choice. */
+const accountPending = (rows: readonly ProjectSetupRowOutcome[]): boolean =>
+  rows.some((row) => row.outcome === "added" && row.accountPending === true);
 
 type ParsedOffer =
   | { kind: "single"; offer: ProjectSetupOffer }
@@ -1079,6 +1091,44 @@ function setupFacts(
       : where;
 }
 
+/**
+ * The question a folder inside a project that fixed an account asks, and its
+ * Account row. Drawn outside the settings fold: the person sees it before
+ * Start or Add, since the project is saved on the account they pick there.
+ */
+function accountRows(
+  checked: CheckedProjectSetup,
+  proposed: ProjectSetupOffer["proposed"],
+  fieldName: (field: SettingField) => string,
+): string[] {
+  const { accountOffer } = checked;
+  return accountOffer
+    ? [
+        saidMark(
+          said(
+            accountOffer.proposed.serves
+              ? "settingsAddProjectAccountAsk"
+              : "settingsAddProjectAccountAskLeftOut",
+            { account: accountOffer.proposed.name },
+          ),
+          "p",
+        ),
+        row(
+          WORDS.account,
+          `<select name="${fieldName(FIELDS.account)}" aria-label="${WORDS.account}" data-inf-options-only>${accountOffer.accounts
+            .map(
+              ({ key, name }) =>
+                `<option value="${escapeCardText(key)}"${key === proposed.account ? " selected" : ""}>${escapeCardText(name)}</option>`,
+            )
+            .join(
+              "",
+            )}<option value="${ANY_ACCOUNT}"${proposed.account === null ? " selected" : ""}>${WORDS.anyAccount}</option></select>`,
+          false,
+        ),
+      ]
+    : [];
+}
+
 function settingRows(
   offer: Pick<ProjectSetupOffer, "clone" | "proposed">,
   checked: CheckedProjectSetup,
@@ -1111,36 +1161,9 @@ function settingRows(
     `<select name="${fieldName(FIELDS.runsOn)}" aria-label="${WORDS.runsOn}" data-inf-options-only><option value="${AUTOMATIC_COMPUTER}"${proposed.runsOn === AUTOMATIC_COMPUTER ? " selected" : ""}>${AUTOMATIC_WORD}</option><option value="${RUNS_ON_THIS_MAC}"${proposed.runsOn === null ? " selected" : ""}>${HERE.This}</option>${macs.length > 0 ? `<optgroup label="Your ${COMPUTER.many}">${macs.map(option).join("")}</optgroup>` : ""}${users.length > 0 ? `<optgroup label="As another user">${users.map(option).join("")}</optgroup>` : ""}</select>`,
     false,
   );
-  const { accountOffer } = checked;
-  const account = accountOffer
-    ? [
-        saidMark(
-          said(
-            accountOffer.proposed.serves
-              ? "settingsAddProjectAccountAsk"
-              : "settingsAddProjectAccountAskLeftOut",
-            { account: accountOffer.proposed.name },
-          ),
-          "p",
-        ),
-        row(
-          WORDS.account,
-          `<select name="${fieldName(FIELDS.account)}" aria-label="${WORDS.account}" data-inf-options-only>${accountOffer.accounts
-            .map(
-              ({ key, name }) =>
-                `<option value="${escapeCardText(key)}"${key === proposed.account ? " selected" : ""}>${escapeCardText(name)}</option>`,
-            )
-            .join(
-              "",
-            )}<option value="${ANY_ACCOUNT}"${proposed.account === null ? " selected" : ""}>${WORDS.anyAccount}</option></select>`,
-          false,
-        ),
-      ]
-    : [];
   // The approved sketch's order: where it runs first, then its row's settings.
   return [
     landing,
-    ...account,
     runsOn,
     radios(
       WORDS.delivery,
@@ -1231,6 +1254,7 @@ export function setupCard(
   const facts = setupFacts(offer, checked);
   const startsGit = checked.startsGit ? STARTS_GIT_NOTE : "";
   const settings = settingRows(offer, checked, computers, batchesOffered, (field) => field);
+  const account = accountRows(checked, offer.proposed, (field) => field).join("");
   const arg = JSON.stringify(offer);
   if (offer.work) {
     const titleSaid = workTitleSaid(offer, checked);
@@ -1255,6 +1279,7 @@ export function setupCard(
         `<div class="inf-facts">${facts.join("")}</div>`,
         runbooksLine,
         startsGit,
+        account,
         `<details data-setup-settings style="margin-top: var(--space-3)"><summary style="cursor: pointer">${saidMark(suggestedSaid, "span")}</summary><div style="margin-top: var(--space-2); border-bottom: 1px solid var(--line-1)">${settings.join("")}</div></details>`,
       ]
         .filter(Boolean)
@@ -1291,7 +1316,7 @@ export function setupCard(
       `<div class="inf-facts">${facts.join("")}</div>`,
       runbooksLine,
       startsGit,
-      `<div style="margin-top: var(--space-3); border-bottom: 1px solid var(--line-1)">${settings.join("")}</div>`,
+      `<div style="margin-top: var(--space-3); border-bottom: 1px solid var(--line-1)">${account}${settings.join("")}</div>`,
     ]
       .filter(Boolean)
       .join("\n"),
@@ -1364,6 +1389,9 @@ export function batchSetupCard(
       const settings = settingRows(item, checked, computers, batchesOffered, (field) =>
         batchSetupField(item.token, field),
       );
+      const account = accountRows(checked, item.proposed, (field) =>
+        batchSetupField(item.token, field),
+      ).join("");
       const suggestedValues = [
         leading(PROJECT_DELIVERY_WORDS[item.proposed.delivery]),
         item.proposed.autonomy ? AUTONOMY_WORDS.putsInItself : AUTONOMY_WORDS.asksFirst,
@@ -1381,6 +1409,7 @@ export function batchSetupCard(
         note
           ? `<div class="inf-muted" style="font-size: 12px; margin-top: 2px">${escapeCardText(note)}</div>`
           : "",
+        account ? `<div style="margin-top: var(--space-1)">${account}</div>` : "",
         `<details style="margin-top: var(--space-1)">`,
         `<summary class="inf-muted" style="font-size: 12px; cursor: pointer"><span>${saidMark(said("projectsSetupBatchSuggested"), "span")}: ${escapeCardText(suggestedValues)}</span></summary>`,
         `<div style="margin-top: var(--space-2)">`,

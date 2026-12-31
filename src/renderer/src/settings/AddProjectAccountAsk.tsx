@@ -36,7 +36,11 @@ export function AddProjectAccountAsk({
         onAnswer(pick || null);
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key !== "Escape") return;
+        // The settings window closes on Escape too; here it only closes the question.
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
       }}
       style={{
         borderTop: "1px solid var(--line-1)",

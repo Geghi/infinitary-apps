@@ -341,7 +341,7 @@ Its list holds only accounts whose **Use on** includes the project.
 With an account chosen, the project's work runs on that account and no other, whatever the provider; your first mate and projects with no account chosen are not affected.
 If the chosen account is paused, signed out, out of allowance or removed, the project's work waits and says which account it waits for, and never moves to another one.
 An account out of allowance continues at its reset, or on credits when **Keep going on credits** is already on for it.
-A repository added to the project uses the same account, and a new project in a folder inside it is offered the same account, which you can change on its page.
+A repository added to the project uses the same account, and a new project in a folder inside it asks which account it uses before it is saved, with this account selected for you to keep or change.
 To limit an account to some projects instead, open the account's menu in **Settings → Intelligence** and choose **Use on**; see [Choose which account does what](/subscriptions-and-quota/#choose-which-account-does-what).
 
 ## Remove a project

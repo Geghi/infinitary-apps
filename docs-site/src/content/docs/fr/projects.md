@@ -341,7 +341,7 @@ Sa liste ne contient que les comptes dont **Utiliser pour** inclut le projet.
 Avec un compte choisi, le travail du projet tourne sur ce compte et sur aucun autre, quel que soit le fournisseur ; votre second et les projets sans compte choisi ne sont pas touchés.
 Si le compte choisi est en pause, déconnecté, sans quota ou supprimé, le travail du projet attend et dit quel compte il attend, et ne passe jamais sur un autre.
 Un compte sans quota reprend à sa réinitialisation, ou sur ses crédits si **Continuer avec les crédits** est déjà activé pour lui.
-Un dépôt ajouté au projet utilise le même compte, et un nouveau projet dans un dossier à l’intérieur reçoit ce même compte en proposition, que vous pouvez changer sur sa page.
+Un dépôt ajouté au projet utilise le même compte, et un nouveau projet dans un dossier à l’intérieur demande quel compte il utilise avant d’être enregistré, avec ce compte sélectionné pour que vous le gardiez ou le changiez.
 Pour limiter plutôt un compte à certains projets, ouvrez le menu du compte dans **Réglages → Intelligence** et choisissez **Utiliser pour** ; voir [Choisir ce que fait chaque compte](/fr/subscriptions-and-quota/#choose-which-account-does-what).
 
 ## Retirer un projet {#remove-a-project}

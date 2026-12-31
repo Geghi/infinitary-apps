@@ -65,6 +65,8 @@ export const repoSetupSpecSchema = z.discriminatedUnion("kind", [
     forgeAccount: z.string().min(1).max(100).optional(),
     /** The account the person chose under Account, used only when several could serve the project. */
     accountChoice: z.string().min(1).max(100).optional(),
+    /** The account the new project's work runs on, confirmed on the setup card (`projectAccount` of an adopted folder). */
+    projectAccount: z.string().min(1).max(256).nullable().optional(),
   }),
   z.strictObject({
     kind: z.literal("init"),

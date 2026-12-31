@@ -341,7 +341,7 @@ Ihre Liste enthält nur Konten, deren **Verwenden für** das Projekt einschließ
 Ist ein Konto gewählt, läuft die Arbeit des Projekts auf diesem Konto und auf keinem anderen, gleich bei welchem Anbieter; dein erster Offizier und Projekte ohne gewähltes Konto bleiben unberührt.
 Ist das gewählte Konto pausiert, abgemeldet, ohne Kontingent oder entfernt, wartet die Arbeit des Projekts, nennt das Konto, auf das sie wartet, und wechselt nie auf ein anderes.
 Ein Konto ohne Kontingent macht mit seinem Reset weiter, oder mit Guthaben, wenn **Mit Guthaben weitermachen** dafür schon eingeschaltet ist.
-Ein Repository, das dem Projekt hinzugefügt wird, nutzt dasselbe Konto, und für ein neues Projekt in einem Ordner darin wird dasselbe Konto vorgeschlagen, das du auf seiner Seite ändern kannst.
+Ein Repository, das dem Projekt hinzugefügt wird, nutzt dasselbe Konto, und ein neues Projekt in einem Ordner darin fragt, welches Konto es nutzt, bevor es gespeichert wird, wobei dieses Konto vorausgewählt ist und du es behalten oder ändern kannst.
 Um ein Konto stattdessen auf einige Projekte zu beschränken, öffne das Menü des Kontos in **Einstellungen → Intelligenz** und wähle **Verwenden für**; siehe [Wählen, welches Konto was tut](/de/subscriptions-and-quota/#choose-which-account-does-what).
 
 ## Ein Projekt entfernen {#remove-a-project}

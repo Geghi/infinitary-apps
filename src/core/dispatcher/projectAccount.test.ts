@@ -184,6 +184,22 @@ describe("asking before a folder inside a project that fixed an account is added
     ).rejects.toThrow("Claude Work may not run this project's work. Choose one of: Claude Studio.");
   });
 
+  it("holds a clone to the account the card showed: one the new project may fix, or none given", async () => {
+    const { services, repos } = await nested([work, studio], "acct_a");
+    const clone = { kind: "clone", origin: "https://example.com/dome.git" } as const;
+    await expect(requireProjectAccount(services, clone)).resolves.toBeUndefined();
+    await expect(
+      requireProjectAccount(services, { ...clone, projectAccount: "acct_b" }),
+    ).resolves.toBeUndefined();
+    await expect(
+      requireProjectAccount(services, { ...clone, projectAccount: "acct_gone" }),
+    ).rejects.toThrow("Choose one of: Claude Studio.");
+    const { repo } = await repos.setup({ kind: "init", name: "domeclone" });
+    const childId = repos.projectOf(repo.id)?.id ?? "";
+    await applyProjectAccount(services, childId, { ...clone, projectAccount: "acct_b" });
+    expect(repos.projectAccount(childId)).toBe("acct_b");
+  });
+
   it("fixes the confirmed account on the saved project and says nothing", async () => {
     const { services, repos, spec } = await nested([studio], "acct_b");
     const { repo } = await repos.setup({ kind: "init", name: "dome" });

@@ -249,7 +249,15 @@ export type ProjectSetupOutcome = "added" | "already" | "not-now" | "failed";
 
 /** One row's outcome on a batch setup card, as Firstmate hears it once. */
 export type ProjectSetupRowOutcome =
-  | { outcome: "added"; name: string; repoId: string; settings: string; reason?: string }
+  | {
+      outcome: "added";
+      name: string;
+      repoId: string;
+      settings: string;
+      reason?: string;
+      /** The account the person confirmed was refused after the save, so the card's work does not start. */
+      accountPending?: true;
+    }
   | { outcome: "already"; name: string; repoId: string }
   | { outcome: "not-ticked"; name: string }
   | { outcome: "failed"; name: string; reason: string };

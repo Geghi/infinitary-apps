@@ -104,10 +104,29 @@ export async function requireProjectAccount(
   spec: RepoSetupSpec,
   allowing: readonly ProjectAccountRef[] = [],
 ): Promise<void> {
-  if (spec.kind !== "adopt") return;
+  if (spec.kind === "init") return;
   const offer = await accountOfferFor(services, spec, allowing);
-  if (!offer) return;
   const given = spec.projectAccount;
+  // A clone lands in the projects folder, inside no project: the card carries
+  // the account it showed, which must still be one the new project may fix.
+  if (!offer) {
+    if (spec.kind !== "clone" || typeof given !== "string") return;
+    const choices = await choicesOf(services);
+    const serving = offeredForNewProject(
+      choices,
+      allowing.map(({ deviceId, accountId }) => accountKeyOn(deviceId ?? null, accountId)),
+    );
+    if (serving.some(({ key }) => key === given)) return;
+    const names = serving.map(namedAccount);
+    throw new Error(
+      names.length > 0
+        ? m.settingsProjectsAccountRefused({
+            account: nameOfKey(choices, given),
+            choices: formatList(names),
+          })
+        : m.settingsProjectsAccountRefusedNone(),
+    );
+  }
   if (given === undefined)
     throw new Error(
       (offer.proposed.serves
@@ -138,7 +157,8 @@ export async function applyProjectAccount(
   projectId: string | undefined,
   spec: RepoSetupSpec,
 ): Promise<string | undefined> {
-  const account = spec.kind === "adopt" ? spec.projectAccount : undefined;
+  const account =
+    spec.kind === "init" || spec.project !== undefined ? undefined : spec.projectAccount;
   if (!projectId || typeof account !== "string") return undefined;
   try {
     await fixAccount(services, projectId, account);

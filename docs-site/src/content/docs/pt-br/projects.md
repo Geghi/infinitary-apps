@@ -341,7 +341,7 @@ Sua lista traz só as contas cujo **Usar em** inclui o projeto.
 Com uma conta escolhida, o trabalho do projeto roda nessa conta e em nenhuma outra, seja qual for o provedor; seu imediato e os projetos sem conta escolhida não mudam.
 Se a conta escolhida estiver pausada, desconectada, sem cota ou removida, o trabalho do projeto espera e diz por qual conta espera, e nunca passa para outra.
 Uma conta sem cota continua no reset dela, ou nos créditos se **Continuar com créditos** já estiver ativado para ela.
-Um repositório adicionado ao projeto usa a mesma conta, e um projeto novo numa pasta dentro dele recebe a mesma conta como sugestão, que você pode mudar na página dele.
+Um repositório adicionado ao projeto usa a mesma conta, e um projeto novo numa pasta dentro dele pergunta qual conta usa antes de ser salvo, com esta conta selecionada para você manter ou mudar.
 Para limitar uma conta a alguns projetos, abra o menu da conta em **Ajustes → Inteligência** e escolha **Usar em**; veja [Escolher o que cada conta faz](/pt-br/subscriptions-and-quota/#choose-which-account-does-what).
 
 ## Remover um projeto {#remove-a-project}
