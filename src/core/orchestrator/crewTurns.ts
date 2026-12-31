@@ -510,6 +510,7 @@ export class CrewTurns {
     task.lastTurnCutOff = undefined;
     task.lastTurnContextOverflow = undefined;
     task.lastTurnWindowTooSmall = undefined;
+    task.lastTurnSummaryRefused = undefined;
     task.lastTurnTooLong = undefined;
     task.lastTurnStartShortage = undefined;
     task.lastTurnRefused = undefined;
@@ -942,6 +943,7 @@ export class CrewTurns {
     // first mate hears at once that only a larger-window model can help.
     const overflowed = providerError !== undefined && task.lastTurnContextOverflow === true;
     const windowTooSmall = overflowed && task.lastTurnWindowTooSmall === true;
+    const summaryRefused = overflowed && task.lastTurnSummaryRefused === true;
     const tooLong = providerError !== undefined ? task.lastTurnTooLong : undefined;
     // The words the stuck count compares a refusal by: the backend's typed
     // refusal of the conversation, whose words name a fresh message each
@@ -964,6 +966,7 @@ export class CrewTurns {
     task.lastTurnCutOff = undefined;
     task.lastTurnContextOverflow = undefined;
     task.lastTurnWindowTooSmall = undefined;
+    task.lastTurnSummaryRefused = undefined;
     task.lastTurnTooLong = undefined;
     task.lastTurnStartShortage = undefined;
     task.lastTurnRefused = undefined;
@@ -1049,9 +1052,12 @@ export class CrewTurns {
     // and backs off, forever, so the guidance is delivered on the first
     // attempt after the provider answers. A sign-in failure is the
     // captain's to fix, so it spends the ladder as any refusal does. Every
-    // other cut-off class keeps the provider-failure path for now.
+    // other cut-off class keeps the provider-failure path for now. A refused
+    // summary is never one, though its words can be a refused sign-in's: the
+    // model answers on that sign-in.
     const signInFailure =
       !disconnecting &&
+      !summaryRefused &&
       providerError !== undefined &&
       isSignInFailure(task.session?.controlProfile, providerError, cutOff);
     const outage = this.core.options.inbox.holds.outage(task.id);
@@ -1307,6 +1313,7 @@ export class CrewTurns {
         // conversation, which a fresh one or the next wake opens, whatever the words.
         if (overflowed) typed = { ...typed, contextOverflow: true };
         if (windowTooSmall) typed = { ...typed, windowTooSmall: true };
+        if (summaryRefused) typed = { ...typed, summaryRefused: true };
         // So is a client the system had no room to start, whatever words the client library used.
         if (startShortage) typed = { ...typed, startShortage: true };
         tasks.turns.recordTurnFailure(
@@ -1479,7 +1486,10 @@ export class CrewTurns {
               ...(windowTooSmall
                 ? { windowTooSmall: this.core.options.tasks.get(task.id)?.key || task.id }
                 : task.contextSpent
-                  ? { conversationFull: this.core.options.tasks.get(task.id)?.key || task.id }
+                  ? {
+                      conversationFull: this.core.options.tasks.get(task.id)?.key || task.id,
+                      ...(summaryRefused ? { summaryRefused: true as const } : {}),
+                    }
                   : {}),
             },
           };
@@ -1496,7 +1506,11 @@ export class CrewTurns {
         // The fresh conversation carries the task on: a feed line, no wake.
         this.core.options.broadcastEvent({
           type: "firstmate_note",
-          text: `Task ${task.title} reached its conversation limit and continues with its brief in a new conversation.`,
+          ...(summaryRefused
+            ? saidLine(said("feedCrewConversationUnsummarized", { title: task.title }))
+            : {
+                text: `Task ${task.title} reached its conversation limit and continues with its brief in a new conversation.`,
+              }),
           taskId: task.id,
         });
       } else if (stuck && !accountTells && !stuckToldElsewhere) {
