@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { hostPlatform } from "../platform";
+import { peakLine } from "./loadCommands";
+import type { AxiParentMessage } from "./protocol";
+import { runCommands } from "./runCommands";
 
-import { loadAxi, peakLine } from "./loadCommands";
+vi.mock("../platform", async (original) => {
+  const real = await original<typeof import("../platform")>();
+  return { ...real, hostPlatform: vi.fn(real.hostPlatform) };
+});
 
 // #3556: on Windows a run's declaration is committed memory, since the memory ceiling refuses by
 // it, so the command says so and the run's end line gives the figure to declare next time.
@@ -24,19 +31,58 @@ describe("a run's end line on Windows", () => {
 });
 
 describe("the load command's help", () => {
-  it("says on Windows alone that a run declares committed memory", () => {
-    const help = (platform: NodeJS.Platform) =>
-      loadAxi(
-        "9.9.9-test",
-        async () => {
-          throw new Error("help asks no line");
-        },
-        platform,
-      ).commands.run?.description;
-    expect(help("win32")).toContain(
-      "On this Windows computer --memory-mib declares committed memory",
-    );
-    expect(help("darwin")).not.toContain("Windows");
-    expect(help("linux")).not.toContain("Windows");
+  const { argv, exitCode } = process;
+  afterEach(() => {
+    process.argv = argv;
+    process.exitCode = exitCode;
   });
+
+  /** What the command prints in a shell working in `cwd`, through the thread the app runs commands in. */
+  const printed = (args: string[], cwd: string) =>
+    new Promise<string>((resolve) => {
+      process.argv = [...argv];
+      let tell: (message: AxiParentMessage) => void = () => {};
+      runCommands({
+        listen: (listener) => {
+          tell = listener;
+        },
+        send: (message) => {
+          if (message.type === "done") resolve(message.stdout);
+          else
+            tell({
+              type: "result",
+              run: message.run,
+              id: message.id,
+              reply: { kind: "answer", answer: { data: { runs: [] } } },
+            } as never);
+        },
+      });
+      tell({
+        type: "run",
+        run: 1,
+        tool: "infinitary-load-axi",
+        argv: args,
+        bin: "infinitary-load-axi",
+        cwd,
+        version: "9.9.9-test",
+      });
+    });
+
+  it.each([
+    ["win32", "C:\\work\\shop", true],
+    ["darwin", "/Users/sam/shop", false],
+    ["linux", "/home/sam/shop", false],
+  ] as const)(
+    "on %s, in --help and the bare listing, says committed memory only on Windows",
+    async (platform, cwd, says) => {
+      vi.mocked(hostPlatform).mockReturnValue(platform);
+      for (const args of [["--help"], []]) {
+        const text = await printed(args, cwd);
+        expect(text).toContain("--memory-mib <number>");
+        expect(
+          text.includes("On this Windows computer --memory-mib declares committed memory"),
+        ).toBe(says);
+      }
+    },
+  );
 });

@@ -122,8 +122,7 @@ const WINDOWS_MEMORY_HELP =
   "On this Windows computer --memory-mib declares committed memory, all the run's programs allocate whether or not they touch it, not resident memory: Windows refuses a program memory once every task's programs together have committed the memory ceiling, so a run that declares too little can start and be refused halfway.";
 
 /** The help lines only a Windows computer adds; the command runs on the computer whose line it asks. */
-const windowsHelp = (platform: NodeJS.Platform): string[] =>
-  platform === "win32" ? [WINDOWS_MEMORY_HELP] : [];
+const windowsHelp = (): string[] => (hostPlatform() === "win32" ? [WINDOWS_MEMORY_HELP] : []);
 
 const MIB = 1024 ** 2;
 
@@ -175,7 +174,6 @@ export const SCHEDULER_OFF_HELP =
 export function loadAxi(
   version: string,
   connect: () => Promise<LoadConnection>,
-  platform: NodeJS.Platform = hostPlatform(),
 ): TaskAxiCli<LoadConnection> {
   return {
     name: LOAD_COMMAND,
@@ -192,7 +190,7 @@ export function loadAxi(
         await connection.call("load", "load.read", {}),
       ) as Partial<LoadSnapshot>;
       // i18n-exempt: command help served to a model in English
-      return `${encode(read)}\n${encode({ help: [...(read.runs ?? []).flatMap(programEnded), ...(read.scheduler === "off" ? [SCHEDULER_OFF_HELP] : []), `Use ${LOAD_COMMAND} run --processors <number> --memory-mib <number> -- <program> [arguments]`, "The caller declares the whole run's needs, including processes it starts outside its tree.", ...windowsHelp(platform), `Use ${LOAD_COMMAND} cancel <id> to stop one of this task's runs, waiting or running, or one of its background jobs whose start named this command, by that id; never stop a run by its command text or a process number.`] })}\n`;
+      return `${encode(read)}\n${encode({ help: [...(read.runs ?? []).flatMap(programEnded), ...(read.scheduler === "off" ? [SCHEDULER_OFF_HELP] : []), `Use ${LOAD_COMMAND} run --processors <number> --memory-mib <number> -- <program> [arguments]`, "The caller declares the whole run's needs, including processes it starts outside its tree.", ...windowsHelp(), `Use ${LOAD_COMMAND} cancel <id> to stop one of this task's runs, waiting or running, or one of its background jobs whose start named this command, by that id; never stop a run by its command text or a process number.`] })}\n`;
     },
     commands: {
       // i18n-exempt: command help served to a model in English
@@ -302,7 +300,7 @@ export function loadAxi(
         usage: "run --processors <number> --memory-mib <number> -- <program> [arguments]",
         description: [
           "Wait in this computer's line, which this task shows, then run the program with its original input, output, environment and exit status. Processors stay reserved until a complete reading covers verified launch, then measured load counts instead; memory growth stays reserved until the group exits. When the program ends, the wrapper's last line on standard error names the run's peak memory as the line measured it beside the declaration; a later declaration of the same work may use it.",
-          ...windowsHelp(platform),
+          ...windowsHelp(),
         ].join(" "),
         flags: { "--processors": "value", "--memory-mib": "value" },
         run: async () => {
