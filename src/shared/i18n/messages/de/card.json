@@ -987,6 +987,12 @@
     "other": "{count} weitere warten auf die nächste Runde"
   },
   "cardRunWaitingHow": "Sobald du diese Antworten sendest, erscheinen die nächsten Zeilen auf dieser Karte.",
+  "cardSandboxLacksKeep": "In der Sandbox lassen",
+  "cardSandboxLacksMissing": "Laut ihrem Crewmitglied fehlt der Sandbox Folgendes: {missing}",
+  "cardSandboxLacksMove": "Zieht sie um, kommen ihre Dateien und Commits auf den Computer, auf dem dein erster Offizier lebt, und die Sandbox wird gelöscht, sobald sie da sind. Dieselbe Unterhaltung geht dort weiter.",
+  "cardSandboxLacksOver": "Die Aufgabe verlässt ihre Cloud-Sandbox.",
+  "cardSandboxLacksStay": "Bleibt sie, macht ihr Crewmitglied ohne das weiter und sagt, was es nicht tun konnte.",
+  "cardSandboxLacksTitle": "„{task}“ aus der Cloud-Sandbox holen?",
   "cardSavedResetCrewWaits": "Crew-Arbeit wechselt zu einem schwächeren Modell oder wartet, bis sein Kontingent zurückgesetzt wird, außer du löst einen gespeicherten Reset ein.",
   "cardSavedResetCrewWaitsThere": "Crew-Arbeit {where} wechselt zu einem schwächeren Modell oder wartet, bis sein Kontingent zurückgesetzt wird, außer du löst einen gespeicherten Reset ein.",
   "cardSavedResetsNow": {

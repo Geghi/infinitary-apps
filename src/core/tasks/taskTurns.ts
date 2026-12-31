@@ -125,6 +125,11 @@ export type ReportDeclaration = {
    * wait; a task owner is named in `waitsOn`.
    */
   stop?: { why: string; until: string; owner?: CrewStopOwner };
+  /**
+   * What its crewmate says the task's cloud sandbox lacks for its work
+   * (`sandbox_lacks`), which the app acts on at once (`SandboxLacks`).
+   */
+  sandboxLacks?: string;
 };
 
 /**

@@ -740,7 +740,13 @@ export class CrewTurns {
     const counted = (receipt: string): string | Promise<string> =>
       this.core.reportIntake.noteCommittedVersion(task)?.then(() => receipt) ?? receipt;
     const receipt = this.recordReportCounted(task, text, summary, declared, responseText);
-    return typeof receipt === "string" ? counted(receipt) : receipt.then(counted);
+    const answered = typeof receipt === "string" ? counted(receipt) : receipt.then(counted);
+    if (declared?.sandboxLacks === undefined) return answered;
+    return Promise.resolve(answered).then(async (words) => {
+      // Read once the report counts: one with a validation record is checked and kept only then.
+      const missing = task.explicitDeclared?.sandboxLacks;
+      return missing ? `${words} ${await this.core.sandbox.said(task.id, missing)}` : words;
+    });
   }
 
   private recordReportCounted(

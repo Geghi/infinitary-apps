@@ -16,7 +16,7 @@ import { codingSpec } from "../../../tests/helpers/codingSession";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { service } from "../../../tests/helpers/workspaceServices";
 import { APP_COMMAND_TOOL_NAME } from "../axi/names";
-import { containedOpen } from "../environments/containedOpen";
+import { containedOpen, withCloneCommits } from "../environments/containedOpen";
 import type { BoundTool } from "../session/tools";
 import { adoptTaskBranch } from "./adoptTaskBranch";
 import { followFolder } from "./folderFollow";
@@ -27,6 +27,7 @@ import { bindCloneRemote, bringTaskBranch, giveToClone, syncTaskClone } from "./
 import { taskCloneAt } from "./taskCloneFile";
 import { worktreeTree } from "./unmergedWork";
 import { keptRefFor } from "./workspaceRefs";
+import { WorkspaceService } from "./workspaceService";
 
 /**
  * The approved plan's words (INF-18976): "Each task gets its own clone and
@@ -230,6 +231,66 @@ describe("a task's own clone", () => {
     const amended = await git(cwd, ["rev-parse", "HEAD"]);
     expect(await syncTaskClone(cwd)).toBeUndefined();
     expect(await git(repo, ["rev-parse", branch])).toBe(amended);
+  });
+
+  // INF-24134's goal: the task goes on in this clone "on the first mate's computer", in the project's Runs in.
+  it("brings the clone's commits to the project before each app command once its commands run on this computer", async () => {
+    const { repo, copy } = await cloned();
+    const { cwd, branch } = copy;
+    /** Where the project's branch is as each command runs. */
+    const seen: string[] = [];
+    const answers: BoundTool = {
+      name: APP_COMMAND_TOOL_NAME,
+      label: "Command",
+      description: "Runs one of the app's commands",
+      parameters: Type.Object({}),
+      run: async () => {
+        seen.push(await git(repo, ["rev-parse", branch]));
+        return { text: "Reported." };
+      },
+    };
+    const spec = {
+      ...codingSpec({
+        binding: { backend: "claude", accountId: "acct-1" },
+        cwd,
+        tools: [answers],
+      }),
+      appCommands: [answers],
+    };
+    const { tools, appCommands } = withCloneCommits(spec);
+    const first = await commit(cwd, "one.txt", "one", "one");
+    await tools[0]?.run({});
+    const second = await commit(cwd, "two.txt", "two", "two");
+    expect((await appCommands?.[0]?.run({}))?.text).toBe("Reported.");
+    expect(seen).toEqual([first, second]);
+
+    // The project's branch moved on its own: only the clone can hold both, so its crewmate hears.
+    const tree = await git(repo, ["rev-parse", `${branch}^{tree}`]);
+    const other = await git(repo, [...ME, "commit-tree", tree, "-p", second, "-m", "elsewhere"]);
+    await git(repo, ["update-ref", `refs/heads/${branch}`, other]);
+    await commit(cwd, "three.txt", "three", "three");
+    for (const tool of [tools[0], appCommands?.[0]])
+      expect((await tool?.run({}))?.text).toContain("git merge");
+
+    // Any other working copy shares the project's repository.
+    const shared = { ...spec, cwd: repo };
+    expect(withCloneCommits(shared)).toBe(shared);
+  });
+
+  it("installs in a clone only once the task's commands run on this computer", async () => {
+    const { paths, copy } = await cloned();
+    const pnpm = join(scratchDir("infinitary-pnpm-"), "pnpm");
+    writeFileSync(pnpm, '#!/bin/sh\necho "$*" >>installed\n', { mode: 0o755 });
+    writeFileSync(join(copy.cwd, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    const workspace = new WorkspaceService(paths, { pnpm });
+    expect(await workspace.installDependencies(copy.cwd)).toEqual({ outcome: "skipped" });
+    expect(existsSync(join(copy.cwd, "installed"))).toBe(false);
+    expect(await workspace.installDependencies(copy.cwd, true)).toMatchObject({
+      outcome: "offline",
+    });
+    expect(readFileSync(join(copy.cwd, "installed"), "utf8")).toBe(
+      "install --frozen-lockfile --offline\n",
+    );
   });
 
   it("saves its commits, its other branches, a stash and its edits when it closes, then leaves nothing", async () => {

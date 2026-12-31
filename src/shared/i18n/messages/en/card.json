@@ -987,6 +987,12 @@
     "other": "{count} more wait for the next round"
   },
   "cardRunWaitingHow": "Once you send these answers, the next rows come up on this card.",
+  "cardSandboxLacksKeep": "Keep in the sandbox",
+  "cardSandboxLacksMissing": "Its crewmate says the sandbox lacks this: {missing}",
+  "cardSandboxLacksMove": "If it moves, its files and commits come to the computer where your first mate lives, and the sandbox is deleted once they arrive. The same conversation goes on there.",
+  "cardSandboxLacksOver": "The task is leaving its cloud sandbox.",
+  "cardSandboxLacksStay": "If it stays, its crewmate goes on without that and says what it could not do.",
+  "cardSandboxLacksTitle": "Move “{task}” out of its cloud sandbox?",
   "cardSavedResetCrewWaits": "Crew work drops to a weaker model or waits until its allowance resets, unless you use a saved reset.",
   "cardSavedResetCrewWaitsThere": "Crew work {where} drops to a weaker model or waits until its allowance resets, unless you use a saved reset.",
   "cardSavedResetsNow": {

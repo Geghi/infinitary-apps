@@ -604,6 +604,7 @@
   "recordMoveOpen": "النقل إلى حاسوب",
   "recordMoveOutOfReach": "{computer} خارج المتناول.",
   "recordMoveRetiring": "انتقلت إلى {to}. تجري إزالة نسخة العمل التي تركتها على {from}.",
+  "recordMoveRetiringSandbox": "انتقلت إلى {to}. يجري حذف بيئتها السحابية المعزولة.",
   "recordMoveStarts": "تنتقل إلى {to}.",
   "recordMoveTaskTo": "نقل {key} إلى",
   "recordMoveThisComputer": "هذا الحاسوب",

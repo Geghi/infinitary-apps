@@ -46,6 +46,8 @@
   "placeHoursWaitTuesdayHere": "En attente des horaires où cet ordinateur prend le travail que l’app lui envoie, qui rouvrent mardi à {time}. Le travail existant reste là où il a commencé.",
   "placeHoursWaitWednesday": "En attente des horaires où {computer} prend le travail que l’app lui envoie, qui rouvrent mercredi à {time}. Le travail existant reste là où il a commencé.",
   "placeHoursWaitWednesdayHere": "En attente des horaires où cet ordinateur prend le travail que l’app lui envoie, qui rouvrent mercredi à {time}. Le travail existant reste là où il a commencé.",
+  "placeLacksMoveAsked": "Passe de sa sandbox cloud à {to} à la fin de son tour, car son équipier dit qu’il manque ceci à la sandbox : {missing}",
+  "placeLacksMoved": "Passée de sa sandbox cloud à {to}, car son équipier a dit qu’il manquait ceci à la sandbox : {missing}",
   "placeLevelsWait": "En attente : aucun modèle de vos niveaux n’est disponible là où cette tâche s’exécute. Dans Réglages → Intelligence, rétablissez un compte qui en propose un ou placez un autre modèle dans un niveau.",
   "placeModelWait": "En attente d’un ordinateur avec un modèle capable de prendre cette tâche. Le travail existant reste là où il a commencé.",
   "placeNamedModelWait": "En attente d’un ordinateur dont les connexions donnent accès à {model}, le modèle que vous avez demandé. Le travail existant reste là où il a commencé.",

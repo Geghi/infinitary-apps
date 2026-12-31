@@ -939,6 +939,12 @@
     "other": "あと {count} 件が次の回を待っています"
   },
   "cardRunWaitingHow": "これらの回答を送ると、次の行がこのカードに表示されます。",
+  "cardSandboxLacksKeep": "サンドボックスに残す",
+  "cardSandboxLacksMissing": "担当の乗組員によると、サンドボックスには次のものが足りません: {missing}",
+  "cardSandboxLacksMove": "移すと、ファイルとコミットは一等航海士がいるコンピューターに届き、届いたあとでサンドボックスは削除されます。同じ会話がそこで続きます。",
+  "cardSandboxLacksOver": "タスクはクラウドサンドボックスから移ろうとしています。",
+  "cardSandboxLacksStay": "残すと、担当の乗組員はそれなしで続け、できなかったことを伝えます。",
+  "cardSandboxLacksTitle": "「{task}」をクラウドサンドボックスから移しますか？",
   "cardSavedResetCrewWaits": "保存済みのリセットを使わない限り、乗組員の作業は弱いモデルに切り替わるか、利用枠がリセットされるまで待ちます。",
   "cardSavedResetCrewWaitsThere": "保存済みのリセットを使わない限り、乗組員が{where}行う作業は弱いモデルに切り替わるか、利用枠がリセットされるまで待ちます。",
   "cardSavedResetsNow": {

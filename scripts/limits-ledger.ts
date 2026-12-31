@@ -612,6 +612,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/shared/placement.ts": {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),
+    SANDBOX_LACKS_MAX: record(
+      "the refusal says so, and the crewmate names what is missing in fewer words and puts the rest in its report",
+    ),
     FLOOR_REJECTIONS: record("the start is held until that level's reset, then placed again"),
   },
   "src/shared/protocolVersion.ts": {

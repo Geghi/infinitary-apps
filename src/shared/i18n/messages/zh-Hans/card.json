@@ -939,6 +939,12 @@
     "other": "还有 {count} 个等待下一轮"
   },
   "cardRunWaitingHow": "你发送这些回答后，接下来的行会出现在这张卡片上。",
+  "cardSandboxLacksKeep": "留在沙盒中",
+  "cardSandboxLacksMissing": "它的船员说沙盒缺少：{missing}",
+  "cardSandboxLacksMove": "如果移动，它的文件和提交会到你的大副所在的电脑，到达后沙盒就会删除。同一段对话在那里继续。",
+  "cardSandboxLacksOver": "任务正在离开它的云沙盒。",
+  "cardSandboxLacksStay": "如果留下，它的船员会在没有这些的情况下继续，并说明哪些没能完成。",
+  "cardSandboxLacksTitle": "要把“{task}”移出云沙盒吗？",
   "cardSavedResetCrewWaits": "除非你使用一次已保存的重置，否则船员的工作会改用较弱的模型，或等到额度重置。",
   "cardSavedResetCrewWaitsThere": "除非你使用一次已保存的重置，否则船员{where}进行的工作会改用较弱的模型，或等到额度重置。",
   "cardSavedResetsNow": {

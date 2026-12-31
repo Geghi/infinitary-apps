@@ -1035,6 +1035,12 @@
     "other": "{count} autres attendent le tour suivant"
   },
   "cardRunWaitingHow": "Dès que tu envoies ces réponses, les lignes suivantes apparaissent sur cette carte.",
+  "cardSandboxLacksKeep": "Laisser dans la sandbox",
+  "cardSandboxLacksMissing": "Son équipier dit qu’il manque ceci à la sandbox : {missing}",
+  "cardSandboxLacksMove": "Si elle change de place, ses fichiers et ses commits viennent sur l’ordinateur où vit votre second, et la sandbox est supprimée une fois qu’ils sont arrivés. La même conversation s’y poursuit.",
+  "cardSandboxLacksOver": "La tâche quitte sa sandbox cloud.",
+  "cardSandboxLacksStay": "Si elle reste, son équipier continue sans cela et dit ce qu’il n’a pas pu faire.",
+  "cardSandboxLacksTitle": "Sortir « {task} » de sa sandbox cloud ?",
   "cardSavedResetCrewWaits": "Le travail de l’équipage passe à un modèle moins puissant ou attend que son allocation se réinitialise, sauf si vous utilisez une réinitialisation enregistrée.",
   "cardSavedResetCrewWaitsThere": "Le travail de l’équipage {where} passe à un modèle moins puissant ou attend que son allocation se réinitialise, sauf si vous utilisez une réinitialisation enregistrée.",
   "cardSavedResetsNow": {

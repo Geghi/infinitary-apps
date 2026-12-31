@@ -547,6 +547,7 @@
   "recordMoveOpen": "Mover para um computador",
   "recordMoveOutOfReach": "{computer} está fora de alcance.",
   "recordMoveRetiring": "Ela foi para {to}. A cópia de trabalho anterior está sendo removida por {from}.",
+  "recordMoveRetiringSandbox": "Ela foi para {to}. O sandbox na nuvem dela está sendo excluído.",
   "recordMoveStarts": "Ela vai para {to}.",
   "recordMoveTaskTo": "Mover {key} para",
   "recordMoveThisComputer": "este computador",

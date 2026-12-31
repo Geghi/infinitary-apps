@@ -566,6 +566,7 @@
   "recordMoveOpen": "Přesunout na počítač",
   "recordMoveOutOfReach": "Počítač {computer} je mimo dosah.",
   "recordMoveRetiring": "Přesunuto na {to}. Předchozí pracovní kopii odstraňuje {from}.",
+  "recordMoveRetiringSandbox": "Přesunuto na {to}. Jeho cloudový sandbox se maže.",
   "recordMoveStarts": "Přesune se na {to}.",
   "recordMoveTaskTo": "Přesunout {key} na",
   "recordMoveThisComputer": "tento počítač",

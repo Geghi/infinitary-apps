@@ -939,6 +939,12 @@
     "other": "Còn {count} mục nữa chờ lượt tiếp theo"
   },
   "cardRunWaitingHow": "Sau khi bạn gửi các câu trả lời này, những dòng tiếp theo sẽ hiện trên thẻ này.",
+  "cardSandboxLacksKeep": "Giữ trong sandbox",
+  "cardSandboxLacksMissing": "Thủy thủ của nó nói sandbox thiếu thứ này: {missing}",
+  "cardSandboxLacksMove": "Nếu chuyển, các tệp và commit của nó về máy tính nơi thuyền phó của bạn đang chạy, và sandbox bị xóa sau khi chúng đến nơi. Cuộc trò chuyện vẫn tiếp tục ở đó.",
+  "cardSandboxLacksOver": "Tác vụ đang rời sandbox đám mây của nó.",
+  "cardSandboxLacksStay": "Nếu ở lại, thủy thủ của nó làm tiếp mà không có thứ đó và nói rõ việc nào không làm được.",
+  "cardSandboxLacksTitle": "Chuyển “{task}” ra khỏi sandbox đám mây?",
   "cardSavedResetCrewWaits": "Công việc của thủy thủ đoàn sẽ chuyển sang mô hình yếu hơn hoặc chờ đến khi hạn mức đặt lại, trừ khi bạn dùng một lượt đặt lại đã lưu.",
   "cardSavedResetCrewWaitsThere": "Công việc của thủy thủ đoàn {where} sẽ chuyển sang mô hình yếu hơn hoặc chờ đến khi hạn mức đặt lại, trừ khi bạn dùng một lượt đặt lại đã lưu.",
   "cardSavedResetsNow": {

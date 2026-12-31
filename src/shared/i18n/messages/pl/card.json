@@ -1083,6 +1083,12 @@
     "other": "Jeszcze {count} czeka na następną rundę"
   },
   "cardRunWaitingHow": "Gdy wyślesz te odpowiedzi, na tej karcie pojawią się następne wiersze.",
+  "cardSandboxLacksKeep": "Zostaw w piaskownicy",
+  "cardSandboxLacksMissing": "Według jego członka załogi w piaskownicy brakuje tego: {missing}",
+  "cardSandboxLacksMove": "Jeśli się przeniesie, jego pliki i commity trafią na komputer, na którym działa twój pierwszy oficer, a piaskownica zostanie usunięta, gdy dotrą. Ta sama rozmowa toczy się tam dalej.",
+  "cardSandboxLacksOver": "Zadanie opuszcza swoją piaskownicę w chmurze.",
+  "cardSandboxLacksStay": "Jeśli zostanie, członek załogi będzie pracować bez tego i powie, czego nie mógł zrobić.",
+  "cardSandboxLacksTitle": "Przenieść „{task}” z piaskownicy w chmurze?",
   "cardSavedResetCrewWaits": "Praca załogi przechodzi na słabszy model albo czeka na odnowienie limitu, chyba że użyjesz zapisanego resetu.",
   "cardSavedResetCrewWaitsThere": "Praca załogi {where} przechodzi na słabszy model albo czeka na odnowienie limitu, chyba że użyjesz zapisanego resetu.",
   "cardSavedResetsNow": {

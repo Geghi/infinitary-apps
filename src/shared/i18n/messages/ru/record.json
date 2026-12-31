@@ -566,6 +566,7 @@
   "recordMoveOpen": "Перенести на компьютер",
   "recordMoveOutOfReach": "Компьютер {computer} вне досягаемости.",
   "recordMoveRetiring": "Перенесена на {to}. Прежнюю рабочую копию удаляет {from}.",
+  "recordMoveRetiringSandbox": "Перенесена на {to}. Её облачная песочница удаляется.",
   "recordMoveStarts": "Переносится на {to}.",
   "recordMoveTaskTo": "Перенести {key} на",
   "recordMoveThisComputer": "этот компьютер",

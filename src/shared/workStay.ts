@@ -123,6 +123,8 @@ export type MoveEnding = {
   hours?: true;
   /** A move the app asked because a heavy run waited in its line (`ComputerMove.waited`). */
   waited?: true;
+  /** A move the app asked because the sandbox Automatic picked lacks something (`ComputerMove.lacks`). */
+  lacks?: string;
   /** The card the move was asked from, when one was. */
   card?: string;
 };

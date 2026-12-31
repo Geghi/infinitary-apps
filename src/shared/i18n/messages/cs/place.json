@@ -46,6 +46,8 @@
   "placeHoursWaitTuesdayHere": "Čeká na dobu, kdy tento počítač přijímá práci, kterou mu aplikace posílá; znovu začne v úterý v {time}. Rozpracovaná práce zůstává tam, kde začala.",
   "placeHoursWaitWednesday": "Čeká na dobu, kdy počítač {computer} přijímá práci, kterou mu aplikace posílá; znovu začne ve středu v {time}. Rozpracovaná práce zůstává tam, kde začala.",
   "placeHoursWaitWednesdayHere": "Čeká na dobu, kdy tento počítač přijímá práci, kterou mu aplikace posílá; znovu začne ve středu v {time}. Rozpracovaná práce zůstává tam, kde začala.",
+  "placeLacksMoveAsked": "Na konci svého kola se přesune z cloudového sandboxu na {to}, protože podle jeho člena posádky v sandboxu chybí toto: {missing}",
+  "placeLacksMoved": "Přesunul se z cloudového sandboxu na {to}, protože podle jeho člena posádky v sandboxu chybělo toto: {missing}",
   "placeLevelsWait": "Čeká: žádný model na vašich úrovních není dostupný tam, kde tento úkol běží. V Nastavení → Inteligence obnovte účet, který některý z nich nabízí, nebo zařaďte na úroveň jiný model.",
   "placeModelWait": "Čeká na počítač s modelem, který tento úkol zvládne. Rozpracovaná práce zůstává tam, kde začala.",
   "placeNamedModelWait": "Čeká na počítač, jehož přihlášení obslouží vámi požadovaný model {model}. Rozpracovaná práce zůstává tam, kde začala.",

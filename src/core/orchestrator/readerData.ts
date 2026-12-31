@@ -384,6 +384,7 @@ export function readerReportRefusal(declared: ReportDeclaration | undefined): st
     declared?.workWait ? "work_wait" : undefined,
     declared?.result ? "result" : undefined,
     declared?.checkBack ? "check_back" : undefined,
+    declared?.sandboxLacks ? "sandbox_lacks" : undefined,
   ].filter((name) => name !== undefined);
   return named.length > 0
     ? // i18n-exempt: a refusal served to the crewmate, never shown to a person

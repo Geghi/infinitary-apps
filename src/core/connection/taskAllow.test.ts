@@ -21,7 +21,12 @@ import { integrationApprovalCard } from "../orchestrator/integrationApprovalCard
 import { SettingPressCards } from "../orchestrator/settingPressCards";
 import { bringCardBody } from "../secrets/bringCard";
 import { secretGiveBody } from "../secrets/giveCard";
-import { frameWithoutTaskAllow, readsTaskAllow } from "./taskAllow";
+import {
+  actionReadsFor,
+  frameWithoutTaskAllow,
+  frameWithoutUnreadActions,
+  readsTaskAllow,
+} from "./taskAllow";
 
 // INF-2993: a view that does not list `integration-task-allow` reads a
 // request_write's choices strictly, so the home leaves Allow for the rest of
@@ -632,6 +637,31 @@ it("strips both effects of the card that asks before code goes to a cloud accoun
   const pushed = await old.push((push) => push.channel === "inf:cards");
   expect(buttons((pushed.payload as unknown[])[0])).toEqual(bare);
   for (const view of [old, oldPhone, current]) await view.close();
+});
+
+// Intent: `leave-sandbox.md` - "A view without this change draws that card's two buttons without what
+// they do, and the click acts at the home."
+it("strips both effects of the card that asks before a task leaves its cloud sandbox for desktop views without leave-sandbox", () => {
+  const card = {
+    actions: [
+      {
+        id: "move",
+        label: "Move to a computer",
+        effect: { kind: "host", op: "leave-sandbox", arg: "t1" },
+      },
+      {
+        id: "stay",
+        label: "Keep it there",
+        effect: { kind: "host", op: "keep-sandbox", arg: "t1" },
+      },
+    ],
+  };
+  const read = (hello: Parameters<typeof actionReadsFor>[0]) =>
+    JSON.parse(frameWithoutUnreadActions(JSON.stringify(card), actionReadsFor(hello)));
+  const bare = { actions: card.actions.map(({ id, label }) => ({ id, label })) };
+  expect(read({ protocolVersion: PROTOCOL_VERSION, changes: ["runs-on-cloud"] })).toEqual(bare);
+  expect(read({ protocolVersion: PROTOCOL_VERSION, changes: ["leave-sandbox"] })).toEqual(card);
+  expect(read({ protocolVersion: PROTOCOL_VERSION, system: "ios", changes: [] })).toEqual(card);
 });
 
 // Intent: INF-9313 part 2 (`offer-answers.md`) — an older desktop view reads

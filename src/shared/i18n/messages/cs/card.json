@@ -1083,6 +1083,12 @@
     "other": "Ještě {count} čeká na příští kolo"
   },
   "cardRunWaitingHow": "Jakmile tyto odpovědi odešlete, objeví se na této kartě další řádky.",
+  "cardSandboxLacksKeep": "Nechat v sandboxu",
+  "cardSandboxLacksMissing": "Podle jeho člena posádky v sandboxu chybí toto: {missing}",
+  "cardSandboxLacksMove": "Když se přesune, jeho soubory a commity přejdou na počítač, kde žije váš první důstojník, a sandbox se smaže, až dorazí. Tatáž konverzace tam pokračuje.",
+  "cardSandboxLacksOver": "Úkol opouští svůj cloudový sandbox.",
+  "cardSandboxLacksStay": "Když zůstane, člen posádky bude pokračovat bez toho a řekne, co udělat nemohl.",
+  "cardSandboxLacksTitle": "Přesunout „{task}“ z cloudového sandboxu?",
   "cardSavedResetCrewWaits": "Práce posádky přejde na slabší model nebo počká, až se limit obnoví, pokud neuplatníte uložený reset.",
   "cardSavedResetCrewWaitsThere": "Práce posádky {where} přejde na slabší model nebo počká, až se limit obnoví, pokud neuplatníte uložený reset.",
   "cardSavedResetsNow": {
