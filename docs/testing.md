@@ -1075,7 +1075,9 @@ branch or requested checks covers can still hold the next batch.
 A held batch's fix and the send-back of a change take the same gate ("A held batch's repair"):
 `pnpm test --focused` on the test files of the files the fix or send-back edits,
 then the push and the branch checks,
-and the batch's rebuild runs everything else.
+and the batch's rebuild runs everything else but one exception to the rule of no three rounds:
+a fix built on the held version runs them on each unit test file it edits,
+through its focused request on GitHub (`docs/testing/first-repair.md`).
 Neither runs a heavy run that waits in the line; INF-16147's repair waited 66.0 minutes and INF-16234's 101.3 minutes in it while the batch stayed held.
 
 ## A local heavy run's place
@@ -2125,7 +2127,9 @@ the typecheck,
 `pnpm check`,
 each edited test file three rounds and the unedited ones that read a changed file once ("Notes"),
 except a held batch's fix or a told rebuild pushed on a batch's or a practice version,
-which runs only the release notes check and `pnpm check` and leaves the rest to the batch's own run ("A pushed branch").
+which runs only the release notes check and `pnpm check` and leaves the rest to the batch's own run ("A pushed branch"),
+but for the three rounds of a held batch's fix,
+which its focused request runs ("A conflict repair's gate").
 Code checks sets up Go and runs the Tailscale helper tests and license check only when the diff from the selected change base touches `tailscale-helper/` (including its `THIRD_PARTY_LICENSES.txt`), `scripts/generate-tailscale-licenses.ts` or the Android notice that script also writes (`android/app/src/main/assets/licenses/tailscale-NOTICE.txt`).
 A plain manual request compares the selected commit with its first parent.
 The `verify.yml` Linux checks lane still sets up Go and runs the helper tests and license check on every swept batch.
@@ -2175,7 +2179,7 @@ so its ledger checks,
 such as the raw-words count,
 read only the branch's own commits.
 Repo rule: a held batch's first fix once broke the raw-words ledger on a batch's version, passed this check when it skipped `pnpm check` too, and held the rebuilt batch again for 15.8 minutes (INF-16542's fix 5, the captain's pick "a held batch's fix branch check runs pnpm check").
-Each check it skips runs in the batch's own run once the branch joins,
+Each check it skips, but an edited test file's three rounds ("A conflict repair's gate"), runs in the batch's own run once the branch joins,
 with every change beside it ("The swept batch"):
 the typecheck,
 the Go Tailscale helper tests and license check,
