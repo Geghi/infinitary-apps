@@ -784,7 +784,11 @@ describe("the fresh Windows checks", () => {
     const batchJobs = runJobs(
       "batch-checks.yml",
       {
-        github: { ...github, event_name: "pull_request", event: { pull_request: { number: 3740 } } },
+        github: {
+          ...github,
+          event_name: "pull_request",
+          event: { pull_request: { number: 3740 } },
+        },
         vars: placements[0],
         inputs: { trigger: "Merge batch" },
         needs: { "windows-paths": { ...pass, outputs: { windows: "true" } }, build: built },
