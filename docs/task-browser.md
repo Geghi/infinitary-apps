@@ -403,7 +403,7 @@ The page hears `ended` on each, as when a device is unplugged; a track of no dev
 A device still opening at the return is stopped before the page gets it, and the page's call ends as `NotAllowedError`.
 The guard of the document that opened a device keeps its tracks,
 since the browser ends them when that document goes:
-`getUserMedia` borrowed from a frame runs the guard of the page it is called on,
+`getUserMedia` borrowed from a frame runs the guard of the page it is called on and never opens a device itself,
 and a copy made with another document's `clone` comes out ended.
 On the built-in engine the permission handler opens a device once for each call the guard asked about and was let run (`AskGrants.takeCapture`), so a call no guard asked about opens none.
 A window the page opens has its own guard before the page goes on ("A second page"), which keeps the tracks opened there.
