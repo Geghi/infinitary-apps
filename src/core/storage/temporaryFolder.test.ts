@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { scratchDir, socketScratchDir } from "../../../tests/helpers/scratchDirs";
 import { PRIVATE_TEMP_DIR } from "./ownerOnly";
 import { RETIRED_PROFILE_MARKER } from "./retiredProfile";
-import { keepTemporaryFolderUsable, pathFaultRefusal } from "./temporaryFolder";
+import { keepTemporaryFolderUsable, pathFaultRefusal, temporarySettings } from "./temporaryFolder";
 
 /** INF-19546 points 3 to 5, for outside issue #2897: a start whose temporary folder does not work. */
 
@@ -120,6 +120,24 @@ describe("the temporary folder a start uses", () => {
     });
     expect(env.TMPDIR).toBe(temp);
   });
+
+  // INF-19546 point 4: the work opens after the one-time move too, whose throwaway profile, and a
+  // folder made in it, the next start deletes.
+  it.each(["darwin", "linux", "win32"] as const)(
+    "gives the start after a move the settings it began with (%s)",
+    async (platform) => {
+      const dataDir = join(socketScratchDir("fm-t-"), "hand-over");
+      const temp = broken("missing");
+      const asked =
+        platform === "win32" ? { TEMP: temp, TMP: temp, PATH: "/bin" } : { TMPDIR: temp };
+      const env: NodeJS.ProcessEnv = { ...asked };
+      const restore = temporarySettings(env);
+      await keepTemporaryFolderUsable({ platform, dataDir, env, tempDir: temp });
+      expect(Object.values(env)).toContain(join(dataDir, PRIVATE_TEMP_DIR));
+      restore();
+      expect(env).toEqual(asked);
+    },
+  );
 
   // The codes a full volume gave the copy and SQLite's shared memory beside it, in a Linux container.
   it("says a full folder has no free space, whichever call met it", () => {

@@ -40,8 +40,10 @@ import {
 } from "@core/storage/savedDataCompatibility";
 import {
   keepTemporaryFolderUsable,
+  type PathFault,
   pathFaultRefusal,
   SavedDataCopyError,
+  temporarySettings,
 } from "@core/storage/temporaryFolder";
 import { viewTailscale } from "@core/tailscale/privateNetwork";
 import { computerTrustSettled, trustComputerRootsInBackground } from "@core/trustedRoots";
@@ -467,6 +469,7 @@ export async function startApp(
   }
   // Before the lock, whose socket Chromium keeps in the temporary folder: one that does not work
   // gives way to another (docs/saved-data/temporary-folder.md).
+  const restoreTemporary = temporarySettings(process.env);
   const temporary = await keepTemporaryFolderUsable({
     platform: hostPlatform(),
     dataDir,
@@ -478,12 +481,27 @@ export async function startApp(
 
   const desktopScreen = sessionScreen(process.env); // Before a run's own display, which no one sees.
   let ownDisplay = false;
-  if (windowless) {
-    // Where no folder takes files, a display of its own would fail first, with no word of which.
-    if (temporary.failure && !lockHeldByAnother(dataDir)) {
-      endRun(1, RUN_WORDS.refusal(pathFaultRefusal(temporary.failure)));
-      return;
+  const showFolderFault = (fault: PathFault) => {
+    // Never awaited by this start: readiness waits for the main module, which awaits it.
+    void app.whenReady().then(async () => {
+      const override = languageOverride(process.env, app.isPackaged);
+      await startLanguage(app.getPreferredSystemLanguages(), override);
+      await showDataRefusal(hideWindow, pathFaultRefusal(fault));
+    });
+  };
+  // Where no folder takes files, both say so before the lock, which a full folder may still grant,
+  // before a run's own display, which would fail with no word of which folder, and before a window
+  // starts a run that would only end the same way. One already open here still answers.
+  if (temporary.failure && !lockHeldByAnother(dataDir)) {
+    if (windowless) endRun(1, RUN_WORDS.refusal(pathFaultRefusal(temporary.failure)));
+    else {
+      // The page holds no lock, so it leaves the folder's own profile to a run that starts later.
+      app.setPath("userData", windowProfileDir(dataDir));
+      showFolderFault(temporary.failure);
     }
+    return;
+  }
+  if (windowless) {
     // On Linux a run draws its hidden pages - a task's browser, a card's
     // demo checked before it goes up - on a display of its own, which
     // outlives any desktop session, as the work mode does (./ownDisplay.ts).
@@ -653,17 +671,12 @@ export async function startApp(
   // or, where closing kept Firstmate working with no window, opens it again.
   // A second run says so and exits.
   if (!app.requestSingleInstanceLock(lockAsk)) {
-    // No other Infinitary holds it: the lock itself could not be made, for lack of a temporary
-    // folder. A window says why instead of waiting unseen; a run ended with it above.
+    // Beside a live run, a window's own lock could not be made for lack of a temporary folder: it
+    // says why instead of ending unseen.
     const { failure } = temporary;
-    if (failure && !windowless && !lockHeldByAnother(app.getPath("userData"))) {
-      // Never awaited here: readiness waits for the main module, which awaits this start.
-      void app.whenReady().then(async () => {
-        const override = languageOverride(process.env, app.isPackaged);
-        await startLanguage(app.getPreferredSystemLanguages(), override);
-        await showDataRefusal(hideWindow, pathFaultRefusal(failure));
-      });
-    } else if (windowless) endRun(1, RUN_WORDS.alreadyOpen);
+    if (failure && besideRun && !lockHeldByAnother(app.getPath("userData")))
+      showFolderFault(failure);
+    else if (windowless) endRun(1, RUN_WORDS.alreadyOpen);
     // A run took the folder after this window read it, as the agent's job starting its run again
     // after Start it here's force stop: a run ignores a second launch, so this window starts again
     // and opens beside it, never quitting with no window and never starting or stopping that run.
@@ -934,6 +947,9 @@ export async function startApp(
           ...handOverReach(move, work),
           startAtLogin: () => carryStartAtLogin(move),
           relaunch: () => {
+            // The next start deletes this throwaway profile, a temporary folder in it included, so
+            // it chooses its own.
+            restoreTemporary();
             app.relaunch();
             app.quit();
           },

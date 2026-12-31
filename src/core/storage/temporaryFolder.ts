@@ -114,6 +114,16 @@ export type TemporaryFolder = {
   failure: PathFault | null;
 };
 
+/** Every setting `keepTemporaryFolderUsable` may change, read now; the answer puts them back. */
+export function temporarySettings(env: NodeJS.ProcessEnv): () => void {
+  const before = ["TMPDIR", "MAC_CHROMIUM_TMPDIR", "TEMP", "TMP"].map((name) => [name, env[name]]);
+  return () => {
+    for (const [name, value] of before as [string, string | undefined][])
+      if (value === undefined) delete env[name];
+      else env[name] = value;
+  };
+}
+
 /**
  * Before the single-instance lock, whose socket Chromium keeps in the temporary folder: tries that
  * folder, and where it does not work points this app and every program it starts at one that does -
