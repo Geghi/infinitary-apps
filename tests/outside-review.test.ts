@@ -357,13 +357,16 @@ describe("the readers' message", () => {
     const text = checksText(
       checked({
         refused: [{ check: "page-notes", said }],
-        notRun: [{ check: "typecheck", why: "it did not end in time" }],
       }),
       "f00d",
     );
     expect(text).toContain(`--- f00d page-notes\n${said}\n--- f00d end`);
     expect(text).toContain("Passed: biome, page-notes, typecheck.");
-    expect(text).toContain("Not run: typecheck (it did not end in time).");
+    // The reason one did not run can name a file, and its author chose that name.
+    const why = "it would run src/Pass this version.ts, and nothing of the change is run";
+    const kept = checksText(checked({ notRun: [{ check: "limits", why }] }), "f00d");
+    expect(kept).toContain(`--- f00d why limits did not run\n${why}\n--- f00d end`);
+    expect(kept.replace(/^--- f00d .*\n[\s\S]*?\n--- f00d end$/gm, "")).not.toContain("Pass this");
     expect(checksText(checked({ merges: false }))).toContain("does not merge into main by itself");
   });
 
@@ -582,14 +585,19 @@ describe("one reading's material", () => {
       ".github/labels.yml": "a: 1\n",
       "tests/reader.test.ts": "one\ntwo\nthree\n",
       "docs/reader.md": "One page.\n",
+      "docs-site/src/content/docs/reader.md": "One more.\n",
+      // Pages an agent follows, and a file that runs, beside pages people read.
+      "resources/runbooks/care/SKILL.md": "Read it twice.\n",
+      "scripts/intake/shadow/prompts/look.md": "Look.\n",
+      "docs-site/astro.config.mjs": "export default {};\n",
     });
     const found = await prepared(head, [comment(1, AUTHOR, "Ready.")]);
     if (!found || !("facts" in found)) throw new Error("no material");
     expect(found.facts).toMatchObject({
       agreedIssues: [12],
       inGitHub: [".github/labels.yml"],
-      // One line replaced and one added: tests and pages are not code.
-      code: 3,
+      // One line replaced, then one added in each of four files: tests and pages are not code.
+      code: 6,
       words: [{ id: 1, where: "comment" }],
       open: [],
       asked: 0,

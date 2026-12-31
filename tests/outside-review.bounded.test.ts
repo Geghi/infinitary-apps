@@ -384,6 +384,56 @@ describe("a decision", () => {
     for (const outcome of ["pass", "accept", "request", "crew", "unfinished"])
       expect(seen[outcome], outcome).toBeGreaterThan(5);
   });
+
+  // The plan's words on an update: nothing new is asked about a line already read unless both readers
+  // call it serious, and "nothing left open" is what a pass needs.
+  it("never passes an update with a fault the last reader holds on a changed line, or one any reader calls serious", () => {
+    const SAID = ["holds", "holds, serious", "fails", "cannot-tell", "repeats"] as const;
+    const finding = {
+      line: ["changed", "already read"] as const,
+      severity: ["ordinary", "serious"] as const,
+      said: SAID,
+      of: [0, 1, 2],
+    };
+    const one = [...every(finding)].filter(({ said, of }) => said === "repeats" || of === 0);
+    const wrong: string[] = [];
+    let [cases, passed] = [0, 0];
+    for (const first of one)
+      for (const next of one)
+        for (const last of one) {
+          cases++;
+          const all = [first, next, last];
+          const { outcome } = decideOn({
+            facts: facts({ kind: "update", fresh: { [FILE]: [[41, 41]] } }),
+            review: review(),
+            looks: all.map(({ line, severity }) =>
+              look({ findings: [{ ...FINDING, line: line === "changed" ? 41 : 35, severity }] }),
+            ),
+            second: second({
+              findings: all.map(({ said, of }, index) => ({
+                index,
+                verdict: said === "holds, serious" ? "holds" : said,
+                serious: said === "holds, serious",
+                ...(said === "repeats" ? { of } : {}),
+              })) as Second["findings"],
+            }),
+          });
+          // What the last reader says of each fault, by itself or through the one it repeats.
+          const meant = all.map(({ said, of }) => (said === "repeats" ? all[of]!.said : said));
+          const clear = all.every(
+            ({ line, severity }, at) =>
+              severity === "ordinary" &&
+              (meant[at] === "fails" || (meant[at] === "holds" && line === "already read")),
+          );
+          if (outcome === "pass") passed++;
+          if ((outcome === "pass") !== clear)
+            wrong.push(`${JSON.stringify(all)}: ${outcome}, ${clear ? "clear" : "not clear"}`);
+        }
+    expect(wrong.slice(0, 5), `${wrong.length} of ${cases}`).toEqual([]);
+    // 2 lines and 2 severities, each with 4 verdicts or a repeat of any of the 3, for 3 findings.
+    expect(cases).toBe((2 * 2 * 7) ** 3);
+    expect(passed).toBeGreaterThan(5);
+  });
 });
 
 describe("the queue and the posting step", () => {

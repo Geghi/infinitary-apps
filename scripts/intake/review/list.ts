@@ -1,7 +1,7 @@
 /**
  * The first step of GitHub's review of outside pull requests, with no model (docs/outside-intake.md,
  * "Reviewed on GitHub"): it picks what to read, counts it against the day, and writes each pull
- * request's change and words as the one text its two readers get. It only reads GitHub and git, and
+ * request's change and words as the one text its readers get. It only reads GitHub and git, and
  * checks out nothing of a pull request.
  *
  *   node scripts/intake/review/list.ts --pulls <file> --basics <file> --out <folder> [--ledger <file>] [--read <file>] [--items 12,34]
@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { type Finding, readFindings } from "../basics-post.mjs";
-import { Objects } from "../basics.ts";
+import { eachOf, Objects } from "../basics.ts";
 import { readMethodTemplates } from "../draft-check.mjs";
 import { loginOf, mayWrite, WRITES } from "../outside.mjs";
 import { type GitHubReader, gitHubReader } from "../shadow/github.mjs";
@@ -74,8 +74,12 @@ async function issuesNamed(gh: GitHubReader, project: string, number: number, te
 
 /** The commits GitHub links to no account, or whose address credits nobody ("The review"). */
 async function unlinkedOf(gh: GitHubReader, shas: readonly string[]): Promise<string[]> {
-  const read = await Promise.all(shas.map(async (sha) => ({ sha, said: await gh.read(`/{repo}/commits/${sha}`) })));
-  return read.filter(({ said }) => !said.author?.login || !creditable(said.commit?.author?.email ?? "")).map(({ sha }) => sha);
+  const unlinked = new Set<string>();
+  await eachOf(shas, async (sha) => {
+    const said = await gh.read(`/{repo}/commits/${sha}`);
+    if (!said.author?.login || !creditable(said.commit?.author?.email ?? "")) unlinked.add(sha);
+  });
+  return shas.filter((sha) => unlinked.has(sha));
 }
 
 /** A decision made before any model reads. */

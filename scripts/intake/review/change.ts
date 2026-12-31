@@ -39,8 +39,8 @@ export type ReadChange = {
 
 const PICTURE = /\.(png|jpe?g|gif|webp|avif|bmp|ico|icns|heic|svg|tiff?|mp4|mov|webm|pdf)$/i;
 const LICENSE = /(^|\/)(licen[sc]es?|notices?|copying|third[-_ ]?party[^/]*)([.-][^/]*)?$/i;
-/** Tests, pages, release notes and the word catalogs; any path not named here counts as code. */
-const NOT_CODE = /^(tests|docs|docs-site|release-notes|src\/shared\/i18n\/messages)\/|\.(test|spec)\.tsx?$|\.md$|^android\/.*\/src\/(test|androidTest)\/|^ios\/.*Tests\//;
+/** Tests, pages, release notes and the word catalogs; any path not named here counts as code, as do the runbooks, prompts and instructions an agent follows, though they are pages too. */
+const NOT_CODE = /^(tests|docs|release-notes|docs-site\/(words|reviews|fingerprints|src\/content\/i18n)|src\/shared\/i18n\/messages)\/|^(docs-site|primitives)\/.*\.md$|^(README[^/]*|CHANGELOG)\.md$|\.(test|spec)\.tsx?$|^android\/.*\/src\/(test|androidTest)\/|^ios\/.*Tests\//;
 const IN_GITHUB = /^\.github(\/|$)/i;
 /**
  * Characters that show as nothing, turn text around or break a line where git sees none, so a reader

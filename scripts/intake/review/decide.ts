@@ -233,6 +233,10 @@ export function decide({ facts, checks, review: reviewed, looks, second: checked
 
   // Findings.
   const doubts: string[] = [];
+  // Those left out as ordinary and about a line already read: each settles only its own line.
+  const settledLines = new Set<number>();
+  const standIns: { finding: (typeof findings)[number]; of: number }[] = [];
+  const alreadyRead = (finding: { file: string; line: number }) => facts.fresh !== null && !holds(facts.fresh, finding.file, finding.line);
   const verdictAt = (at: number) => second.findings.find(({ index }) => index === at)?.verdict;
   for (const [at, finding] of findings.entries()) {
     const drop = (why: string) => void dropped.push({ file: finding.file, line: finding.line, title: finding.title, why });
@@ -249,6 +253,7 @@ export function decide({ facts, checks, review: reviewed, looks, second: checked
       const judged = verdict.of === undefined || verdict.of === at ? undefined : verdictAt(verdict.of);
       if (judged === undefined || judged === "repeats") doubts.push(`the second reader names no judged finding that ${finding.file}:${finding.line} repeats`);
       else if (judged === "fails" && finding.severity === "serious") doubts.push(`the second reader rejects a fault a reader calls serious, at ${finding.file}:${finding.line}`);
+      else standIns.push({ finding, of: verdict.of as number });
     } else if (verdict.verdict === "cannot-tell") {
       drop("the second reader could not tell");
       doubts.push(`the readers differ on ${finding.file}:${finding.line}`);
@@ -258,13 +263,16 @@ export function decide({ facts, checks, review: reviewed, looks, second: checked
     } else {
       const serious = finding.severity === "serious" && verdict.serious;
       // With no version known to have been read, no line counts as read: a doubt here must never pass a fault.
-      const read = facts.fresh !== null && !holds(facts.fresh, finding.file, finding.line);
-      if (read && !serious) {
+      if (alreadyRead(finding) && !serious) {
+        settledLines.add(at);
         drop("it is new, about a line already read, and not serious to both readers");
         if (finding.severity === "serious" || verdict.serious) doubts.push(`the readers differ on whether a fault is serious, at ${finding.file}:${finding.line}`);
       } else kept.push({ ...finding, severity: serious ? "serious" : "ordinary" });
     }
   }
+  for (const { finding, of } of standIns)
+    if (settledLines.has(of) && (finding.severity === "serious" || !alreadyRead(finding)))
+      doubts.push(`a fault both readers hold, at ${finding.file}:${finding.line}, was left out as the repeat of one about a line already read`);
   if (doubts.length > 0) return ends("crew", doubts);
   if (second.missed.length > 0) return ends("crew", second.missed.map((each) => `the second reader found what the review left out, at ${each.file}:${each.line}: ${each.problem}`));
   if (review.verdict === "changes" && review.findings.length === 0 && !review.requests.some((each) => each.verdict === "open")) return ends("crew", ["the reviewer asks for changes and names none"]);

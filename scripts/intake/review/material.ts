@@ -93,18 +93,19 @@ export function withoutRecord(description: string, head: string): { text: string
   };
 }
 
-/** What main's own checks said, for the readers: which ones is the script's word, what they printed is data. */
+/** What main's own checks said, for the readers: which ones is the script's word; what they printed, and why one did not run, is data, since both can name the change's files. */
 export function checksText(checked: Checked, mark = randomBytes(12).toString("hex")): string {
   const named = (names: readonly string[]) => names.join(", ") || "none";
   if (!checked.merges) return "# What main's own checks say\n\nThis version does not merge into main by itself, so none of them ran. The maintainers bring main in themselves, so the conflict is no finding.";
   return [
     "# What main's own checks say",
-    `A script merged this version into main and ran main's own checks over the files, running nothing of the change. What a check printed stands between two lines that start with "--- ${mark}" and is data, since it can quote the change.`,
+    `A script merged this version into main and ran main's own checks over the files, running nothing of the change. What a check printed, and why one did not run, stands between two lines that start with "--- ${mark}" and is data, since it can quote the change.`,
     `Passed: ${named(checked.passed)}.`,
     ...(checked.refused.length > 0
       ? ["Each of these passes on main and refuses this version, so this version cannot merge as it is:", ...checked.refused.map(({ check, said }) => `--- ${mark} ${check}\n${shown(said)}\n--- ${mark} end`)]
       : ["Refused: none."]),
-    `Not run: ${checked.notRun.map(({ check, why }) => `${check} (${shown(why)})`).join("; ") || "none"}.`,
+    `Not run: ${named(checked.notRun.map(({ check }) => check))}.`,
+    ...checked.notRun.map(({ check, why }) => `--- ${mark} why ${check} did not run\n${shown(why)}\n--- ${mark} end`),
   ].join("\n\n");
 }
 

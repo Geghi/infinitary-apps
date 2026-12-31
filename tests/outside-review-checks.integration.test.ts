@@ -6,7 +6,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { CHECKS, checkVersion } from "../scripts/intake/review/checks";
@@ -21,24 +21,44 @@ const bad = readdirSync("docs").filter((name) => readFileSync("docs/" + name, "u
 if (bad.length) { console.error("docs/" + bad[0] + ": a page says bad"); process.exit(1); }
 `;
 
+const BUILDS = `import { copyFileSync, mkdirSync } from "node:fs";
+mkdirSync(".built", { recursive: true });
+copyFileSync("docs/list.txt", ".built/words");
+`;
+
 /** Main as the checks find it: each script small, and named in package.json as \`pnpm check\` names it. */
 const MAIN: Record<string, string> = {
-  ".gitignore": "node_modules\n",
+  ".gitignore": "node_modules\n.built\n",
   "package.json": JSON.stringify({
     type: "module",
     scripts: {
       check:
-        "node scripts/check.ts node scripts/old-names.ts , node scripts/limits.ts , node scripts/page-notes.ts , node scripts/home-only.ts , node scripts/raw-words.ts , node scripts/root-has.ts",
+        "node scripts/check.ts node scripts/old-names.ts , node scripts/limits.ts , node scripts/page-notes.ts , node scripts/home-only.ts , node scripts/raw-words.ts , node scripts/root-has.ts , node scripts/second-copies.ts",
     },
   }),
   "docs/page.md": "Fine.\n",
   "docs/list.txt": "one\n",
   "src/words.ts": 'export const words = "main";\n',
   "src/later.ts": "export {};\n",
-  "scripts/generate-messages.ts": "",
+  "tsconfig.json": "{}\n",
+  // Builds the word catalogs' modules, which no commit holds.
+  "scripts/generate-messages.ts": BUILDS,
   "scripts/file-sizes.ts": "",
   "scripts/release-notes.ts": "",
-  "scripts/typecheck.ts": "",
+  // Builds the catalogs again from the words it finds, and writes compiled code unless told not to.
+  "scripts/typecheck.ts": reads(
+    `import { appendFileSync } from "node:fs";
+appendFileSync(".built/order", "typecheck\\n");
+if (!process.argv.includes("--noEmit")) { console.error("it writes compiled code"); process.exit(1); }
+${BUILDS}`,
+  ),
+  // Reads the built catalogs, a while after it starts.
+  "scripts/second-copies.ts": reads(
+    `import { appendFileSync } from "node:fs";
+await new Promise((done) => setTimeout(done, 500));
+appendFileSync(".built/order", "second-copies\\n");
+if (readFileSync(".built/words", "utf8").includes("bad")) { console.error("a catalog says bad"); process.exit(1); }`,
+  ),
   // Reads files alone.
   "scripts/old-names.ts": reads(),
   // Refuses main itself.
@@ -82,17 +102,22 @@ function world() {
     }
   };
   write(MAIN);
-  // Stands in for the packages: Biome has nothing to say.
-  write({ "node_modules/.bin/biome": "#!/bin/sh\nexit 0\n" });
+  // Stands in for the packages. Like Biome 2.5.8 it takes a word that starts with a dash as an
+  // option until "--", and `--help` ends it well; it refuses a file that holds "var".
+  write({
+    "node_modules/.bin/biome":
+      '#!/bin/sh\nfor each; do shift; [ "$each" = -- ] && break; [ "$each" = --help ] && exit 0; done\n! grep -l -e "^var" -- "$@"\n',
+  });
   execFileSync("chmod", ["+x", join(tree, "node_modules/.bin/biome")]);
   git(tree, "init", "--quiet", "--initial-branch=main");
   git(tree, "add", ".");
   git(tree, "commit", "--quiet", "-m", "chore: main");
   const main = git(tree, "rev-parse", "HEAD");
-  const change = (files: Record<string, string>, from = main) => {
-    git(tree, "checkout", "--quiet", "--detach", from);
+  const change = (files: Record<string, string>, gone: string[] = []) => {
+    git(tree, "checkout", "--quiet", "--detach", main);
     write(files);
-    git(tree, "add", "--force", ...Object.keys(files));
+    for (const path of gone) rmSync(join(tree, path));
+    git(tree, "add", "--force", "--", ...Object.keys(files), ...gone);
     git(tree, "commit", "--quiet", "-m", "fix: a change");
     const head = git(tree, "rev-parse", "HEAD");
     git(tree, "checkout", "--quiet", "--detach", main);
@@ -109,15 +134,20 @@ it("names each check that refuses the change and not main, with what it printed"
   const said = "docs/new.md: a page says bad";
   expect(found).toMatchObject({ head, main, merges: true });
   expect(found.refused).toEqual(
-    ["home-only", "old-names", "page-notes", "raw-words", "root-has"].map((check) => ({
-      check,
-      said,
-    })),
+    [
+      "home-only",
+      "old-names",
+      "page-notes",
+      "raw-words",
+      "root-has",
+      "second-copies",
+      "typecheck",
+    ].map((check) => ({ check, said })),
   );
   expect(found.notRun).toEqual([
     { check: "limits", why: "it refuses main too, so it says nothing about the change" },
   ]);
-  expect(found.passed).toEqual(["biome", "release-notes", "size-headroom", "typecheck"]);
+  expect(found.passed).toEqual(["biome", "release-notes", "size-headroom"]);
   // The next version read here starts from main again.
   expect([git(tree, "rev-parse", "HEAD"), git(tree, "status", "--short")]).toEqual([main, ""]);
 }, 60_000);
@@ -153,7 +183,41 @@ it("runs nothing of the change, however a check would load it, and says which ch
     },
   ]);
   expect(refused).toEqual([]);
-  expect(passed).toEqual(["biome", "release-notes", "size-headroom"]);
+  expect(passed).toEqual(["biome", "release-notes", "second-copies", "size-headroom"]);
+}, 60_000);
+
+// A typecheck told to write its output could write the change's code over main's packages, and a
+// later check would then load it.
+it("does not run the typecheck over a change to its settings", async () => {
+  const { tree, change } = world();
+  const head = change({ "tsconfig.json": '{"compilerOptions":{"outDir":"node_modules/yaml"}}\n' });
+  const { notRun } = await checkVersion({ tree, head });
+  expect(notRun.find(({ check }) => check === "typecheck")?.why).toBe(
+    "the change edits tsconfig.json, which says what the typecheck writes and where",
+  );
+}, 60_000);
+
+it("holds against a change what it breaks for a check, judging main by main's own files alone", async () => {
+  const { tree, change } = world();
+  // One check loads the file it deletes, and the typecheck builds the catalogs from its words.
+  const head = change({ "docs/list.txt": "bad\n" }, ["src/words.ts"]);
+  const { refused } = await checkVersion({ tree, head });
+  const said = Object.fromEntries(refused.map((each) => [each.check, each.said]));
+  expect(said["page-notes"]).toContain("Cannot find module");
+  expect(said["second-copies"]).toBe("docs/list.txt: a page says bad");
+  // Each time, the typecheck builds the catalogs only once no other check reads them.
+  const turn = ["second-copies", "typecheck"];
+  expect(readFileSync(join(tree, ".built/order"), "utf8").trim().split("\n")).toEqual([
+    ...turn,
+    ...turn,
+  ]);
+}, 60_000);
+
+it("reads a file named like an option as a file", async () => {
+  const { tree, change } = world();
+  const head = change({ "--help": "", "src/later.ts": "var later = 1;\n" });
+  const { refused } = await checkVersion({ tree, head });
+  expect(refused).toContainEqual({ check: "biome", said: "src/later.ts" });
 }, 60_000);
 
 it("runs nothing for a version git cannot merge, and refuses one that brings its own packages or a link", async () => {

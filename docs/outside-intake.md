@@ -3132,7 +3132,7 @@ and only the agent step of the read,
 draft,
 check,
 judge and close jobs,
-and of the two readers of "Reviewed on GitHub",
+and of the five readers of "Reviewed on GitHub",
 names it;
 `scripts/intake/shadow/agent.mjs` hands Claude Code that token and a scratch home and nothing of the job's own variables.
 Its setting that keeps the sign-in out of child processes (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`) makes Claude Code on Linux refuse to start without bubblewrap, so `install-claude.sh` installs both.
@@ -3405,7 +3405,8 @@ What it says:
 | Nothing to change, and the need is agreed | the same comment, with the first yes: `accepted` |
 | The same, on a change under `.github/`, of more than 20 lines of code, or more than 1,500 commits behind `main` | the first yes alone; the pass is the crew's |
 
-Lines of code are those added and taken out, tests, pages, release notes and word catalogs left out.
+Lines of code are those added and taken out, tests, pages, release notes and word catalogs left out;
+a runbook, a prompt or any other instruction an agent follows counts as code.
 On versions the crew had reviewed,
 readers who can run nothing passed larger ones whose faults showed only once `main`'s own code was tried,
 and an old one that a change to another file had made wrong.

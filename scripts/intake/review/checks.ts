@@ -70,6 +70,8 @@ const MOST_SAID = 6_000;
 const CHECK_TIMEOUT_MS = 6 * 60_000;
 /** Files that choose the packages: with other packages than main's installed, the types cannot be judged. */
 const PACKAGES = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.[cm]?js)$/;
+/** The typecheck's own settings say where it writes compiled code, so a change to one could have it write a stranger's into the packages. */
+const TYPE_SETTINGS = /(^|\/)tsconfig[^/]*\.json$/;
 
 /** The start and end of what a check printed, without colors or the runner's own folder. */
 export function trimmed(said: string, folders: readonly string[]): string {
@@ -88,10 +90,10 @@ export function checksOf(check: string, { main, files }: { main: string; files: 
   );
   return [
     ...lints,
-    { name: "biome", command: ["node_modules/.bin/biome", "check", "--diagnostic-level=error", "--colors=off", "--no-errors-on-unmatched", "--files-ignore-unknown=true", ...files] },
+    { name: "biome", command: ["node_modules/.bin/biome", "check", "--diagnostic-level=error", "--colors=off", "--no-errors-on-unmatched", "--files-ignore-unknown=true", "--", ...files] },
     { name: "size-headroom", command: ["node", "scripts/file-sizes.ts", "--headroom", "--base", main] },
     { name: "release-notes", command: ["node", "scripts/release-notes.ts", "change", "--base", main], needsCommits: true },
-    { name: "typecheck", command: ["node", "scripts/typecheck.ts"] },
+    { name: "typecheck", command: ["node", "scripts/typecheck.ts", "--noEmit"] },
   ];
 }
 
@@ -157,19 +159,34 @@ async function checkIn(home: string, { tree: folder, head }: { tree: string; hea
   const { check } = JSON.parse(await git.read("show", `${main}:package.json`)).scripts as { check: string };
   const present = changes.filter((file) => file.status !== "D").map((file) => file.path);
   const packages = paths.filter((path) => PACKAGES.test(path));
+  const settings = paths.filter((path) => TYPE_SETTINGS.test(path));
   const at = { tree, home, main, written };
+  // Of main alone every file is main's own.
+  const atMain = { ...at, written: [] };
   // Some checks compare with the branch they know as main.
   await git.read("update-ref", "refs/remotes/origin/main", main);
   const lay = (version: string) => git.read("-c", "core.hooksPath=/dev/null", "checkout", "--quiet", "--force", "--detach", version);
   const failed: { check: Check; said: string }[] = [];
-  // Some checks load the word catalogs' modules, which are built and never committed: main's own, before any of the change is here.
-  const built = await run({ name: "messages", command: ["node", "scripts/generate-messages.ts", "--compiled"] }, { ...at, written: [] });
-  if (!built.ok) throw new Error("main's word catalogs could not be built");
+  // Some checks load the word catalogs' modules, which are built and never committed: main's own, while none of the change is here.
+  const buildCatalogs = async () => {
+    const built = await run({ name: "messages", command: ["node", "scripts/generate-messages.ts", "--compiled"] }, atMain);
+    if (!built.ok) throw new Error("main's word catalogs could not be built");
+  };
+  // The typecheck writes those modules again while other checks load them, so it runs after them.
+  const inTurn = async <T>(rows: readonly T[], named: (row: T) => string, work: (row: T) => Promise<void>) => {
+    await eachOf(rows.filter((row) => named(row) !== "typecheck"), work);
+    await eachOf(rows.filter((row) => named(row) === "typecheck"), work);
+  };
+  await buildCatalogs();
   await lay(commit);
   const judge = async (each: Check): Promise<void> => {
     const { name } = each;
     if (name === "typecheck" && packages.length > 0) {
       found.notRun.push({ check: name, why: `the change edits ${packages.join(", ")}, and only main's packages are installed` });
+      return;
+    }
+    if (name === "typecheck" && settings.length > 0) {
+      found.notRun.push({ check: name, why: `the change edits ${settings.join(", ")}, which says what the typecheck writes and where` });
       return;
     }
     const { ok, said, loads, late } = await run(each, at);
@@ -178,15 +195,12 @@ async function checkIn(home: string, { tree: folder, head }: { tree: string; hea
     else if (ok) found.passed.push(name);
     else failed.push({ check: each, said });
   };
-  const checks = checksOf(check, { main, files: present });
-  // The typecheck writes the word catalogs' modules again from the change's words, and other checks load them.
-  const [last, others] = [checks.filter((each) => each.name === "typecheck"), checks.filter((each) => each.name !== "typecheck")];
-  await eachOf(others, judge);
-  await eachOf(last, judge);
+  await inTurn(checksOf(check, { main, files: present }), (each) => each.name, judge);
   await lay(main);
-  await eachOf(failed, async ({ check: each, said }) => {
+  await buildCatalogs();
+  await inTurn(failed, (each) => each.check.name, async ({ check: each, said }) => {
     // Of main alone there is no commit to judge.
-    const { ok } = each.needsCommits ? { ok: true } : await run(each, at);
+    const { ok } = each.needsCommits ? { ok: true } : await run(each, atMain);
     if (ok) found.refused.push({ check: each.name, said });
     else found.notRun.push({ check: each.name, why: "it refuses main too, so it says nothing about the change" });
   });
