@@ -1551,13 +1551,25 @@ The batch's run holds what the repair reads:
 its failed jobs,
 the test files the test groups' and lanes' own confirms and the `failures` job read from their logs,
 and whether each confirm passed or failed on them.
-A file the repair's computer cannot run, such as a journey where journeys run only through CI, is judged from its log and the changes' diffs, or run through `journeys.yml` with `files` on a branch the repair pushes at the batch's version.
-The repair requests no full run of its own: no `verify.yml` with `full_system`, `linux_only` or `mac_only`, and no `source-journeys.yml` with `suite: full`, since the batch's rebuild with the fix runs that full set anyway; a failed file it needs to run again goes through `journeys.yml` with `files` alone.
+Before it declares a fix,
+the repair also looks for a likely second failure in the task reports written since the batch before it formed,
+proves each one that applies on the exact held version and on its own proposed commit,
+and gives every one an answer;
+`docs/testing/first-repair.md` says how,
+and how to run a file the repair's computer cannot,
+which is else judged from its log and the changes' diffs.
+The repair requests no full run of its own:
+no `verify.yml` with `full_system`,
+`linux_only` or `mac_only`,
+and no `source-journeys.yml` with `suite: full`,
+since the batch's rebuild with the fix runs that full set anyway;
+a file it needs to run goes through that page's two requests alone,
+whose pass is a diagnostic and answers no check of the batch.
 The batch's version is its branch's, `infinitary-batch/<id>`, which any clone fetches: one commit per change on the `main` version its last job names.
 A fix built on that version runs its branch's own check,
 which finds that version,
 runs the release notes check, `pnpm check` and, for a fix to a job order, the job order stand-ins from it and skips every other step ("A pushed branch"),
-and the fix requests no journeys of its own:
+and the fix requests no journeys on its own branch:
 once it joins,
 the batch's rebuild runs every check and every journey on it with the held changes beside it ("The swept batch").
 The rebuild carries only the held changes, less any sent back, and the approved fix; changes approved during the hold go up in the next batch (`docs/forge.md`, "A held batch").
@@ -2330,7 +2342,7 @@ So a journey the change only reaches some other way, by a word, a helper most jo
 
 | Check | A task branch requests it when | It requests |
 | --- | --- | --- |
-| Edited and importing journeys | its change edits a journey file; a journey directly imports a product module or a scenario under `tests/e2e/scenarios/` that the change edits, or a product module one import further (rule 14); it imports a changed export of an edited helper that no more than 40 journeys import that way; it imports a stand-in declaring the edited area (rule 13); it reads a `data-*` hook the change adds or removes (rule 4) or drawn by an edited screen region (rule 6, hub hooks aside); or a fallback row marked `request` matches; a held batch's fix requests none, since the batch's rebuild runs every journey on it ("A held batch's repair") | nothing by hand: the branch check's own `journeys` call runs the files `node scripts/affected-journeys.ts --request --base origin/main` lists and is the proof, which a Careful change's validation cites; a `journeys.yml` request by hand with the same files is only for a version the push did not run. An edited file runs three rounds and then alone, an importing one once (`scripts/journey-runs.ts`); with an edited file, `platforms=both` and `mac_once: true`, so each edited file runs every test once on the Mac too, after the rounds of its tagged tests |
+| Edited and importing journeys | its change edits a journey file; a journey directly imports a product module or a scenario under `tests/e2e/scenarios/` that the change edits, or a product module one import further (rule 14); it imports a changed export of an edited helper that no more than 40 journeys import that way; it imports a stand-in declaring the edited area (rule 13); it reads a `data-*` hook the change adds or removes (rule 4) or drawn by an edited screen region (rule 6, hub hooks aside); or a fallback row marked `request` matches; a held batch's fix requests none on its own branch, since the batch's rebuild runs every journey on it ("A held batch's repair"), and only a file that failed as a diagnostic (`docs/testing/first-repair.md`) | nothing by hand: the branch check's own `journeys` call runs the files `node scripts/affected-journeys.ts --request --base origin/main` lists and is the proof, which a Careful change's validation cites; a `journeys.yml` request by hand with the same files is only for a version the push did not run. An edited file runs three rounds and then alone, an importing one once (`scripts/journey-runs.ts`); with an edited file, `platforms=both` and `mac_once: true`, so each edited file runs every test once on the Mac too, after the rounds of its tagged tests |
 | Other reached journeys | never | nothing: they wait for the swept batch; a journey the batch sent the change back for is named again after its repair |
 | The batch's Linux checks | the swept batch sent the change back ("A change sent back from its batch", below) | `verify.yml` with `linux_only`, task and reason |
 | The Linux sweep | never, outside a named exception ("When to request full verification") | `source-journeys.yml` with `suite: full`, task and reason |

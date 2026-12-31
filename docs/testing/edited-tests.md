@@ -60,4 +60,5 @@ the status stays with the commit,
 so the later push of the same commit to its own branch carries it.
 A branch that holds this rule needs no request: each push's branch check runs the rounds.
 A branch built on another change's version, or on a batch's, repeats the test files of everything it adds to `main`.
+A held batch's repair asks for named files instead, with no status on the commit (`docs/testing/first-repair.md`).
 `tests/unit-repeats-workflow.test.ts` holds the request to its own jobs and the status to every way they can end.
