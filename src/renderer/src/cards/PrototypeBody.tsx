@@ -996,6 +996,7 @@ function useBodyReveal(
   useLayoutEffect(() => {
     const revision = props.revision;
     if (!revision) return;
+    const body = revision.body;
     const reveal: RevealBody = async (offer, start, keyboard) => {
       const frame = frameRef.current;
       const admitted = () =>
@@ -1020,9 +1021,9 @@ function useBodyReveal(
         return false;
       return revealInCard(frame, box.top, false, admitted);
     };
-    revision.body.current = reveal;
+    body.current = reveal;
     return () => {
-      if (revision.body.current === reveal) revision.body.current = null;
+      if (body.current === reveal) body.current = null;
     };
   }, [props.revision, controllerRef, frameRef]);
 }
