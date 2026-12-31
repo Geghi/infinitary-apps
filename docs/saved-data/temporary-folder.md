@@ -1,6 +1,8 @@
 # A temporary folder that does not work
 
-A start keeps two things in the temporary folder: on a Mac and Linux the socket of its single-instance lock, and the private copy of a database it checks before opening it (`docs/saved-data-compatibility.md`).
+A start keeps two things in the temporary folder:
+on a Mac and Linux the socket of its single-instance lock,
+and the private copy of a database it checks before opening it (`docs/saved-data-compatibility.md`).
 A folder that is missing, full or cannot be written stops neither where another folder works.
 
 Only a verdict on the data itself refuses it as unsupported.

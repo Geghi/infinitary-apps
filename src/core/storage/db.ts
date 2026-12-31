@@ -1,4 +1,4 @@
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync } from "node:fs";
+import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import Database from "better-sqlite3";
@@ -242,13 +242,16 @@ export function schemaHistoryKnown(db: AppDatabase, known: number): boolean {
 export function assertSavedDataCompatible(userDataDir: string): void {
   assertPersistedFormatsSupported(userDataDir);
   const path = join(userDataDir, "firstmate.db");
-  if (!existsSync(path)) return;
   // Startup owns the app's single-instance lock; no normal service writer is running.
   let known: boolean;
   try {
     known = readDatabaseSnapshot(path, (db) => schemaHistoryKnown(db, DATABASE_VERSION));
   } catch (error) {
-    if (error instanceof SavedDataCopyError) throw error;
+    if (error instanceof SavedDataCopyError) {
+      const { path: at, code } = error.fault;
+      if (at === path && code === "ENOENT") return; // Nothing is saved yet.
+      throw error;
+    }
     // Unreadable/corrupt or unrecognized history is not permission to migrate.
     throw new UnsupportedSavedDataError("database");
   }
