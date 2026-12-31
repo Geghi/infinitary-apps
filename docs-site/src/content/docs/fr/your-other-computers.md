@@ -227,6 +227,7 @@ Connectez-le à un abonnement dans Réglages → **Intelligence**, où les conne
 Confiez-lui ensuite un projet.
 
 Dans Réglages → **Projets**, ouvrez un projet et réglez **S’exécute sur** : **Automatiquement**, **Cet ordinateur**, c’est-à-dire l’ordinateur où vit votre second, ou l’un de **Vos ordinateurs**.
+Ce peut aussi être une **Sandbox cloud** chez un fournisseur que vous avez connecté (voir [Sandbox cloud](/fr/projects/#cloud-sandboxes)).
 Tant que cet ordinateur est hors de portée, les tâches du projet attendent, et ne s’exécutent jamais sur l’ordinateur où vit votre second à la place.
 
 Un projet qui n’existe que sur l’ordinateur où vit votre second peut aussi s’exécuter sur vos autres ordinateurs.

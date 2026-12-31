@@ -324,6 +324,7 @@
   "feedRunTaskHereInstead": "Para rodá-la {here}, peça ao seu imediato para rodar {task} usando {computer}.",
   "feedRunbookUpdated": "\"{title}\", um manual de {author}, atualizado para {version}",
   "feedRunsOnAutomatic": "O Infinitary escolhe um computador para cada nova tarefa em {name}. Tarefas iniciadas ficam onde começaram.",
+  "feedRunsOnCloud": "{name} agora roda em um sandbox na nuvem. A próxima tarefa começa lá; a que já está rodando termina onde começou.",
   "feedRunsOnFromHere": "{name} agora roda {where}. A próxima tarefa começa lá; a que está rodando {here} termina {here}.",
   "feedRunsOnHere": "O computador de {name} agora é {computer}. A próxima tarefa começa {here}.",
   "feedRunsOnThere": "{name} agora roda {where}. A próxima tarefa começa lá; uma que já esteja rodando termina onde começou.",

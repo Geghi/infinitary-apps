@@ -197,6 +197,7 @@ export const LEDGER: Ledger = {
       stands("owns", "only this Mac's own runtime serves a start that routing placed on no model; a computer that runs work serves only its own sign-ins", 1),
       stands("link", "a computer that has said nothing of its sign-ins cannot be routed for, so the start or review waits", 2),
       stands("one record", "a task's Runs on keeps null for this Mac, so a selector naming this Mac is turned into the record's null", 2),
+      stands("owns", "a cloud sandbox's work comes home to the first mate's computer, so a review of it taken off the cloud runs there alone", 1),
       stands("link", "placement chooses the computer a task runs on, never one whose Can take work is off, and waits for one out of reach", 11),
     ],
     "src/core/orchestrator/unaskedStopNotice.ts": [
@@ -222,6 +223,7 @@ export const LEDGER: Ledger = {
       stands("one record", "a task that has not started may name no computer yet, which only its record tells", 1),
     ],
     "src/core/tasks/seedTask.ts": [stands("one record", RECORD_FIELD, 1)],
+    "src/core/tasks/taskRunsOn.ts": [stands("one record", "a task's Runs on keeps null for this Mac, so a selector naming this Mac is turned into the record's null", 2)],
     "src/core/tasks/taskService.ts": [stands("one record", "a task on another computer is resumable from the home's record, since that computer keeps its session", 1), stands("one record", RECORD_FIELD, 2)],
     "src/core/tasks/taskStarts.ts": [stands("owns", "a task on a computer that runs work has its working copy there, none here", 1)],
     "src/core/tasks/taskTemp.ts": [stands("owns", FILES_THERE, 1)],

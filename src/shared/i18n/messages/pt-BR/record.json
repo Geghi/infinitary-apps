@@ -155,6 +155,9 @@
   "recordChangeRunsOnAutomaticParent": "Roda em: Automático (Tarefa principal)",
   "recordChangeRunsOnAutomaticProject": "Roda em: Automático (Configuração do projeto)",
   "recordChangeRunsOnAutomaticTask": "Roda em: Automático (Esta tarefa)",
+  "recordChangeRunsOnCloudParent": "Roda em: Sandbox na nuvem (Tarefa principal)",
+  "recordChangeRunsOnCloudProject": "Roda em: Sandbox na nuvem (Configuração do projeto)",
+  "recordChangeRunsOnCloudTask": "Roda em: Sandbox na nuvem (Esta tarefa)",
   "recordChangeRunsOnHere": "Roda em: Este computador",
   "recordChangeRunsOnHereParent": "Roda em: Este computador (Tarefa principal)",
   "recordChangeRunsOnHereProject": "Roda em: Este computador (Configuração do projeto)",
@@ -1066,6 +1069,8 @@
   "recordReviewSameFilesHere": "mesmos arquivos desta versão",
   "recordRunsOnAutomatic": "Automático",
   "recordRunsOnAutomaticReason": "Seu imediato escolhe um computador quando esta tarefa começa. Ela continua lá.",
+  "recordRunsOnCloud": "Sandbox na nuvem",
+  "recordRunsOnCloudSpent": "Sandbox na nuvem\u2003{provider}, {spent} até agora",
   "recordRunsOnThisComputer": "Este computador",
   "recordShowCard": "Mostrar o cartão",
   "recordShowEarlier": {

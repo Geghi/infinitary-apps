@@ -1,6 +1,8 @@
 import type { CardAction, CardAnswer, HostEffect, ShellEffect, TaskMoveFrom } from "@shared/cards";
 import { softHoldWords } from "@shared/holds";
 import {
+  ALLOW_CLOUD_OP,
+  CLOUD_TO_COMPUTER_OP,
   FSEVENTSD_AUTO_OFF_OP,
   FSEVENTSD_AUTO_RESTART_OP,
   FSEVENTSD_RESTART_OP,
@@ -337,6 +339,12 @@ export class HostOps {
         return {};
       case FSEVENTSD_AUTO_OFF_OP:
         void this.fseventsdOff?.start(effect.arg);
+        return {};
+      case ALLOW_CLOUD_OP:
+        this.core.starts.cloud.allow(effect.arg ?? "");
+        return {};
+      case CLOUD_TO_COMPUTER_OP:
+        this.core.starts.cloud.runOnComputer(effect.arg ?? "");
         return {};
       case "secrets-decision":
         // A use card's rows are read off the click's answers (docs/secrets.md, "Uses that wait together").

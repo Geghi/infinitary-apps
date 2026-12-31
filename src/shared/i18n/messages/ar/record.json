@@ -167,6 +167,9 @@
   "recordChangeRunsOnAutomaticParent": "تعمل على: تلقائي (المهمة الأم)",
   "recordChangeRunsOnAutomaticProject": "تعمل على: تلقائي (إعداد المشروع)",
   "recordChangeRunsOnAutomaticTask": "تعمل على: تلقائي (هذه المهمة)",
+  "recordChangeRunsOnCloudParent": "تعمل على: بيئة سحابية معزولة (المهمة الأم)",
+  "recordChangeRunsOnCloudProject": "تعمل على: بيئة سحابية معزولة (إعداد المشروع)",
+  "recordChangeRunsOnCloudTask": "تعمل على: بيئة سحابية معزولة (هذه المهمة)",
   "recordChangeRunsOnHere": "تعمل على: هذا الحاسوب",
   "recordChangeRunsOnHereParent": "تعمل على: هذا الحاسوب (المهمة الأم)",
   "recordChangeRunsOnHereProject": "تعمل على: هذا الحاسوب (إعداد المشروع)",
@@ -1183,6 +1186,8 @@
   "recordReviewSameFilesHere": "الملفات نفسها في هذه النسخة",
   "recordRunsOnAutomatic": "تلقائي",
   "recordRunsOnAutomaticReason": "يختار نائب القبطان حاسوبًا عند بدء هذه المهمة. وتبقى المهمة عليه.",
+  "recordRunsOnCloud": "بيئة سحابية معزولة",
+  "recordRunsOnCloudSpent": "بيئة سحابية معزولة\u2003{provider}، ‏{spent} حتى الآن",
   "recordRunsOnThisComputer": "هذا الحاسوب",
   "recordShowCard": "عرض البطاقة",
   "recordShowEarlier": {

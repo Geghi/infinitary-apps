@@ -300,6 +300,7 @@
   "feedRunTaskHereInstead": "Để chạy {here} thay vì đó, hãy nhờ thuyền phó của bạn chạy {task} trên {computer}.",
   "feedRunbookUpdated": "Đã cập nhật \"{title}\", một quy trình của {author}, lên {version}",
   "feedRunsOnAutomatic": "Infinitary chọn một máy tính cho mỗi tác vụ mới trong {name}. Các tác vụ đã khởi chạy sẽ ở lại nơi chúng bắt đầu.",
+  "feedRunsOnCloud": "{name} giờ chạy trong sandbox đám mây. Tác vụ tiếp theo bắt đầu ở đó; tác vụ đang chạy sẽ hoàn thành ở nơi nó bắt đầu.",
   "feedRunsOnFromHere": "{name} hiện chạy {where}. Tác vụ tiếp theo sẽ bắt đầu ở đó; tác vụ đang chạy {here} sẽ hoàn tất {here}.",
   "feedRunsOnHere": "{name} hiện chạy trên {computer}. Tác vụ tiếp theo sẽ bắt đầu {here}.",
   "feedRunsOnThere": "{name} hiện chạy {where}. Tác vụ tiếp theo sẽ bắt đầu ở đó; tác vụ đang chạy sẽ hoàn tất ở nơi nó bắt đầu.",

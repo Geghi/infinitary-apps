@@ -63,6 +63,7 @@ import {
   reviewGateRecordSchema,
   runsHereOnly,
 } from "@shared/repos";
+import { CLOUD } from "@shared/runsIn";
 import { workingBranchSchema } from "@shared/workingBranch";
 import { seatTool } from "../axi/appToolWords";
 import type { FolderComputers } from "../computers/folders";
@@ -970,7 +971,9 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET merge_notes = ? WHERE id = ?")
             .run(changes.mergeNotes ? 1 : 0, id);
-        if (changes.runsIn !== undefined)
+        // Cloud sandbox is a place Runs on names, so an ask for it from before that is kept there.
+        if (changes.runsIn === CLOUD) this.writeRunsOn(id, CLOUD);
+        else if (changes.runsIn !== undefined)
           this.db
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET runs_in = ? WHERE id = ?")
@@ -1150,12 +1153,20 @@ export class RepoRegistry {
     if (!repo) throw new Error(`Unknown repo_id "${id}".`);
     const here = runsHereOnly(repo);
     if (here && deviceId !== null) throw new Error(`${repo.name}: ${here}`);
-    noteSave(this.db, `repo:${id}:runsOn`);
-    this.db.prepare("UPDATE repos SET runs_on = ? WHERE id = ?").run(deviceId, id);
+    this.writeRunsOn(id, deviceId);
     this.projection?.delete(id);
     const next = this.get(id) as RepoView;
     for (const listener of [...this.runsOnListeners]) listener(next);
     return next;
+  }
+
+  /** The one write of a project's Runs on. A Cloud sandbox saved in Runs in would win over it, so it goes. */
+  private writeRunsOn(id: string, place: string | null): void {
+    noteSave(this.db, `repo:${id}:runsOn`);
+    this.db
+      // i18n-exempt: SQL, never shown
+      .prepare("UPDATE repos SET runs_on = ?, runs_in = NULLIF(runs_in, ?) WHERE id = ?")
+      .run(place, CLOUD, id);
   }
 
   /**
