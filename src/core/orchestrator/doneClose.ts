@@ -569,12 +569,17 @@ export class DoneClose {
     });
     for (const branch of onBranches.unread)
       add("pull-request", "unread", said("recordDeliveredBranchPullsUnread", { branch }));
+    // Its number alone cannot be read while the record names it nowhere
+    // (`pullState`), so the host's answer by branch is what says it is open.
+    const listedOpen = new Set(onBranches.open.map((pull) => pull.number));
     for (const number of own) {
       if (number === namedPull) {
-        if (namedOpen) read.ownOpen.push(number);
+        if (namedOpen || listedOpen.has(number)) read.ownOpen.push(number);
         continue;
       }
-      const pull = await this.readPull(record, number);
+      const pull = listedOpen.has(number)
+        ? ({ state: "open", merged: false } as const)
+        : await this.readPull(record, number);
       const change = changeName(record, number);
       if (!pull) {
         add("pull-request", "unread", said("recordDeliveredOwnPullUnread", { change }));

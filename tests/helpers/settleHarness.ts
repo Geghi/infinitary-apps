@@ -115,6 +115,8 @@ export function settleWorld(
     leftovers?: SettleServiceHost["leftovers"];
     /** The pull requests the project's host holds open from the task's branches, as the app wires them; absent, none is read. */
     openPulls?: SettleServiceHost["openPulls"];
+    /** A pull request read by its number, as the app wires it; absent, `live` answers for any number. */
+    readPull?: SettleServiceHost["readPull"];
   } = {},
 ): SettleWorld {
   const now = 1_000;
@@ -231,8 +233,10 @@ export function settleWorld(
           },
         }
       : {}),
-    readPull: async (_taskId, number) =>
-      [world.live.pull, ...world.live.pulls].find((pull) => pull?.number === number),
+    readPull:
+      options.readPull ??
+      (async (_taskId, number) =>
+        [world.live.pull, ...world.live.pulls].find((pull) => pull?.number === number)),
     ...(options.openPulls ? { openPulls: options.openPulls } : {}),
     closePullRequest: async () => {
       log.push(`close pull request: ${state()}`);

@@ -122,6 +122,8 @@ async function taskWithPulls({ opened = true } = {}) {
     worktreeDir: copy,
     branch: FIRST_BRANCH,
     openPulls: async (taskId) => delivery?.openPulls(taskId) ?? { open: [], unread: [] },
+    // The app's own read, which answers no number the task's record never named.
+    readPull: async (...read) => delivery?.merges.pullState(...read),
   });
   // The shared world starts on a pull request of its own; this one starts on the host's.
   seedDelivery(world.tasks, TASK, {
@@ -148,8 +150,6 @@ async function taskWithPulls({ opened = true } = {}) {
   const branchNow = () => world.tasks.get(TASK)?.branch ?? "";
   const ownNumber = () => forge.pulls.findLast((pull) => pull.branch === branchNow())?.number;
   const settling = <T>(settle: () => Promise<T>) => {
-    world.live.pull = undefined;
-    world.live.pulls = forge.pulls.map((pull) => forge.read(pull));
     // Nothing here approves a merge now, so only one already made can close the task.
     world.merge = async () => ({ ok: false, text: "Nothing was merged." });
     // The crewmate's turn ended and it reported, so only a pull request can hold a close.
@@ -405,7 +405,11 @@ describe("a pull request the record never named", () => {
     task.forge.merge(7);
     task.forge.add(branch);
     checkOut(checkedOut);
-    for (const answer of [await task.mergeCall(), await task.doneClose("#7")]) {
+    for (const answer of [
+      await task.mergeCall(),
+      await task.doneClose("#7"),
+      await task.doneClose("#8"),
+    ]) {
       expect(answer.ok).toBe(false);
       expect(answer.text).toMatch(/#8 .*still open/);
       expect(task.status()).not.toBe("done");
