@@ -128,6 +128,44 @@ export type GuardHoldCase = {
 /** What the button's call answered on one click, and the words on Chromium's clipboard after it. */
 export type GuardHoldReading = { case: GuardHoldCase; answered: string; after: string };
 
+/** A way a page asks before it is left (`pageGuardLeaves`). */
+export type GuardLeaveWay =
+  | "listener"
+  | "return value"
+  | "browser's own call"
+  | "name as an object"
+  | "property"
+  | "body property"
+  | "tag"
+  | "tag set later"
+  | "body not in the page"
+  | "frameset"
+  | "listener from a removed frame"
+  | "property from a removed frame"
+  | "frame";
+
+/**
+ * One page left in `pageGuardLeaves`: the ways it asks, in order, whether its
+ * script wrote it again over itself (with `document.open`, or with
+ * `document.write` alone), whether a person pressed in it, and whether the
+ * guard is in it.
+ */
+export type GuardLeaveCase = {
+  ways: GuardLeaveWay[];
+  written: "once" | "opened again" | "written again";
+  touched: boolean;
+  guarded: boolean;
+};
+
+/** Which handlers of the page's ran, whether Chromium raised its question, whether the host was told, and the window's listeners for leaving. */
+export type GuardLeaveReading = {
+  case: GuardLeaveCase;
+  ran: string[];
+  drawn: boolean;
+  told: boolean;
+  listeners: number;
+};
+
 /**
  * One clipboard read in `pageGuardReads`: whether the host answers its ask
  * no (the crewmate drives) or yes (the captain allowed it), which call reads,
@@ -318,6 +356,7 @@ declare module "vitest/browser" {
     pressOnNewPicture(): Promise<string | null>;
     pageGuardCopies(held: string, cases: GuardCopyCase[]): Promise<GuardCopyReading[]>;
     pageGuardHolds(held: string, cases: GuardHoldCase[]): Promise<GuardHoldReading[]>;
+    pageGuardLeaves(cases: GuardLeaveCase[]): Promise<GuardLeaveReading[]>;
     pageGuardReads(words: string, cases: GuardReadCase[]): Promise<GuardReadReading[]>;
     pageGuardMedia(cases: GuardMediaCase[]): Promise<GuardMediaReading[]>;
     pageGuardCaptures(cases: GuardCaptureCase[]): Promise<GuardCaptureReading[]>;

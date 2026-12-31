@@ -1,4 +1,5 @@
 import { BROWSER_SCHEMES } from "@core/browser/destinations";
+import { leaveGuard } from "./pageLeaving";
 
 /**
  * The stop in `openWindow`, and the guard the host runs in the new window
@@ -61,6 +62,7 @@ const NO_PICTURE_IN_PICTURE = `
  * (docs/task-browser.md, "Copy"): until the host says so (`holdScript` in
  * pageHold.ts), a page's copy and cut commands and its clipboard writes are
  * refused.
+ * A page's question before it is left is never drawn either (`leaveGuard`).
  * This runs in every document, a frame's too, before the page's own script,
  * tells the host through a binding whose name it removes at once, and hears
  * the host through a function a page can find but not use without `hostKey`.
@@ -99,6 +101,8 @@ export function pickerGuard(
   let held = false;
   define(globalThis, ${JSON.stringify(answerName)}, {
     value: (n, allow, key) => {
+      // Another frame's guard asks this with no key: it lets the page do nothing.
+      if (n === "leaving") { leaveFirst(); return; }
       if (key !== hostKey) return;
       if (n === "hold") {
         held = allow === true;
@@ -459,6 +463,7 @@ export function pickerGuard(
       });
   };
   guardOpen(globalThis);${waitsForWindows ? NO_PICTURE_IN_PICTURE : ""}
+  ${leaveGuard(answerName)}
   // A copy or cut is told as it starts and, once the page's handlers and the
   // browser's own copy ran, whether it put words, so the host reads its
   // clipboard only after a copy that did, never before a press: on Linux

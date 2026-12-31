@@ -33,6 +33,7 @@ import { TASK_BROWSER_PASTE_MAX } from "@shared/taskBrowser";
 import { furnishDocument, guardDocument, prepareDocument } from "./pageDocument";
 import { focusedField } from "./pageField";
 import { answerScript, type Holding, holdPage, newHolding } from "./pageHold";
+import { leaveAsked } from "./pageLeaving";
 import { inputsBesideStill, takeStill, WATCH_QUALITY } from "./pageStill";
 import { cropPng } from "./pngCrop";
 import { POINTER_BUTTONS } from "./pointerArrival";
@@ -465,6 +466,7 @@ export function protocolMessage(
   if (method === "Runtime.bindingCalled" && params.name === state.pickerBinding) {
     const payload = String(params.payload ?? "");
     if (payload === "print" || payload === "color") events.onPicker(payload);
+    else if (payload === "leaving") leaveAsked(page);
     else if (payload === "write") {
       // Counted before the read: on Linux the read runs other work while it
       // waits, which may bring this write's end, and an end counted first
@@ -693,8 +695,7 @@ function pageAsked(
  * A dialog a frame raised (docs/task-browser.md, "A page's dialog"): the
  * page's call waits until the core answers, and the answer goes to the
  * frame that raised it. A dialog that closed first, or a page that is gone,
- * takes no answer; a core that fails answers Cancel, as a page leaving is
- * let go.
+ * takes no answer; a core that fails answers Cancel, or lets a page leave.
  */
 function pageDialog(
   page: ProtocolPage,

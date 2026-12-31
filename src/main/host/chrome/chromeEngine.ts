@@ -723,6 +723,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
         ) {
           askedToOpen(state, String(params.url ?? ""));
         }
+        if (method === "Page.javascriptDialogOpening") state.dock.dialogRaised();
         page.message(method, params, sessionId);
         // A frame or worker attached under a page sends its events under its own session.
         if (method === "Target.attachedToTarget") {
