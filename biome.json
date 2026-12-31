@@ -901,6 +901,7 @@
         "!src/core/knowledge/knowledgeSources.integration.test.ts",
         "!src/core/workspace/changeLines.test.ts",
         "!src/core/workspace/workspaceService.test.ts",
+        "!src/core/workspace/movedTaskCopy.bounded.test.ts",
         "!src/core/workspace/movingTaskBranch.test.ts",
         "!src/core/workspace/managedCheckoutRefresh.test.ts",
         "!src/core/workspace/workingBranchDispatch.test.ts",
