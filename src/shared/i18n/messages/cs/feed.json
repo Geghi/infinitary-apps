@@ -249,6 +249,7 @@
   "feedMacosUnanswered": "Infinitary ukončil program {program}: macOS na počítači {computer} se zeptal na přístup ({place}) a nikdo tam neodpověděl",
   "feedMacosUnansweredAny": "Infinitary ukončil program {program}: macOS na počítači {computer} požádal o oprávnění a nikdo tam neodpověděl",
   "feedMacosUnheard": "Infinitary už nemůže zjistit, zda má macOS odpověď",
+  "feedMemoryLimitStopped": "Infinitary zastavil {program} na počítači {computer}: paměť téměř došla",
   "feedMerged": "Sloučeno",
   "feedMergesOnItsOwn": "slučuje sám",
   "feedMicrophoneStopped": "Infinitary zastavil program {program}: pokusil se použít mikrofon",

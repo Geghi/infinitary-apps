@@ -1405,7 +1405,7 @@ async function buildServices(
     broadcastEvent,
     notifyFirstmate: (wake, origin) => notifyFirstmate(wake, origin),
   });
-  const { fileEvents, freezeRecorder } = watches;
+  const { fileEvents } = watches;
   lowDiskTasks = watches.lowDiskTasks;
   holdSeat = (accountId) => firstmate.holdSeatFor(accountId);
   if (!options.paused) {
@@ -1755,7 +1755,7 @@ async function buildServices(
     // The committed source a computer matched to this run from source builds.
     homeSource: () => (starter ? homeSourceOf(starter) : null),
     tailscale,
-    freezeRecorder,
+    ...watches.services,
     automaticPlacement,
     computerDirections,
     placed,

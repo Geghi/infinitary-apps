@@ -222,6 +222,7 @@
   "feedMacosUnanswered": "Infinitary が {program} を終了しました：{computer} の macOS が{place}へのアクセスを確認しましたが、そこで誰も回答しませんでした",
   "feedMacosUnansweredAny": "Infinitary が {program} を終了しました：{computer} の macOS が許可を求めましたが、そこで誰も回答しませんでした",
   "feedMacosUnheard": "macOS が回答を受け取ったかどうか、Infinitary では確認できなくなりました",
+  "feedMemoryLimitStopped": "Infinitary が {computer} の {program} を停止：メモリ残りわずか",
   "feedMerged": "マージ済み",
   "feedMergesOnItsOwn": "自動でマージ",
   "feedMicrophoneStopped": "Infinitary が {program} を停止：マイクを使おうとしたため",

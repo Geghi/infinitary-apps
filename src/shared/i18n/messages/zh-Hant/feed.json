@@ -222,6 +222,7 @@
   "feedMacosUnanswered": "Infinitary 已結束 {program}：{computer} 上的 macOS 詢問能否讀取{place}，但那裡無人回覆",
   "feedMacosUnansweredAny": "Infinitary 已結束 {program}：{computer} 上的 macOS 要求一項權限，但那裡無人回覆",
   "feedMacosUnheard": "Infinitary 已無法得知 macOS 是否收到回覆",
+  "feedMemoryLimitStopped": "Infinitary 已停止 {computer} 上的 {program}：記憶體即將耗盡",
   "feedMerged": "已合併",
   "feedMergesOnItsOwn": "自行合併",
   "feedMicrophoneStopped": "Infinitary 已停止 {program}：它試圖使用麥克風",

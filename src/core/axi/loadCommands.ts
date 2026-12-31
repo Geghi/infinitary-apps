@@ -159,7 +159,7 @@ export function loadAxi(
     name: LOAD_COMMAND,
     // i18n-exempt: command help served to a model in English
     description:
-      "This task's declared heavy runs, in this computer's line. The line never kills, pauses or slows running work; only cancel stops a run, and only one of this task's own.",
+      "This task's declared heavy runs, in this computer's line. The line never kills, pauses or slows running work; cancel stops only a run of this task's own. On a Mac about to run out of memory, Infinitary stops the largest crew program outside the line or at twice its declared memory.",
     version,
     connect,
     // i18n-exempt: served to the crew in English

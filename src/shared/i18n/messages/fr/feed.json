@@ -240,6 +240,7 @@
   "feedMacosUnanswered": "Infinitary a arrêté {program} : macOS a demandé un accès sur {computer} ({place}) et personne n’y a répondu",
   "feedMacosUnansweredAny": "Infinitary a arrêté {program} : macOS a demandé une autorisation sur {computer} et personne n’y a répondu",
   "feedMacosUnheard": "Infinitary ne peut plus savoir si macOS a une réponse",
+  "feedMemoryLimitStopped": "Infinitary a arrêté {program} sur {computer} : mémoire presque épuisée",
   "feedMerged": "Fusionnée",
   "feedMergesOnItsOwn": "fusionne seul",
   "feedMicrophoneStopped": "Infinitary a arrêté {program} : tentative d’utilisation du micro",

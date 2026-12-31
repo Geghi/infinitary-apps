@@ -222,6 +222,7 @@
   "feedMacosUnanswered": "Infinitary đã dừng {program}: macOS trên {computer} hỏi về {place} và không ai trả lời ở đó",
   "feedMacosUnansweredAny": "Infinitary đã dừng {program}: macOS trên {computer} xin một quyền và không ai trả lời ở đó",
   "feedMacosUnheard": "Infinitary không còn biết được macOS đã có câu trả lời hay chưa",
+  "feedMemoryLimitStopped": "Infinitary đã dừng {program} trên {computer}: gần hết bộ nhớ",
   "feedMerged": "Đã gộp",
   "feedMergesOnItsOwn": "tự động gộp",
   "feedMicrophoneStopped": "Infinitary đã dừng {program}: chương trình đã cố dùng micro",
