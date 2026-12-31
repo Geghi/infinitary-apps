@@ -5,23 +5,53 @@ import type { Scenario } from "../mockProvider";
 import { calledTool } from "../providerRequest";
 
 /**
- * One crewmate that changes several of the captain's own items in their
- * workspace, and shows one note of it (docs/listing-share.md, "Offered when a
+ * Two changes a crewmate makes to several of the captain's own items in their
+ * workspace, each with one note of it (docs/listing-share.md, "Offered when a
  * change is finished"). A replay of the host's part: the same tools a panel
  * build calls, from its edits to its saved report.
  */
-export const CHANGE_ASKED = "show seconds on my clocks and in my reading desk";
-export const CHANGE_REPORT = "The clocks and the reading desk show seconds.";
-export const CHANGE_NOTE = "Your clocks and reading desk show seconds";
-/** The closing line the first mate settles the task with, which the app adds to the note. */
-export const CHANGE_SETTLED = "Seconds show on both now.";
-/** Each file it adds a line to, and that line. */
+type AskedChange = {
+  asked: string;
+  title: string;
+  /** What its note and report say it did. */
+  report: string;
+  note: string;
+  /** The line it adds to each file. */
+  added: string;
+  before: string;
+  after: string;
+  /** The closing line the first mate settles the task with, which the app adds to the note. */
+  settled: string;
+};
+export const DATE_CHANGE: AskedChange = {
+  asked: "show the date on my clocks and in my reading desk",
+  title: "Show the date",
+  report: "The clocks and the reading desk show the date.",
+  note: "Your clocks and reading desk show the date",
+  added: "// The date below the time.",
+  before: "They showed the time alone.",
+  after: "They show the date below it.",
+  settled: "The date shows on both now.",
+};
+export const SECONDS_CHANGE: AskedChange = {
+  asked: "show seconds on my clocks and in my reading desk",
+  title: "Show seconds",
+  report: "The clocks and the reading desk show seconds.",
+  note: "Your clocks and reading desk show seconds",
+  added: "// Seconds beside the minutes.",
+  before: "They stopped at the minute.",
+  after: "They show seconds now.",
+  settled: "Seconds show on both now.",
+};
+/** In the order they are asked: a turn that also recalls the first is about the second. */
+const CHANGES = [DATE_CHANGE, SECONDS_CHANGE];
+const goalOf = ({ asked }: AskedChange) => `Do what was asked: ${asked}`;
+/** Each file a change adds its line to, and the file it starts from. */
 export const CHANGED_FILES = {
   "tokyo-clock/panel.tsx": "tests/fixtures/personal-skills/tokyo-clock/panel.tsx",
   "osaka-clock/panel.tsx": "tests/fixtures/personal-skills/tokyo-clock/panel.tsx",
   "runbooks/reading-desk/reading/panel.tsx": "tests/fixtures/panel-cards/reading-list/panel.tsx",
 } as const;
-const ADDED = "\n// Seconds beside the minutes.\n";
 /** What the second share says while its crewmate works on; the first runs the Share runbook's own replay. */
 const RUNBOOK_SHARE = `Share the captain's runbook`;
 
@@ -34,7 +64,8 @@ export const changeSharedItems: Scenario =
     if (isFirstmate) {
       if (hasToolResults) return undefined;
       const reported = /reported on task ([\w-]+)/.exec(latestUserTail)?.[1];
-      if (reported && latestUserTail.includes(CHANGE_REPORT))
+      const done = CHANGES.findLast(({ report }) => latestUserTail.includes(report));
+      if (reported && done)
         return calls({
           name: "settle_task",
           args: {
@@ -42,16 +73,17 @@ export const changeSharedItems: Scenario =
             mode: "done",
             why: "finished",
             evidence: "its report saved the changed files",
-            closing_sentence: CHANGE_SETTLED,
+            closing_sentence: done.settled,
           },
         });
-      if (!latestUserTail.includes(CHANGE_ASKED)) return undefined;
+      const wanted = CHANGES.findLast(({ asked }) => latestUserTail.includes(asked));
+      if (!wanted) return undefined;
       return calls({
         name: "spawn_crewmate",
         args: {
-          title: "Show seconds",
-          goal: `Do what was asked: ${CHANGE_ASKED}`,
-          user_words: CHANGE_ASKED,
+          title: wanted.title,
+          goal: goalOf(wanted),
+          user_words: wanted.asked,
           personal_ui: true,
         },
       });
@@ -67,12 +99,13 @@ export const changeSharedItems: Scenario =
         },
       });
     }
-    if (!body.includes(CHANGE_ASKED)) return undefined;
+    const change = CHANGES.findLast((each) => body.includes(goalOf(each)));
+    if (!change) return undefined;
     if (!calledTool(body, "write"))
       return calls(
         ...Object.entries(CHANGED_FILES).map(([path, from]) => ({
           name: "write" as const,
-          args: { path, content: `${readFileSync(from, "utf8")}${ADDED}` },
+          args: { path, content: `${readFileSync(from, "utf8")}\n${change.added}\n` },
         })),
       );
     if (!calledTool(body, "lint_panel")) return calls({ name: "lint_panel", args: {} });
@@ -80,17 +113,17 @@ export const changeSharedItems: Scenario =
       return calls({
         name: "emit_card",
         args: {
-          title: CHANGE_NOTE,
+          title: change.note,
           answering: true,
           body: completionCardBody(
-            "<p>You asked for seconds on your clocks and in your reading desk.</p>",
-            `<p>${CHANGE_REPORT}</p>`,
-            "<p>They stopped at the minute.</p>",
-            "<p>They show seconds now.</p>",
+            `<p>You asked to ${change.asked}.</p>`,
+            `<p>${change.report}</p>`,
+            `<p>${change.before}</p>`,
+            `<p>${change.after}</p>`,
           ),
         },
       });
     if (!calledTool(body, "report"))
-      return calls({ name: "report", args: { text: CHANGE_REPORT } });
+      return calls({ name: "report", args: { text: change.report } });
     return { text: "done" };
   };

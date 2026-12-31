@@ -10,16 +10,16 @@ import { contributionHome } from "./homeFixtures";
 import { type LaunchedApp, launchApp, SHORT_TICK } from "./launch";
 import { resizeWindow } from "./layout";
 import { listing, standInIndex } from "./listedItems";
+import { openMine } from "./mineRows";
 import { seedPersonalWorkspace } from "./personalFixtures";
 import { heroShot, regionShot } from "./pictures";
 import { promptInput } from "./prompt";
 import { joinByLink } from "./replacedPage";
 import {
-  CHANGE_ASKED,
-  CHANGE_NOTE,
-  CHANGE_SETTLED,
   CHANGED_FILES,
   changeSharedItems,
+  DATE_CHANGE,
+  SECONDS_CHANGE,
 } from "./scenarios/changeSharedItems";
 import { cardTitles, shareItem } from "./scenarios/shareItem";
 import { startShareForge } from "./shareForge";
@@ -178,17 +178,40 @@ test("the note of a finished change offers a new version of each shared item it 
       .toEqual(["reading-desk", "tokyo-clock"]);
   });
 
-  await test.step("the note that shows the change offers each shared item, and never the unshared one", async () => {
-    await promptInput(page).fill(CHANGE_ASKED);
+  const noteOf = async ({ asked, note, settled, added }: typeof DATE_CHANGE) => {
+    await promptInput(page).fill(asked);
     await promptInput(page).press("Enter");
-    await crewCardReady(page, CHANGE_NOTE);
-    await showCard(page, CHANGE_NOTE);
+    await crewCardReady(page, note);
+    await showCard(page, note);
     // The first mate's closing line joins the note once the task settles, which draws its body again.
-    await expect(cardBody(page, CHANGE_NOTE).getByText(CHANGE_SETTLED)).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(cardBody(page, note).getByText(settled)).toBeVisible({ timeout: 30_000 });
+    for (const path of Object.keys(CHANGED_FILES)) expect(own(path)).toContain(added);
+  };
+
+  await test.step("a change kept to oneself is offered no more, and Got it starts no share", async () => {
+    await noteOf(DATE_CHANGE);
     await expect(offers(page)).toHaveCount(2, { timeout: 60_000 });
-    for (const path of Object.keys(CHANGED_FILES)) expect(own(path)).toContain("Seconds beside");
+    await runFromSearch(app, page, "settings.community");
+    await openMine(page);
+    await pressKey(
+      page.getByRole("button", {
+        name: m.communityCopyKeepNamed({ name: "Reading desk" }),
+        exact: true,
+      }),
+      "Enter",
+    );
+    await page.keyboard.press("Escape");
+    await showCard(page, DATE_CHANGE.note);
+    await expect(offer(page, RUNBOOK)).toHaveCount(0, { timeout: 30_000 });
+    await expect(share(page, PANEL)).toBeEnabled();
+    await pressKey(noteDone(page), "Enter");
+    await expect(shownCard(page, DATE_CHANGE.note)).toHaveCount(0);
+    expect(await openShares()).toEqual([]);
+  });
+
+  await test.step("the note that shows the change offers each shared item, and never the unshared one", async () => {
+    await noteOf(SECONDS_CHANGE);
+    await expect(offers(page)).toHaveCount(2, { timeout: 60_000 });
     for (const [item, name] of [
       [PANEL, "Tokyo"],
       [RUNBOOK, "Reading desk"],
@@ -203,9 +226,9 @@ test("the note of a finished change offers a new version of each shared item it 
     // The note keeps its one leaving button, and the offer added no card.
     await expect(noteDone(page)).toBeEnabled();
     expect(await page.evaluate(async () => (await window.infinitary.cards.list()).length)).toBe(1);
-    await regionShot(shownCard(page, CHANGE_NOTE), join(evidence, "after-note-offers.png"));
+    await regionShot(shownCard(page, SECONDS_CHANGE.note), join(evidence, "after-note-offers.png"));
     await heroShot(app, page, {
-      region: shownCard(page, CHANGE_NOTE),
+      region: shownCard(page, SECONDS_CHANGE.note),
       anchors: [share(page, PANEL), noteDone(page)],
       name: "offer-new-version",
       dir: evidence,
@@ -246,10 +269,10 @@ test("the note of a finished change offers a new version of each shared item it 
       { timeout: 30_000 },
     );
     await resizeWindow(view.app, view.page, { width: 1280, height: 900 });
-    await showCard(view.page, CHANGE_NOTE);
+    await showCard(view.page, SECONDS_CHANGE.note);
     await expect(offers(view.page)).toHaveCount(2, { timeout: 30_000 });
     await regionShot(
-      shownCard(view.page, CHANGE_NOTE),
+      shownCard(view.page, SECONDS_CHANGE.note),
       join(evidence, "after-note-offers-other-window.png"),
     );
     // The search presses the first offer still open, the runbook's own button the other.
@@ -271,7 +294,10 @@ test("the note of a finished change offers a new version of each shared item it 
       }
     expect((await openShares()).sort()).toEqual(["reading-desk: share", "tokyo-clock: share"]);
     await expect(noteDone(page)).toBeEnabled();
-    await regionShot(shownCard(page, CHANGE_NOTE), join(evidence, "after-note-sharing.png"));
+    await regionShot(
+      shownCard(page, SECONDS_CHANGE.note),
+      join(evidence, "after-note-sharing.png"),
+    );
   });
 
   await test.step("the share's own card asks, and nothing is on GitHub before its yes", async () => {
@@ -281,9 +307,9 @@ test("the note of a finished change offers a new version of each shared item it 
   });
 
   await test.step("Got it closes the note as it always did, and leaves the shares running", async () => {
-    await showCard(page, CHANGE_NOTE);
+    await showCard(page, SECONDS_CHANGE.note);
     await pressKey(noteDone(page), "Enter");
-    await expect(shownCard(page, CHANGE_NOTE)).toHaveCount(0);
+    await expect(shownCard(page, SECONDS_CHANGE.note)).toHaveCount(0);
     expect((await openShares()).sort()).toEqual(["reading-desk: share", "tokyo-clock: share"]);
     expect(hub.pulls).toHaveLength(0);
   });
