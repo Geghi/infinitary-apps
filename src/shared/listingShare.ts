@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type Listing, listedAddsSchema, listingSchema } from "./listings";
+import type { CopyChange } from "./sharedCopies";
 
 /**
  * Sharing a panel or runbook of the person's own from the app
@@ -96,8 +97,42 @@ export type SharedFile = {
   picture?: string;
 };
 
+/**
+ * `undone`: a version drops or takes back part of what GitHub gained; `clash`: both sides changed the same place;
+ * `behind`: only the person's own changed, and the version drops part of it.
+ */
+export type SettledHow = "undone" | "clash" | "behind";
+
+/**
+ * What a share of an item already on GitHub says of the copy it builds on
+ * (docs/listing-share.md, "A new version"): sentences and file names, never a
+ * file's lines before and after.
+ */
+export type VersionFacts = {
+  /** The newest listed version; absent when an earlier share was never listed. */
+  was?: string;
+  /** For the people who added it, as the version's CHANGES.md holds it. */
+  note?: string;
+  /** What changed in the person's own, in sentences from the task records and commit messages. */
+  changed?: string[];
+  /** What GitHub gained since the last share and this version keeps. */
+  github?: { files: string[]; changes: CopyChange[] };
+  /** Each file where this version drops or alters what one side changed, with what each side did and what it does now. */
+  settled?: { path: string; how: SettledHow; words: string }[];
+  /** The changes kept to themself: what each did, and its files. */
+  leftOut?: { words: string[]; files: string[] }[];
+  /** The public name, line or license is another one now. */
+  reworded?: true;
+};
+
 /** One item's files as the personal workspace held them: a tree in its git, and each file's hash. */
-export type CopyState = { commit: string; tree: string; files: Record<string, string> };
+export type CopyState = {
+  commit: string;
+  tree: string;
+  files: Record<string, string>;
+  /** Files a version left behind, each at an earlier state than `commit`: the commit it is still level with. */
+  behind?: Record<string, string> | undefined;
+};
 
 /**
  * A share kept on its task until the captain's click (`ForgeWriteAsk.share`).
@@ -134,6 +169,10 @@ export type ShareAskFacts = {
   files?: SharedFile[];
   /** Files of the last version this one leaves out. */
   removed?: string[];
+  /** Present when it builds on files GitHub already has. */
+  version?: VersionFacts;
+  /** The made-up answers its pictures were drawn from, as JSON, for the next version's. */
+  samples?: string;
   /** Words the app holds about the person which the crewmate named as meant to be public. */
   meantPublic?: string[];
   /** The agreement the captain's tick accepts; absent once this account accepted that version. */

@@ -84,6 +84,7 @@ export const APPLICATION_SUITES = [
   "setting-press-cards.spec.ts",
   "settings-community.spec.ts",
   "share-from-app.spec.ts",
+  "share-new-version.spec.ts",
   "shared-copies.spec.ts",
   "task-browser-drawn-typed.spec.ts",
   "task-browser-reach.spec.ts",
