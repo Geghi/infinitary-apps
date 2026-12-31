@@ -338,6 +338,7 @@ export const DESKTOP_SUITES = [
   "silence-guard.spec.ts",
   "slack-events-hold.spec.ts",
   "source-update.spec.ts",
+  "spent-account-stops-crew.spec.ts",
   "standby-copy.spec.ts",
   "standby-peers.spec.ts",
   "standby-secrets.spec.ts",

@@ -111798,6 +111798,10 @@
                             "refused"
                           ]
                         },
+                        "paused": {
+                          "type": "boolean",
+                          "const": true
+                        },
                         "provider": {
                           "type": "string"
                         },
@@ -114607,6 +114611,10 @@
                       "refused"
                     ]
                   },
+                  "paused": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "provider": {
                     "type": "string"
                   },
@@ -117323,6 +117331,10 @@
                             "refused"
                           ]
                         },
+                        "paused": {
+                          "type": "boolean",
+                          "const": true
+                        },
                         "provider": {
                           "type": "string"
                         },
@@ -120011,6 +120023,10 @@
                             "no_headroom",
                             "refused"
                           ]
+                        },
+                        "paused": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "provider": {
                           "type": "string"
@@ -133891,6 +133907,10 @@
                         "refused"
                       ]
                     },
+                    "paused": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "provider": {
                       "type": "string"
                     },
@@ -136628,6 +136648,10 @@
                         "no_headroom",
                         "refused"
                       ]
+                    },
+                    "paused": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "provider": {
                       "type": "string"
@@ -139368,6 +139392,10 @@
                             "no_headroom",
                             "refused"
                           ]
+                        },
+                        "paused": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "provider": {
                           "type": "string"
@@ -210903,6 +210931,10 @@
                                             "refused"
                                           ]
                                         },
+                                        "paused": {
+                                          "type": "boolean",
+                                          "const": true
+                                        },
                                         "provider": {
                                           "type": "string"
                                         },
@@ -218699,6 +218731,10 @@
                           "refused"
                         ]
                       },
+                      "paused": {
+                        "type": "boolean",
+                        "const": true
+                      },
                       "provider": {
                         "type": "string"
                       },
@@ -224178,6 +224214,10 @@
                             "refused"
                           ]
                         },
+                        "paused": {
+                          "type": "boolean",
+                          "const": true
+                        },
                         "provider": {
                           "type": "string"
                         },
@@ -226937,6 +226977,10 @@
                             "no_headroom",
                             "refused"
                           ]
+                        },
+                        "paused": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "provider": {
                           "type": "string"
