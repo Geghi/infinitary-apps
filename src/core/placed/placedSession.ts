@@ -633,7 +633,7 @@ export class PlacedSession implements ModelSession {
    * carried-on turn is read only from a row no event taken here has passed
    * (`current`), since its end has no turn number to compare.
    */
-  adopt(entry: Pick<PlacedRosterTask, "state" | "running">, current: boolean): void {
+  adopt(entry: Partial<PlacedRosterTask>, current: boolean): void {
     if (entry.state) this.hold(entry.state);
     const running = entry.running;
     if (!running) {
