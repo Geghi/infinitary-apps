@@ -642,9 +642,11 @@ and reads a submission only as data (`tests/registry-workflow.test.ts`).
    in pixels and bytes,
    to reach the model unchanged,
    at most 20 of them (`scripts/registry/pictures.mjs`);
-   a panel's preview that breaks a rule below refuses the version, and a panel with none passes.
+   a first panel listing or a new panel version needs both previews, and either preview breaking a rule below refuses the version.
+   If either is missing, the check tells the author to update Infinitary and share again; v0.8.24 is the first stable release whose Share takes both pictures.
+   Already-listed versions stay listed without previews, and runbooks do not need them.
    It also counts what the item holds, for `details.json`.
-   A take-back lists nothing new, so it goes from here to the merge.
+   A take-back lists nothing new, so it needs no pictures and goes from here to the merge.
 2. **Count**: at most 3 reviews an author and 60 in all start in a day, counted one at a time from the registry's own comments; a later one waits.
 3. **Review**:
    Claude Opus 5.5 through Claude Code with no tools and no other model,
