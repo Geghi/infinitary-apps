@@ -36,8 +36,8 @@ What a host said is free text, where a password can hold a quote or a slash, so 
   The word index beside the record is made again from the cleaned record (`docs/saved-data/task-search-index.md`).
   A start makes the rewrite on the database thread before anything reads a project (`openDatabaseForStart`), and on the main thread when that thread fails.
   That start then writes the record's file anew from its rows, since SQLite leaves the bytes of a row rewritten or removed in the file.
-  It takes about 5 s for a record of 500 MB, once, and needs room on the disk for the file twice over.
-  A settings row saved with the rewrite says the file is still due, so a start that stops first, or a disk with no room, leaves it to the next.
+  It takes about 5 s for a record of 500 MB, once, and only starts where the disk has room for the file twice over.
+  A settings row saved with the rewrite says the file is still due, so a start that stops first, or a disk short of room, leaves it to the next.
 
 No database migration or saved-data format revision is needed: an older build reads the address as any other.
 

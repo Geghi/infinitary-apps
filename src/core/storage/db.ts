@@ -7,6 +7,7 @@ import {
   repairMovedTaskFolders,
   repairMovedTaskFoldersOffThread,
 } from "../folderMove/taskFolders";
+import type { FreeBytes } from "../homeMove/space";
 import {
   addCardAfterMerge,
   addCardAnswerer,
@@ -258,15 +259,19 @@ export function openCheckedDatabase(
  * `openCheckedDatabase` for the first mate's start, whose window and phone
  * wait on this thread: the optional query indexes are built once the core
  * runs, and a moved home's task folders and the record's saved addresses are
- * repaired on the database thread, before the caller can read a task.
+ * repaired on the database thread, before the caller can read a task. `free`
+ * reads the room on a disk, unless a test stands in one of known room.
  */
-export async function openDatabaseForStart(userDataDir: string): Promise<AppDatabase> {
+export async function openDatabaseForStart(
+  userDataDir: string,
+  free?: FreeBytes,
+): Promise<AppDatabase> {
   const db = openCheckedDatabase(userDataDir, undefined, {
     deferQueryIndexes: true,
     deferRepairs: true,
   });
   await repairMovedTaskFoldersOffThread(userDataDir, db);
-  await cleanSavedAddressesOffThread(db);
+  await cleanSavedAddressesOffThread(db, free);
   return db;
 }
 

@@ -1,5 +1,7 @@
+import { dirname } from "node:path";
 import { withoutSignIn } from "@shared/forge";
 import type Database from "better-sqlite3";
+import { type FreeBytes, statfsFree } from "../homeMove/space";
 import { escapeCardText } from "../orchestrator/cardText";
 import { type SqliteStatement, sqliteThread } from "./sqliteThread";
 import { markTaskSearchForRemake } from "./taskSearchFile";
@@ -150,9 +152,13 @@ export function cleanSavedAddresses(db: Database.Database): void {
  * Cleans the record on the database thread, for a start: it reads every row
  * once for each sign-in found, then writes the file anew. Nothing may read a
  * project until it answers. A thread that fails keeps none of the rows'
- * rewrite, and they are then cleaned here.
+ * rewrite, and they are then cleaned here. A disk short of room keeps the old
+ * file until a later start: `free` reads that room.
  */
-export async function cleanSavedAddressesOffThread(db: Database.Database): Promise<void> {
+export async function cleanSavedAddressesOffThread(
+  db: Database.Database,
+  free: FreeBytes = statfsFree,
+): Promise<void> {
   const statements = cleaning(db);
   const thread = sqliteThread();
   if (statements.length > 0) {
@@ -172,6 +178,11 @@ export async function cleanSavedAddressesOffThread(db: Database.Database): Promi
   // i18n-exempt: SQL, never shown to a person
   if (!db.prepare("SELECT 1 FROM settings WHERE key = ?").get(FILE_DUE)) return;
   try {
+    const bytes =
+      Number(db.pragma("page_count", { simple: true })) *
+      Number(db.pragma("page_size", { simple: true }));
+    // A log that filled the disk would keep that length, and leave the app no room, until it starts over.
+    if (free(dirname(db.name)) < 2 * bytes) throw new Error("its disk is short of room");
     await thread.writeAnew(db.name);
     // i18n-exempt: SQL, never shown to a person
     db.prepare("DELETE FROM settings WHERE key = ?").run(FILE_DUE);

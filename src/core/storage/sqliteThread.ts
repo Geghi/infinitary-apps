@@ -55,7 +55,8 @@ export type SqliteThread = {
    * Writes a database's file anew from its rows alone: SQLite otherwise leaves
    * the bytes of a row rewritten or removed in it until something needs their
    * room. No other connection may write meanwhile. It needs room on the disk
-   * for the file twice over; without it, it fails and the file stays as it was.
+   * for the file twice over, which its caller looks at first: a write that
+   * runs out leaves the file as it was, and a log that long beside it.
    */
   writeAnew(path: string): Promise<void>;
   /** A look at a file (`SessionFileLook`), read on the thread. */

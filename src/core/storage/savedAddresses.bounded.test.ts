@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type Database from "better-sqlite3";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -340,18 +340,22 @@ describe("opening a record that names a project's address with a sign-in", () =>
     expect(words().includes(token.slice(3))).toBe(false);
   });
 
-  it("leaves none in its file at the next start when a disk had no room to write it anew", async () => {
+  it.each([
+    ["a disk with room for it once but not twice", 1.5, undefined],
+    ["a write that failed", 3, "disk I/O error"],
+  ])("leaves none in its file at the next start after %s", async (_why, times, failure) => {
     const home = homeWithSignIns();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(sqliteThread(), "writeAnew").mockRejectedValueOnce(
-      new Error("database or disk is full"),
-    );
-    for (const left of [true, false]) {
-      const db = await openDatabaseForStart(home);
+    if (failure) vi.spyOn(sqliteThread(), "writeAnew").mockRejectedValueOnce(new Error(failure));
+    const keepsKey = async (copies: number) => {
+      const room = () => copies * statSync(join(home, "firstmate.db")).size;
+      const db = await openDatabaseForStart(home, room);
       expect(readHome(db)).toEqual(CLEAN);
       db.close();
-      expect(bytesOf(home).includes(KEY)).toBe(left);
-    }
+      return bytesOf(home).includes(KEY);
+    };
+    expect(await keepsKey(times)).toBe(true);
+    expect(await keepsKey(3)).toBe(false);
   });
 
   it("cleans it at a start whose database thread fails", async () => {
