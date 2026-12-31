@@ -10,7 +10,7 @@ import { textDirection } from "@shared/i18n/languages";
 import { CATALOG_LANGUAGES } from "@shared/i18n/messages.generated";
 import {
   afterEvent,
-  type OpeningEvent,
+  type OpeningHappening,
   type OpeningState,
   openingAt,
   openingView,
@@ -119,8 +119,8 @@ class OpeningScreen {
     document.documentElement.dataset.opening = "";
   }
 
-  private feed(event: OpeningEvent extends infer E ? Omit<E, "at"> : never): void {
-    this.state = afterEvent(this.state, { ...event, at: Date.now() } as OpeningEvent);
+  private feed(event: OpeningHappening): void {
+    this.state = afterEvent(this.state, { ...event, at: Date.now() });
     if (this.state.startsOver === "now") {
       clearInterval(this.timer);
       location.reload();

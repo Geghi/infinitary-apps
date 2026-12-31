@@ -13,7 +13,8 @@ export const TRYING_MS = 3_000;
 /** A longer gap between two events is a page that slept or was busy, not a computer that kept silent. */
 export const SLEPT_AFTER_MS = 2_000;
 
-export type OpeningEvent = { at: number } & (
+export type OpeningEvent = OpeningHappening & { at: number };
+export type OpeningHappening =
   | { t: "tick" }
   | { t: "arrived"; path: string }
   | { t: "failed" }
@@ -28,8 +29,7 @@ export type OpeningEvent = { at: number } & (
   | { t: "says"; words: string | null }
   | { t: "asks" }
   | { t: "ends"; words: string }
-  | { t: "readable" }
-);
+  | { t: "readable" };
 
 export type OpeningState = {
   readonly openedAt: number;

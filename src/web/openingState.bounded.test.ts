@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   afterEvent,
-  type OpeningEvent,
+  type OpeningHappening,
   type OpeningState,
   openingAt,
   openingView,
@@ -24,22 +24,22 @@ const FILES = new Map([
   ["/assets/index.js", 1_300_000],
 ]);
 
-type Step = Omit<OpeningEvent, "at"> | { t: "wait" } | { t: "sleep" };
+type Step = OpeningHappening | { t: "wait" } | { t: "sleep" };
 const STEPS: readonly Step[] = [
-  { t: "arrived", path: "/web/bridge.js" } as Step,
-  { t: "arrived", path: "/assets/index.js" } as Step,
+  { t: "arrived", path: "/web/bridge.js" },
+  { t: "arrived", path: "/assets/index.js" },
   { t: "failed" },
-  { t: "contact", contact: "reaching" } as Step,
-  { t: "contact", contact: "in-reach" } as Step,
+  { t: "contact", contact: "reaching" },
+  { t: "contact", contact: "in-reach" },
   { t: "control-off" },
   { t: "offline" },
   { t: "online" },
   { t: "heard" },
   { t: "missed" },
   { t: "pressed" },
-  { t: "says", words: "Pairing this browser…" } as Step,
+  { t: "says", words: "Pairing this browser…" },
   { t: "asks" },
-  { t: "ends", words: "This browser is not paired." } as Step,
+  { t: "ends", words: "This browser is not paired." },
   { t: "readable" },
   /** Four seconds pass with the page awake. */
   { t: "wait" },
@@ -61,7 +61,7 @@ type Expected = {
 
 function run(state: OpeningState, step: Step): OpeningState {
   if (step.t === "sleep") return afterEvent(state, { t: "tick", at: state.now + 60_000 });
-  if (step.t !== "wait") return afterEvent(state, { ...step, at: state.now + 1 } as OpeningEvent);
+  if (step.t !== "wait") return afterEvent(state, { ...step, at: state.now + 1 });
   let next = state;
   for (let second = 0; second < 4; second++)
     next = afterEvent(next, { t: "tick", at: next.now + 1_000 });
@@ -76,10 +76,12 @@ function expectedAfter(before: Expected, step: Step, path: readonly Step[]): Exp
     asks: step.t === "asks" || (before.asks && step.t !== "says"),
     controlOff:
       step.t === "control-off" ||
-      (before.controlOff && !("contact" in step && step.contact === "in-reach")),
-    arrived: STEPS.slice(0, 2)
-      .filter((file) => [...path, step].includes(file))
-      .reduce((sum, file) => sum + (FILES.get((file as { path: string }).path) ?? 0), 0),
+      (before.controlOff && !(step.t === "contact" && step.contact === "in-reach")),
+    arrived: [...FILES]
+      .filter(([file]) =>
+        [...path, step].some((past) => past.t === "arrived" && past.path === file),
+      )
+      .reduce((sum, [, bytes]) => sum + bytes, 0),
     failed: before.failed || step.t === "failed",
     quiet: quietly ? before.quiet + (step.t === "wait" ? 4_000 : 0) : 0,
   };
@@ -107,13 +109,7 @@ function wrong(state: OpeningState, is: Expected, last: Step, wasLost: boolean):
   const lost = isLost(state);
   if (is.quiet >= 10_000 && !is.controlOff && !lost) return "ten silent seconds go unsaid";
   if (is.failed && !lost) return "a part that did not arrive goes unsaid";
-  if (
-    last.t === "contact" &&
-    "contact" in last &&
-    last.contact === "in-reach" &&
-    !is.failed &&
-    lost
-  )
+  if (last.t === "contact" && last.contact === "in-reach" && !is.failed && lost)
     return "a computer that answered is still out of reach";
   if (last.t === "sleep" && lost && !wasLost)
     return "a page that slept calls the computer out of reach";
@@ -159,7 +155,7 @@ describe("the opening screen", () => {
     expect(startsOver({ t: "failed" }, { t: "missed" }, { t: "heard" })).toBe("now");
     expect(startsOver({ t: "pressed" }, { t: "heard" })).toBe("now");
     // The link's code is gone from the address by then, so a fresh page could not pair.
-    const pairing = { t: "says", words: "Pairing this browser…" } as Step;
+    const pairing: Step = { t: "says", words: "Pairing this browser…" };
     expect(startsOver(pairing, { t: "pressed" }, { t: "heard" })).toBe("no");
   });
 });
