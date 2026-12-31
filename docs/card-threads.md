@@ -428,6 +428,7 @@ Nothing reads anyone's words.
   `paused` when the person paused it,
   the provider,
   a spent allowance's reset,
+  the person's own spending budget when that is what is spent,
   and the model a hold for usage credits stands on),
   so the line names the way back (`docs/quota.md`,
   "Typed cut-offs" and "An account that takes no turn"):

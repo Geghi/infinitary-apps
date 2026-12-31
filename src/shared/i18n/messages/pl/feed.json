@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "Praca załogi na {account} czeka: budżet {budget} jest wyczerpany. Ruszy dalej, gdy budżet się odnowi albo zwiększysz go w Ustawieniach.",
   "feedAccountPausedCrewWaits": "Praca załogi na {account} czeka, bo to konto jest wstrzymane.",
   "feedAccountSpentCrewWaits": "Praca załogi na {account} czeka, aż limit się odnowi.",
   "feedAddListingMoved": "Nie udało się dodać „{title}”: wersji pokazanej na karcie nie ma już w sekcji Społeczność.",

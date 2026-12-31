@@ -351,7 +351,8 @@ Leg es im Menü des Kontos mit **Ausgabenbudget** fest, über die Schaltfläche 
 Ein Tag beginnt um Mitternacht, eine Woche am Montag und ein Monat am 1., in der Zeit des Computers, auf dem dein erster Offizier lebt.
 Infinitary zählt anhand des Preises jedes Modells, was das Konto in diesem Zeitraum ausgegeben hat, auf jedem deiner Computer, und deine Crew gewichtet das Konto so, wie sie das Kontingent eines Abos gewichtet.
 Solange die Ausgaben hinter einem gleichmäßigen Tempo bis zum Ende des Zeitraums liegen, nutzt die Crew das Konto mehr; sobald sie voraus sind, nutzt die Crew zuerst andere Konten.
-Ist das Budget aufgebraucht, pausiert das Konto, bis der nächste Tag, die nächste Woche oder der nächste Monat beginnt.
+Die Antwort, die das Budget aufbraucht, hält das Konto an: Ein Crewmitglied, das damit arbeitet, hält am nächsten sicheren Punkt an, und seine Arbeit wartet, bis der nächste Tag, die nächste Woche oder der nächste Monat beginnt oder bis du das Budget erhöhst oder entfernst.
+Dein erster Offizier beendet die Antwort, die er gerade gibt; danach nennt eine Karte das Budget und bietet an, es zu erhöhen.
 Bei zwei oder mehr Konten von OpenRouter oder Amazon Bedrock gib jedem ein Budget: Bis jedes eines hat, werden alle gewichtet wie ohne Budget.
 Eine eigene API braucht zuerst bei jedem Modell einen Preis oder **Kostenlos**, und bei einer eigenen API, deren Modelle alle **Kostenlos** sind, gibt es nichts zu zählen.
 Hatten Antworten keinen Preis oder keine Token-Zahlen, sagt die Zeile, dass ihr Betrag mindestens das Gezeigte ist; gibt es noch keine Antwort mit Preis, wird das Konto gewichtet wie ohne Budget.

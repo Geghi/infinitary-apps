@@ -1419,7 +1419,18 @@ A cut-off is a designed path, never a retry into a wall (the owner's rider on W1
 Every class reaches the seat through the one admission ladder, the same for a Pi seat and a Claude seat (the owner's Q5 a), and every move asks (answer 1): nothing moves or retries until the captain clicks.
 
 - **The class is a typed fact.**
-  `Flagship.pause(accountId)` reads the account the vault holds - gone or paused is `unavailable`; a standing refusal is `refused`, read before the connection, since signing in again does not clear it; a proven sign-out or a standing `signed_out` cut-off is `signed_out`; a missing or outdated client is `client`; a standing spent allowance (with its reset) or a zero reading is `no_headroom`, except a zero reading on an account that keeps going on credits (`docs/quota.md` "Keep going on credits") or one the captain tried past its reading (`AccountRecord.goesByAnswers`); a hold on the first mate's own model (`docs/quota.md`, "A hold on one model") is `no_headroom` naming that model - and `undefined` when it can serve.
+  `Flagship.pause(accountId)` reads the account the vault holds - gone or paused is `unavailable`;
+  a standing refusal is `refused`,
+  read before the connection,
+  since signing in again does not clear it;
+  a proven sign-out or a standing `signed_out` cut-off is `signed_out`;
+  a missing or outdated client is `client`;
+  a standing spent allowance (with its reset,
+  and the spending budget when that is what is spent) or a zero reading is `no_headroom`,
+  except a zero reading on an account that keeps going on credits (`docs/quota.md` "Keep going on credits") or one the captain tried past its reading (`AccountRecord.goesByAnswers`),
+  neither of which passes a spent budget;
+  a hold on the first mate's own model (`docs/quota.md`,
+  "A hold on one model") is `no_headroom` naming that model - and `undefined` when it can serve.
   A seat turn's typed cut-off is recorded on its account first (S7's `noteCutOff`), so the next read already sees it; nothing reads the client's words.
 - **The ladder at an idle boundary** (`FirstmateSeat.admitTurn`): rung 1 rebinds to a sibling of the same provider that can serve (a feed line, the system working); otherwise the seat pauses.
   A seat that serves on credits takes rung 1 too when a sibling still has included allowance, since credits come after every included allowance.

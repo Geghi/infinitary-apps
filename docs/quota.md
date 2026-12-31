@@ -261,7 +261,13 @@ The home turns the period's estimated spend into a reading in an allowance reade
   A budget counts only priced replies, so a custom connection needs a price or Free on every model before it takes one (`budgetCounts`): the sheet and the Edit form name each model with neither and save nothing, and `HomeQuota.setBudget` refuses the same.
   A connection whose models are all Free has nothing to count and takes no budget; it stays after subscriptions, as a model no allowance is read for (`docs/routing.md`).
 - **The reading** (`budgetRow` in `src/core/quota/budgetRows.ts`, `budgetReading`).
-  Each allowance refresh reads the period's records from its start to now: a month budget through the month line's own read, which adds only the records written since the last refresh (`UsageStore.monthlySpend`, `docs/usage.md`, "A pay-per-use account's month"), and a day or week budget through the same sum over its period (`UsageStore.spendBetween`), adding the records booked under the account's copies on computers that run work, so one budget counts the connection's turns on every computer.
+  Each read takes the period's records from its start to now,
+  through the month line's own read (`UsageStore.monthlySpend`,
+  and `spendBetween` for a day or a week;
+  `docs/usage.md`,
+  "A pay-per-use account's month"),
+  which adds only the records written since the last one.
+  It adds the records booked under the account's copies on computers that run work, so one budget counts the connection's turns on every computer.
   The row is `ok`, measured now, with one window `budget` that bounds the whole account: left is the budget less the spend as a percent, from 100 down to 0, resetting at the period's end, and its `budget` field carries the amount, the period, the spend and whether it is `partial`.
   Missing spend is never zero.
   A period with records none of which is priced gives no reading, so the account ranks as one no allowance is read for; records with no price or no token counts beside priced ones keep the sum a lower bound, and the row says so.
@@ -269,16 +275,63 @@ The home turns the period's estimated spend into a reading in an allowance reade
 - **Routing.**
   With a reading, the account's models join the home's quota catalog as a reader's do (`readerCustomModels`, `allowanceRowProviderOf`), and routing weighs them as measured: behind an even pace to the period's end they rank ahead, past it they yield (`docs/routing.md`, "Models no allowance is read for").
   OpenRouter and Amazon Bedrock list each model once for all of a provider's accounts, so their models are measured only while every enabled account of the provider on the home has a budget reading (`payPerUseAccounts` in `buildModelsCatalog`); until then an account without one ranks exactly as one no allowance is read for.
-  At nothing left, the home records `no_headroom` on the account until the period's end, held as any spent allowance is ("The cut-off on the account"); a later reading with more left ends it (`AccountVault.noteReading`), and a Save that raises or removes the budget ends a hold the old budget set at once (`AccountVault.setBudget`), since a removed budget gives no reading.
   A copy of a home connection on a computer that runs work is routed there by the home's budget row, laid on the copy where that computer reads no row of its own (`withBudgetRows`, through `DeviceSignIns`' and Automatic placement's `laid`).
-  A spent budget lays the home's own hold, with the moment it began, on the copy's account there until the period's end (`withBudgetRows`), since work placed there reads the copy's cut-off, so a task there waits or stops at a safe point as one on the home does, and the first mate hears of the hold once.
+  A spent budget lays the home's own hold,
+  with the moment it began,
+  on the copy's account there until the period's end,
+  whether or not the home's row has been read since a Save (`withBudgetRows`),
+  since work placed there reads the copy's cut-off,
+  so a task there waits or stops at a safe point as one on the home does,
+  and the first mate hears of the hold once.
+- **When it is compared.**
+  One comparison (`compareBudgets` in `homeQuota.ts`) runs as each reply's cost is recorded,
+  the first mate's and every crewmate's (`HomeQuota.noteSpend`,
+  which the usage ledger's owner calls),
+  at each allowance refresh,
+  as a budget is saved,
+  and as any other hold on the account ends,
+  since an account holds one cut-off at a time and a lost sign-in takes the place of its budget's.
+  A reply's cost is known only once the reply ends, so the reply that spends the budget, and any other request already sent on the account by then, still counts past it.
+- **The hold.**
+  At nothing left, the home records `no_headroom` on the account until the period's end, with the budget that set it (`CutOff.budget`).
+  It stops the account's work as "An account that takes no turn" says: a running crewmate stops at its next safe point and carries on once the hold ends, and the first mate finishes its running turn.
+  Only the period's end, an allowance reader added to the connection, or a Save that raises or removes the budget or changes its period (`AccountVault.setBudget`), ends it.
+  A reading with more left does not:
+  spend only grows within a period,
+  so a lower sum is one that misses replies,
+  such as those of a computer out of reach since the app started.
+  A provider's own refusal,
+  a replaced key,
+  credits and Keep going on credits do not,
+  and neither does Try again (`AccountVault.tryPastSpent`):
+  no provider refuses a request for the person's own budget,
+  so nothing would stop the spending again.
+- **What the hold says.**
+  The first mate's pause card names the account,
+  the budget's amount and its reset,
+  and offers Raise the budget,
+  which opens the account's budget sheet (`budgetSheetItem`),
+  and Wait for the reset,
+  with a move to another provider beside them when one can serve.
+  The Activity line,
+  the waiting line under a crewmate's card,
+  the task's own waits,
+  the line of a task that moved off the account or waits on another computer's,
+  and the first mate's own notice name the budget the same way.
+  Each saved budget stands on the record with its amount and period, and only a removed one as removed (`accountTrail`).
 - **A reader wins.**
   A custom connection with an allowance reader takes no budget: its reader's reading is its row, and a saved budget waits unused until the reader is removed.
 - **Where it shows.**
   The row and the connection's block draw the budget's window and say what it spent of the amount this period, with partial words when it is a lower bound, or that no priced reply counts yet (`BudgetLine`).
   Why this model names the budget beside the candidate it read (`ModelChoice` candidates' `budget`), and the spent-start card says which provider's budget is used up and when it resets (`SpentAllowance.budgets`, `docs/routing.md`, "A start a spent allowance stops").
 - **Tests.**
-  `budget.bounded.test.ts` checks every combination of records, priced, unpriced and uncounted counts up to a bound and every day across two years in five time zones for each period; `budgetRows.test.ts` and `homeQuota.budget.integration.test.ts` check the row, its copies and the hold.
+  `budget.bounded.test.ts` checks every combination of records,
+  priced,
+  unpriced and uncounted counts up to a bound and every day across two years in five time zones for each period;
+  `budgetHold.bounded.test.ts` checks that the account is held exactly while its budget is spent,
+  over every order of up to three events;
+  `budgetRows.test.ts` and `homeQuota.budget.integration.test.ts` check the row,
+  its copies and the hold a recorded reply sets.
 
 ## Typed cut-offs
 
@@ -560,20 +613,27 @@ The row's menu offers it, and the provider's own limit is the only cap: Infinita
 
 ### An account that takes no turn
 
-A crewmate starts no turn on an account that is paused, or whose allowance is used up while Keep going on credits is off, and a turn already running there stops at its next safe point.
+A crewmate starts no turn on an account that is paused,
+whose spending budget is spent,
+or whose allowance is used up while Keep going on credits is off,
+and a turn already running there stops at its next safe point.
 Without it the provider keeps answering on the person's paid credits, since no request is refused.
 
 - **One rule.**
   `accountStop` (`src/core/quota/accountStops.ts`) answers with why an account takes no turn:
   `paused`,
   or `no_headroom` with its reset,
-  for the whole account or for one model whose own limit is used up while the account's others go on.
-  The first mate's seat reads it (`Flagship.pause`), and crew work reads it through `crewAccountStop`, which an account whose switch is on never meets: only its provider's refusal stops that one.
+  for the whole account or for one model whose own limit is used up while the account's others go on, and with the `budget` when the person's own is what is spent ("A spending budget").
+  The first mate's seat reads it (`Flagship.pause`),
+  and crew work reads it through `crewAccountStop`,
+  which an account whose switch is on meets only for a spent budget:
+  otherwise only its provider's refusal stops that one.
   Each cause is a class of its own, so another cause adds its class, its words where a hold is named, and what ends it.
 - **It is read, never saved.**
   The hold follows the account's switches and its newest reading, so it ends at the reset, when the switch goes on, when the pause ends, or when a reading shows room.
   A used-up window counts until its own reset even when the reading has gone stale, so a failed read ends nothing, and a window whose reset has passed counts no more.
   The captain's Try again on the first mate's card (`tryPastSpent`) lifts the reading for the first mate alone: crew work still waits, and the switch is how it goes on.
+  A spent budget is the one cause saved as well, as the hold its last reply set, so it stops the account before the next reading lands.
 - **The lane and the running turn.**
   The lane is held as for a typed cut-off (`AccountHolds.heldBy`; `docs/inbox.md`, "A lane on a withheld account").
   A running turn is asked for its safe stop,

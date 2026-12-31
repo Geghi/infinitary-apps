@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "{account} での乗組員の作業は待機中です。予算（{budget}）を使い切りました。予算がリセットされるか、設定で引き上げると再開します。",
   "feedAccountPausedCrewWaits": "{account} は一時停止中のため、乗組員の作業が待っています。",
   "feedAccountSpentCrewWaits": "{account} での乗組員の作業は、利用枠のリセットを待っています。",
   "feedAddListingMoved": "「{title}」を追加できませんでした：カードに表示されたバージョンは、もうコミュニティに掲載されていません。",

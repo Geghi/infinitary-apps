@@ -1,3 +1,4 @@
+import type { AccountBudget } from "./budget";
 import type { GatewayRefusal } from "./claudeAccess";
 import { BEDROCK_SIGN_IN, OPENCODE_GO_PROVIDER_ID } from "./providers";
 
@@ -196,6 +197,8 @@ export type CutOffClass = (typeof CUT_OFF_CLASSES)[number];
  * `creditsState` rides a `no_headroom` whose refusal also said what the
  * credits past the allowance are (OpenCode Go's), for a provider whose
  * allowance reading never does.
+ * `budget` rides a `no_headroom` the person's own spending budget set, never
+ * their provider: only a raised or removed budget or its period's end ends it.
  */
 export type CutOff = {
   class: CutOffClass;
@@ -205,6 +208,7 @@ export type CutOff = {
   credits?: true;
   creditsState?: CreditsRefusedState;
   gateway?: GatewayRefusal;
+  budget?: AccountBudget;
 };
 
 /** Bedrock's named refusal, never its HTTP status or message. */

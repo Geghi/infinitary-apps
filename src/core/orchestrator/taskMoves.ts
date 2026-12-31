@@ -1,3 +1,4 @@
+import { budgetPart } from "@shared/budgetWords";
 import { englishOf, type Said, type SaidPart, said, saidLine, saidPart } from "@shared/i18n/said";
 import type { LeftoversReport } from "@shared/leftoverPrograms";
 import { namesOffering, offeringKey, parseOfferingKey, type Slot } from "@shared/modelSlots";
@@ -681,11 +682,13 @@ export class TaskMoves {
     handle: string,
     level: Slot,
   ): { refused: string; said: Said } {
-    const reset = this.host.spentHold(taskId)?.resetsAt;
+    const held = this.host.spentHold(taskId);
+    const reset = held?.resetsAt;
+    const budget = held?.budget;
     // i18n-exempt: the first mate's tool answer, which stays English; Activity shows `said` (docs/i18n.md, "What stays English")
     const when =
       reset !== undefined
-        ? `its allowance resets at ${formatServedLocalTime(reset)}`
+        ? `${budget ? `the captain's spending budget of ${englishOf(budgetPart(budget))} on its account` : "its allowance"} resets at ${formatServedLocalTime(reset)}`
         : "its allowance's reset is not known";
     const task = handle;
     return {
@@ -693,11 +696,12 @@ export class TaskMoves {
       refused: `No model for ${level} work can take ${handle} now, so it stays where it runs and ${when}.`,
       said:
         reset !== undefined
-          ? said("crewmateCarryOnWaitsReset", {
+          ? said(budget ? "crewmateCarryOnWaitsBudget" : "crewmateCarryOnWaitsReset", {
               level: slotPart(level),
               task,
               // A weekly or monthly reset names its day, so it never reads as today's.
               time: resetWhen(reset, this.host.now()),
+              ...(budget ? { budget: budgetPart(budget) } : {}),
             })
           : said("crewmateCarryOnWaitsResetUnknown", { level: slotPart(level), task }),
     };

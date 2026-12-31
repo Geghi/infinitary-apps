@@ -257,8 +257,9 @@ const isolatedUnit = [
   // Both mock the allowance HTTP client (`src/core/quota/http`).
   "src/core/orchestrator/firstmateSpentAttempt.test.ts",
   "src/core/quota/homeQuota.test.ts",
-  // It imports customApiAccountsFixture.ts (see the customApi files below).
+  // Both import customApiAccountsFixture.ts (see the customApi files below).
   "src/core/quota/homeQuota.budget.integration.test.ts",
+  "src/core/quota/budgetHold.bounded.test.ts",
   // It counts card bodies read through a module mock of the card words reader (INF-3909).
   "src/core/tasks/taskTimeline.test.ts",
   "src/core/pi/accountVault.test.ts",
