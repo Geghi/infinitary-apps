@@ -15,6 +15,7 @@ import {
   nextPagePath,
   parseApiRequest,
 } from "../../api";
+import { keptAnswers } from "../../callOwners";
 import { FirstReads } from "../../firstReads";
 import {
   type Forge,
@@ -34,6 +35,7 @@ import {
   ForgeWriteError,
   isFullCommitId,
   isSignInForgeFailure,
+  type KeptAnswers,
   type MergeAnswer,
   type ProjectReading,
   SEND_DRAFT_OPERATION,
@@ -68,6 +70,13 @@ import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
 import { REVIEW_QUERY, reviewOfAnswer } from "./reviews";
 import { GitHubRunCalls } from "./runCalls";
 import { readTeamQueueLeftovers } from "./teamQueueFiles";
+import {
+  GitHubWaitingAnswers,
+  GitHubWaitingPulls,
+  keepsChange,
+  keepsChecks,
+  keepsPull,
+} from "./waitingPulls";
 import { GitHubWatchFacts, GitHubWatchReads } from "./watchReads";
 import { GitHubWorkflows } from "./workflows";
 
@@ -147,6 +156,8 @@ export type GitHubForgeOptions = {
   sleep?: (ms: number) => Promise<void>;
   /** What the batched watch reads keep of each run's attempt; absent, this client keeps its own. */
   watchFacts?: GitHubWatchFacts;
+  /** The waiting pull requests' last answers; absent, this client keeps its own. */
+  waitingAnswers?: GitHubWaitingAnswers;
   /** When the app first read each pull request version; absent, this client keeps its own. */
   firstReads?: FirstReads;
 };
@@ -172,6 +183,7 @@ export class GitHubForge implements Forge {
   private readonly downloads: GitHubDownloads;
   private readonly uploads: GitHubReleaseUploads;
   private readonly watchFacts: GitHubWatchFacts;
+  private readonly waitingAnswers: GitHubWaitingAnswers;
   private readonly runCalls: GitHubRunCalls;
   private readonly firstReads: FirstReads;
   private readonly merges: GitHubMerges;
@@ -198,6 +210,7 @@ export class GitHubForge implements Forge {
     this.base = (options.apiBaseUrl ?? GITHUB_API_URL).replace(/\/+$/, "");
     this.fetcher = options.fetch ?? fetch;
     this.watchFacts = options.watchFacts ?? new GitHubWatchFacts();
+    this.waitingAnswers = options.waitingAnswers ?? new GitHubWaitingAnswers();
     this.firstReads = options.firstReads ?? new FirstReads();
     const wire = {
       base: this.base,
@@ -419,7 +432,7 @@ export class GitHubForge implements Forge {
     return changeOf(JSON.parse(answer.body) as PullJson, input.branch);
   }
 
-  private checkReads(change: ForgeChange): GitHubChecks {
+  private checkReads(change: Pick<ForgeChange, "headRepo">): GitHubChecks {
     return new GitHubChecks({
       place: this.place,
       repoPath: this.repoPath(),
@@ -434,8 +447,41 @@ export class GitHubForge implements Forge {
     });
   }
 
-  checks(change: ForgeChange, movedPast?: string) {
-    return this.checkReads(change).read(change, movedPast);
+  checks(change: ForgeChange, movedPast?: string): Promise<ForgeChecks> {
+    const { batch, branch, headRepo, base, headSha } = change;
+    const call = ["checks", batch, branch, headRepo, base, headSha, movedPast];
+    const read = () => this.checkReads(change).read(change, movedPast);
+    return this.unlessKept(change.number, call, read, keepsChecks);
+  }
+
+  /** The pull requests of `numbers` that need no whole read (`./waitingPulls.ts`). */
+  waitingPulls(numbers: readonly number[]): Promise<Map<number, KeptAnswers>> {
+    return new GitHubWaitingPulls({
+      owner: this.owner(),
+      name: this.location.name as string,
+      answers: this.waitingAnswers,
+      keyOf: (number) => this.waitingKey(number),
+      graphql: (query) => this.graphql(query),
+      asksOf: (base) => this.checkReads({}).asksOf(base),
+    }).ask(numbers);
+  }
+
+  /** The fork is named too: a branch is looked for, and its runs are matched, in the location's own. */
+  private waitingKey(number: number): string {
+    const signIn = (this as Forge).signInStamp?.() ?? "";
+    return [this.base, this.repoPath(), this.sourcePath(), number, signIn].join(" ").toLowerCase();
+  }
+
+  /** One read of a pull request, or what its last whole read said while a quiet pass may say so. */
+  private unlessKept<T>(
+    number: number | undefined,
+    call: readonly unknown[],
+    read: () => Promise<T>,
+    keeps: (value: T) => boolean,
+  ): Promise<T> {
+    const kept = number === undefined ? undefined : keptAnswers();
+    if (number === undefined || kept?.of !== this.waitingKey(number)) return read();
+    return kept.answer(JSON.stringify(call), read, keeps);
   }
 
   private get watchReads(): GitHubWatchReads {
@@ -582,7 +628,13 @@ export class GitHubForge implements Forge {
       throw changeWriteError(answer.status, "replacing the description", answer.body);
   }
 
-  async changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
+  changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
+    const number = which && "number" in which ? which.number : undefined;
+    const read = () => this.readChangeFor(branch, which);
+    return this.unlessKept(number, ["change", branch], read, keepsChange);
+  }
+
+  private async readChangeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
     const head = encodeURIComponent(
       `${this.location.source?.fullName.split("/")[0] ?? this.owner()}:${branch}`,
     );
@@ -784,7 +836,12 @@ export class GitHubForge implements Forge {
     return { ...changeOf(pull, change.branch), draft: false };
   }
 
-  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
+  pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
+    const call = ["pull", options?.recipients, options?.description];
+    return this.unlessKept(number, call, () => this.readPull(number, options), keepsPull);
+  }
+
+  private async readPull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const pull = (await this.request("GET", `${this.repoPath()}/pulls/${number}`)) as PullStateJson;
     const merged = pull.merged === true;
     const headRepo = pull.head.repo?.full_name;
