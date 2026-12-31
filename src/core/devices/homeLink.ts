@@ -66,6 +66,7 @@ import { localYesRefusalOf } from "../policy/localYes";
 import { dialHome } from "./dial";
 import { FIRST_HOME_NUMBER, type HeardTakeOver } from "./homeNumber";
 import { keptRoutes } from "./reachAnother";
+import type { AnswerWait, SlowAnswers } from "./slowAnswers";
 
 /** A window tells each of two homes with one number of the other (`tellTwoHomes`). */
 const STANDBY_OTHER_HOME = "inf:standby:other-home";
@@ -387,6 +388,8 @@ export type HomeLinkOptions = {
   /** The destination's worker alone can confirm the same home installed beside it. */
   movedHere?: (moved: HomeMoved) => DeviceGrant | null;
   now?: () => number;
+  /** Notes each answer a window waited long for (docs/freeze-recorder.md, "A window's own waits"). */
+  slowAnswers?: SlowAnswers;
   /** Waits between attempts while the home is out of reach; the last repeats. */
   retryMs?: readonly number[];
   /** How often the device pings the home; nothing arriving from one ping to the next drops it. */
@@ -448,7 +451,7 @@ type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => vo
 type Named = { readonly once: string; readonly epoch: string; giveUp?: NodeJS.Timeout };
 
 /** A view's own request, and for a read the answer it holds to it (`held-answers`). */
-type Sent = Pending & { read?: HeldRead; named?: Named };
+type Sent = Pending & { read?: HeldRead; named?: Named; wait?: AnswerWait };
 
 /** A work request: asked again on each new connection until the home answers it. */
 type Asked = Pending & {
@@ -774,7 +777,11 @@ export class HomeLink {
       let endedHere: EndedHere | undefined;
       let welcomedAt = 0;
       // A long frame comes as parts when this hello listed `frame-parts`.
-      const parts = new FramePartsReader();
+      const { slowAnswers } = this.options;
+      slowAnswers?.connected();
+      const parts = new FramePartsReader(
+        slowAnswers && ((message, of) => slowAnswers.heard(message, of)),
+      );
       const out = new Outbox(socket, DEVICE_PACING);
       this.outboxes.set(socket, out);
       let heartbeat: NodeJS.Timeout | undefined;
@@ -1403,6 +1410,7 @@ export class HomeLink {
       }
       const id = this.nextId++;
       this.pending.set(id, sent);
+      sent.wait?.sentAs(id);
       this.write(socket, JSON.stringify({ t: "outcome", id, of: named.once }));
     }
   }
@@ -1497,11 +1505,19 @@ export class HomeLink {
     );
     if (!packed) return Promise.reject(new Error(FRAME_REFUSAL));
     return new Promise((resolve, reject) => {
+      const wait = this.options.slowAnswers?.asked(channel, id);
       this.pending.set(id, {
-        resolve,
-        reject,
+        resolve: (value) => {
+          wait?.ended("answered");
+          resolve(value);
+        },
+        reject: (error) => {
+          wait?.ended(error instanceof HomeRefusalError ? "refused" : "lost");
+          reject(error);
+        },
         ...(read ? { read } : {}),
         ...(named ? { named } : {}),
+        ...(wait ? { wait } : {}),
       });
       for (const frame of packed.frames) this.write(socket, frame);
     });
