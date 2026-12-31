@@ -110,7 +110,7 @@
   "devicesBrowserOpeningPartWhy": "توقف التحميل قبل أن يكتمل.",
   "devicesBrowserOpeningReaching": "جارٍ الوصول إلى حاسوب نائب القبطان…",
   "devicesBrowserOpeningSilent": "{computer} لا يستجيب. تأكد من أنه ليس في وضع السكون ومن أن Tailscale مشغّل عليه وعلى هذا الجهاز.",
-  "devicesBrowserOpeningSilentHere": "‏Infinitary لا يستجيب. تأكد من أنه مفتوح على هذا الحاسوب.",
+  "devicesBrowserOpeningSilentHere": "Infinitary لا يستجيب. تأكد من أنه مفتوح على هذا الحاسوب.",
   "devicesBrowserOpeningSilentUnnamed": "حاسوب نائب القبطان لا يستجيب. تأكد من أنه ليس في وضع السكون ومن أن Tailscale مشغّل عليه وعلى هذا الجهاز.",
   "devicesBrowserOpeningYes": "بانتظار موافقة على حاسوب نائب القبطان",
   "devicesBrowserOpeningYesWhy": "تطلب مؤسستك موافقة هناك قبل أن يتمكن هذا المتصفح من التحكم في نائب القبطان.",
