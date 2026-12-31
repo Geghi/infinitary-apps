@@ -47,7 +47,10 @@ import {
 } from "../scripts/unit-repeats.ts";
 import { crewCeiling } from "../src/core/crewGroups";
 import { emptyCapacity } from "../src/core/placed/resourceCapacity";
+import { readTestFiles } from "./helpers/readTestFiles";
 import { scratchDir } from "./helpers/scratchDirs";
+
+await readTestFiles(resolve(import.meta.dirname, ".."));
 
 /** The three local rounds, which INF-17739's ruling leaves to the edited files
  * hosted Linux cannot prove. */
@@ -415,7 +418,7 @@ describe("what stays local beside the branch check", () => {
   });
 
   // One wide change, a shared module every card surface imports, and one narrow one. Read here, outside any test's
-  // limit, since each selection parses every test file.
+  // limit, since each selection resolves what every test file imports.
   const changes = [
     { kind: "wide", changed: ["src/shared/cards.ts", portable] },
     { kind: "narrow", changed: ["scripts/heavy-run-place.ts"] },
