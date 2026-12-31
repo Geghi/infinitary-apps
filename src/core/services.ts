@@ -56,7 +56,6 @@ import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type KeysReady, keysReadyGate } from "./integrations/keysReady";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
 import { homeSharedCopies } from "./listings/homeSharedCopies";
-import { homeShareHost } from "./listings/shareHost";
 import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
 import { startHomeObserve } from "./observe/homeObserve";
 import { CardDrafts } from "./orchestrator/cardDrafts";
@@ -911,29 +910,22 @@ async function buildServices(
     githubGateway,
   });
   // What the share command and Settings' Share reach (docs/listing-share.md).
-  const shareHost = homeShareHost({
+  const shares = homeSharedCopies({
+    db,
     paths,
     builtinRunbooksDir: join(runbookSource, "resources/runbooks"),
     runbooks,
     forgeSignIns,
     accountForge: forges.accountForge,
     githubGateway,
-    isTaskKey: (words) => tasks.byKey(words) !== undefined,
     held: feedbackHost.held,
     drawPreview: host.panelPreviewer,
-    now: ticker.now,
-  });
-  const shares = homeSharedCopies({
-    db,
-    paths,
-    shareHost,
-    runbooks,
-    githubGateway,
     tasks,
+    personal,
     ticker,
     crew: () => supervisor,
   });
-  const { sharedCopies, newVersions } = shares;
+  const { shareHost, sharedCopies, newVersions } = shares;
   // A call's voice reads the card in front with its picks, so a change to its draft reaches the call too.
   let draftChanged = () => {};
   const cardDrafts = new CardDrafts(db, (draft) => {
