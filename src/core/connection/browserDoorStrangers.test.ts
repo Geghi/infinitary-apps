@@ -1,14 +1,17 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { type TLSSocket, connect as tlsConnect } from "node:tls";
+import { brotliCompressSync, constants } from "node:zlib";
 import { afterEach, expect, it } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
+import { writeDoorBuild } from "../../../tests/helpers/doorBuild";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { BrowserPairing } from "../browsers/browserPairing";
 import { createKeyIdentity } from "../devices/identity";
 import { CHALLENGES_MAX, Challenges } from "./browserAdmission";
+import { BROWSER_COPY_LIST, BROWSER_COPY_PATH, sha256 } from "./browserCopy";
 import { ANY_DEVICE_SOCKETS_MAX, startBrowserDoor, UNANSWERED_MAX } from "./browserDoor";
 
 /**
@@ -76,7 +79,7 @@ type Frames = NonNullable<Parameters<typeof startBrowserDoor>[0]["frames"]>;
 
 async function opened({ unreadMs, frames }: { unreadMs?: number; frames?: Frames } = {}) {
   const root = scratchDir("browser-door-strangers-");
-  mkdirSync(join(root, "renderer", "assets"), { recursive: true });
+  const files = await writeDoorBuild(root);
   const bytes = randomBytes(FILE_BYTES);
   writeFileSync(join(root, "renderer", FILE), bytes);
   const pairing = new BrowserPairing({ dir: join(root, "browsers") });
@@ -85,7 +88,7 @@ async function opened({ unreadMs, frames }: { unreadMs?: number; frames?: Frames
   const anyones = await wayIn(PUBLIC);
   const door = startBrowserDoor({
     browsers: pairing,
-    files: () => ({ renderer: join(root, "renderer"), web: join(root, "web") }),
+    files: () => files,
     accept: (_request, socket) => socket.destroy(),
     allows: () => true,
     tailscale: () => null,
@@ -101,7 +104,7 @@ async function opened({ unreadMs, frames }: { unreadMs?: number; frames?: Frames
   pairing.invite();
   await door.reconcile();
   await door.followAnyDevice();
-  return { mine, anyones, bytes };
+  return { mine, anyones, bytes, files };
 }
 
 const answered = (caller: TLSSocket) =>
@@ -120,6 +123,24 @@ it("keeps one copy of a file however many callers leave it unread", async () => 
   const callers = await Promise.all(Array.from({ length: 24 }, () => anyones.caller(FILE)));
   for (const line of await Promise.all(callers.map(answered))) expect(line).toBe("HTTP/1.1 200 OK");
   // A copy each is 24 files; one shared copy, what reading it took and the sockets are a few.
+  expect(process.memoryUsage().rss - before).toBeLessThan(10 * FILE_BYTES);
+});
+
+it("keeps one copy of a file it unpacks however many callers leave it unread", async () => {
+  const { anyones, bytes, files } = await opened();
+  // Quality 0, since only what the file unpacks to matters here.
+  const packed = brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 0 } });
+  const id = "5".repeat(32);
+  writeFileSync(join(files.copy, "ledger.js.br"), packed);
+  writeFileSync(
+    join(files.copy, BROWSER_COPY_LIST),
+    JSON.stringify({ id, files: { "ledger.js": { packed: true, sha256: sha256(packed) } } }),
+  );
+  const before = process.memoryUsage().rss;
+  const path = `${BROWSER_COPY_PATH}${id}/ledger.js`;
+  const callers = await Promise.all(Array.from({ length: 24 }, () => anyones.caller(path)));
+  for (const line of await Promise.all(callers.map(answered))) expect(line).toBe("HTTP/1.1 200 OK");
+  // As above, with the packed file it was made from.
   expect(process.memoryUsage().rss - before).toBeLessThan(10 * FILE_BYTES);
 });
 

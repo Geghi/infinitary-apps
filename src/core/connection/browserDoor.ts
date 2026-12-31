@@ -11,6 +11,8 @@ import { extname, join } from "node:path";
 import { type Duplex, Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream } from "node:stream/web";
+import { promisify } from "node:util";
+import { brotliDecompress } from "node:zlib";
 import { BROWSER_FRAME_PATH } from "@shared/browserFrames";
 import {
   BROWSER_PUSH_SHOWN_PATH,
@@ -42,6 +44,14 @@ import {
   originIsOwn,
   ownOriginOf,
 } from "./browserAdmission";
+import {
+  BROWSER_COPY_LIST,
+  BROWSER_COPY_PATH,
+  type BrowserCopy,
+  browserCopySchema,
+  sha256,
+  takesBrotli,
+} from "./browserCopy";
 import { browserPage, type PageEntry, pageEntryOf } from "./browserPage";
 import { type DoorFile, DoorFiles, pieces } from "./doorFiles";
 import { listenPastStarts } from "./listenPastStarts";
@@ -69,10 +79,15 @@ import { TailnetListener } from "./tailnetListener";
  */
 
 export type BrowserDoorFiles = {
-  /** The window's built page (`out/renderer`), served as it is but for its `index.html`. */
+  /**
+   * The window's build (`out/renderer`): what the page names comes from its `index.html`, and the
+   * files the copy does not pack, such as typefaces, are served from it.
+   */
   renderer: string;
-  /** The web bridge's build (`out/web`), served under `/web/`. */
+  /** The web bridge's build (`out/web`): the worker, and the manifest and icons under `/web/`. */
   web: string;
+  /** The packed copy of both (`out/browser`), which the page loads and a browser keeps (`browserCopy.ts`). */
+  copy: string;
 };
 
 export type BrowserDoorOptions = {
@@ -150,6 +165,12 @@ const TYPES: Record<string, string> = {
   ".wav": "audio/wav",
 };
 
+/** A name under `/app/` never means other bytes, so a browser keeps what it got. */
+// i18n-exempt: HTTP header values and status lines, which no person reads
+const KEPT = "max-age=31536000, immutable";
+
+const unpack = promisify(brotliDecompress);
+
 /** Headers on every answer: nothing sniffed, no referrer, nothing read across origins, and no framing by another page. */
 const ALWAYS = {
   "X-Content-Type-Options": "nosniff",
@@ -194,7 +215,7 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
   let tailscaleName: string | null = null;
   let closed = false;
   let tail = Promise.resolve();
-  let entry: { renderer: string; read: PageEntry } | null = null;
+  let built: { copy: string; read: Promise<{ entry: PageEntry; copy: BrowserCopy }> } | null = null;
 
   const origins = (): DoorOrigin[] => {
     const here = loopbackOrigin(port);
@@ -247,11 +268,17 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
     });
 
   const build = new DoorFiles();
-  const sendFile = async (response: ServerResponse, path: string, file: DoorFile) => {
+  const sendFile = async (
+    response: ServerResponse,
+    path: string,
+    file: DoorFile,
+    headers: Record<string, string>,
+  ) => {
     try {
       begin(response, 200, {
         "Content-Type": TYPES[extname(path).toLowerCase()] ?? "application/octet-stream",
-        "Cache-Control": "no-cache",
+        "Content-Length": String(file.bytes.length),
+        ...headers,
       });
       if (response.req.method === "HEAD") response.end();
       else await pipeline(Readable.from(pieces(file.bytes)), response);
@@ -262,21 +289,82 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
     }
   };
 
+  /** What the page loads and the copy it loads it from, read once from this run's own build. */
+  const buildOf = (files: BrowserDoorFiles) => {
+    if (built?.copy === files.copy) return built.read;
+    const read = Promise.all([
+      readFile(join(files.renderer, "index.html"), "utf8"),
+      readFile(join(files.copy, BROWSER_COPY_LIST), "utf8"),
+    ]).then(([html, list]) => ({
+      entry: pageEntryOf(html),
+      copy: browserCopySchema.parse(JSON.parse(list)),
+    }));
+    const reading = { copy: files.copy, read };
+    built = reading;
+    // A build that could not be read is asked for again.
+    read.catch(() => {
+      if (built === reading) built = null;
+    });
+    return read;
+  };
+
+  /**
+   * A file of the copy, for the browser to keep; null for a name this build
+   * does not hold. An update may replace the files while this run goes on,
+   * so bytes other than the ones the name was made from are never served
+   * under it.
+   */
+  const keptFile = async (
+    files: BrowserDoorFiles,
+    path: string,
+    brotli: boolean,
+  ): Promise<{ file: DoorFile; headers: Record<string, string> } | null> => {
+    const copy = await buildOf(files).then(
+      (read) => read.copy,
+      () => null,
+    );
+    const base = `${BROWSER_COPY_PATH}${copy?.id}/`;
+    const name = path.slice(base.length);
+    if (!copy || !path.startsWith(base) || !Object.hasOwn(copy.files, name)) return null;
+    const listed = copy.files[name];
+    if (!listed) return null;
+    const unpacks = listed.packed && !brotli;
+    const file = await build.open(
+      listed.packed ? files.copy : files.renderer,
+      listed.packed ? `${name}.br` : name,
+      {
+        name: `${listed.sha256}${unpacks ? " unpacked" : ""}`,
+        make: async (stored) => {
+          if (sha256(stored) !== listed.sha256) return null;
+          return unpacks ? await unpack(stored) : stored;
+        },
+      },
+    );
+    if (!file) return null;
+    const headers = { "Cache-Control": KEPT };
+    if (!listed.packed) return { file, headers };
+    // i18n-exempt: HTTP header values and status lines, which no person reads
+    const varied = { ...headers, Vary: "Accept-Encoding" };
+    return { file, headers: brotli ? { ...varied, "Content-Encoding": "br" } : varied };
+  };
+
   const page = async (response: ServerResponse, own: DoorOrigin) => {
     const files = options.files();
     if (!files) return send(response, 503, "");
-    let read = entry?.renderer === files.renderer ? entry.read : null;
-    if (!read) {
-      try {
-        read = pageEntryOf(await readFile(join(files.renderer, "index.html"), "utf8"));
-        entry = { renderer: files.renderer, read };
-      } catch (error) {
-        // i18n-exempt: the home's log line, which only a developer reads
-        onProblem(`the window's page could not be read: ${(error as Error).message}`);
-        return send(response, 503, "");
-      }
+    let read: { entry: PageEntry; copy: BrowserCopy };
+    try {
+      read = await buildOf(files);
+    } catch (error) {
+      // i18n-exempt: the home's log line, which only a developer reads
+      onProblem(`the window's page could not be read: ${(error as Error).message}`);
+      return send(response, 503, "");
     }
-    const made = browserPage(read, own.origin, options.facts());
+    const made = browserPage(
+      read.entry,
+      `${BROWSER_COPY_PATH}${read.copy.id}`,
+      own.origin,
+      options.facts(),
+    );
     send(response, 200, made.html, {
       // i18n-exempt: HTTP header values and status lines, which no person reads
       "Content-Type": "text/html; charset=utf-8",
@@ -421,14 +509,31 @@ export function startBrowserDoor(options: BrowserDoorOptions): BrowserDoor {
         if (!response.headersSent) send(response, 500, "");
       });
     const files = options.files();
-    const reading = !files
-      ? Promise.resolve(null)
-      : path === BROWSER_PUSH_WORKER_PATH
-        ? build.open(files.web, "notifications.js")
-        : path.startsWith("/web/")
-          ? build.open(files.web, path.slice("/web/".length))
-          : build.open(files.renderer, path.slice(1));
-    void reading.then((file) => (file ? sendFile(response, path, file) : send(response, 404, "")));
+    const answerWith = (file: DoorFile | null, headers: Record<string, string> = {}) =>
+      file ? sendFile(response, path, file, headers) : send(response, 404, "");
+    const reading = async () => {
+      if (!files) return answerWith(null);
+      if (path === BROWSER_PUSH_WORKER_PATH)
+        return answerWith(await build.open(files.web, "notifications.js"));
+      if (path.startsWith("/web/"))
+        return answerWith(await build.open(files.web, path.slice("/web/".length)));
+      if (!path.startsWith(BROWSER_COPY_PATH))
+        return answerWith(await build.open(files.renderer, path.slice(1)));
+      const brotli = takesBrotli(String(asked.headers["accept-encoding"] ?? ""));
+      const kept = await keptFile(files, path, brotli);
+      if (kept) return answerWith(kept.file, kept.headers);
+      // A tab opened before an update asks under the copy it came with: a file this build still
+      // has by that name, such as a typeface, answers it once and is not kept. Only the assets:
+      // the built pages carry none of the headers the door's own page does.
+      const asset = path.slice(BROWSER_COPY_PATH.length).match(/^[^/]+\/assets\/(.+)$/)?.[1];
+      return answerWith(asset ? await build.open(join(files.renderer, "assets"), asset) : null);
+    };
+    void reading().catch((error: unknown) => {
+      // i18n-exempt: the home's log line, which only a developer reads
+      onProblem(`a file of the page could not be answered: ${(error as Error).message}`);
+      if (!response.headersSent) send(response, 500, "");
+      else response.destroy();
+    });
   };
 
   const upgrade = (asked: IncomingMessage, socket: Duplex, head: Buffer) => {

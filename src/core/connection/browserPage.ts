@@ -2,11 +2,17 @@ import { BROWSER_FRAME_PATH } from "@shared/browserFrames";
 import { admitSwipes } from "@shared/browserSwipes";
 import { type BrowserPageFacts, browserPageFactsSchema } from "@shared/browsers";
 import { APP_FRAME_SCHEME, APP_MODEL_SCHEME, PRODUCTION_CSP } from "@shared/csp";
+import { BROWSER_COPY_BRIDGE } from "./browserCopy";
 
-/** The window's built page, read once: the module script and style sheets it loads. */
-export type PageEntry = { scripts: string[]; styles: string[] };
+/**
+ * The window's built page, read once: the module script and style sheets it
+ * loads, and the scripts those import at once, which the page asks for
+ * beforehand.
+ */
+export type PageEntry = { scripts: string[]; imports: string[]; styles: string[] };
 
 const SCRIPT = /<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"[^>]*>/g;
+const IMPORT = /<link\b[^>]*\brel="modulepreload"[^>]*\bhref="([^"]+)"[^>]*>/g;
 const STYLE = /<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/g;
 
 /** Where a built file sits under the door's root, from the page's own relative name. */
@@ -21,8 +27,9 @@ function rooted(path: string): string | null {
 export function pageEntryOf(html: string): PageEntry {
   const scripts = [...html.matchAll(SCRIPT)].flatMap((match) => rooted(match[1] ?? "") ?? []);
   const styles = [...html.matchAll(STYLE)].flatMap((match) => rooted(match[1] ?? "") ?? []);
+  const imports = [...html.matchAll(IMPORT)].flatMap((match) => rooted(match[1] ?? "") ?? []);
   if (scripts.length === 0) throw new Error("the window's page names no module script");
-  return { scripts, styles };
+  return { scripts, imports, styles };
 }
 
 /**
@@ -49,15 +56,30 @@ export function browserPageCsp(origin: string): string {
 /**
  * The door's page: the bridge alone, which pairs or proves this browser and
  * connects before it loads the window's own scripts, named in a data block
- * no policy runs. The window's facts the bridge says in its hello come with
- * it, from this home's own build.
+ * no policy runs. The page asks for those files beforehand, so they travel
+ * together, and none of them runs until the bridge loads it. The window's
+ * facts the bridge says in its hello come with it, from this home's own build.
+ *
+ * `base` is where the door serves the copy the browser keeps
+ * (`browserCopy.ts`), `/app/<id>`.
  */
 export function browserPage(
-  entry: PageEntry,
+  read: PageEntry,
+  base: string,
   origin: string,
   facts: Omit<BrowserPageFacts, "scripts" | "styles" | "origin">,
 ): { html: string; csp: string } {
-  const data = browserPageFactsSchema.parse({ ...facts, ...entry, origin });
+  const kept = (paths: string[]) => paths.map((path) => `${base}${path}`);
+  const scripts = kept(read.scripts);
+  const styles = kept(read.styles);
+  const data = browserPageFactsSchema.parse({ ...facts, scripts, styles, origin });
+  // As the bridge asks for them, with no `crossorigin`: a differing request would load a file twice.
+  const ahead = [
+    ...[...scripts, ...kept(read.imports)].map(
+      (path) => `<link rel="modulepreload" href="${path}" />`,
+    ),
+    ...styles.map((path) => `<link rel="preload" as="style" href="${path}" />`),
+  ].join("\n    ");
   // `<` is written as its escape, so nothing in the facts closes the block.
   const json = JSON.stringify(data).replaceAll("<", "\\u003c");
   const html = `<!doctype html>
@@ -70,7 +92,8 @@ export function browserPage(
     <link rel="manifest" href="/web/app.webmanifest" />
     <link rel="apple-touch-icon" href="/web/icon-apple.png" />
     <script type="application/json" id="inf-browser-page">${json}</script>
-    <script type="module" src="/web/bridge.js"></script>
+    <script type="module" src="${base}/${BROWSER_COPY_BRIDGE}"></script>
+    ${ahead}
   </head>
   <body>
     <div id="root"></div>
