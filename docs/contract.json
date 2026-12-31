@@ -467,6 +467,11 @@
             "unconfirmed": {
               "type": "boolean",
               "const": true
+            },
+            "after": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -735,6 +740,11 @@
             "changesFeed": {
               "type": "boolean",
               "const": true
+            },
+            "by": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -837,6 +847,11 @@
             "unconfirmed": {
               "type": "boolean",
               "const": true
+            },
+            "after": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
