@@ -83,11 +83,14 @@ import type { ShellGet, ShellSet } from "./store";
 
 /** What the captain does on a card: its actions, its answers, its close, and its thread with the replies under it. */
 export type CardSlice = {
+  /** Set before invoking IPC: footer and embedded actions share one guard. */
+  pendingCardActions: Record<string, { actionId: string }>;
   /**
-   * Set before invoking IPC: footer and embedded actions share one guard.
-   * `carries` while the press holds what it took from the card's field.
+   * The choices and notes' buttons whose answer is not dealt with yet, and whether each holds
+   * what was in its card's field. Unlike `pendingCardActions`, one outlives its card: a refusal
+   * that comes after the card has gone gives that back in the message box (./refusedPress.ts).
    */
-  pendingCardActions: Record<string, { actionId: string; carries?: true }>;
+  awaitedPresses: readonly { carries: boolean }[];
   cardActionErrors: Record<string, string>;
   /**
    * The latest reading of each card body's own form (inline decisions,
@@ -347,6 +350,12 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       replyFiles: { ...s.replyFiles, [cardId]: held.files },
       replyImages: { ...s.replyImages, [cardId]: held.images },
     }));
+  /** Counts a press as awaited until the answer's own work calls what this returns. */
+  const awaitPress = (carries: boolean): (() => void) => {
+    const press = { carries };
+    set((s) => ({ awaitedPresses: [...s.awaitedPresses, press] }));
+    return () => set((s) => ({ awaitedPresses: s.awaitedPresses.filter((one) => one !== press) }));
+  };
   /**
    * Whether a refused press gave back what it carried away from its card, since the opening it was
    * made on no longer stands in the home's list: the card's field left with it, or is now another
@@ -469,6 +478,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
   };
   return {
     pendingCardActions: {},
+    awaitedPresses: [],
     cardActionErrors: {},
     cardAnswers: savedCardAnswers(),
     reviewModelPicks: savedReviewModelPicks(),
@@ -566,7 +576,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       let held = source === "chrome" && collect ? heldIn(cardId) : undefined;
       if (held && !heldCanGo(cardId, held)) return;
       if (held && !homeCarries()) held = undefined;
-      const request = { actionId, ...(held ? { carries: true as const } : {}) };
+      const request = { actionId };
       const submission = submissionFor(mounted, input);
       const opening = (mounted ?? offered).lifecycleId;
       // Read at the press: a new opening of the card's id clears its field before the refusal lands.
@@ -576,6 +586,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         pendingCardActions: { ...s.pendingCardActions, [cardId]: request },
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
       }));
+      const answered = awaitPress(held !== undefined || words.trim() !== "");
       const marked = held ? markedPictures(cardId, held.notes) : undefined;
       if (held) takeHeld(cardId);
       const putBack = held && restoreHeld.bind(null, cardId, held);
@@ -778,6 +789,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         if (get().pendingCardActions[cardId] === request) {
           set((s) => ({ pendingCardActions: withoutKey(s.pendingCardActions, cardId) }));
         }
+        answered();
       }
     },
     setCardAnswers: (cardId, answers) =>
@@ -837,10 +849,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       let held = heldIn(cardId);
       if (held && !heldCanGo(cardId, held)) return;
       if (held && !homeCarries()) held = undefined;
-      const request = {
-        actionId: NOTE_DONE_ACTION_ID,
-        ...(held ? { carries: true as const } : {}),
-      };
+      const request = { actionId: NOTE_DONE_ACTION_ID };
       set((s) => ({
         pendingCardActions: { ...s.pendingCardActions, [cardId]: request },
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
@@ -849,6 +858,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       if (held) takeHeld(cardId);
       const opening = (mounted ?? get().cards.find((card) => card.id === cardId))?.lifecycleId;
       const typed = get().replyDrafts[cardId] ?? "";
+      const answered = awaitPress(held !== undefined || typed.trim() !== "");
       try {
         // The words in the card's one field ride the note's own button as they
         // ride any choice (INF-924), and leave the field once the press went.
@@ -873,6 +883,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       } finally {
         if (get().pendingCardActions[cardId] === request)
           set((s) => ({ pendingCardActions: withoutKey(s.pendingCardActions, cardId) }));
+        answered();
       }
     },
     loadThread: (cardId) => {

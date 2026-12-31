@@ -132,8 +132,8 @@ or in a line above the message box when its card is not on the stage.
 Those words go as the card is pressed again or replied to.
 A button in a card's own body hears its refusal too,
 and after a lost answer it hears nothing until a list says whether the press was made.
-The card overlay leaves with its last card only once that card's press is settled,
-since nothing else would show the refusal.
+The card overlay leaves with its last card only once that card's press is settled and its answer dealt with (`pressUnderWay`),
+since nothing else would show the refusal, on the card or in the message box.
 A lost answer that no list settles is asked about again every 15 seconds while the first mate's computer is in reach, so no press waits for good.
 An older list still on its way when a newer reading overtook it can draw a card as it was for the moment until the lists behind it land.
 Closing the window drops the ledger: the next one draws the lists as they are.
