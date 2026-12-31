@@ -112,8 +112,9 @@ export function hooksNow(spec: Pick<SessionSpec, "hooks">): HookRun[] | undefine
  * a hook to run, or without `organization-hooks.md` while one is the
  * organization's: it would run the crewmate's calls with no hook, or run a
  * hook the policy wrote wrong instead of stopping its calls, so no message
- * is sent there until it updates. It holds only while such a hook is
- * there, read again each time.
+ * is sent there until it updates. A person's hook that stops its calls
+ * (`refuse`) waits for `organization-hooks.md` too, which brought that
+ * field. It holds only while such a hook is there, read again each time.
  */
 export function hooksRefusal(
   spec: Pick<SessionSpec, "hooks">,
@@ -124,6 +125,8 @@ export function hooksRefusal(
   const organization = () =>
     (hooksNow(spec) ?? []).some((hook) => hook.organization) && !lists(ORGANIZATION_HOOKS);
   const personal = () => hooksNow(spec) !== undefined && !lists(PERSONAL_HOOKS);
+  const refusing = () =>
+    (hooksNow(spec) ?? []).some((hook) => hook.refuse !== undefined) && !lists(ORGANIZATION_HOOKS);
   if (organization())
     return new ComputerBehindError(
       // i18n-exempt: served to the first mate, which words it for the captain.
@@ -139,6 +142,14 @@ export function hooksRefusal(
       deviceId,
       PERSONAL_HOOKS,
       personal,
+    );
+  if (refusing())
+    return new ComputerBehindError(
+      // i18n-exempt: served to the first mate, which words it for the captain.
+      "This computer must be updated before a crewmate can work on it while a hook in Settings, General waits to be turned on again.",
+      deviceId,
+      ORGANIZATION_HOOKS,
+      refusing,
     );
   return undefined;
 }
