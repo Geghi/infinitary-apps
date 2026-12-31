@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "batch-3799-repair",
-      "reason": "Repairs of the tests where changes of one batch met: the journey of closing a task as done expects the request the close now makes, and a long test of an approved batch fix frees its memory as it runs."
+      "reason": "Repairs of the tests where changes of one batch met: two journeys of closing a task expect the request the close now makes, a long test of an approved batch fix frees its memory as it runs, and the program that holds a working copy in the Windows tests starts where it cannot keep a git's output open."
     }
   ]
 }
