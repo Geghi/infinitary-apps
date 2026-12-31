@@ -1,6 +1,7 @@
-import { readdir, rm, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { hostname, totalmem } from "node:os";
 import { join } from "node:path";
+import { holderAlive } from "../helper/lock";
 import { removeLeftOverLocks } from "./gitLeftOverLocks";
 import {
   BY_EACH_PACKS_INDEX,
@@ -334,6 +335,8 @@ async function packObjects(
         ],
         minor,
       });
+    // The git of an app that quit runs on, and makes the folder it writes to again once that is cleared.
+    await clearStoppedPacking(gitFolder);
   });
 }
 
@@ -409,7 +412,14 @@ async function dropStoppedWrites(gitFolder: string, setting: Setting): Promise<v
   }
 }
 
-/** The age at which git takes a `gc.pid` as left by a `gc` that died. */
+/** What `git gc` keeps in a project's git folder while it runs, as the app does while it packs. */
+export const GC_LOCK = "gc.pid";
+/** What `git maintenance run` keeps there, around any cleanup it starts. */
+export const MAINTENANCE_LOCK = "objects/maintenance.lock";
+/** Ends the app's own `gc.pid`; git reads the process and the computer before it, and no further. */
+const BY_THE_APP = " infinitary";
+
+/** The age at which git takes a `gc.pid` as left by a `gc` that died, whatever it says. */
 const LEFT_BEHIND_MS = 12 * HOUR_MS;
 
 /** Whether a file is there that a cleanup under way may have written; an older one's has died. */
@@ -431,19 +441,42 @@ async function unfinishedPacks(gitFolder: string): Promise<string[]> {
  * later, shows nothing yet.
  */
 const anotherCleansUp = async (gitFolder: string): Promise<boolean> =>
-  (await isRecent(join(gitFolder, "objects", "maintenance.lock"))) ||
+  (await isRecent(join(gitFolder, MAINTENANCE_LOCK))) ||
   (await unfinishedPacks(gitFolder)).length > 0;
+
+/**
+ * Whether the cleanup that holds `lock`, one of the two above, may delete what
+ * no ref names. Nothing the app runs under its own does, nor does what is still
+ * running once the app quit.
+ */
+export const maySweepUnnamed = async (lock: string): Promise<boolean> =>
+  (await isRecent(lock)) && !(await readFile(lock, "utf8").catch(() => "")).endsWith(BY_THE_APP);
+
+/**
+ * Whether a `gc.pid` is there that a cleanup which died left, by git's own
+ * test (`lock_repo_for_gc` in its `builtin/gc.c`): it is too old, or names a
+ * process of this computer that is gone.
+ */
+async function isLeftBehind(lock: string): Promise<boolean> {
+  const found = await stat(lock).catch(() => undefined);
+  // None there, so none to remove: another cleanup may take the lock the next moment.
+  if (!found) return false;
+  if (Date.now() - found.mtimeMs >= LEFT_BEHIND_MS) return true;
+  const said = await readFile(lock, "utf8").catch(() => "");
+  const [, pid, computer] = /^(\d+) (\S+)/.exec(said) ?? [];
+  return computer === hostname() && !holderAlive(lock, Number(pid));
+}
 
 /**
  * Runs `work` under the lock `git gc` holds while it runs, and not at all
  * while another holds it, git's or another Infinitary's. By it a person's own
- * `gc` waits, and so does the naming of saved work (`savedWorkRefs.ts`).
+ * `gc` waits.
  */
 async function holdingGcLock(gitFolder: string, work: () => Promise<void>): Promise<void> {
-  const lock = join(gitFolder, "gc.pid");
-  if (!(await isRecent(lock))) await rm(lock, { force: true });
+  const lock = join(gitFolder, GC_LOCK);
+  if (await isLeftBehind(lock)) await rm(lock, { force: true });
   try {
-    await writeFile(lock, `${process.pid} ${hostname()}`, { flag: "wx" });
+    await writeFile(lock, `${process.pid} ${hostname()}${BY_THE_APP}`, { flag: "wx" });
   } catch (caught) {
     if ((caught as NodeJS.ErrnoException).code === "EEXIST") return;
     throw caught;

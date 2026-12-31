@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
@@ -233,12 +234,24 @@ async function replace(
         ...(packs === undefined ? [] : ["--stdin-packs"]),
         join(into, "pack"),
       ],
-      { input: packs ?? objects },
+      {
+        input: packs ?? objects,
+        // Git writes its unfinished files where it would add objects. After a quit it runs on, and
+        // what it left in the project's own folder no later cleanup could tell from another git's.
+        env: {
+          GIT_OBJECT_DIRECTORY: staged,
+          GIT_ALTERNATE_OBJECT_DIRECTORIES: quoted(join(gitFolder, "objects")),
+        },
+      },
     );
     const files = await readdir(into);
-    const written = files.flatMap((name) => (name.endsWith(".idx") ? [name.slice(0, -4)] : []));
+    const written = files.flatMap((file) => {
+      if (!file.endsWith(".idx")) return [];
+      const name = file.slice(0, -".idx".length);
+      return [{ name, as: nameOfItsOwn(name) }];
+    });
     // Reads every object back out of the pack, and checks each against its name, a sum of its content.
-    await run(["verify-pack", ...written.map((name) => join(into, `${name}.idx`))]);
+    await run(["verify-pack", ...written.map(({ name }) => join(into, `${name}.idx`))]);
     // Asks a git that sees no other pack and no loose object, and may fetch none: one before 2.44
     // reads no `GIT_NO_LAZY_FETCH`, and would ask a partial clone's server for what the pack lacks.
     const told = await run(["cat-file", "--batch-check="], {
@@ -257,35 +270,25 @@ async function replace(
     // Of two packs with one object a `multi-pack-index` names the newer, and `git multi-pack-index
     // expire` deletes the other. One written now, read once the old packs are gone, has to name this.
     const ahead = new Date(Date.now() + AHEAD_MS);
-    for (const name of written) {
+    for (const { name, as } of written) {
       await utimes(join(into, `${name}.pack`), ahead, ahead);
-      // One that stands already is a person's or a fetch's, and stays.
-      const made = await writeFile(join(folder, `${name}.keep`), KEEP_NOTE, {
-        flag: "wx",
-      }).then(
-        () => true,
-        (caught: NodeJS.ErrnoException) => {
-          if (caught.code !== "EEXIST") throw caught;
-          return false;
-        },
-      );
-      if (made) marked.push(name);
-      if (promisor) {
-        await writeFile(join(into, `${name}.promisor`), "");
-        files.push(`${name}.promisor`);
-      }
+      marked.push(as);
+      await writeFile(join(folder, `${as}.keep`), KEEP_NOTE);
+      if (!promisor) continue;
+      await writeFile(join(into, `${name}.promisor`), "");
+      files.push(`${name}.promisor`);
     }
     // The index last: with it git starts to read the pack.
-    for (const last of [false, true])
-      for (const name of files)
-        if (name.endsWith(".idx") === last) await rename(join(into, name), join(folder, name));
+    for (const kind of ["pack", "rev", "promisor", "idx"])
+      for (const { name, as } of written)
+        if (files.includes(`${name}.${kind}`))
+          await rename(join(into, `${name}.${kind}`), join(folder, `${as}.${kind}`));
     await syncFolder(folder);
 
     const packsGo = copies.some((copy) => copy.length > 1);
     if (packsGo) await dropIndexOfPacks(folder);
     let stuck = 0;
     for (const copy of copies) {
-      if (written.some((name) => copy.includes(join(folder, `${name}.idx`)))) continue;
       try {
         for (const path of copy) await rm(path, { force: true });
       } catch {
@@ -296,7 +299,7 @@ async function replace(
     if (packsGo) await dropIndexOfPacks(folder);
     // Git counts an unnamed object's age from its pack's, which so is never older than the copy's was.
     const now = new Date();
-    for (const name of written) await utimes(join(folder, `${name}.pack`), now, now);
+    for (const { as } of written) await utimes(join(folder, `${as}.pack`), now, now);
     // Said as a failure, so that the wait after one keeps each fetch from packing them again.
     if (stuck > 0) throw new Error(`${stuck} packed objects or packs could not be removed`);
   } finally {
@@ -304,6 +307,20 @@ async function replace(
     await rm(staged, { recursive: true, force: true });
   }
 }
+
+/**
+ * A pack's name that none had before, in the form git gives them. Git names
+ * one by its content, so a pack of the same objects that a cleanup which
+ * failed left would have the same name. A `git repack -d` that listed that one
+ * then passes over its objects for our `.keep`, and still deletes it.
+ */
+const nameOfItsOwn = (gits: string): string => {
+  const length = gits.length - "pack-".length;
+  return `pack-${randomBytes(length / 2).toString("hex")}`;
+};
+
+/** A folder as git reads one from a list of them, whose separator its own name may hold. */
+const quoted = (folder: string): string => `"${folder.replace(/["\\]/g, "\\$&")}"`;
 
 /** Removes the one index over all packs, which git reads before each pack's own, and does without. */
 async function dropIndexOfPacks(folder: string): Promise<void> {

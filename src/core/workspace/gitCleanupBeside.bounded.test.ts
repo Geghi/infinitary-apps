@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import type * as Fs from "node:fs/promises";
+import { hostname } from "node:os";
 import { basename, join } from "node:path";
 import { setImmediate, setTimeout } from "node:timers/promises";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -29,6 +30,8 @@ vi.mock("../utilityQos", async (importOriginal) =>
 
 /** Hears each file the cleanup of a git folder is about to change there, before it does. */
 const heard = vi.hoisted(() => new Map<string, (step: string, path: string) => Promise<void>>());
+/** What another program does to a file once the cleanup has looked at it. */
+const onceLookedAt = vi.hoisted(() => new Map<string, () => void>());
 vi.mock("node:fs/promises", async (importOriginal) => {
   const real = await importOriginal<typeof Fs>();
   const before = async (step: string, path: unknown) => {
@@ -47,6 +50,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     };
   return {
     ...real,
+    stat: (path: string) => real.stat(path).finally(() => onceLookedAt.get(path)?.()),
     mkdtemp: hearing("make", real.mkdtemp as (path: string) => Promise<string>),
     writeFile: hearing("write", real.writeFile as (path: string) => Promise<void>),
     rename: hearing("place", real.rename),
@@ -185,9 +189,9 @@ beforeAll(() => {
   made = { dir, named, unnamed };
 });
 
-function copyOfProject(): { dir: string; gitFolder: string } {
+function copyOfProject(project = made.dir): { dir: string; gitFolder: string } {
   const dir = join(realpathSync(scratchDir("infinitary-cleanup-beside-")), "project");
-  cpSync(made.dir, dir, { recursive: true, preserveTimestamps: true });
+  cpSync(project, dir, { recursive: true, preserveTimestamps: true });
   return { dir, gitFolder: join(dir, ".git") };
 }
 
@@ -204,9 +208,10 @@ async function lost(dir: string, held: Held): Promise<string[]> {
 }
 
 /**
- * Git's programs, where the first `HOLD` command waits at its end until `go`
- * is in the folder `RACE` names. A repack held so has its first pack in place
- * under its temporary name, and has yet to give it a lasting one.
+ * Git's programs, where the first `HOLD` command waits, at its end or `BEFORE`
+ * it, until `go` is in the folder `RACE` names. A repack held at the end has
+ * its first pack in place under its temporary name, and has yet to give it a
+ * lasting one. One held before has listed the packs it is to replace.
  */
 let programs = "";
 beforeAll(() => {
@@ -214,11 +219,16 @@ beforeAll(() => {
   for (const name of readdirSync(PROGRAMS))
     if (name !== "git") symlinkSync(join(PROGRAMS, name), join(programs, name));
   const script = `#!/bin/sh
+hold() {
+  mkdir "$RACE/held" 2>/dev/null || return
+  while [ -d "$RACE" ] && [ ! -e "$RACE/go" ]; do sleep 0.02; done
+}
 case " $* " in
 *" $HOLD "*)
+  [ -z "$BEFORE" ] || hold
   "${join(PROGRAMS, "git")}" "$@"
   ended=$?
-  if mkdir "$RACE/held" 2>/dev/null; then while [ ! -e "$RACE/go" ]; do sleep 0.02; done; fi
+  hold
   exit $ended;;
 esac
 exec "${join(PROGRAMS, "git")}" "$@"
@@ -265,15 +275,18 @@ type Other = keyof typeof OTHERS;
  */
 const DROPS_UNNAMED: readonly Other[] = ["git repack -a -d"];
 
+/** How often to look whether another git got to where it waits, and for how long on a busy computer. */
+const STARTS = { interval: 10, timeout: 30_000 };
+
 class Beside {
   private readonly race = scratchDir("infinitary-cleanup-beside-race-");
   private readonly program: ChildProcess;
   private readonly ended: Promise<unknown>;
 
-  constructor(dir: string, other: Other) {
+  constructor(dir: string, other: Other, before = "") {
     const { args, hold } = OTHERS[other];
     this.program = spawn(join(programs, "git"), ["-C", dir, ...args], {
-      env: { ...process.env, GIT_EXEC_PATH: programs, RACE: this.race, HOLD: hold },
+      env: { ...process.env, GIT_EXEC_PATH: programs, RACE: this.race, HOLD: hold, BEFORE: before },
       stdio: "ignore",
       detached: true,
     });
@@ -283,7 +296,7 @@ class Beside {
   /** Resolves with the other half done, or at its end where it had nothing to hold at. */
   async halfDone(): Promise<boolean> {
     const held = () => existsSync(join(this.race, "held"));
-    await vi.waitFor(() => expect(held() || this.over).toBe(true), { interval: 10 });
+    await vi.waitFor(() => expect(held() || this.over).toBe(true), STARTS);
     return held();
   }
 
@@ -348,6 +361,9 @@ const looseFiles = (gitFolder: string) =>
     .toSorted();
 const inPackFolder = (gitFolder: string) => readdirSync(join(gitFolder, "objects/pack")).toSorted();
 
+/** A process number no computer gives, so that of a process that is gone. */
+const GONE = 2 ** 31 - 1;
+
 /** Runs each case, a few at once. */
 async function each<T>(cases: readonly T[], run: (one: T) => Promise<void>): Promise<void> {
   const left = [...cases];
@@ -362,9 +378,9 @@ async function each<T>(cases: readonly T[], run: (one: T) => Promise<void>): Pro
  * The moments of the app's cleanup: before each step, where of steps that
  * repeat, one for each file it removes, only the first and the last count.
  */
-async function moments(): Promise<{ nth: number; step: string }[]> {
+async function moments(project = made.dir): Promise<{ nth: number; step: string }[]> {
   const steps: string[] = [];
-  await appCleansUp(copyOfProject().gitFolder, { at: (step) => void steps.push(step) });
+  await appCleansUp(copyOfProject(project).gitFolder, { at: (step) => void steps.push(step) });
   // The loose files go into a pack first, and then the packs are merged.
   const merge = steps.indexOf("git pack-objects", steps.indexOf("git pack-objects") + 1);
   expect(merge).toBeGreaterThan(0);
@@ -455,6 +471,41 @@ describe("the app's git cleanup beside another", () => {
     expect(wrong).toEqual([]);
   });
 
+  // A repack passes over what a pack marked `.keep` holds, as the app's new one is for a while, and
+  // deletes each pack it listed while that was not marked. So the app's new one may be none a repack
+  // can have listed, even where a cleanup that failed has written a pack of the same objects before.
+  it.each([
+    "git repack -d --cruft",
+    "git repack -d",
+    "git repack -A -d",
+    "git repack -a -d",
+    "git repack -d --geometric=2",
+  ] as const)(
+    "loses nothing where %s has listed the packs a failed cleanup left, and runs at any of its steps",
+    async (other) => {
+      const left = copyOfProject();
+      const before = looseFiles(left.gitFolder);
+      await expect(
+        appCleansUp(left.gitFolder, {
+          at: (step) => {
+            if (step === "sync pack") throw new Error("a full disk");
+          },
+        }),
+      ).rejects.toThrow("a full disk");
+      expect(looseFiles(left.gitFolder)).toEqual(before);
+      const wrong: string[] = [];
+      await each(await moments(left.dir), async ({ nth, step }) => {
+        const { dir, gitFolder } = copyOfProject(left.dir);
+        const beside = new Beside(dir, other, "its first pack");
+        expect(await beside.halfDone()).toBe(true);
+        await appCleansUp(gitFolder, { at: atStep(nth, () => beside.finish()) }).catch(() => {});
+        const held = [...made.named, ...(DROPS_UNNAMED.includes(other) ? [] : made.unnamed)];
+        for (const what of await lost(dir, new Map(held))) wrong.push(`${step}: ${what}`);
+      });
+      expect(wrong).toEqual([]);
+    },
+  );
+
   it.each(["ends well", "fails before it packs"])(
     "loses nothing where another Infinitary that sees no lock cleans up at any of its steps, and %s",
     async (end) => {
@@ -501,6 +552,30 @@ describe("the app's git cleanup beside another", () => {
     expect(second).toEqual([]);
     expect(looseFiles(gitFolder)).toEqual([]);
     expect(await lost(dir, made.named)).toEqual([]);
+  });
+
+  // Git's own test of a `gc.pid` (`lock_repo_for_gc` in its `builtin/gc.c`).
+  it.each([
+    ["at once after one of this computer that is gone", `${GONE} ${hostname()}`, "packs"],
+    ["at a later fetch beside one that runs", `${process.pid} ${hostname()}`, "waits"],
+    ["at a later fetch beside one of another computer", `${GONE} another-computer`, "waits"],
+  ])("packs %s, by the process its lock names", async (_when, lock, does) => {
+    const { gitFolder } = copyOfProject();
+    const before = looseFiles(gitFolder);
+    writeFileSync(join(gitFolder, "gc.pid"), lock);
+    await appCleansUp(gitFolder);
+    expect(looseFiles(gitFolder)).toEqual(does === "packs" ? [] : before);
+    expect(existsSync(join(gitFolder, "gc.pid"))).toBe(does === "waits");
+  });
+
+  it("leaves the lock another cleanup takes just after the app looked for one", async () => {
+    const { gitFolder } = copyOfProject();
+    const before = looseFiles(gitFolder);
+    const [lock, others] = [join(gitFolder, "gc.pid"), `${process.pid} ${hostname()}`];
+    onceLookedAt.set(lock, () => writeFileSync(lock, others));
+    await appCleansUp(gitFolder).finally(() => onceLookedAt.delete(lock));
+    expect(readFileSync(lock, "utf8")).toBe(others);
+    expect(looseFiles(gitFolder)).toEqual(before);
   });
 });
 
@@ -601,10 +676,10 @@ describe("the app's git cleanup that ends midway", () => {
         for (const what of await lost(dir, held)) wrong.push(`${step}: ${what}`);
         expect(byHand(dir, ["fsck", "--connectivity-only"])).not.toMatch(/missing|error/);
 
-        // A stopped one's lock counts for twelve hours, as git's own does.
+        // The process here goes on, where the app's has gone.
         const lock = join(gitFolder, "gc.pid");
-        const longAgo = new Date(Date.now() - 13 * 60 * 60 * 1000);
-        if (existsSync(lock)) utimesSync(lock, longAgo, longAgo);
+        if (existsSync(lock))
+          writeFileSync(lock, readFileSync(lock, "utf8").replace(/^\d+/, `${GONE}`));
         // New work makes the next one due whatever the first got done.
         for (const nth of [2, 3]) byHand(dir, ["hash-object", "-w", "--stdin"], counted(nth));
         const folder = join(gitFolder, "objects/pack/pack");
@@ -621,6 +696,43 @@ describe("the app's git cleanup that ends midway", () => {
       expect(wrong).toEqual([]);
     },
   );
+
+  // INF-24275: in the built app, such a git left the project half-written files that no cleanup took away.
+  it("clears what the git of an app that quit goes on to write", async () => {
+    const { dir, gitFolder } = copyOfProject();
+    const trace = join(scratchDir("infinitary-cleanup-beside-trace-"), "trace");
+    let program: ChildProcess | undefined;
+    await appCleansUp(gitFolder, {
+      at: () => {
+        if (program) throw new Error("the app quit");
+      },
+      through: async (args, options) => {
+        if (!args.includes("pack-objects")) return git(gitFolder, args, options);
+        program = spawn(join(PROGRAMS, "git"), ["-C", gitFolder, ...args], {
+          env: { ...process.env, ...options?.env, GIT_TRACE2_EVENT: trace },
+          stdio: ["pipe", "ignore", "ignore"],
+        });
+        // Until this ends it writes nothing.
+        program.stdin?.write(options?.input ?? "");
+        const begun = () => existsSync(trace) && readFileSync(trace, "utf8").includes("cmd_name");
+        await vi.waitFor(() => expect(begun()).toBe(true), STARTS);
+        throw new Error("the app quit");
+      },
+    }).catch(() => {});
+    const goesOn = new Promise((ended) => program?.once("close", ended));
+    const lock = join(gitFolder, "gc.pid");
+    writeFileSync(lock, readFileSync(lock, "utf8").replace(/^\d+/, `${GONE}`));
+    await appCleansUp(gitFolder, {
+      at: async (step) => {
+        if (step !== "git pack-objects") return;
+        program?.stdin?.end();
+        await goesOn;
+      },
+    });
+    expect(inPackFolder(gitFolder).filter((name) => name.startsWith("tmp_"))).toEqual([]);
+    expect(looseFiles(gitFolder)).toEqual([]);
+    expect(await lost(dir, new Map([...made.named, ...made.unnamed]))).toEqual([]);
+  });
 });
 
 describe("the pack the app's git cleanup writes", () => {
@@ -798,5 +910,7 @@ describe("the pack the app's git cleanup writes", () => {
     // The disk keeps a time a little under the one it was given.
     const { mtimeMs } = statSync(join(folder, written ?? ""));
     expect(Math.round(mtimeMs)).toBeGreaterThanOrEqual(last);
+    // Nor is it left dated ahead, which would keep what nothing names for longer.
+    expect(Math.round(mtimeMs)).toBeLessThanOrEqual(Date.now());
   });
 });
