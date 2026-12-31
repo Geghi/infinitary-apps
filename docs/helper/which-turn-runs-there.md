@@ -2,7 +2,9 @@
 
 The home reads a computer's roster once at each contact's start, then hears that computer's numbered events.
 Which turn runs there is the newer of the two: the roster row, or the last turn's start or end taken since (`turnThere`, `src/core/placed/placedState.ts`).
-Every reader asks that one rule: a conversation opened again (`PlacedOpens.open`), whether one is open there (`PlacedSessions.conversationOpen`) and an open that must start fresh (`PlacedOpens.askOpen`).
+Every reader asks that one rule:
+a conversation opened again (`PlacedOpens.open`),
+whether one is open there (`PlacedSessions.conversationOpen`) and an open that must start fresh (`PlacedOpens.askOpen`).
 
 - **A row events have passed.**
   Its turn is followed only until that turn's end is taken.
