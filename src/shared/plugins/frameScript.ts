@@ -1062,13 +1062,18 @@ ${FRAME_FORM_SCRIPT}
     var strip = document.querySelector("body > .inf-facts:only-child");
     if (!strip || !strip.querySelector(".inf-foot-line")) return undefined;
     if (strip.querySelector(".inf-foot-line ~ *")) return undefined;
-    var edges = document.documentElement.clientWidth - strip.getBoundingClientRect().width;
+    // Both widths are read exactly: clientWidth is rounded, so a sum from it
+    // moves with the width the window gives, which follows this answer, and the
+    // two would never settle.
+    var edges = document.documentElement.getBoundingClientRect().width - strip.getBoundingClientRect().width;
     var kept = strip.style.width;
     var root = document.documentElement;
     var cut = root.hasAttribute("data-inf-facts-cut");
     root.removeAttribute("data-inf-facts-cut");
     strip.style.width = "max-content";
-    var line = Math.ceil(strip.getBoundingClientRect().width + edges);
+    // 1 px to spare: the window may lay the frame out a fraction narrower than
+    // it was asked for, and the line's end would wrap out of sight.
+    var line = Math.ceil(strip.getBoundingClientRect().width + edges) + 1;
     strip.style.width = kept;
     if (cut) root.setAttribute("data-inf-facts-cut", "");
     if (!strip.getAttribute("style")) strip.removeAttribute("style");
@@ -1233,4 +1238,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-Ije7j3Gv/jvkcaAXOi5E3abt9SDyoeHr+pC4OkbQcPw=";
+export const FRAME_BRIDGE_SHA256 = "sha256-ZEV5ZOikZ9YdgiyV6yaOEezcTCMKHv0vxO4Rx7CtHZ0=";
