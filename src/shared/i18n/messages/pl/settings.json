@@ -14,10 +14,11 @@
     "other": "{accounts}\u2003{count} wymaga logowania"
   },
   "settingsAddProjectAccount": "Konto",
+  "settingsAddProjectAccountAsk": "Ten folder jest wewnątrz projektu, który używa tylko {account}. Przed dodaniem wybierz konto dla nowego projektu.",
+  "settingsAddProjectAccountAskLeftOut": "Ten folder jest wewnątrz projektu, który używa tylko {account}, ale „Używaj w” tego konta pomija nowy projekt. Przed dodaniem wybierz inne konto albo dowolne konto, na które pozwala jego „Używaj w”.",
   "settingsAddProjectAccountAutomatic": "To, które może go otworzyć",
   "settingsAddProjectAccountCheckFailed": "Infinitary nie mógł sprawdzić, które z twoich kont w serwisie {host} może otworzyć ten projekt. Spróbuj ponownie za chwilę.",
-  "settingsAddProjectAccountNotTaken": "Projekt, który zawiera ten folder, ustalił konto, ale ten projekt go nie przejął. {reason}",
-  "settingsAddProjectAccountTaken": "Ten projekt używa tylko {account}, tak jak projekt, który zawiera jego folder. Zmienisz to w sekcji Konto na jego stronie.",
+  "settingsAddProjectAccountNotTaken": "Konto wybrane dla tego projektu nie zostało przejęte. {reason}",
   "settingsAddProjectAdd": "Dodaj",
   "settingsAddProjectAddFolder": "Dodaj folder",
   "settingsAddProjectAdded": "Dodano projekt {name}.",

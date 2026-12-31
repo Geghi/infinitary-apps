@@ -8,10 +8,11 @@
     "other": "{accounts}\u2003{count}件はサインインが必要"
   },
   "settingsAddProjectAccount": "アカウント",
+  "settingsAddProjectAccountAsk": "このフォルダーは {account} のみを使うプロジェクトの中にあります。追加する前に、新しいプロジェクトが使うアカウントを選んでください。",
+  "settingsAddProjectAccountAskLeftOut": "このフォルダーは {account} のみを使うプロジェクトの中にありますが、そのアカウントの「使用先」は新しいプロジェクトを含みません。追加する前に、別のアカウントか、「使用先」が許可する任意のアカウントを選んでください。",
   "settingsAddProjectAccountAutomatic": "開けるアカウント",
   "settingsAddProjectAccountCheckFailed": "Infinitary は、{host} のどのアカウントでこのプロジェクトを開けるか確認できませんでした。少ししてからもう一度お試しください。",
-  "settingsAddProjectAccountNotTaken": "このフォルダーを含むプロジェクトはアカウントを固定していますが、このプロジェクトには引き継がれませんでした。{reason}",
-  "settingsAddProjectAccountTaken": "このプロジェクトは、フォルダーを含むプロジェクトと同じく {account} のみを使います。変更はプロジェクトのページの「アカウント」から行えます。",
+  "settingsAddProjectAccountNotTaken": "このプロジェクトに選んだアカウントは引き継がれませんでした。{reason}",
   "settingsAddProjectAdd": "追加",
   "settingsAddProjectAddFolder": "フォルダを追加",
   "settingsAddProjectAdded": "{name} を追加しました。",

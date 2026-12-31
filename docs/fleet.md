@@ -120,8 +120,8 @@ A repository already added moves to another project with `project-move`, below.
 Delivery, autonomy, rigor, scope and Runs on stay with each repository, and the project's directions reach every repository in it.
 The project's Account belongs to the project,
 so a repository added to it runs on the same account,
-and a new project added in a folder inside a project that fixed one is proposed that account,
-which its page can change (`RepoRegistry.proposedAccountFor`;
+and a new project added in a folder inside a project that fixed one asks which account it uses before it is saved,
+the first mate's account preselected and its page able to change it later (`accountOfferFor`;
 `docs/subscriptions-tab.md`,
 "A project's Account").
 A repository's own `.infinitary/settings.json` may set its scope, standing rigor and Require pull request checks, over the app's saved values and for that repository alone (`docs/project-files.md`, "Settings").

@@ -73,7 +73,7 @@ import {
   pairedBrowserHandlers,
 } from "./dispatcher/pairedBrowserHandlers";
 import { pluginHandlers } from "./dispatcher/pluginHandlers";
-import { proposeProjectAccount } from "./dispatcher/projectAccount";
+import { applyProjectAccount } from "./dispatcher/projectAccount";
 import { saveFollowingFolder } from "./dispatcher/projectFolder";
 import { projectHandlers } from "./dispatcher/projectHandlers";
 import { moveRepositories } from "./dispatcher/repositoryMove";
@@ -505,7 +505,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     "inf:repos:setup": async (spec, accounts) => {
       try {
-        const result = await setupWithAccount(services, spec);
+        const result = await setupWithAccount(services, spec, accounts);
         if (result.repo.kind === "personal")
           throw new Error("Your personal workspace is already managed and cannot be added here.");
         if (result.firstCommitNotSigned)
@@ -539,7 +539,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
               accountAccessFailed.push(account);
             }
           }
-        const accountNote = await proposeProjectAccount(services, projectId, result.repo.path);
+        const accountNote = await applyProjectAccount(services, projectId, spec);
         return {
           ...result,
           repo: services.repos.get(result.repo.id) ?? result.repo,

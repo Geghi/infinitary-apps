@@ -14,10 +14,11 @@
     "other": "{accounts}\u2003{count} ждут входа"
   },
   "settingsAddProjectAccount": "Аккаунт",
+  "settingsAddProjectAccountAsk": "Эта папка находится внутри проекта, который использует только {account}. Перед добавлением выберите аккаунт для нового проекта.",
+  "settingsAddProjectAccountAskLeftOut": "Эта папка находится внутри проекта, который использует только {account}, но в «Использовать в» этого аккаунта нового проекта нет. Перед добавлением выберите другой аккаунт или любой, который разрешает его «Использовать в».",
   "settingsAddProjectAccountAutomatic": "Тот, который может его открыть",
   "settingsAddProjectAccountCheckFailed": "Infinitary не удалось проверить, какой из ваших аккаунтов на {host} может открыть этот проект. Попробуйте снова через минуту.",
-  "settingsAddProjectAccountNotTaken": "Проект, в котором лежит эта папка, закрепил аккаунт, но этот проект его не получил. {reason}",
-  "settingsAddProjectAccountTaken": "Этот проект использует только {account}, как проект, в котором лежит его папка. Измените это в разделе «Аккаунт» на его странице.",
+  "settingsAddProjectAccountNotTaken": "Аккаунт, выбранный для этого проекта, не был применён. {reason}",
   "settingsAddProjectAdd": "Добавить",
   "settingsAddProjectAddFolder": "Добавить папку",
   "settingsAddProjectAdded": "Проект {name} добавлен.",

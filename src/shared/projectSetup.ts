@@ -148,6 +148,8 @@ export const projectSetupOfferSchema = z.strictObject({
     autonomy: z.boolean(),
     rigor: rigorSchema,
     runsOn: z.string().min(1).max(64).nullable(),
+    /** The account the card showed selected for a folder inside a project that fixed one: its key, or null for any. */
+    account: z.string().min(1).max(256).nullable().optional(),
   }),
   work: z.string().optional(),
   /**
@@ -189,6 +191,7 @@ export const SETUP_CARD_FIELDS = {
   delivery: "delivery",
   autonomy: "autonomy",
   care: "care",
+  account: "account",
 } as const;
 
 /** A batch card's per-row setting field name, keyed by the row's stable per-project token. */
@@ -230,6 +233,10 @@ export const SETUP_CARD_WORDS = {
   delivery: "Where changes go",
   autonomy: AUTONOMY_SWITCH_NAME,
   care: "Rigor",
+  // i18n-exempt: the setup card is markup the first mate reads, so its labels stay English like the rows beside it
+  account: "Account",
+  // i18n-exempt: the setup card is markup the first mate reads, so its labels stay English like the rows beside it
+  anyAccount: "Any account its Use on allows",
   /** The fact naming the task key Firstmate asked for, when it named one. */
   key: "Task key",
   /** The fact naming the project a repository joins, and its key. */

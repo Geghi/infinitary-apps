@@ -8,10 +8,11 @@
     "other": "{accounts}\u2003{count} 个需要登录"
   },
   "settingsAddProjectAccount": "账户",
+  "settingsAddProjectAccountAsk": "此文件夹位于仅使用 {account} 的项目中。添加前，请选择新项目使用的账户。",
+  "settingsAddProjectAccountAskLeftOut": "此文件夹位于仅使用 {account} 的项目中，但该账户的“用于”不包含新项目。添加前，请选择其他账户，或“用于”允许的任意账户。",
   "settingsAddProjectAccountAutomatic": "能打开它的账户",
   "settingsAddProjectAccountCheckFailed": "Infinitary 无法确认你的哪个 {host} 账户可以打开这个项目。请稍后重试。",
-  "settingsAddProjectAccountNotTaken": "包含此文件夹的项目已固定账户，但此项目未采用。{reason}",
-  "settingsAddProjectAccountTaken": "此项目仅使用 {account}，与包含其文件夹的项目相同。可在项目页面的“账户”中更改。",
+  "settingsAddProjectAccountNotTaken": "为此项目选择的账户未被采用。{reason}",
   "settingsAddProjectAdd": "添加",
   "settingsAddProjectAddFolder": "添加文件夹",
   "settingsAddProjectAdded": "已添加 {name}。",

@@ -12,10 +12,11 @@
     "other": "{accounts}\u2003{count} precisam de login"
   },
   "settingsAddProjectAccount": "Conta",
+  "settingsAddProjectAccountAsk": "Esta pasta está dentro de um projeto que usa apenas {account}. Escolha a conta que o novo projeto usa antes de adicioná-lo.",
+  "settingsAddProjectAccountAskLeftOut": "Esta pasta está dentro de um projeto que usa apenas {account}, mas o «Usar em» dessa conta deixa de fora um projeto novo. Escolha outra conta, ou qualquer conta que o seu «Usar em» permita, antes de adicioná-lo.",
   "settingsAddProjectAccountAutomatic": "A que consegue abri-lo",
   "settingsAddProjectAccountCheckFailed": "O Infinitary não conseguiu verificar qual das suas contas do {host} pode abrir este projeto. Tente de novo em instantes.",
-  "settingsAddProjectAccountNotTaken": "O projeto que contém esta pasta fixou uma conta, mas este projeto não a assumiu. {reason}",
-  "settingsAddProjectAccountTaken": "Este projeto usa apenas {account}, como o projeto que contém sua pasta. Mude isso em Conta, na página dele.",
+  "settingsAddProjectAccountNotTaken": "A conta escolhida para este projeto não foi assumida. {reason}",
   "settingsAddProjectAdd": "Adicionar",
   "settingsAddProjectAddFolder": "Adicionar pasta",
   "settingsAddProjectAdded": "{name} adicionado.",

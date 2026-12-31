@@ -40,6 +40,11 @@ import {
   shellPreferencesSchema,
 } from "../preferences";
 import { projectPanelViewSchema } from "../projectPanels";
+import {
+  projectAccountChoicesSchema,
+  projectAccountOfferSchema,
+  repoSetupSpecSchema,
+} from "../repos";
 import { runbookViewSchema } from "../runbooks";
 import { settingsShowSchema } from "../settingsShow";
 import { copiesViewSchema, copyChangeAnswerSchema, copyChangeRequestSchema } from "../sharedCopies";
@@ -121,6 +126,17 @@ export const settingsChannels = {
       account: z.string().nullable(),
       was: z.string().nullable(),
     }),
+  },
+  // What a folder inside a project that fixed an account asks before it is
+  // added (`project-account.md`): that account and the ones the new project
+  // may fix instead, or null when it asks nothing. Writes nothing; the answer
+  // goes back as `projectAccount` on `inf:repos:setup`.
+  "inf:projects:account-offer": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([repoSetupSpecSchema, projectAccountChoicesSchema.optional()]),
+    response: projectAccountOfferSchema.nullable(),
   },
   // A project's own tags (docs/task-tags.md, `project-tags.md`): add one,
   // edit its name or description, or remove it from every task. Settings

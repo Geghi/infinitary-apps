@@ -12,10 +12,11 @@
     "other": "{accounts}\u2003{count} nécessitent une connexion"
   },
   "settingsAddProjectAccount": "Compte",
+  "settingsAddProjectAccountAsk": "Ce dossier se trouve dans un projet qui utilise uniquement {account}. Choisis le compte du nouveau projet avant de l’ajouter.",
+  "settingsAddProjectAccountAskLeftOut": "Ce dossier se trouve dans un projet qui utilise uniquement {account}, mais « Utiliser pour » de ce compte exclut un nouveau projet. Choisis un autre compte, ou n’importe quel compte que son « Utiliser pour » autorise, avant de l’ajouter.",
   "settingsAddProjectAccountAutomatic": "Celui qui peut l’ouvrir",
   "settingsAddProjectAccountCheckFailed": "Infinitary n’a pas pu vérifier lequel de vos comptes {host} peut ouvrir ce projet. Réessayez dans un instant.",
-  "settingsAddProjectAccountNotTaken": "Le projet qui contient ce dossier a fixé un compte, mais ce projet ne l’a pas repris. {reason}",
-  "settingsAddProjectAccountTaken": "Ce projet utilise uniquement {account}, comme le projet qui contient son dossier. Change-le sous Compte, sur sa page.",
+  "settingsAddProjectAccountNotTaken": "Le compte choisi pour ce projet n’a pas été repris. {reason}",
   "settingsAddProjectAdd": "Ajouter",
   "settingsAddProjectAddFolder": "Ajouter le dossier",
   "settingsAddProjectAdded": "{name} ajouté.",

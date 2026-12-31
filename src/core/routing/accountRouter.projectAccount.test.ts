@@ -133,6 +133,31 @@ describe("a project that fixes one account", () => {
     }
   });
 
+  it("names the fixed account in its record while it waits and works on it again once it is back", async () => {
+    const row = (db: ReturnType<typeof setup>["db"]) =>
+      JSON.parse(
+        (
+          db
+            .prepare("SELECT reasons_json FROM account_decisions WHERE task_id = ?")
+            .get("task-p") as { reasons_json: string }
+        ).reasons_json,
+      ) as string[];
+    for (const [trouble, said] of [
+      [{ connected: false }, "skipped claude-b: needs sign in"],
+      [{ percent: 0 }, "claude-b"],
+    ] as const) {
+      const down = ACCOUNTS.map((account) =>
+        account.id === "claude-b" ? { ...account, ...trouble } : account,
+      );
+      const waiting = setup({ accounts: down, fixed: "claude-b" });
+      expect(await waiting.selector.selectForSpawn("task-p", CLAUDE)).toBeUndefined();
+      expect(row(waiting.db).join("\n")).toContain(said);
+      // The sign-in is back, or the quota reset: the same project works on Claude B again.
+      const back = setup({ fixed: "claude-b" });
+      expect(await back.selector.selectForSpawn("task-p", CLAUDE)).toBe("claude-b");
+    }
+  });
+
   it("keeps a spent fixed account's work on its credits only while Keep going is on", async () => {
     const spent = (keepGoing: boolean) =>
       ACCOUNTS.map((account) =>

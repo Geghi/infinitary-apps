@@ -1,11 +1,15 @@
+import { resolve } from "node:path";
+import { accountKeyOn } from "@shared/accountKeys";
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
   type AccountChoice,
   accountChoices,
+  offeredForNewProject,
   offeredForProject,
 } from "@shared/projectAccountChoices";
 import { catalogEntry } from "@shared/providers";
+import type { ProjectAccountOffer, ProjectAccountRef, RepoSetupSpec } from "@shared/repos";
 import type { CoreServices } from "../coreServices";
 
 /**
@@ -57,30 +61,93 @@ async function fixAccount(
 }
 
 /**
- * A new project in a subfolder of a project that fixed an account is given
- * that account, which the person can change on its page. An account whose Use
- * on leaves the new project out is not taken (`setProjectAccount`), and that
- * is no failure of the project's creation. The line returned says which
- * happened, for the window that added it to show.
+ * What a folder inside a project that fixed an account asks before it becomes
+ * a project of its own: that account, and the ones the new project may fix
+ * instead (`ProjectAccountOffer`). Nothing is written. Undefined for any
+ * setup that is no such project: not a folder here, one that joins a project,
+ * one already on the list, or one whose holder fixed no account.
  */
-export async function proposeProjectAccount(
+export async function accountOfferFor(
+  services: Services,
+  spec: RepoSetupSpec,
+  allowing: readonly ProjectAccountRef[] = [],
+): Promise<ProjectAccountOffer | undefined> {
+  if (spec.kind !== "adopt" || spec.computer !== undefined || spec.project !== undefined)
+    return undefined;
+  const checked = await services.repos.check(spec);
+  if ("existing" in checked || checked.leftFolder) return undefined;
+  const proposed = services.repos.proposedAccountFor(resolve(spec.path.trim()));
+  if (proposed === undefined) return undefined;
+  const choices = await choicesOf(services);
+  const accounts = offeredForNewProject(
+    choices,
+    allowing.map(({ deviceId, accountId }) => accountKeyOn(deviceId ?? null, accountId)),
+  );
+  return {
+    proposed: {
+      key: proposed,
+      name: nameOfKey(choices, proposed),
+      serves: accounts.some(({ key }) => key === proposed),
+    },
+    accounts: accounts.map((choice) => ({ key: choice.key, name: namedAccount(choice) })),
+  };
+}
+
+/**
+ * The refusal that keeps a folder inside such a project from being saved
+ * before the person chose its account: none given, or one the new project
+ * could not fix. Nothing is written. The window and the setup card ask with
+ * `accountOfferFor`, so this is the core's own guard for any other caller.
+ */
+export async function requireProjectAccount(
+  services: Services,
+  spec: RepoSetupSpec,
+  allowing: readonly ProjectAccountRef[] = [],
+): Promise<void> {
+  if (spec.kind !== "adopt") return;
+  const offer = await accountOfferFor(services, spec, allowing);
+  if (!offer) return;
+  const given = spec.projectAccount;
+  if (given === undefined)
+    throw new Error(
+      (offer.proposed.serves
+        ? m.settingsAddProjectAccountAsk
+        : m.settingsAddProjectAccountAskLeftOut)({ account: offer.proposed.name }),
+    );
+  if (given !== null && !offer.accounts.some(({ key }) => key === given)) {
+    const names = offer.accounts.map(({ name }) => name);
+    throw new Error(
+      names.length > 0
+        ? m.settingsProjectsAccountRefused({
+            account: nameOfKey(await choicesOf(services), given),
+            choices: formatList(names),
+          })
+        : m.settingsProjectsAccountRefusedNone(),
+    );
+  }
+}
+
+/**
+ * Fix the account the person confirmed for a project just saved (`null` or
+ * none leaves it on any account its Use on allows). The refusal a new
+ * project's Use on could still bring after the check is returned as the note
+ * the window shows, never thrown, since the project is already saved.
+ */
+export async function applyProjectAccount(
   services: Services,
   projectId: string | undefined,
-  path: string,
+  spec: RepoSetupSpec,
 ): Promise<string | undefined> {
-  const proposed = projectId ? services.repos.proposedAccountFor(path) : undefined;
-  if (!projectId || !proposed) return undefined;
-  let chosen: AccountChoice | undefined;
+  const account = spec.kind === "adopt" ? spec.projectAccount : undefined;
+  if (!projectId || typeof account !== "string") return undefined;
   try {
-    chosen = (await fixAccount(services, projectId, proposed)).chosen;
+    await fixAccount(services, projectId, account);
+    return undefined;
   } catch (caught) {
     return m.settingsAddProjectAccountNotTaken({
       reason: caught instanceof Error ? caught.message : String(caught),
     });
   }
-  return m.settingsAddProjectAccountTaken({
-    account: chosen ? namedAccount(chosen) : m.settingsProjectsAccountNameUnknown(),
-  });
 }
 
 /** Every account this Mac and each computer holds, paused ones too (`accountChoices`). */

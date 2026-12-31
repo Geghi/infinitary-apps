@@ -1,10 +1,18 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { AccountView } from "@shared/accounts";
+import type { RepoSetupSpec } from "@shared/repos";
 import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { CoreServices } from "../coreServices";
 import { RepoRegistry } from "../workspace/repoRegistry";
-import { proposeProjectAccount, setProjectAccount } from "./projectAccount";
+import {
+  accountOfferFor,
+  applyProjectAccount,
+  requireProjectAccount,
+  setProjectAccount,
+} from "./projectAccount";
 
 /**
  * Choosing a project's Account (docs/subscriptions-tab.md, "A project's
@@ -86,57 +94,133 @@ describe("choosing a project's account", () => {
   });
 });
 
-describe("proposing a new project the account of the project holding its folder", () => {
-  async function child(accounts: AccountView[], parentFixed: string | undefined) {
+/**
+ * A folder inside a project that fixed an account is added only once the
+ * person chose its account (docs/subscriptions-tab.md, "A project's
+ * Account"): the offer names the question, the core refuses the add without
+ * the answer, and the confirmed account is fixed once the project is saved.
+ */
+describe("asking before a folder inside a project that fixed an account is added", () => {
+  async function nested(accounts: AccountView[], parentFixed: string | undefined) {
     const parent = await world(accounts);
-    if (parentFixed) parent.repos.setProjectAccount(parent.projectId, parentFixed);
-    const { repo } = await parent.repos.setup({ kind: "init", name: "dome" });
-    const childId = parent.repos.projectOf(repo.id)?.id ?? "";
-    const inside = parent.repos.get(parent.repos.list()[0]?.id ?? "")?.path ?? "";
-    return { ...parent, childId, inside: `${inside}/dome` };
+    const folder = scratchDir("infinitary-parent-");
+    const held = await parent.repos.setup({ kind: "adopt", path: folder });
+    const heldId = parent.repos.projectOf(held.repo.id)?.id ?? "";
+    if (parentFixed) parent.repos.setProjectAccount(heldId, parentFixed);
+    const inner = join(folder, "dome");
+    for (const dir of [".git/objects", ".git/refs/heads"])
+      mkdirSync(join(inner, dir), { recursive: true });
+    writeFileSync(join(inner, ".git/HEAD"), "ref: refs/heads/main\n");
+    const spec: RepoSetupSpec = { kind: "adopt", path: inner };
+    return { ...parent, spec };
   }
+  const studio = account("acct_b", "Studio");
+  const work = account("acct_a", "Work", { useOn: ["proj-other"] });
 
-  it("gives the child the account and says so", async () => {
-    const world = await child([account("acct_b", "Studio")], "acct_b");
-    await expect(proposeProjectAccount(world.services, world.childId, world.inside)).resolves.toBe(
-      "This project uses only Claude Studio, like the project that holds its folder. Change it under Account on its page.",
-    );
-    expect(world.repos.projectAccount(world.childId)).toBe("acct_b");
+  it("offers the holder's account, preselected, with the accounts the new project may fix", async () => {
+    const { services, spec } = await nested([studio, account("acct_c", "Lab")], "acct_b");
+    await expect(accountOfferFor(services, spec)).resolves.toEqual({
+      proposed: { key: "acct_b", name: "Claude Studio", serves: true },
+      accounts: [
+        { key: "acct_b", name: "Claude Studio" },
+        { key: "acct_c", name: "Claude Lab" },
+      ],
+    });
   });
 
-  it("leaves the child on any account and says why when its Use on leaves the child out", async () => {
-    const world = await child(
-      [account("acct_a", "Work", { useOn: ["proj-other"] }), account("acct_b", "Studio")],
-      "acct_a",
-    );
-    await expect(proposeProjectAccount(world.services, world.childId, world.inside)).resolves.toBe(
-      "The project that holds this folder fixed an account, but this project did not take it. Claude Work may not run this project's work. Choose one of: Claude Studio.",
-    );
-    expect(world.repos.projectAccount(world.childId)).toBeUndefined();
+  it("says the holder's account cannot serve when its Use on leaves a new project out, and offers the rest", async () => {
+    const { services, spec } = await nested([work, studio], "acct_a");
+    await expect(accountOfferFor(services, spec)).resolves.toEqual({
+      proposed: { key: "acct_a", name: "Claude Work", serves: false },
+      accounts: [{ key: "acct_b", name: "Claude Studio" }],
+    });
   });
 
-  it("reads the accounts once, so a read that fails afterwards cannot turn a created project into a failed setup", async () => {
-    const world = await child([account("acct_b", "Studio")], "acct_b");
-    const read = vi.spyOn(world.services.vault, "views");
-    await proposeProjectAccount(world.services, world.childId, world.inside);
-    expect(read).toHaveBeenCalledTimes(1);
-    read.mockRejectedValue(new Error("the accounts could not be read"));
+  it("offers an account whose Use on lists projects only when the person is allowing it to take the new one", async () => {
+    const { services, spec } = await nested([work, studio], "acct_a");
+    const offer = await accountOfferFor(services, spec, [{ accountId: "acct_a" }]);
+    expect(offer?.proposed.serves).toBe(true);
+  });
+
+  it("asks nothing for a folder that joins a project, one on the list, or one whose holder fixed no account", async () => {
+    const free = await nested([studio], undefined);
+    await expect(accountOfferFor(free.services, free.spec)).resolves.toBeUndefined();
+    const held = await nested([studio], "acct_b");
     await expect(
-      proposeProjectAccount(world.services, world.childId, world.inside),
-    ).resolves.toContain("the accounts could not be read");
-  });
-
-  it("names an account no list holds by the placeholder, never its key", async () => {
-    const world = await child([account("acct_b", "Studio")], "acct_gone@mini");
-    const note = await proposeProjectAccount(world.services, world.childId, world.inside);
-    expect(note).toContain("the account chosen for this project may not run");
-    expect(note).not.toContain("acct_gone");
-  });
-
-  it("says nothing when the project holding the folder fixed none", async () => {
-    const world = await child([account("acct_b", "Studio")], undefined);
-    await expect(
-      proposeProjectAccount(world.services, world.childId, world.inside),
+      accountOfferFor(held.services, { ...held.spec, project: "OBS" }),
     ).resolves.toBeUndefined();
+    const inside = held.repos.list()[0]?.path ?? "";
+    await expect(
+      accountOfferFor(held.services, { kind: "adopt", path: inside }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("refuses the add with no answer, naming the account and writing nothing", async () => {
+    const { services, repos, spec } = await nested([studio], "acct_b");
+    const before = repos.list().length;
+    await expect(requireProjectAccount(services, spec)).rejects.toThrow(
+      "This folder is inside a project that uses only Claude Studio. Choose the account the new project uses before it is added.",
+    );
+    expect(repos.list()).toHaveLength(before);
+  });
+
+  it("refuses the add with no answer, naming why the holder's account cannot serve", async () => {
+    const { services, spec } = await nested([work, studio], "acct_a");
+    await expect(requireProjectAccount(services, spec)).rejects.toThrow(
+      "that account's Use on leaves out a new project",
+    );
+  });
+
+  it("takes the person's own account or any account, and refuses one that cannot serve, naming what passes", async () => {
+    const { services, spec } = await nested([work, studio], "acct_a");
+    await expect(
+      requireProjectAccount(services, { ...spec, projectAccount: "acct_b" } as RepoSetupSpec),
+    ).resolves.toBeUndefined();
+    await expect(
+      requireProjectAccount(services, { ...spec, projectAccount: null } as RepoSetupSpec),
+    ).resolves.toBeUndefined();
+    await expect(
+      requireProjectAccount(services, { ...spec, projectAccount: "acct_a" } as RepoSetupSpec),
+    ).rejects.toThrow("Claude Work may not run this project's work. Choose one of: Claude Studio.");
+  });
+
+  it("fixes the confirmed account on the saved project and says nothing", async () => {
+    const { services, repos, spec } = await nested([studio], "acct_b");
+    const { repo } = await repos.setup({ kind: "init", name: "dome" });
+    const childId = repos.projectOf(repo.id)?.id ?? "";
+    await expect(
+      applyProjectAccount(services, childId, {
+        ...spec,
+        projectAccount: "acct_b",
+      } as RepoSetupSpec),
+    ).resolves.toBeUndefined();
+    expect(repos.projectAccount(childId)).toBe("acct_b");
+  });
+
+  it("leaves any account when the person chose that, and for a setup that asked nothing", async () => {
+    const { services, repos, spec } = await nested([studio], "acct_b");
+    const { repo } = await repos.setup({ kind: "init", name: "dome" });
+    const childId = repos.projectOf(repo.id)?.id ?? "";
+    await applyProjectAccount(services, childId, {
+      ...spec,
+      projectAccount: null,
+    } as RepoSetupSpec);
+    await applyProjectAccount(services, childId, spec);
+    expect(repos.projectAccount(childId)).toBeUndefined();
+  });
+
+  it("returns the note when the saved project cannot take the account after all, naming the reason", async () => {
+    const { services, repos, spec } = await nested([work, studio], "acct_a");
+    const { repo } = await repos.setup({ kind: "init", name: "dome" });
+    const childId = repos.projectOf(repo.id)?.id ?? "";
+    await expect(
+      applyProjectAccount(services, childId, {
+        ...spec,
+        projectAccount: "acct_a",
+      } as RepoSetupSpec),
+    ).resolves.toBe(
+      "The account chosen for this project was not taken. Claude Work may not run this project's work. Choose one of: Claude Studio.",
+    );
+    expect(repos.projectAccount(childId)).toBeUndefined();
   });
 });

@@ -152,6 +152,8 @@ type ResolvedSetupChoice = {
   autonomy: boolean;
   rigor: Rigor;
   runsOn: string | null;
+  /** The account the card's Account row left selected, for a folder inside a project that fixed one. */
+  projectAccount?: string | null;
 };
 
 type WaitingProjectSetup = {
@@ -162,6 +164,9 @@ type WaitingProjectSetup = {
   dropped?: true;
   batchKey?: string;
 };
+
+/** The Account row's value for any account its Use on allows, which no account key can be. */
+const ANY_ACCOUNT = "any";
 
 const NOT_READY_REASON = "the app was not ready to add projects yet.";
 
@@ -229,7 +234,7 @@ export class ProjectSetups {
       const kind = await pathKindWithin(spec.path, limitMs);
       if (kind === HELD) throw new Error(heldFoldersWords([spec.path], limitMs));
       if (kind !== "folder") throw new Error(await this.missingFolder(spec.path, home));
-      return this.options.repos.check(spec);
+      return this.withAccountOffer(spec, await this.options.repos.check(spec));
     }
     const computer = spec.computer;
     try {
@@ -246,6 +251,16 @@ export class ProjectSetups {
           : [errorText(error), ...elsewhereWords(similar)].join("\n"),
       );
     }
+  }
+
+  /** The check, with the question the folder's holder asks of the account, when it asks one. */
+  private async withAccountOffer(
+    spec: RepoSetupSpec,
+    checked: RepoSetupCheck,
+  ): Promise<RepoSetupCheck> {
+    if ("existing" in checked) return checked;
+    const accountOffer = await this.dispatch?.("inf:projects:account-offer", [spec]);
+    return accountOffer ? { ...checked, accountOffer } : checked;
   }
 
   /** The folders named like `name` on each computer, each asked once; one that cannot answer names none. */
@@ -434,7 +449,7 @@ export class ProjectSetups {
    */
   async offerFolder(path: string): Promise<FolderOffer> {
     const spec: RepoSetupSpec = { kind: "adopt", path: resolve(path) };
-    const checked = await this.options.repos.check(spec);
+    const checked = await this.withAccountOffer(spec, await this.options.repos.check(spec));
     if ("existing" in checked) {
       if (checked.existing.kind === "personal")
         throw new Error("Your personal workspace is already managed and cannot be added here.");
@@ -496,6 +511,13 @@ export class ProjectSetups {
         autonomy: autonomy ?? false,
         rigor: rigor ?? "standard",
         runsOn: runsOn === undefined ? (checked.origin ? AUTOMATIC_COMPUTER : null) : runsOn,
+        ...(checked.accountOffer
+          ? {
+              account: checked.accountOffer.proposed.serves
+                ? checked.accountOffer.proposed.key
+                : null,
+            }
+          : {}),
       },
     };
     return { item, computers };
@@ -743,7 +765,11 @@ export class ProjectSetups {
     this.waitingForSignIn.delete(key);
     let repo: RepoView;
     try {
-      const result = await dispatch("inf:repos:setup", [choice.spec]);
+      const result = await dispatch("inf:repos:setup", [
+        choice.projectAccount !== undefined && choice.spec.kind === "adopt"
+          ? { ...choice.spec, projectAccount: choice.projectAccount }
+          : choice.spec,
+      ]);
       if (!result.created) {
         return { outcome: "already", name: result.repo.name, repoId: result.repo.id };
       }
@@ -893,7 +919,18 @@ function resolveSetupChoice(
   const where = pick(FIELDS.runsOn);
   const runsOn =
     where === undefined ? item.proposed.runsOn : where === RUNS_ON_THIS_MAC ? null : where;
-  return { name: item.name, spec, delivery, autonomy, rigor, runsOn };
+  const picked = pick(FIELDS.account);
+  const projectAccount =
+    picked === undefined ? item.proposed.account : picked === ANY_ACCOUNT ? null : picked;
+  return {
+    name: item.name,
+    spec,
+    delivery,
+    autonomy,
+    rigor,
+    runsOn,
+    ...(projectAccount === undefined ? {} : { projectAccount }),
+  };
 }
 
 function pickAnswer(answers: readonly CardAnswer[] | undefined, name: string): string | undefined {
@@ -1074,9 +1111,36 @@ function settingRows(
     `<select name="${fieldName(FIELDS.runsOn)}" aria-label="${WORDS.runsOn}" data-inf-options-only><option value="${AUTOMATIC_COMPUTER}"${proposed.runsOn === AUTOMATIC_COMPUTER ? " selected" : ""}>${AUTOMATIC_WORD}</option><option value="${RUNS_ON_THIS_MAC}"${proposed.runsOn === null ? " selected" : ""}>${HERE.This}</option>${macs.length > 0 ? `<optgroup label="Your ${COMPUTER.many}">${macs.map(option).join("")}</optgroup>` : ""}${users.length > 0 ? `<optgroup label="As another user">${users.map(option).join("")}</optgroup>` : ""}</select>`,
     false,
   );
+  const { accountOffer } = checked;
+  const account = accountOffer
+    ? [
+        saidMark(
+          said(
+            accountOffer.proposed.serves
+              ? "settingsAddProjectAccountAsk"
+              : "settingsAddProjectAccountAskLeftOut",
+            { account: accountOffer.proposed.name },
+          ),
+          "p",
+        ),
+        row(
+          WORDS.account,
+          `<select name="${fieldName(FIELDS.account)}" aria-label="${WORDS.account}" data-inf-options-only>${accountOffer.accounts
+            .map(
+              ({ key, name }) =>
+                `<option value="${escapeCardText(key)}"${key === proposed.account ? " selected" : ""}>${escapeCardText(name)}</option>`,
+            )
+            .join(
+              "",
+            )}<option value="${ANY_ACCOUNT}"${proposed.account === null ? " selected" : ""}>${WORDS.anyAccount}</option></select>`,
+          false,
+        ),
+      ]
+    : [];
   // The approved sketch's order: where it runs first, then its row's settings.
   return [
     landing,
+    ...account,
     runsOn,
     radios(
       WORDS.delivery,

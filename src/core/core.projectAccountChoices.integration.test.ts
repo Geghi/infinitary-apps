@@ -5,6 +5,7 @@ import { seedAccountRegistry, seedAccountRoot } from "../../tests/e2e/accountFix
 import { fakeHost } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { startCore } from "./index";
+import { createAppTools } from "./pi/appTools";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 
 vi.mock("./utilityQos", async (importOriginal) =>
@@ -93,8 +94,9 @@ test("INF-8793: only opted-in limited accounts gain access to the newly created 
 
 /**
  * A project's Account through the real dispatcher (`project-account.md`): the
- * choice is saved and read back by the board, and a new project in a folder of a project that fixed an account is told whether
- * it took the account.
+ * choice is saved and read back by the board, and a new project in a folder
+ * of a project that fixed an account is saved only once the person chose its
+ * account.
  */
 /** A folder with a repository of its own, which the unit cohort may not make by running git. */
 function nestedRepository(path: string) {
@@ -103,7 +105,7 @@ function nestedRepository(path: string) {
   writeFileSync(join(path, ".git", "HEAD"), "ref: refs/heads/main\n");
 }
 
-test("a fixed account is saved and proposed to a new project in its folder", async () => {
+test("a fixed account is saved, and a new project in its folder is saved only with the account chosen for it", async () => {
   const home = scratchDir("infinitary-project-account-");
   seedAccountRoot(home);
   seedAccountRegistry(
@@ -140,23 +142,91 @@ test("a fixed account is saved and proposed to a new project in its folder", asy
     });
     expect(await listed(parentId)).toBe("acct_b");
 
-    // A new project in a folder of the project is told it took the account, which then shows on its page.
+    // A folder of the project asks which account the new project uses, and nothing is saved before the answer.
     const inside = join(parent.repo.path, "dome");
     nestedRepository(inside);
-    const taken = await core.dispatch("inf:repos:setup", [{ kind: "adopt", path: inside }]);
-    expect(taken.accountNote).toBe(
-      "This project uses only Claude Studio, like the project that holds its folder. Change it under Account on its page.",
+    const spec = { kind: "adopt" as const, path: inside };
+    const projectsBefore = core.services.repos.list().length;
+    await expect(core.dispatch("inf:projects:account-offer", [spec])).resolves.toEqual({
+      proposed: { key: "acct_b", name: "Claude Studio", serves: true },
+      accounts: [
+        { key: "acct_a", name: "Claude Work" },
+        { key: "acct_b", name: "Claude Studio" },
+      ],
+    });
+    await expect(core.dispatch("inf:repos:setup", [spec])).rejects.toThrow(
+      "This folder is inside a project that uses only Claude Studio. Choose the account the new project uses before it is added.",
     );
+    expect(core.services.repos.list()).toHaveLength(projectsBefore);
+
+    // The confirmed account is fixed on the saved project, which then shows it on its page.
+    const taken = await core.dispatch("inf:repos:setup", [{ ...spec, projectAccount: "acct_b" }]);
+    expect(taken.created).toBe(true);
+    expect(taken.accountNote).toBeUndefined();
     expect(await listed(core.services.repos.projectOf(taken.repo.id)?.id ?? "")).toBe("acct_b");
 
-    // An account whose Use on leaves the next project out is refused, and the setup says so.
+    // Another account of the person's own choice replaces the holder's.
+    const other = join(parent.repo.path, "orchard");
+    nestedRepository(other);
+    const overridden = await core.dispatch("inf:repos:setup", [
+      { kind: "adopt", path: other, projectAccount: "acct_a" },
+    ]);
+    expect(await listed(core.services.repos.projectOf(overridden.repo.id)?.id ?? "")).toBe(
+      "acct_a",
+    );
+
+    // An account whose Use on leaves the next project out is not offered as the holder's, and nothing is saved without an answer.
     await core.dispatch("inf:accounts:use-on", ["acct_b", [parentId]]);
     const left = join(parent.repo.path, "garden");
     nestedRepository(left);
-    const refused = await core.dispatch("inf:repos:setup", [{ kind: "adopt", path: left }]);
-    expect(refused.created).toBe(true);
-    expect(refused.accountNote).toContain("did not take it");
-    expect(await listed(core.services.repos.projectOf(refused.repo.id)?.id ?? "")).toBeUndefined();
+    const leftSpec = { kind: "adopt" as const, path: left };
+    await expect(core.dispatch("inf:projects:account-offer", [leftSpec])).resolves.toEqual({
+      proposed: { key: "acct_b", name: "Claude Studio", serves: false },
+      accounts: [{ key: "acct_a", name: "Claude Work" }],
+    });
+    const savedBefore = core.services.repos.list().length;
+    await expect(core.dispatch("inf:repos:setup", [leftSpec])).rejects.toThrow(
+      "leaves out a new project",
+    );
+    await expect(
+      core.dispatch("inf:repos:setup", [{ ...leftSpec, projectAccount: "acct_b" }]),
+    ).rejects.toThrow("Claude Studio may not run this project's work. Choose one of: Claude Work.");
+    expect(core.services.repos.list()).toHaveLength(savedBefore);
+
+    // Any account is the person's answer too, and the project is saved on it.
+    const anyAccount = await core.dispatch("inf:repos:setup", [
+      { ...leftSpec, projectAccount: null },
+    ]);
+    expect(anyAccount.created).toBe(true);
+    expect(
+      await listed(core.services.repos.projectOf(anyAccount.repo.id)?.id ?? ""),
+    ).toBeUndefined();
+
+    // The first mate's project-account line goes through the same handler, and its refusal names what passes.
+    const change = createAppTools({
+      dispatch: core.dispatch,
+      changeProject: async () => "",
+      actor: () => ({ kind: "firstmate", wake: "other" }),
+    }).find((tool) => tool.name === "app_change");
+    if (!change) throw new Error("Missing app_change");
+    await change.run({
+      action: "project-account",
+      value: { projectId: parentId, account: "acct_a" },
+      evidence: "use only Claude Work on the observatory project",
+    });
+    expect(await listed(parentId)).toBe("acct_a");
+    const gone = await change
+      .run({
+        action: "project-account",
+        value: { projectId: parentId, account: "acct_gone" },
+        evidence: "use acct_gone",
+      })
+      .then(
+        (outcome) => JSON.stringify(outcome),
+        (error: unknown) => String(error),
+      );
+    expect(gone).toContain("Choose one of: Claude Work");
+    expect(await listed(parentId)).toBe("acct_a");
   } finally {
     await core.dispose();
     await core.services.workspace.poolSettled();

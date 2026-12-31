@@ -10,10 +10,11 @@
     "other": "{accounts}\u2003{count} need a sign-in"
   },
   "settingsAddProjectAccount": "Account",
+  "settingsAddProjectAccountAsk": "This folder is inside a project that uses only {account}. Choose the account the new project uses before it is added.",
+  "settingsAddProjectAccountAskLeftOut": "This folder is inside a project that uses only {account}, but that account's Use on leaves out a new project. Choose another account, or any account its Use on allows, before it is added.",
   "settingsAddProjectAccountAutomatic": "The one that can open it",
   "settingsAddProjectAccountCheckFailed": "Infinitary could not check which of your {host} accounts can open this project. Try again in a moment.",
-  "settingsAddProjectAccountNotTaken": "The project that holds this folder fixed an account, but this project did not take it. {reason}",
-  "settingsAddProjectAccountTaken": "This project uses only {account}, like the project that holds its folder. Change it under Account on its page.",
+  "settingsAddProjectAccountNotTaken": "The account chosen for this project was not taken. {reason}",
   "settingsAddProjectAdd": "Add",
   "settingsAddProjectAddFolder": "Add folder",
   "settingsAddProjectAdded": "Added {name}.",

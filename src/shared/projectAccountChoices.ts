@@ -46,3 +46,19 @@ export function offeredForProject(
       account.enabled && servesProjectWork({ key, useOn: account.useOn }, { id: projectId }),
   );
 }
+
+/**
+ * The enabled accounts a project not yet saved may fix: those on All
+ * projects, and those the person is allowing to take it as it is added
+ * (`allowing`, their keys). An account whose Use on lists projects cannot
+ * name one that does not exist yet.
+ */
+export function offeredForNewProject(
+  choices: readonly AccountChoice[],
+  allowing: readonly string[] = [],
+): AccountChoice[] {
+  return choices.filter(
+    ({ key, account }) =>
+      account.enabled && (allowing.includes(key) || account.useOn === undefined),
+  );
+}

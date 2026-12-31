@@ -18,10 +18,11 @@
     "other": "{accounts}\u2003{count} تحتاج إلى تسجيل الدخول"
   },
   "settingsAddProjectAccount": "الحساب",
+  "settingsAddProjectAccountAsk": "هذا المجلد داخل مشروع يستخدم {account} فقط. اختر الحساب الذي سيستخدمه المشروع الجديد قبل إضافته.",
+  "settingsAddProjectAccountAskLeftOut": "هذا المجلد داخل مشروع يستخدم {account} فقط، لكن «الاستخدام في» لهذا الحساب يستثني المشروع الجديد. اختر حسابًا آخر، أو أي حساب يسمح به «الاستخدام في»، قبل الإضافة.",
   "settingsAddProjectAccountAutomatic": "الحساب الذي يستطيع فتحه",
   "settingsAddProjectAccountCheckFailed": "تعذّر على Infinitary التحقق من أي حساباتك على {host} يمكنه فتح هذا المشروع. حاول مجددًا بعد لحظات.",
-  "settingsAddProjectAccountNotTaken": "المشروع الذي يحتوي هذا المجلد حدّد حسابًا، لكن هذا المشروع لم يأخذه. {reason}",
-  "settingsAddProjectAccountTaken": "يستخدم هذا المشروع {account} فقط، مثل المشروع الذي يحتوي مجلده. غيّره من «الحساب» في صفحته.",
+  "settingsAddProjectAccountNotTaken": "لم يؤخذ الحساب المختار لهذا المشروع. {reason}",
   "settingsAddProjectAdd": "إضافة",
   "settingsAddProjectAddFolder": "إضافة مجلد",
   "settingsAddProjectAdded": "أُضيف {name}.",

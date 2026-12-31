@@ -10,10 +10,11 @@
     "other": "{accounts}\u2003{count} brauchen eine Anmeldung"
   },
   "settingsAddProjectAccount": "Konto",
+  "settingsAddProjectAccountAsk": "Dieser Ordner liegt in einem Projekt, das nur {account} nutzt. Wähle das Konto für das neue Projekt, bevor es hinzugefügt wird.",
+  "settingsAddProjectAccountAskLeftOut": "Dieser Ordner liegt in einem Projekt, das nur {account} nutzt, aber „Verwenden für“ dieses Kontos schließt ein neues Projekt aus. Wähle ein anderes Konto oder ein beliebiges Konto, das „Verwenden für“ erlaubt, bevor es hinzugefügt wird.",
   "settingsAddProjectAccountAutomatic": "Das Konto, das es öffnen kann",
   "settingsAddProjectAccountCheckFailed": "Infinitary konnte nicht prüfen, welches deiner Konten auf {host} dieses Projekt öffnen kann. Versuch es gleich noch einmal.",
-  "settingsAddProjectAccountNotTaken": "Das Projekt, das diesen Ordner enthält, hat ein Konto festgelegt, aber dieses Projekt hat es nicht übernommen. {reason}",
-  "settingsAddProjectAccountTaken": "Dieses Projekt nutzt nur {account}, wie das Projekt, das seinen Ordner enthält. Ändere das unter „Konto“ auf seiner Seite.",
+  "settingsAddProjectAccountNotTaken": "Das für dieses Projekt gewählte Konto wurde nicht übernommen. {reason}",
   "settingsAddProjectAdd": "Hinzufügen",
   "settingsAddProjectAddFolder": "Ordner hinzufügen",
   "settingsAddProjectAdded": "{name} hinzugefügt.",

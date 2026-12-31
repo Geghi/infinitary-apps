@@ -8,10 +8,11 @@
     "other": "{accounts}\u2003{count} 個需要登入"
   },
   "settingsAddProjectAccount": "帳號",
+  "settingsAddProjectAccountAsk": "此資料夾位於僅使用 {account} 的專案中。新增前，請選擇新專案使用的帳戶。",
+  "settingsAddProjectAccountAskLeftOut": "此資料夾位於僅使用 {account} 的專案中，但該帳戶的「用於」不包含新專案。新增前，請選擇其他帳戶，或「用於」允許的任何帳戶。",
   "settingsAddProjectAccountAutomatic": "能開啟它的帳號",
   "settingsAddProjectAccountCheckFailed": "Infinitary 無法確認你的哪個 {host} 帳號可以開啟這個專案。請稍後再試一次。",
-  "settingsAddProjectAccountNotTaken": "包含此資料夾的專案已固定帳戶，但此專案未採用。{reason}",
-  "settingsAddProjectAccountTaken": "此專案僅使用 {account}，與包含其資料夾的專案相同。可在專案頁面的「帳戶」中變更。",
+  "settingsAddProjectAccountNotTaken": "為此專案選擇的帳戶未被採用。{reason}",
   "settingsAddProjectAdd": "加入",
   "settingsAddProjectAddFolder": "加入資料夾",
   "settingsAddProjectAdded": "已加入 {name}。",

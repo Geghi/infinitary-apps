@@ -295,9 +295,28 @@ and the page asks for another (`placementPinnedWait`,
 `placementPinnedLeftOutWait`,
 chosen in `waitForUseOn`).
 
-A new project added in a subfolder of a project that fixed an account is proposed the same account, read by real paths from the nearest enclosing project, and the person can change it on its page.
-A proposal the account's Use on would refuse is not taken.
-The setup result's `accountNote` says which happened, and the Add project window shows it after its own line.
+A folder added as a project of its own inside a project that fixed an account asks which account the new project uses before anything is saved.
+The nearest enclosing project is read by real paths (`RepoRegistry.proposedAccountFor`),
+and its account is preselected when the new project's Use on can take it;
+where it cannot,
+the question says so and offers the accounts that can,
+or any account its Use on allows.
+Add project asks inline with a select,
+Add and Close (Escape closes it);
+the setup card,
+which a dropped folder,
+the first mate's proposal and the greeting's folder starter raise,
+carries the same question as its Account row,
+and its Add project is the confirmation.
+`inf:projects:account-offer` reads the question (`accountOfferFor`) without writing anything.
+The answer goes back as the setup's `projectAccount`: an account key, or null for any account its Use on allows.
+`inf:repos:setup` refuses a folder of this kind with no answer, or one the new project's Use on would refuse, naming what passes, and creates nothing (`requireProjectAccount`).
+Only accounts on All projects are offered,
+and those the person is allowing to take the new project in the same Add project;
+an account with a list of projects cannot name a project that does not exist yet,
+so it is chosen on the new project's page.
+The account is fixed once the project is saved, and the setup result's `accountNote` says why when it could not be.
+A folder that joins a project, one already on the list and one whose enclosing project fixed no account ask nothing.
 A phone's Projects page says "Account: only" the account, or why the work waits, in the project's notes (`projectAccountNote`); it draws no control of its own.
 `accountUseOn.test.ts` owns the rule; `accountRouter.projectAccount.test.ts`, `conversations.bindHere.test.ts` and `useOnHold.pinned.test.ts` own what each reader does with it.
 
