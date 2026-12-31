@@ -616,7 +616,14 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   "Probes").
   The sweep's test steps end at 60 minutes, as the full check's Linux test groups do.
   The hosted runner has two processors and a personal account is offered no larger one, so the jobs run side by side; together they run what `verify.yml`'s `linux-checks` lane and its Linux test groups run, every probe included, and `tests/release-workflows-pr-checks.test.ts` holds every vitest project, in each layout, to one job or to shards that cover it, including the full probe project.
-  Every job runs on the label the repository variable `LINUX_RUNNER` names, the placement service's `shell-pc-linux` places (a fresh two-processor VM per job on the Windows PC, five at once), and on GitHub's hosted `ubuntu-24.04` when the variable is unset, the one hosted image every workflow falls back to (INF-2539); `tests/release-workflows-runners.test.ts` evaluates each job's runner both ways.
+  Every job but a held batch's focused request,
+  which always runs on GitHub's hosted `ubuntu-24.04` (`docs/testing/first-repair.md`),
+  runs on the label the repository variable `LINUX_RUNNER` names,
+  the placement service's `shell-pc-linux` places (a fresh two-processor VM per job on the Windows PC,
+  five at once),
+  and on GitHub's hosted `ubuntu-24.04` when the variable is unset,
+  the one hosted image every workflow falls back to (INF-2539);
+  `tests/release-workflows-runners.test.ts` evaluates each job's runner both ways.
   The shell PC job image supplies Node 24 and a pre-filled pnpm store, so setup-node restores its pnpm cache only on a GitHub-hosted runner (`runner.environment`); every self-hosted job, wherever a variable sent it, skips it.
   The same image gives pnpm's downloads ten minutes and four more tries, which `.github/actions/pnpm` gives a GitHub-hosted runner ("pnpm's own download").
   The repository variable `LINUX_QUEUES` can send a job's kind to another queue before `LINUX_RUNNER` ("Each Linux job's kind").
@@ -1563,7 +1570,7 @@ no `verify.yml` with `full_system`,
 `linux_only` or `mac_only`,
 and no `source-journeys.yml` with `suite: full`,
 since the batch's rebuild with the fix runs that full set anyway;
-a file it needs to run goes through that page's two requests alone,
+a file it asks GitHub to run goes through that page's two requests alone, beside the focused tests its gate runs locally ("A conflict repair's gate"),
 whose pass is a diagnostic and answers no check of the batch.
 The batch's version is its branch's, `infinitary-batch/<id>`, which any clone fetches: one commit per change on the `main` version its last job names.
 A fix built on that version runs its branch's own check,

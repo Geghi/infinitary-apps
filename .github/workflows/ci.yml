@@ -42,8 +42,9 @@ name: ci
 # A push to main starts none of these jobs (INF-2340): main.yml's full check
 # runs the same commands in verify.yml's linux-checks lane and its Linux test
 # groups, every probe included.
-# Which Linux machines (INI-9's plan, approved by the captain): every job
-# runs on the label the repository variable LINUX_RUNNER names - the
+# Which Linux machines (INI-9's plan, approved by the captain): every job but
+# focused-files, which always runs on GitHub's hosted ubuntu-24.04, runs on
+# the label the repository variable LINUX_RUNNER names - the
 # placement service's shell-pc-linux, a fresh VM per job on the Windows PC,
 # five at once - and on GitHub's hosted ubuntu-24.04 when it is unset.
 # The repository variable LINUX_QUEUES (DOP-251's plan) can send a job's
@@ -1260,8 +1261,8 @@ jobs:
         # Scope Node headers to this install, never to Electron rebuilds.
         env:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      # Every time, since test files outside tests/browser/ start it too.
       - uses: ./.github/actions/browser-chromium
-        if: ${{ contains(inputs.focused_files, 'tests/browser/') }}
       - uses: ./.github/actions/linux-test-tools
       - name: Hide main's ref from the tests
         run: git update-ref -d refs/remotes/origin/main

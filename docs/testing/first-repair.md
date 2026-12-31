@@ -69,6 +69,14 @@ It runs three rounds of each file with the runner and the rules of an edited tes
 A file passes only when it ran in every round, a case of it passed, no round failed and none came too near its time limit.
 The run's summary names the commit and each file's answer.
 
+The request on the proposed commit also names each unit test file the fix edits,
+and is what runs that file's three rounds:
+the branch check of a fix built on the held version skips every test step (`docs/testing.md`,
+"A pushed branch"),
+and `edited_rounds` would repeat every test file the whole batch edits.
+More than eight files take a second request.
+A fix built on `main` has those rounds in its branch check, and names only the leads.
+
 It refuses,
 before the version's packages install and before any test starts:
 a short commit id,
@@ -121,8 +129,12 @@ Nothing asks for a second run to turn a failure into a pass, and no batch's own 
 
 It is a diagnostic.
 It writes no status, stands on the commit of `main` that carries the request, and names no batch, so neither the batch, a change's merge nor the branch check reads it.
-The repair keeps its code review, its branch check, its edited tests' three rounds, its approval, and the batch's one complete run with every confirm.
-A fix whose edited tests passed a focused run still owes them their rounds in its own checks.
+The repair keeps its code review,
+the focused tests its gate runs before the push (`docs/testing.md`,
+"A conflict repair's gate"),
+its branch check,
+its approval,
+and the batch's one complete run with every confirm.
 
 `tests/focused-rounds.test.ts` holds which files a request takes and that each gets its own answer;
 `tests/requested-version.test.ts` holds what a request refuses,
