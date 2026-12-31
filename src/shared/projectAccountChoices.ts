@@ -3,7 +3,7 @@ import type { AccountView } from "./accounts";
 import { servesProjectWork } from "./accountUseOn";
 import { type DeviceSignIns, signInPlace, wordedPlace } from "./signIns";
 
-/** An enabled account a project could fix, with the key its work is routed by. */
+/** An account a project could fix, with the key its work is routed by. */
 export type AccountChoice = {
   /** The key Use on and routing name it by (`accountKeyOn`): its id here, `id@computer` on a computer. */
   key: string;
@@ -13,9 +13,9 @@ export type AccountChoice = {
 };
 
 /**
- * Every enabled account, this Mac's own then each computer's as it last said
- * them: the one list the project page's menu, its words and the refusal of a
- * choice all read.
+ * Every account, paused ones too, this Mac's own then each computer's as it
+ * last said them: the one list that names an account a project fixed whatever
+ * its standing, and the menu's candidates (`offeredForProject`).
  */
 export function accountChoices(
   own: readonly AccountView[],
@@ -30,15 +30,19 @@ export function accountChoices(
         where: wordedPlace(signInPlace(device)).where,
       })),
     ),
-  ].filter(({ account }) => account.enabled);
+  ];
 }
 
-/** The accounts whose Use on includes the project: the only ones its menu offers (`servesProjectWork`). */
+/**
+ * The enabled accounts whose Use on includes the project: the only ones its
+ * menu offers and a choice is accepted for (`servesProjectWork`).
+ */
 export function offeredForProject(
   choices: readonly AccountChoice[],
   projectId: string,
 ): AccountChoice[] {
-  return choices.filter(({ key, account }) =>
-    servesProjectWork({ key, useOn: account.useOn }, { id: projectId }),
+  return choices.filter(
+    ({ key, account }) =>
+      account.enabled && servesProjectWork({ key, useOn: account.useOn }, { id: projectId }),
   );
 }

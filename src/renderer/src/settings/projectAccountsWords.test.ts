@@ -80,7 +80,41 @@ describe("the project page's Account row", () => {
 
   it("says the fixed account is gone once it is removed, and still shows the row", () => {
     const row = projectAccountRow([claudeA], [], "proj-p", "acct_removed");
-    expect(row?.fixed).toEqual({ key: "acct_removed", name: undefined, state: "removed" });
+    expect(row?.fixed).toEqual({
+      key: "acct_removed",
+      name: "the account chosen for this project",
+      state: "removed",
+    });
+  });
+
+  it("still names a paused fixed account and keeps it ready, though the menu no longer offers it", () => {
+    const paused = { ...claudeB, enabled: false };
+    const row = projectAccountRow([claudeA, paused], [], "proj-p", "acct_b");
+    expect(row?.fixed).toMatchObject({ key: "acct_b", state: "ready" });
+    expect(row?.fixed?.name).toContain("Studio");
+    expect(row?.offered.map(({ key }) => key)).toEqual(["acct_a"]);
+  });
+
+  it("calls nothing removed before the lists that name the account have arrived", () => {
+    const own = projectAccountRow([], [], "proj-p", "acct_b", false);
+    expect(own?.fixed).toEqual({
+      key: "acct_b",
+      name: "the account chosen for this project",
+      state: "unknown",
+    });
+    const there = accountKeyOn("mini", "acct_m");
+    expect(projectAccountRow([claudeA], [], "proj-p", there)?.fixed?.state).toBe("unknown");
+    expect(projectAccountRow([claudeA], [mini([])], "proj-p", there)?.fixed?.state).toBe("removed");
+    const asleep = { ...mini([]), signIns: null };
+    expect(projectAccountRow([claudeA], [asleep], "proj-p", there)?.fixed?.state).toBe("unknown");
+  });
+
+  it("names a paused account of a computer once that computer has said it", () => {
+    const there = accountKeyOn("mini", "acct_m");
+    const paused = account("acct_m", "Desk", { enabled: false });
+    const row = projectAccountRow([claudeA], [mini([paused])], "proj-p", there);
+    expect(row?.fixed).toMatchObject({ key: there, state: "ready" });
+    expect(row?.fixed?.name).toContain("Desk");
   });
 
   it("says the fixed account's own Use on leaves the project out", () => {
@@ -108,6 +142,15 @@ describe("the phone's note on a project that fixed an account", () => {
       text: "The account chosen for this project was removed, so its work waits. Choose another account.",
       warn: true,
     });
+  });
+
+  it("names a paused account without a warning, and says nothing while the lists are not in", () => {
+    const paused = { ...claudeB, enabled: false };
+    expect(projectAccountNote([claudeA, paused], [], "proj-p", "acct_b")).toEqual({
+      text: "Account: only Claude Studio",
+      warn: false,
+    });
+    expect(projectAccountNote([], [], "proj-p", "acct_b", false)).toBeUndefined();
   });
 
   it("warns that the account's Use on leaves the project out", () => {

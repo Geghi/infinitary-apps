@@ -253,6 +253,9 @@ whose Use on includes the project (`offeredForProject`);
 it is a native select,
 so its keys are the select's own.
 A project with a single account to choose from and none fixed shows no row.
+A paused fixed account stays named in the row, since the menu's candidates are the only list that leaves paused accounts out;
+a removed one is called removed only once the place it lived on has reported its accounts without it,
+and until then the row says nothing of removal and names it "the account chosen for this project", never its key (`projectAccountRow`).
 The first mate sets it with the asked `project-account` action (`docs/helper.md`).
 Only an account whose Use on includes the project is taken: the refusal names the ones that do, and nothing is saved (`setProjectAccount`).
 The choice is the project's,
@@ -277,7 +280,9 @@ A computer is told the project's account on its order,
 as that computer names it,
 or empty when the account lives elsewhere,
 so no account there serves it;
-a computer that does not list `project-account` is never given such a project's work.
+a computer that does not list `project-account` is never given such a project's work,
+and its open is refused as behind rather than made with no restriction (`fixedAccountThere`).
+A computer whose fixed account is gone binds nothing for that work, never the login with no account (`bindHere`).
 
 When the fixed account cannot run work, the project's work waits and never moves to another account.
 A paused account waits with a line naming it;
@@ -292,6 +297,7 @@ chosen in `waitForUseOn`).
 
 A new project added in a subfolder of a project that fixed an account is proposed the same account, read by real paths from the nearest enclosing project, and the person can change it on its page.
 A proposal the account's Use on would refuse is not taken.
+The setup result's `accountNote` says which happened, and the Add project window shows it after its own line.
 A phone's Projects page says "Account: only" the account, or why the work waits, in the project's notes (`projectAccountNote`); it draws no control of its own.
 `accountUseOn.test.ts` owns the rule; `accountRouter.projectAccount.test.ts`, `conversations.bindHere.test.ts` and `useOnHold.pinned.test.ts` own what each reader does with it.
 

@@ -1051,7 +1051,13 @@ export function projectsPage(input: {
     const accountNote =
       personal || !projectId
         ? undefined
-        : projectAccountNote(input.accounts ?? [], devices ?? [], projectId, fixed);
+        : projectAccountNote(
+            input.accounts ?? [],
+            devices ?? [],
+            projectId,
+            fixed,
+            input.accounts !== undefined,
+          );
     const accounts =
       personal || !projectId || fixed !== undefined
         ? undefined

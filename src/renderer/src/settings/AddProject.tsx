@@ -280,12 +280,13 @@ export function AddProject({
             accounts: formatList(failures),
           })
         : said;
-      onAdded(result.repo, notice, !!into);
+      const told = result.accountNote ? `${notice} ${result.accountNote}` : notice;
+      onAdded(result.repo, told, !!into);
       if (result.created) {
         setTaskKey("");
         setAccountChoices([]);
       }
-      setStatus(notice);
+      setStatus(told);
     } catch (caught) {
       if (spec.kind === "clone" && key === "link") setRefusedLink(spec.origin);
       setError(caught instanceof Error ? caught.message : String(caught));

@@ -760,6 +760,11 @@ export const repoSetupResultSchema = z.object({
   firstCommitNotSigned: z.object({ unanswered: z.boolean() }).optional(),
   accountAccessFailed: projectAccountChoicesSchema.optional(),
   /**
+   * What became of the account the project holding a new project's folder
+   * fixed: taken as the new project's own, or why it was not.
+   */
+  accountNote: z.string().optional(),
+  /**
    * The folder a removed project left in the projects folder, linked where it
    * is instead of cloning a second copy (docs/fleet.md, "Adding a removed
    * project back").

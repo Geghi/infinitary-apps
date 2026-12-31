@@ -4,7 +4,7 @@ import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { CoreServices } from "../coreServices";
 import { RepoRegistry } from "../workspace/repoRegistry";
-import { setProjectAccount } from "./projectAccount";
+import { proposeProjectAccount, setProjectAccount } from "./projectAccount";
 
 /**
  * Choosing a project's Account (docs/subscriptions-tab.md, "A project's
@@ -58,6 +58,17 @@ describe("choosing a project's account", () => {
     expect(repos.projectAccount(projectId)).toBeUndefined();
   });
 
+  it("refuses a paused account, which no work could run on, naming the one that passes", async () => {
+    const { services, repos, projectId } = await world([
+      account("acct_a", "Work", { enabled: false }),
+      account("acct_b", "Studio"),
+    ]);
+    await expect(setProjectAccount(services, projectId, "acct_a")).rejects.toThrow(
+      "Claude Work may not run this project's work. Choose one of: Claude Studio.",
+    );
+    expect(repos.projectAccount(projectId)).toBeUndefined();
+  });
+
   it("refuses an account nothing holds when none passes", async () => {
     const { services, projectId } = await world([]);
     await expect(setProjectAccount(services, projectId, "acct_gone")).rejects.toThrow();
@@ -72,5 +83,42 @@ describe("choosing a project's account", () => {
       was: "acct_b",
     });
     expect(repos.projectAccount(projectId)).toBeUndefined();
+  });
+});
+
+describe("proposing a new project the account of the project holding its folder", () => {
+  async function child(accounts: AccountView[], parentFixed: string | undefined) {
+    const parent = await world(accounts);
+    if (parentFixed) parent.repos.setProjectAccount(parent.projectId, parentFixed);
+    const { repo } = await parent.repos.setup({ kind: "init", name: "dome" });
+    const childId = parent.repos.projectOf(repo.id)?.id ?? "";
+    const inside = parent.repos.get(parent.repos.list()[0]?.id ?? "")?.path ?? "";
+    return { ...parent, childId, inside: `${inside}/dome` };
+  }
+
+  it("gives the child the account and says so", async () => {
+    const world = await child([account("acct_b", "Studio")], "acct_b");
+    await expect(proposeProjectAccount(world.services, world.childId, world.inside)).resolves.toBe(
+      "This project uses only Claude Studio, like the project that holds its folder. Change it under Account on its page.",
+    );
+    expect(world.repos.projectAccount(world.childId)).toBe("acct_b");
+  });
+
+  it("leaves the child on any account and says why when its Use on leaves the child out", async () => {
+    const world = await child(
+      [account("acct_a", "Work", { useOn: ["proj-other"] }), account("acct_b", "Studio")],
+      "acct_a",
+    );
+    await expect(proposeProjectAccount(world.services, world.childId, world.inside)).resolves.toBe(
+      "The project that holds this folder fixed an account, but this project did not take it. Claude Work may not run this project's work. Choose one of: Claude Studio.",
+    );
+    expect(world.repos.projectAccount(world.childId)).toBeUndefined();
+  });
+
+  it("says nothing when the project holding the folder fixed none", async () => {
+    const world = await child([account("acct_b", "Studio")], undefined);
+    await expect(
+      proposeProjectAccount(world.services, world.childId, world.inside),
+    ).resolves.toBeUndefined();
   });
 });

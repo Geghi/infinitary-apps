@@ -13,9 +13,9 @@ import { useProjectAccountRows } from "./useProjectAccountRows";
  * now, or why the fixed one cannot while its work waits.
  */
 export function ProjectAccounts({ projectId, account }: { projectId: string; account?: string }) {
-  const { own, computers } = useProjectAccountRows();
+  const { own, ownLoaded, computers } = useProjectAccountRows();
   const [error, setError] = useState<string>();
-  const row = projectAccountRow(own, computers, projectId, account);
+  const row = projectAccountRow(own, computers, projectId, account, ownLoaded);
   if (!row) return null;
   const allowed = projectAccountNames(own, computers, projectId);
   const choose = (key: string) => {
@@ -31,7 +31,7 @@ export function ProjectAccounts({ projectId, account }: { projectId: string; acc
     fixed?.state === "removed"
       ? m.settingsProjectsAccountGone()
       : fixed?.state === "left-out"
-        ? m.settingsProjectsAccountLeftOut({ account: fixed.name ?? fixed.key })
+        ? m.settingsProjectsAccountLeftOut({ account: fixed.name })
         : undefined;
   return (
     <SettingRow
@@ -60,6 +60,10 @@ export function ProjectAccounts({ projectId, account }: { projectId: string; acc
           value={fixed?.key ?? ""}
           onChange={(event) => choose(event.target.value)}
           style={{
+            // A long account name shortens in the menu instead of crushing the row's words.
+            maxWidth: "min(18rem, 45vw)",
+            minWidth: 0,
+            textOverflow: "ellipsis",
             fontSize: "var(--text-sm)",
             color: "var(--fg-1)",
             background: "var(--bg-2)",
@@ -71,7 +75,7 @@ export function ProjectAccounts({ projectId, account }: { projectId: string; acc
           <option value="">{m.settingsProjectsAccountAny()}</option>
           {fixed && !row.offered.some(({ key }) => key === fixed.key) ? (
             <option value={fixed.key}>
-              {m.settingsProjectsAccountOnly({ account: fixed.name ?? fixed.key })}
+              {m.settingsProjectsAccountOnly({ account: fixed.name })}
             </option>
           ) : null}
           {row.offered.map(({ key, name }) => (

@@ -539,11 +539,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
               accountAccessFailed.push(account);
             }
           }
-        if (projectId) await proposeProjectAccount(services, projectId, result.repo.path);
+        const accountNote = await proposeProjectAccount(services, projectId, result.repo.path);
         return {
           ...result,
           repo: services.repos.get(result.repo.id) ?? result.repo,
           ...(accountAccessFailed.length ? { accountAccessFailed } : {}),
+          ...(accountNote ? { accountNote } : {}),
         };
       } catch (caught) {
         // A refused task key is checked before any clone, so it is never a sign-in.

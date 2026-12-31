@@ -14,7 +14,18 @@ import { type AccountPool, AccountSelector } from "./accountRouter";
 const CODEX = "openai-codex";
 const CLAUDE = "anthropic-claude";
 
-type Fake = { id: string; providerId: string; percent: number; withheld?: string };
+type Fake = {
+  id: string;
+  providerId: string;
+  percent: number;
+  withheld?: string;
+  /** False for an account the person paused. */
+  enabled?: boolean;
+  /** False for an account whose sign-in ended. */
+  connected?: boolean;
+  /** The account's Keep going on credits switch. */
+  keepGoing?: boolean;
+};
 
 const ACCOUNTS: Fake[] = [
   { id: "codex", providerId: CODEX, percent: 90 },
@@ -43,10 +54,10 @@ function setup(
           id: account.id,
           providerId: account.providerId,
           label: account.id,
-          enabled: true,
+          enabled: account.enabled !== false,
         })),
     pinnedAccount: () => undefined,
-    connectedSync: () => true,
+    connectedSync: (id) => accounts.find((account) => account.id === id)?.connected !== false,
     withheldReason: (id) => accounts.find((account) => account.id === id)?.withheld,
     markSelected: () => {},
     limitedToSync: (id) => options.useOn?.[id],
@@ -61,6 +72,7 @@ function setup(
       accountLabel: account.id,
       status: "ok" as const,
       stale: false,
+      ...(account.keepGoing ? { keepGoingOnCredits: true } : {}),
       windows: [{ id: "weekly", label: "weekly", percentRemaining: account.percent }],
     })),
   };
@@ -105,7 +117,12 @@ describe("a project that fixes one account", () => {
   });
 
   it("waits when its account is paused, signed out or spent, and never moves to another", async () => {
-    for (const trouble of [{ withheld: "paused" }, { percent: 0 }] as const) {
+    for (const trouble of [
+      { withheld: "paused" },
+      { enabled: false },
+      { connected: false },
+      { percent: 0 },
+    ] as const) {
       const accounts = ACCOUNTS.map((account) =>
         account.id === "claude-b" ? { ...account, ...trouble } : account,
       );
@@ -114,6 +131,22 @@ describe("a project that fixes one account", () => {
       // The project that fixed none still has Claude A.
       expect(await selector.selectForSpawn("task-q", CLAUDE)).toBe("claude-a");
     }
+  });
+
+  it("keeps a spent fixed account's work on its credits only while Keep going is on", async () => {
+    const spent = (keepGoing: boolean) =>
+      ACCOUNTS.map((account) =>
+        account.id === "claude-b" ? { ...account, percent: 0, keepGoing } : account,
+      );
+    expect(
+      await setup({ accounts: spent(true), fixed: "claude-b" }).selector.selectForSpawn(
+        "task-p",
+        CLAUDE,
+      ),
+    ).toBe("claude-b");
+    const off = setup({ accounts: spent(false), fixed: "claude-b" }).selector;
+    expect(await off.selectForSpawn("task-p", CLAUDE)).toBeUndefined();
+    expect(await off.selectForSpawn("task-q", CLAUDE)).toBe("claude-a");
   });
 
   it("finds nobody to run out onto, where an unfixed project moves to another account", () => {
