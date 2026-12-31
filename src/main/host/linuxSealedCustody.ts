@@ -257,15 +257,17 @@ export function linuxSealedCustody(options: Choices): SecretCustody {
     }
   }
 
-  async function migrate(service: Credentials): Promise<void> {
+  /** Answers whether the keyring was read whole and holds nothing of this store's. */
+  async function migrate(service: Credentials): Promise<boolean> {
     const slots = new Map<CustodySlot, Buffer>();
     try {
       for (const slot of SLOTS) {
         const read = await keyring.read(slot);
         if (read.kind === "value") slots.set(slot, read.bytes);
-        else if (read.kind !== "absent") return;
+        else if (read.kind !== "absent") return false;
       }
       if (slots.size) await publish(service, slots, false);
+      return slots.size === 0;
     } finally {
       for (const bytes of slots.values()) bytes.fill(0);
     }
@@ -282,17 +284,23 @@ export function linuxSealedCustody(options: Choices): SecretCustody {
       return "sealed";
     }
     screen ??= options.screen();
-    if ((await screen) && !(await present(waiting))) return "keyring";
+    const personsScreen = await screen;
+    if (personsScreen && !(await present(waiting))) return "keyring";
     const service = await credentials();
     if (!service) return "keyring";
-    if ((await keyring.setup?.()) === "no-store") return "new";
+    const lacks = await keyring.setup?.();
+    if (lacks === "no-store") return "new";
+    let empty = false;
     try {
-      await migrate(service);
+      empty = await migrate(service);
     } catch {
       // An interrupted move that never published leaves the keyring authoritative.
       chosen ||= await present(active);
     }
-    return chosen ? "sealed" : "keyring";
+    if (chosen) return "sealed";
+    // With no default keyring the store takes no first key, and only a screen can show
+    // the prompt that makes one. An earlier item can still sit in another keyring there.
+    return empty && lacks === "no-keyring" && !personsScreen ? "new" : "keyring";
   }
 
   async function read(slot: CustodySlot): Promise<CustodyRead> {

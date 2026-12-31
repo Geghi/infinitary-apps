@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "linux-no-screen-uses-tpm",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Linux computers with no screen keep their sign-in key in the TPM",
+      "body": "A Linux computer with no screen that works for you now keeps the key to its sign-ins in its TPM, also when a keyring program is installed but no keyring was ever made. A computer whose desktop opens your keyring keeps using the keyring.",
+      "noPicture": "Nothing on screen changes; only where the computer keeps the key to its sign-ins does.",
+      "noDocsSite": "The Secrets page already says that Linux without a screen uses the computer's TPM if it can.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}
