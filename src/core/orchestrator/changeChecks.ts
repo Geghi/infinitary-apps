@@ -1177,6 +1177,7 @@ export class ChangeChecks {
           }
         : undefined,
     );
+    if (checked) this.options.checksRecorded?.(taskId);
   }
 
   /**
