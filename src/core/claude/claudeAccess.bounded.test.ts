@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { resolveSettings } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 import {
   accessFlagSettings,
   carriedAccess,
@@ -99,6 +100,7 @@ it("signs in to an address with the key set for it, never the subscription, over
       );
       const handed = JSON.stringify(carriedAccess(accessFlagSettings(read)));
       expect(handed, where).not.toMatch(/company-(?:token|apiKey)/);
+      await freeSpentMemory();
     }
   }
   expect(cases).toBe(256);
