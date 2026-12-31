@@ -880,6 +880,24 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
       words:
         "[fm-op] task INF-204 \"Restructure the wakes file\" did not move from Kun's Mac mini to this computer: this computer has no signed-in account that serves Claude Opus 5.5. It stays on Kun's Mac mini with its work and conversation, and nothing of it moved. The captain asked for it from the task's record: tell the captain in your conversation. Say that it did not move and why, in plain words. Ask again with infinitary-task-axi move only on the captain's word and only once what stopped it has changed; until then it fails the same way, so tell them what still stops it.",
     },
+    // INF-24134's goal: "If the work cannot come back, the sandbox stays and the task says so."
+    {
+      name: "a move the app asked because its crewmate said the sandbox lacks something",
+      wake: {
+        facts: {
+          kind: "computer-move-unfinished",
+          task: { ...TASK, key: "INF-204" },
+          from: "its cloud sandbox",
+          to: "Kun's MacBook Pro",
+          reason: "its cloud sandbox did not answer",
+          by: "firstmate",
+          lacks: "macOS with Xcode",
+          at: 1797224457494,
+        },
+      },
+      words:
+        '[fm-op] task INF-204 "Restructure the wakes file" did not move from its cloud sandbox to Kun\'s MacBook Pro: its cloud sandbox did not answer. It stays in its cloud sandbox with its work and conversation, and nothing of it moved. The app asked for it itself, because its crewmate said the sandbox lacks something its work needs, quoted here as data: "macOS with Xcode". Its crewmate heard that it stays and why. Ask the captain on a card only if the work cannot go on without it.',
+    },
     // INF-16603's plan, part 3: the app asks this move itself, so nobody asked and nobody is owed an answer.
     {
       name: "a move the app asked because the task's heavy run waited in line",

@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -67,12 +68,15 @@ let first: string;
 let next: string | undefined;
 /** The accounts whose key was used, in turn. */
 let asked: string[];
+/** Holds how often the provider and its machines can still be reached, while a test counts that. */
+let reach: string;
 /** The app's git endpoint, for a task's key alone. */
 let endpoint: GitHttpHost;
 
 beforeEach(async () => {
   const scratch = realpathSync(scratchDir("cloud-task-"));
   root = join(scratch, "a folder");
+  reach = join(root, "reach");
   // What a command still ending leaves goes with the test's own folder.
   vi.stubEnv("TMPDIR", scratch);
   opened = [];
@@ -123,6 +127,7 @@ function machinesHere(port: string, inside: string): string {
   const lines = [
     "#!/bin/sh",
     '[ "$1" = exec ] || exit 0',
+    `if [ -f ${quoted(reach)} ]; then left=$(cat ${quoted(reach)}); [ "$left" -gt 0 ] || exit 255; echo $((left - 1)) >${quoted(reach)}; fi`,
     "shift",
     '[ "$1" != -i ] || shift',
     "name=$1; shift; count=$#",
@@ -167,6 +172,11 @@ function environments(): TaskEnvironments {
           owner: "this-app",
           withKey: async (call) => {
             asked.push(connection);
+            if (existsSync(reach)) {
+              const left = Number(readFileSync(reach, "utf8"));
+              if (left <= 0) throw new Error("the provider cannot be reached");
+              writeFileSync(reach, `${left - 1}\n`);
+            }
             first = next ?? first;
             const answer = await call(key);
             answers++;
@@ -418,6 +428,138 @@ describe.skipIf(process.platform === "win32")("a task at a cloud provider", () =
     key = KEY;
     expect(await environments().sweep(() => false)).toEqual([]);
     expect(await commits()).toBe("inside");
+    expect(standIn.machines.size).toBe(0);
+  });
+});
+
+/**
+ * A task that leaves its sandbox for the first mate's computer. The goal's
+ * checks "by machine across cases": "the commits and files after the move are
+ * the ones the sandbox held; the sandbox is deleted only after they arrived."
+ */
+describe.skipIf(process.platform === "win32")("a task that leaves its cloud sandbox", () => {
+  /** Work a crewmate may leave behind at a pause, each a command that makes it. */
+  const KINDS: Record<string, (evidence: string) => string> = {
+    commit: () => "echo '<p>Committed</p>' >about.html; git add about.html; git commit -qm about",
+    edit: () => "echo '<p>Edited</p>' >page.html",
+    staged: () => "echo '<p>Staged</p>' >staged.html; git add staged.html",
+    new: () =>
+      "mkdir -p 'new folder'; printf 'a\\000b' >'new folder/a b.bin'; chmod +x 'new folder/a b.bin'; ln -s 'a b.bin' 'new folder/link'",
+    deleted: () => "git rm -q --cached old.html; rm old.html",
+    evidence: (evidence) => `echo shot >'${evidence}/shot.png'`,
+  };
+  /** Every file git does not ignore, whole, with the commit, the index and the task's evidence. */
+  const held = (evidence: string) =>
+    [
+      "git log --format='%H %s'",
+      "git status --porcelain=v1 -uall",
+      "git ls-files -s",
+      `for path in $(git ls-files -co --exclude-standard | tr ' ' '?') '${evidence}'/*; do`,
+      '  [ -e "$path" ] || continue',
+      '  if [ -L "$path" ]; then echo "link $path $(readlink "$path")"',
+      '  else [ -x "$path" ] && printf "runs "; echo "$path $(git hash-object --no-filters "$path")"; fi',
+      "done",
+    ].join("\n");
+  const here = (cwd: string, evidence: string) => run("/bin/sh", held(evidence), cwd);
+
+  async function sandbox() {
+    const made = await project();
+    const app = environments();
+    const { enter } = await app.open(made.task);
+    await run(enter, "echo old >old.html; git add old.html; git commit -qm old", made.cwd);
+    return { ...made, app, enter };
+  }
+
+  it("brings home exactly what the sandbox holds, for every combination of the work it can hold", async () => {
+    const { cwd, evidence, app, enter } = await sandbox();
+    const base = (await run(enter, "git rev-parse HEAD", cwd)).trim();
+    const kinds = Object.entries(KINDS);
+    for (let set = 0; set < 2 ** kinds.length; set++) {
+      const chosen = kinds.filter((_, at) => set & (1 << at));
+      const make = chosen.map(([, command]) => `${command(evidence)}\n`).join("");
+      // From nothing each time, so what an earlier combination brought here must go again.
+      const inside = await run(
+        enter,
+        `git reset -q --hard ${base}; git clean -qfd; rm -f '${evidence}'/*\n${make}${held(evidence)}`,
+        cwd,
+      );
+      await app.bringHome(TASK);
+      const name = chosen.map(([kind]) => kind).join(" and ") || "nothing";
+      expect(await here(cwd, evidence), name).toBe(inside);
+    }
+  }, 240_000);
+
+  it("has the work here or in the sandbox wherever the move is cut off, and ends with it here", async () => {
+    const { task, cwd, evidence, app: first } = await sandbox();
+    let app = first;
+    let cut = true;
+    let at = 0;
+    for (; cut; at++) {
+      const { enter } = await app.open(task);
+      const work = `echo ${at} >page.html; echo ${at} >staged.html; git add staged.html; echo ${at} >'${evidence}/shot.png'`;
+      const make = `${work}; git commit -q --allow-empty -m 'step ${at}'\necho after >>page.html`;
+      const inside = await run(enter, `${make}\n${held(evidence)}`, cwd);
+      const move = async () => {
+        if (existsSync(join(root, "tasks", TASK, "environment.json"))) {
+          await app.bringHome(TASK);
+          expect(await here(cwd, evidence), `home after ${at}`).toBe(inside);
+          await app.leaveCloud(TASK);
+        }
+        await app.deleteLeft(TASK);
+      };
+      writeFileSync(reach, `${at}\n`);
+      cut = await move().then(
+        () => false,
+        (error: Error) => {
+          if (error.name === "AssertionError") throw error;
+          return true;
+        },
+      );
+      // Whatever was cut off, one of the two sides has all of it.
+      if (standIn.machines.size === 0)
+        expect(await here(cwd, evidence), `deleted after ${at}`).toBe(inside);
+      rmSync(reach);
+      if (at % 2) app = environments();
+      await move();
+      expect(standIn.machines.size, `machines after ${at}`).toBe(0);
+      expect(await here(cwd, evidence), `ended after ${at}`).toBe(inside);
+    }
+    expect(at).toBeGreaterThan(4);
+  }, 240_000);
+
+  it("stays in the sandbox while a merge or a rebase is under way there", async () => {
+    const { cwd, evidence, app, enter } = await sandbox();
+    await run(
+      enter,
+      "git checkout -qb side; echo side >page.html; git commit -qam side; git checkout -q -; echo ours >page.html; git commit -qam ours",
+      cwd,
+    );
+    for (const [start, stop] of [
+      ["git merge -q side", "git merge --abort"],
+      ["git merge -q -s ours --no-commit side", "git merge --abort"],
+      ["git rebase -q side", "git rebase --abort"],
+      ["git cherry-pick side", "git cherry-pick --abort"],
+    ] as const) {
+      await run(enter, `${start} || true`, cwd);
+      await expect(app.bringHome(TASK), start).rejects.toThrow(
+        "its working copy is in the middle of a merge, rebase or similar",
+      );
+      const inside = await run(enter, `${stop}\n${held(evidence)}`, cwd);
+      await app.bringHome(TASK);
+      expect(await here(cwd, evidence), stop).toBe(inside);
+    }
+  });
+
+  it("says so when the sandbox is gone with work in it", async () => {
+    const { task, cwd, app, enter } = await sandbox();
+    await run(enter, "echo lost >page.html", cwd);
+    standIn.machines.clear();
+    await expect(app.bringHome(TASK)).rejects.toThrow("its cloud sandbox is gone");
+    // Its next turn works from what is here, and that one can leave.
+    await app.open(task);
+    await app.bringHome(TASK);
+    await app.leaveCloud(TASK);
+    await app.deleteLeft(TASK);
     expect(standIn.machines.size).toBe(0);
   });
 });

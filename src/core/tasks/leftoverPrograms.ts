@@ -336,6 +336,8 @@ export function ownedByOtherTask(
 /** The containers of a computer's tasks (`TaskEnvironments`), as a close reads them. */
 export type ClosingEnvironments = {
   closing(taskId: string): Promise<ClosingEnvironment | undefined>;
+  /** The cloud sandbox an open task has left, until it is deleted. */
+  leaving?(taskId: string): Promise<ClosingEnvironment | undefined>;
 };
 
 /** What a computer that runs work keeps of its tasks that the sweep reads (`PlacedTasks`). */
@@ -556,6 +558,22 @@ export class LeftoverPrograms {
     noteLeftovers(this.options.tasks, taskId, report);
     await environment.close();
     return report;
+  }
+
+  /**
+   * Runs the stops an open task registered in the cloud sandbox it has just
+   * left, there. Once: what the task runs in next keeps its own in the same
+   * file. The sandbox stays, for the move to delete.
+   */
+  async stopInLeft(taskId: string): Promise<void> {
+    const left = await this.options.environments?.leaving?.(taskId);
+    if (!left) return;
+    const stops = await runInside(
+      join(this.options.crewmatesDir, taskId),
+      left,
+      this.options.stopTimeMs ?? STOP_TIME_MS,
+    );
+    noteLeftovers(this.options.tasks, taskId, { stops, programs: [], holders: "checked" });
   }
 
   settled(taskId: string): Promise<void> {

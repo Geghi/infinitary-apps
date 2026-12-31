@@ -46,6 +46,8 @@
   "placeHoursWaitTuesdayHere": "Esperando el horario en que esta computadora acepta el trabajo que la app le envía, que vuelve a abrirse el martes a las {time}. El trabajo existente se queda donde empezó.",
   "placeHoursWaitWednesday": "Esperando el horario en que {computer} acepta el trabajo que la app le envía, que vuelve a abrirse el miércoles a las {time}. El trabajo existente se queda donde empezó.",
   "placeHoursWaitWednesdayHere": "Esperando el horario en que esta computadora acepta el trabajo que la app le envía, que vuelve a abrirse el miércoles a las {time}. El trabajo existente se queda donde empezó.",
+  "placeLacksMoveAsked": "Pasa de su sandbox en la nube a {to} al final de su turno, porque su tripulante dice que al sandbox le falta esto: {missing}",
+  "placeLacksMoved": "Pasó de su sandbox en la nube a {to}, porque su tripulante dijo que al sandbox le faltaba esto: {missing}",
   "placeLevelsWait": "Esperando: no hay ningún modelo de tus niveles disponible donde se ejecuta esta tarea. En Configuración → Inteligencia, recupera una cuenta que ofrezca uno o pon otro modelo en un nivel.",
   "placeModelWait": "Esperando una computadora con un modelo que pueda encargarse de esta tarea. El trabajo existente se queda donde empezó.",
   "placeNamedModelWait": "Esperando una computadora cuyos inicios de sesión ofrezcan {model}, el modelo que pediste. El trabajo existente se queda donde empezó.",

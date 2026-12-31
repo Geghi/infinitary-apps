@@ -45519,6 +45519,10 @@
                           "op": {
                             "type": "string",
                             "enum": [
+                              "allow-cloud",
+                              "cloud-to-computer",
+                              "leave-sandbox",
+                              "keep-sandbox",
                               "restart-fseventsd",
                               "restart-fseventsd-automatic",
                               "turn-off-fseventsd-automatic",
@@ -48277,6 +48281,10 @@
                             "op": {
                               "type": "string",
                               "enum": [
+                                "allow-cloud",
+                                "cloud-to-computer",
+                                "leave-sandbox",
+                                "keep-sandbox",
                                 "restart-fseventsd",
                                 "restart-fseventsd-automatic",
                                 "turn-off-fseventsd-automatic",
@@ -57798,6 +57806,10 @@
                               "op": {
                                 "type": "string",
                                 "enum": [
+                                  "allow-cloud",
+                                  "cloud-to-computer",
+                                  "leave-sandbox",
+                                  "keep-sandbox",
                                   "restart-fseventsd",
                                   "restart-fseventsd-automatic",
                                   "turn-off-fseventsd-automatic",
@@ -113271,12 +113283,33 @@
             "type": "object",
             "properties": {
               "ids": {
-                "minItems": 1,
                 "maxItems": 32,
                 "type": "array",
                 "items": {
                   "type": "string",
                   "pattern": "^[cf]-[a-z0-9]{6}$"
+                }
+              },
+              "directions": {
+                "maxItems": 32,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^d:[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
                 }
               }
             },
@@ -113357,6 +113390,74 @@
                     "revision",
                     "retired",
                     "standing"
+                  ]
+                }
+              },
+              "directions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "asked": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^d:[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "authority": {
+                      "type": "string",
+                      "enum": [
+                        "instruction",
+                        "advice"
+                      ]
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "revised": {
+                      "type": "boolean"
+                    },
+                    "retired": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "asked",
+                    "id",
+                    "scope",
+                    "scopeName",
+                    "authority",
+                    "revision",
+                    "text",
+                    "revised",
+                    "retired"
                   ]
                 }
               }
@@ -197738,6 +197839,10 @@
                                 "op": {
                                   "type": "string",
                                   "enum": [
+                                    "allow-cloud",
+                                    "cloud-to-computer",
+                                    "leave-sandbox",
+                                    "keep-sandbox",
                                     "restart-fseventsd",
                                     "restart-fseventsd-automatic",
                                     "turn-off-fseventsd-automatic",
@@ -200390,6 +200495,9 @@
                       "why",
                       "until"
                     ]
+                  },
+                  "sandboxLacks": {
+                    "type": "string"
                   }
                 }
               }
@@ -223483,6 +223591,10 @@
                           "op": {
                             "type": "string",
                             "enum": [
+                              "allow-cloud",
+                              "cloud-to-computer",
+                              "leave-sandbox",
+                              "keep-sandbox",
                               "restart-fseventsd",
                               "restart-fseventsd-automatic",
                               "turn-off-fseventsd-automatic",

@@ -65,8 +65,8 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/checkedOutHead.ts": [stands("one record", BRANCH_HOME, 2)],
     "src/core/orchestrator/firstmateTools.ts": [stands("owns", FILES_THERE, 1)],
     "src/core/orchestrator/crewBrief.ts": [stands("owns", "the brief names the folders and files of the computer that runs the task", 8)],
-    "src/core/orchestrator/computerMoveEligibility.ts": [stands("link", MOVES, 10)],
-    "src/core/orchestrator/computerMoves.ts": [stands("link", MOVES, 14)],
+    "src/core/orchestrator/computerMoveEligibility.ts": [stands("link", MOVES, 9)],
+    "src/core/orchestrator/computerMoves.ts": [stands("link", MOVES, 12)],
     "src/core/orchestrator/crewFacts.ts": [
       stands("link", "a task on another computer is read from the copy the home keeps of its conversation, which that computer reports over the connection", 2),
       stands("older", "a computer on an older contract does not report its conversation's folds", 1),

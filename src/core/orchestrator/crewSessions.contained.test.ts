@@ -7,6 +7,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { NO_CLOUD_SANDBOX } from "../../../tests/helpers/noCloudSandbox";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type SaidPart, saidPart } from "../../shared/i18n/said";
 import type { CrewMachines } from "../placed/crewMachines";
@@ -37,6 +38,7 @@ async function started(
     },
     load: { available: () => true, forTask: () => ({}) as never },
     environments: {
+      ...NO_CLOUD_SANDBOX,
       refusal: async () => refusal,
       open: async ({ cwd, runtime }) => {
         opened.push({ cwd, runtime });
@@ -126,7 +128,10 @@ it("refuses a begun cloud task a model that cannot work there and another comput
   });
   const away = await h.supervisor.moves.requestComputerMove(taskId, "mini", "captain");
   expect(away.ok).toBe(false);
-  expect(!away.ok && away.text).toContain("Its tasks run in a cloud sandbox, which only");
+  // INF-24134's goal: the move lands "on the first mate's computer", and "the existing moves can take it on".
+  expect(!away.ok && away.text).toContain(
+    "A task in a cloud sandbox moves to the computer where your first mate lives first",
+  );
   // INF-24121's approved plan leaves a move into a sandbox out: only a task that has not started goes there.
   const into = await h.supervisor.moves.requestComputerMove(taskId, "cloud", "captain");
   expect(!into.ok && into.text).toContain("only a task that has not started can go to a cloud");

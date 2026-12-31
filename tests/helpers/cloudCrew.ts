@@ -9,7 +9,7 @@ import { cloudAskCardId } from "../../src/core/orchestrator/cloudHold";
 import { CloudConnectionStore } from "../../src/core/storage/cloudConnectionStore";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { seedProject } from "../../src/core/workspace/seedProject";
-import { fakeCrewmate, type SetupExtras, setup } from "./crewHarness";
+import { type FakeCrewmate, fakeCrewmate, type SetupExtras, setup } from "./crewHarness";
 import { scratchDir } from "./scratchDirs";
 
 export const CODEX = { provider: "openai-codex", id: "gpt-6.1-sol" };
@@ -21,7 +21,8 @@ export const BOAT = { id: "boat", provider: "boat", ref: "k" } as const;
  * A crew with one account at a cloud sandbox provider and a project whose
  * code may not go there yet: the real choice of account, its real tables and
  * the real supervisor. The provider is never reached, so `opened` names each
- * task whose sandbox a start asked for, and nothing runs in one.
+ * task whose sandbox a start asked for, and nothing runs in one. `left` names
+ * each step that took a task out of one, in turn.
  */
 export function cloudCrew(extras: SetupExtras = {}) {
   /** What the integrations' own settings say. */
@@ -29,13 +30,17 @@ export function cloudCrew(extras: SetupExtras = {}) {
   /** Set, it holds the account's answer to a start until it settles, as a slow read of one would. */
   const slow: { answer?: Promise<void> } = {};
   const opened: string[] = [];
+  const left: string[] = [];
+  /** Set, the work in a sandbox cannot come to the first mate's computer, for this reason. */
+  const stuck: { why?: string } = {};
+  const crewmate: FakeCrewmate = fakeCrewmate({ model: CODEX });
   const dataDir = scratchDir("cloud-crew-");
   let cloud: CloudSandboxes | undefined;
   const accounts = () => {
     if (!cloud) throw new Error("The harness opened no account.");
     return cloud;
   };
-  const h = setup(fakeCrewmate({ model: CODEX }), {
+  const h = setup(crewmate, {
     routedModel: CODEX,
     taskCommands: {
       grant: () => ({ env: {}, path: ["/app/axi-bin"] }),
@@ -68,6 +73,12 @@ export function cloudCrew(extras: SetupExtras = {}) {
         opened.push(taskId);
         return { name: "boat.dev", enter: "/enter", size: { cpus: 2, memoryMiB: 4096 } };
       },
+      bringHome: async (taskId) => {
+        if (stuck.why) throw new Error(stuck.why);
+        left.push(`${taskId} brought`);
+      },
+      leaveCloud: async (taskId) => void left.push(`${taskId} left`),
+      deleteLeft: async (taskId) => void left.push(`${taskId} deleted`),
     },
   });
   seedProject(h.db, {
@@ -84,6 +95,9 @@ export function cloudCrew(extras: SetupExtras = {}) {
     store: new CloudConnectionStore(h.db, () => Date.now()),
     slow,
     opened,
+    left,
+    stuck,
+    crewmate,
     queue: (
       id: string,
       title: string,

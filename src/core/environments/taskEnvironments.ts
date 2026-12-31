@@ -28,7 +28,7 @@ import { KeyedTurns } from "../keyedTurns";
 import type { TaskLoad } from "../placed/loadLine";
 import { hostPlatform } from "../platform";
 import type { LeftoverSweep } from "../tasks/leftoverPrograms";
-import { enterInside, forgetInside, type InsideCopy } from "../workspace/insideCopy";
+import { enterInside, forgetInside, type InsideCopy, takeOverInside } from "../workspace/insideCopy";
 import { syncTaskClone, withCloneTurn } from "../workspace/taskClone";
 import { pathExists } from "../workspace/worktreeLink";
 import type { CloudHosts, Hosts } from "./cloudDriver";
@@ -57,6 +57,8 @@ type Kept = At & {
   home?: boolean;
 };
 const KEPT_FILE = "environment.json";
+/** The same record of a cloud sandbox its task has left, until it is deleted. */
+const LEFT_FILE = "environment-left.json";
 /** Which bytes of the task's files both sides have (`TaskFiles`). */
 const CROSSED_FILE = "environment-files.json";
 
@@ -83,6 +85,8 @@ const WORDS = {
     "A container cannot hold a Windows computer's folders at their own paths, so its projects run in a working copy or on another computer",
   noCloud: "Only the first mate's computer runs work at a cloud provider, since it holds the key",
   gone: "This task's container or virtual machine is gone",
+  sandboxGone:
+    "its cloud sandbox is gone, and work it held since the last turn ended may be lost with it",
   leaving:
     "the person is disconnecting the account this sandbox runs in, so its work is on its way home",
   closed: "This task has closed",
@@ -524,14 +528,107 @@ export class TaskEnvironments {
    */
   async #end(taskId: string, kept: Kept): Promise<void> {
     const host = this.#hostOf(kept)?.work;
-    if (host && kept.entered && !kept.home && (await found(host, kept))) {
-      const copy = this.#copyIn(kept);
-      await this.#filesIn(taskId, kept).bringKept();
-      await syncTaskClone(copy.path, { copy, whole: true });
-    }
+    if (!kept.home) await this.#bringAll(taskId, kept);
     await host?.destroy(kept.id);
     this.#files.delete(kept.id);
     forgetInside(kept.id);
+  }
+
+  /**
+   * All that only the environment holds, brought here; nothing for one that
+   * is gone for good, which it answers. `keep` names files git ignores that come too.
+   */
+  async #bringAll(
+    taskId: string,
+    kept: Kept,
+    keep: readonly string[] = [],
+  ): Promise<"brought" | "gone"> {
+    const host = this.#hostOf(kept)?.work;
+    if (!host || !kept.entered || !(await found(host, kept))) return "gone";
+    const copy = this.#copyIn(kept);
+    const files = this.#filesIn(taskId, kept);
+    await files.bringKept();
+    await syncTaskClone(copy.path, { copy, whole: true });
+    if (keep.length) await files.bringIgnored(keep);
+    return "brought";
+  }
+
+  /**
+   * Brings the work of a task in a cloud sandbox to its working copy here,
+   * for a move off it (docs/helper.md, "Off a cloud sandbox"). The sandbox
+   * stays as it is until `leaveCloud`. It throws when anything the sandbox
+   * holds of the work did not arrive, for a merge or the like under way in it,
+   * and for one that is gone with work in it: the task's next turn there opens
+   * another from what is here, and can move.
+   */
+  bringHome(taskId: string, keep: readonly string[] = []): Promise<void> {
+    return this.#inTurn(taskId, async () => {
+      const kept = await readKept(this.#keptFile(taskId));
+      if (kept?.runtime !== CLOUD) return;
+      // Its record without `home` once more: a sandbox that wakes for a named file holds what it held.
+      const { home: _, ...whole } = kept;
+      if (!kept.home || keep.length) {
+        const came = await this.#bringAll(taskId, whole, keep);
+        if (came === "gone" && (kept.entered || keep.length)) throw new Error(WORDS.sandboxGone);
+      }
+      const { workspace } = kept.spec;
+      if (kept.entered && workspace)
+        await withCloneTurn(workspace.path, () => takeOverInside(workspace.path));
+    });
+  }
+
+  /**
+   * From here the working copy on this computer is the one that counts, and
+   * its sandbox only waits to be deleted (`deleteLeft`). Called once the task's
+   * record says it runs here, and again by a launch that finds it said so.
+   */
+  leaveCloud(taskId: string): Promise<void> {
+    return this.#inTurn(taskId, async () => {
+      const file = this.#keptFile(taskId);
+      const kept = await readKept(file);
+      if (kept?.runtime !== CLOUD) return;
+      this.#letGo(taskId);
+      this.#lost.delete(taskId);
+      this.#files.delete(kept.id);
+      forgetInside(kept.id);
+      await this.#records.run(kept.id, () =>
+        rename(file, join(this.#options.folderOf(taskId), LEFT_FILE)),
+      );
+      await rm(join(this.#options.folderOf(taskId), CROSSED_FILE), { force: true });
+      await rm(this.#enterPath(taskId), { force: true });
+    });
+  }
+
+  /** The sandbox a task has left, for its stops to run in, or nothing once it is gone. */
+  async leaving(taskId: string): Promise<LeftoverSweep["environment"]> {
+    const left = await readKept(this.#leftFile(taskId));
+    if (!left) return undefined;
+    // Nothing runs in a machine that stopped, and one of an account the person removed went with it.
+    const hosts = left.home || !left.entered ? undefined : this.#hostOf(left);
+    let enter: string | undefined;
+    if (hosts && (await found(hosts.work, left).catch(() => undefined))) {
+      const { parameters = [] } = environmentGitRoute(taskId) ?? {};
+      enter = await this.#writeEnter(leftName(taskId), left, parameters);
+    }
+    return {
+      name: this.#nameOf(left),
+      ...(enter ? { enter } : {}),
+      close: () => this.deleteLeft(taskId),
+    };
+  }
+
+  /** Deletes the sandbox a task has left, if one is still there. It throws while its provider does not. */
+  deleteLeft(taskId: string): Promise<void> {
+    return this.#inTurn(taskId, () => this.#deleteLeft(taskId));
+  }
+
+  /** Its work came here before the task left it, so nothing is read from it again. */
+  async #deleteLeft(taskId: string): Promise<void> {
+    const left = await readKept(this.#leftFile(taskId));
+    if (!left) return;
+    await this.#hostOf(left)?.work.destroy(left.id);
+    await rm(this.#leftFile(taskId), { force: true });
+    await rm(this.#enterPath(leftName(taskId)), { force: true });
   }
 
   /** Brings all that only a machine holds here before it stops, and notes it when no command has run since. */
@@ -582,6 +679,10 @@ export class TaskEnvironments {
 
   #keptFile(taskId: string): string {
     return join(this.#options.folderOf(taskId), KEPT_FILE);
+  }
+
+  #leftFile(taskId: string): string {
+    return join(this.#options.folderOf(taskId), LEFT_FILE);
   }
 
   #enterPath(taskId: string): string {
@@ -681,7 +782,10 @@ export class TaskEnvironments {
    */
   async closing(taskId: string): Promise<LeftoverSweep["environment"]> {
     const kept = await readKept(this.#keptFile(taskId));
-    if (!kept) return undefined;
+    if (!kept) {
+      const left = await this.leaving(taskId);
+      return left && { ...left, close: () => this.close(taskId) };
+    }
     const enter = this.#enterPath(taskId);
     // Nothing runs in a machine that stopped, and a stop would start it.
     const runs = !kept.home && this.#hostOf(kept) !== undefined && (await pathExists(enter));
@@ -781,9 +885,11 @@ export class TaskEnvironments {
       this.#letGo(taskId);
       this.#lost.delete(taskId);
       const kept = await readKept(this.#keptFile(taskId));
-      if (!kept) return;
-      await this.#end(taskId, kept);
-      await this.#forget(taskId);
+      if (kept) {
+        await this.#end(taskId, kept);
+        await this.#forget(taskId);
+      }
+      await this.#deleteLeft(taskId);
     });
   }
 
@@ -813,6 +919,8 @@ export class TaskEnvironments {
           if (isOpen(taskId)) return;
           const kept = await readKept(this.#keptFile(taskId));
           try {
+            if ((await readKept(this.#leftFile(taskId)))?.id === id)
+              return await this.#deleteLeft(taskId);
             if (kept?.id !== id) return await host.destroy(id);
             await this.#end(taskId, kept);
             await this.#forget(taskId);
@@ -910,6 +1018,9 @@ const sameAt = (one: At, other: At) =>
   one.runtime === CLOUD
     ? other.runtime === CLOUD && one.connection === other.connection
     : one.runtime === other.runtime;
+
+/** The name of the way into a sandbox its task has left, beside the one it may have now. */
+const leftName = (taskId: string) => `${taskId}.left`;
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

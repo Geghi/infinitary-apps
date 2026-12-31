@@ -7,7 +7,9 @@ import {
 } from "../../../worker-environments/lib/files.ts";
 import { cloneSettingsDir, ownGitDir } from "./cloneSettings";
 import { git, gitConfigValue } from "./git";
+import { OPERATION_UNDER_WAY } from "./operationUnderWay";
 import { stashesOf } from "./stashes";
+import { UnsupportedWork } from "./workMove";
 import { pathExists } from "./worktreeLink";
 
 /**
@@ -85,6 +87,10 @@ rm -f .git/infinitary-in
 git for-each-ref '--format=delete %(refname)' refs/infinitary/in | git update-ref --stdin
 `;
 
+/** The tree a command staged inside, none while a conflict is in it; and whether a merge or the like is under way. */
+const STAGED_REF = "refs/infinitary/out/staged";
+const UNDER_WAY_REF = "refs/infinitary/out/under-way";
+
 /**
  * Puts the work on refs the app can fetch, and says what they are. Edits on
  * no commit are written as a tree through an index of its own, so the one a
@@ -99,6 +105,8 @@ rm -f "$index" "$index.lock"
 [ ! -f .git/index ] || cp .git/index "$index" || exit 1
 # Exported in a shell of its own: some shells give a function's commands no variable set before its name.
 apart() ( export GIT_INDEX_FILE="$index" LC_ALL=C; git "$@" )
+# What a command staged, which an index with a conflict in it cannot say.
+staged=$(apart write-tree 2>/dev/null)
 # Git stages every other file when it can stage one of them in no way, such as an empty repository.
 said=$(apart add --ignore-errors -A 2>&1 >/dev/null) || partly=1
 tree=$(apart write-tree) || exit 1
@@ -110,6 +118,10 @@ left=$(
 )
 rm -f "$index"
 git update-ref refs/infinitary/out/tree "$tree" || exit 1
+under=
+for doing in ${OPERATION_UNDER_WAY.join(" ")}; do [ ! -e ".git/$doing" ] || under=$tree; done
+note() { if [ -n "$2" ]; then git update-ref "$1" "$2"; else git update-ref -d "$1"; fi; }
+note ${STAGED_REF} "$staged" && note ${UNDER_WAY_REF} "$under" || exit 1
 if at=$(git rev-parse --verify --quiet 'HEAD^{commit}'); then
   git update-ref refs/infinitary/out/head "$at" || exit 1
 else
@@ -246,6 +258,23 @@ export async function bringOut(cwd: string, copy: InsideCopy): Promise<void> {
   // It says with its exit code that files differ from the index, as edits do.
   await git(cwd, ["update-index", "-q", "--refresh"]).catch(() => "");
   brought.set(copy.id, { said, left });
+}
+
+/**
+ * After its last reading (`bringOut`), makes the clone at `cwd` a working copy
+ * to go on in: what was staged inside is staged here too. A merge or the like
+ * under way inside is in no commit and no file, so it refuses one, as a move
+ * between computers does (`packWork`).
+ */
+export async function takeOverInside(cwd: string): Promise<void> {
+  const at = (ref: string) => git(cwd, ["rev-parse", "--verify", "--quiet", ref]).catch(() => "");
+  if (await at(UNDER_WAY_REF))
+    throw new UnsupportedWork("its working copy is in the middle of a merge, rebase or similar");
+  const staged = await at(STAGED_REF);
+  if (!staged) return;
+  await git(cwd, ["read-tree", staged]);
+  // It says with its exit code that files differ from the index, as edits do.
+  await git(cwd, ["update-index", "-q", "--refresh"]).catch(() => "");
 }
 
 /** The copy's environment is gone, and what it last said with it. */
