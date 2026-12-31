@@ -217,12 +217,15 @@ describe("a combine that goes on after a failed read", () => {
     up(at);
     const next = { ...move(told), at: LATER };
     const begunLater = await combine(next);
-    // Each call after the first change was carried.
-    for (const from of [2, 3, 4, 5]) {
+    // Each call after the first change was carried. Then a second try that went on, whose listing
+    // and next three calls were answered, so what moved was read by the first try or by it.
+    for (const downs of [[2], [3], [4], [5], [2, 4]]) {
       back();
       const combining = resumed(combine, combineKey);
-      downFrom(at, from);
-      await expect(combining({ ...input, at: AT })).rejects.toThrow();
+      for (const from of downs) {
+        downFrom(at, from);
+        await expect(combining({ ...input, at: AT })).rejects.toThrow();
+      }
       up(at);
       move(told);
       expect(await combining(next)).toEqual(begunLater);

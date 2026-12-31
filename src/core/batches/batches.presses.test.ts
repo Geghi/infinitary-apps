@@ -1,6 +1,6 @@
 import type { BatchChange } from "@shared/batches";
 import { englishOf } from "@shared/i18n/said";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { passed, REPO, running, setup } from "../../../tests/helpers/batchesHarness";
 import { START_TRIES_MS } from "./asks";
 import { BATCH_WORDS } from "./batches";
@@ -98,6 +98,8 @@ async function answeredNow(press: Promise<unknown>): Promise<unknown> {
   await settle();
   return answer;
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("a press while a pass runs", () => {
   it("answers Start now at once, shows it starting, and forms the batch once the pass ends", async () => {

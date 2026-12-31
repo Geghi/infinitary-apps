@@ -35,7 +35,7 @@ const SOON = 700;
 afterEach(() => vi.restoreAllMocks());
 
 /** A held batch of `MEMBERS` changes on real git, and its fix, declared and not approved yet. */
-async function heldBatch(unnamedBase?: () => Promise<undefined>) {
+async function heldBatch(reading?: (combines: number) => void) {
   const at = host();
   const part = (n: number) =>
     change(at, {
@@ -48,7 +48,10 @@ async function heldBatch(unnamedBase?: () => Promise<undefined>) {
   /** What each combine was asked, on this project's folder. */
   const asked: CombineInput[] = [];
   const home = setup(undefined, {
-    ...(unnamedBase ? { unnamedBase } : {}),
+    unnamedBase: async () => {
+      reading?.(asked.length);
+      return undefined;
+    },
     combine: ({ remote: _address, ...input }) => {
       const here = { ...input, repoDir: at.home, timeoutMs: SOON };
       asked.push(here);
@@ -57,11 +60,12 @@ async function heldBatch(unnamedBase?: () => Promise<undefined>) {
     },
   });
   home.host.branches.set("main", run(at.bare, "rev-parse", "main"));
-  for (const member of members) await home.approve(member);
+  await Promise.all(members.map((member) => home.approve(member)));
   await home.pass();
   home.host.report([failed("build")]);
   await home.pass();
   const held = home.open();
+  expect(held.members).toHaveLength(MEMBERS);
   expect(held.hold).toBeDefined();
   run(at.work, "fetch", "--quiet", at.home, `${held.head}:refs/heads/held`);
   const fix = change(at, {
@@ -179,10 +183,9 @@ describe("a held batch's waiting line", () => {
     const reads: number[] = [];
     let approve: ((change: BatchChange) => Promise<void>) | undefined;
     // Each reading of a waiting change takes long enough for one more approval.
-    const { home, fix, asked } = await heldBatch(async () => {
-      reads.push(asked.length);
+    const { home, fix } = await heldBatch((combines) => {
+      reads.push(combines);
       if (approve && joined < 30) void approve(joining(joined++));
-      return undefined;
     });
     await home.approve(joining(joined++));
     await home.pass();
