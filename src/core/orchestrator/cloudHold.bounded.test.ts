@@ -3,6 +3,7 @@ import { CLOUD } from "@shared/runsIn";
 import { expect, it } from "vitest";
 import { cloudCrew } from "../../../tests/helpers/cloudCrew";
 import { fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 
 // Formal verification (bounded check), intent: the approved plan for a cloud sandbox in Runs on.
 // Rules: 1. "The place is set once at the start and only a move changes it." 2. "No code reaches an
@@ -104,6 +105,7 @@ it("starts a task in a cloud sandbox only where it is named and allowed, never e
     if (place === RUNS_ON_THIS_MAC) seen.computer++;
     await w.supervisor.disposeAll();
     w.db.close();
+    await freeSpentMemory();
   }
   // The orders reach tasks that start at each place, and tasks that wait.
   expect(seen.orders).toBeGreaterThan(1000);
