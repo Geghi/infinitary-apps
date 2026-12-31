@@ -29,7 +29,11 @@ The Start menu entry carries the app's identity (its AppUserModelID), `appId` fr
 A run from source takes the development flavor's identity, with `.dev` after it, so it never stands in for the installed app.
 At its end the installer opens the app through that Start menu entry (electron-builder's `runAfterFinish`, a shell open of the shortcut), so Explorer starts the app as the Start menu does, never the installer.
 Removing Infinitary in Windows Settings keeps the saved work: `deleteAppDataOnUninstall` is false, so tasks, settings and sign-ins stay in `%APPDATA%\infinitary` for a later install.
-Nothing the app does afterwards needs administrator rights either: every link the app makes to a folder is a junction, which a standard account may make, where a folder symlink would need Developer Mode (`folderLinkType` in `src/core/platform.ts`).
+Nothing the app does afterwards needs administrator rights either:
+every link the app makes to a folder of its own accord is a junction,
+which a standard account may make,
+where any other link would need Developer Mode (`folderLinkType` in `src/core/platform.ts`).
+A task moved to the PC may bring links a crewmate or the project made, and what such an account may not make arrives as a small file instead (`docs/helper/moved-links.md`).
 The projects folder links an adopted project that way (`src/core/workspace/repoRegistry.ts`), and so does a Claude crewmate's staged skills: its working copy's, its personal ones and the runbooks' (`src/core/claude/claudeProjectResources.ts`).
 The inbox's one-click link for `infinitary-axi` goes into `/usr/local/bin`, a folder Windows does not have, so Settings offers no link there and shows the command's full path.
 
