@@ -663,7 +663,16 @@ On `anthropic-messages`, Pi ignores sampling settings and they stay listed as no
 
 A key the request policy owns is dropped and listed as not used, named with its path, such as `samplingParams.messages`: `model`, `stream`, `stream_options`, `messages`, `input`, `instructions`, `prompt`, `tools`, `tool_choice`, `max_tokens`, `max_completion_tokens`, `max_output_tokens`, `store`, `previous_response_id`, `conversation`, `background`, `service_tier`, `metadata`, `prompt_cache_key` and `prompt_cache_retention` (`CUSTOM_RESERVED_REQUEST_KEYS`).
 Pi merges sampling fields over the named request fields, so without this a file could replace the conversation or the output limit.
-`prompt_cache_options` is dropped and listed the same way, and the request policy also removes it from every request (`CUSTOM_REMOVED_REQUEST_KEYS`): the app's Responses policy never lets Pi send it, so only a sampling field could choose a cache the person did not.
+`prompt_cache_options` is dropped and listed the same way, and `customPiModel` drops it from a saved connection's sampling fields too, so a file never chooses a cache the person did not.
+The one Pi builds itself is sent on a profile with `supportsExplicitPromptCacheMode`, such as `openai/gpt-6.2-sol`.
+There Short sends none, and Long sends `{ "ttl": "12h" }` in place of Pi's `{ "ttl": "30m" }`.
+These models already cache for 30 minutes unasked, so Pi's value would make Long the same as Short.
+OpenAI bills a 12-hour cache write at 2.5 times the input price, and the listed `cacheWrite` price is the 30-minute one.
+So the writes a Responses reply counts in `input_tokens_details.cache_write_tokens_details.ttl_12h_tokens` are priced at 2.5 times the line's input price, and the rest at `cacheWrite`.
+The 12-hour lifetime comes from the capability snapshot (`longCacheTtl`).
+A line saved before it was added sends no cache option at Long, as its check did, until it is saved again or its cache setting changes.
+The request policy removes Pi's `{ "mode": "explicit" }` at None, so a line saved at None keeps the server's automatic caching.
+A connection with no profile never has the mode on, so it sends nothing.
 It is not refused in a saved connection, so one saved with it before still loads.
 
 The account owner (`CustomApiAccountOwner.applyDefinition`) compares each good reading with what was approved:
@@ -692,6 +701,7 @@ Each definition the home sends, in that order's `homeChecks` and in `inf:sign-in
 On Save there, from Use or from **Approve again**, that computer reads its model list with its own key, then checks the first model whose home check counts first, in full (`CustomApiAccountOwner.connect` and `check`).
 Once that check passes, each other model takes a proof bound to that computer's own fingerprint and marked as checked on the home (`customHomeProof`), when the home's check counts for it, its line there is the home's (no size typed differently there; the reasoning choice aside, since a connection from the home never looks for reasoning there) and that computer's list names it.
 A model the list does not name, a server with no model list, a differing line or a failed first check leaves that model to its own check there, as before.
+So does a line at Long whose snapshot asks for a 12-hour lifetime (`longCacheTtl`), since the home's check may predate that request.
 So does a model that computer's own check already failed on, in that Save or the one it retries.
 Save there checks that first model alone and waits for it before the others start (`checkForSave`, `src/renderer/src/accounts/customSaveChecks.ts`), then sends no check for a model that took the home's check and checks the rest several at once, as in "Checking several models at once" above; a model whose own check is still in flight as the first model passes keeps the result of that check.
 An **Edit** there, a new key or a Save with nothing changed among them, sends no home checks and checks every model there, as before; only Approve again of a connection the home's change holds takes them again.
