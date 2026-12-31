@@ -447,7 +447,13 @@ describe("every workflow", () => {
   it("installs Playwright's FFmpeg only through the window recorder action", () => {
     const installs: string[] = [];
     const record = (where: string, step: Step) => {
-      if (/\bplaywright install\b[^\n]*\bffmpeg\b/.test(step.run ?? "")) installs.push(where);
+      // A dry run only names where the build goes; it downloads nothing.
+      const downloads = (step.run ?? "")
+        .split("\n")
+        .filter(
+          (line) => /\bplaywright install\b.*\bffmpeg\b/.test(line) && !/--dry-run/.test(line),
+        );
+      if (downloads.length > 0) installs.push(where);
     };
     for (const file of workflows) {
       for (const [id, job] of Object.entries(load(file).jobs)) {
