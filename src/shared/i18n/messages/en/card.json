@@ -1138,6 +1138,7 @@
   "cardThreadWaitPaused": "Saved, not sent yet: your {provider} account is paused. It goes to {who} on its own once you end the pause in Settings.",
   "cardThreadWaitReworkAuthor": "Answered. {who} is still updating this card for the new version, and it comes back to you when that is done.",
   "cardThreadWaitReworkChecks": "Answered. Checks are running on the new version, and this card comes back to you when they finish.",
+  "cardThreadWaitReworkDecision": "Answered. This card comes back to you when its new version is ready for you to decide.",
   "cardThreadWhoCaptain": "You",
   "cardThreadWhoCrewmate": "Crew",
   "cardThreadWhoFirstmate": "Mate",

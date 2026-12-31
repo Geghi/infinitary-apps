@@ -1080,6 +1080,7 @@
   "cardThreadWaitPaused": "저장했어요. 아직 보내지 않았어요. {provider} 계정이 일시 정지되어 있어요. 설정에서 일시 정지를 끝내면 {who}에게 자동으로 전달돼요.",
   "cardThreadWaitReworkAuthor": "답변했어요. {who}이(가) 새 버전에 맞춰 이 카드를 업데이트하고 있고, 끝나면 다시 돌아와요.",
   "cardThreadWaitReworkChecks": "답변했어요. 새 버전의 검사가 실행 중이고, 끝나면 이 카드가 다시 돌아와요.",
+  "cardThreadWaitReworkDecision": "답변했어요. 새 버전을 결정할 준비가 되면 이 카드가 다시 돌아와요.",
   "cardThreadWhoCaptain": "나",
   "cardThreadWhoCrewmate": "선원",
   "cardThreadWhoFirstmate": "항해사",

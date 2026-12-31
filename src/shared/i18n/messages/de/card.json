@@ -1138,6 +1138,7 @@
   "cardThreadWaitPaused": "Gespeichert, noch nicht gesendet: Dein {provider}-Konto ist pausiert. Es geht von selbst an {who}, sobald du die Pause in den Einstellungen beendest.",
   "cardThreadWaitReworkAuthor": "Beantwortet. {who} aktualisiert diese Karte noch für die neue Version, und sie kommt zu dir zurück, sobald das erledigt ist.",
   "cardThreadWaitReworkChecks": "Beantwortet. Die Überprüfungen laufen für die neue Version, und diese Karte kommt zu dir zurück, sobald sie fertig sind.",
+  "cardThreadWaitReworkDecision": "Beantwortet. Diese Karte kommt zu dir zurück, sobald ihre neue Version für deine Entscheidung bereit ist.",
   "cardThreadWhoCaptain": "Du",
   "cardThreadWhoCrewmate": "Crew",
   "cardThreadWhoFirstmate": "Offizier",

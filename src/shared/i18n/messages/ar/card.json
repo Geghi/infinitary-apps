@@ -1370,6 +1370,7 @@
   "cardThreadWaitPaused": "تمّ الحفظ ولم يُرسَل بعد: حسابك في {provider} متوقف مؤقتًا. يصل إلى {who} تلقائيًا عندما تنهي الإيقاف المؤقت في الإعدادات.",
   "cardThreadWaitReworkAuthor": "تمّ الرد. لا يزال {who} يحدّث هذه البطاقة للنسخة الجديدة، وتعود إليك عندما ينتهي.",
   "cardThreadWaitReworkChecks": "تمّ الرد. الفحوصات قيد التشغيل على النسخة الجديدة، وتعود إليك هذه البطاقة عندما تنتهي.",
+  "cardThreadWaitReworkDecision": "تمّ الرد. تعود إليك هذه البطاقة عندما تصبح نسختها الجديدة جاهزة لقرارك.",
   "cardThreadWhoCaptain": "أنت",
   "cardThreadWhoCrewmate": "الطاقم",
   "cardThreadWhoFirstmate": "النائب",
