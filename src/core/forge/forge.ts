@@ -187,6 +187,17 @@ export function checkTimes(
 /** One run of a batched watch read. */
 export type WatchedRun = { run: WorkflowRun; list: WorkflowJobList };
 
+/**
+ * What one pass over a waiting pull request may answer without asking its
+ * host again (`Forge.waitingPulls`), carried to the forge's own reads by
+ * `callsByWaitingPulls`. `of` names the pull request and its project, so a
+ * read of any other goes out as it always does.
+ */
+export type KeptAnswers = {
+  readonly of: string;
+  answer<T>(call: string, read: () => Promise<T>, keeps: (value: T) => boolean): Promise<T>;
+};
+
 /** One version of a batched watch read: a change's checks there, or nothing when `checks` must read them. */
 export type WatchedChecks = (change: ForgeChange) => Promise<ForgeChecks | undefined>;
 
@@ -824,6 +835,15 @@ export interface Forge {
   watchedRuns?(ids: readonly number[]): Promise<Map<number, WatchedRun>>;
   /** The same for pushed versions: each one's checks, as `checks` reads them. */
   watchedChecks?(versions: readonly string[]): Promise<Map<string, WatchedChecks>>;
+  /**
+   * How the project's open pull requests of these numbers stand, asked
+   * together (docs/forge.md, "Asking which waiting pull requests changed"):
+   * each one's pass over the reads of its state, change and checks, answered
+   * without a request while nothing about it changed. One not in the answer is
+   * read whole, and a refusal leaves every one out rather than throwing.
+   * Absent on a host that cannot say it for many at once.
+   */
+  waitingPulls?(numbers: readonly number[]): Promise<Map<number, KeptAnswers>>;
   /** Close a change with a note saying where its work went. */
   closeWithNote?(change: ForgeChange, note: string): Promise<void>;
   /**

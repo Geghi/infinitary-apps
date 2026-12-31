@@ -1380,6 +1380,7 @@ A task has no fixed number of calls: how many it may make follows how many the s
   Each hour's highest count per limit is one line in `userData/forges/calls.log`,
   with who made its calls (`callOwners.ts`):
   the watches,
+  the quiet refresh of waiting pull requests ("Asking which waiting pull requests changed" below),
   the batch line,
   the app's other work,
   the tasks, with the first mate counted as one (`seat:firstmate`), the five largest by id,
@@ -4552,7 +4553,10 @@ The design follows the firstmate repo's PR poll: a watcher that is not a model, 
   A reading - the watch's, the quiet refresh's or `check_change`'s - records a `ci` event only when it changes the check state: the status, the head, or the repair ledger (a failure first seen there or a crew declaration).
   A reading that changes none of them adds no CI event; it advances the reading time and retains observation-forwarding bookkeeping (`changesCheckState`).
   Raw readings retain named failure history without settling repairs or counting attempts.
-- **Quiet refresh** continues every five minutes (`CHECK_REFRESH_MS`) for live tasks with a recorded open pull request, even after a watch ends, using the same reading and delivery facts.
+- **Quiet refresh** continues every five minutes (`CHECK_REFRESH_MS`) for live tasks with a recorded open pull request,
+  even after a watch ends,
+  using the same reading and delivery facts;
+  on GitHub it reads whole only the pull requests that changed ("Asking which waiting pull requests changed" below).
   It also reads on the first tick after the crewmate's turn ends (`idleSince` later than the last reading), since that turn may have pushed a new version from its shell, which tells the app nothing (INF-3092); a standing watch reads then too.
   It runs on the shared tick after a restart too and backs off unreadable checks.
   It counts from the saved reading time,
@@ -4944,10 +4948,44 @@ GraphQL has an hourly limit of its own, so a round with nothing to say spends al
   The read after a crewmate's turn still goes, by REST, since a merge card may wait on it.
 - **Not in the round**:
   finding a branch's newest version and its open pull request,
-  the quiet refresh,
   comments,
   whether another run of the project runs,
   and which newer run replaced a cancelled one stay conditional REST reads.
+  The quiet refresh has a question of its own (the next section).
+
+## Asking which waiting pull requests changed
+
+The quiet refresh reads each live task's open pull request every five minutes, and most have not changed since the last time.
+On GitHub, the pull requests one look finds due are asked about together first (`WatchRound.askWaiting`, `Forge.waitingPulls`, `src/core/forge/providers/github/waitingPulls.ts`), 30 a request:
+GitHub took 4.7 seconds to answer for 30 and 8.2 for 50, and gives up at 10.
+The answer is each one's mark: its version, base, last update, review decision, check suites and statuses, with what its base branch requires, and beside it its merge state.
+A suite of GitHub Actions says when any check in it last moved,
+reruns included,
+and another app's does not,
+so where a version has such suites a second request reads their checks,
+50 suites a request.
+
+- **Same mark, same answers.**
+  While the mark and merge state stay as they were,
+  the refresh's own reads (`pull`,
+  `changeFor`,
+  `checks`) are answered from what the last whole reads said (`KeptAnswers`),
+  so everything the refresh does with them stays the same.
+  Any difference reads whole in that same look, so news arrives as soon as it would without the question.
+- **The second look keeps.**
+  GitHub works out whether a pull request may merge a moment after its checks end, so the first look at a mark reads whole and keeps nothing, and the second reads whole and keeps its answers.
+  A merge state GitHub is still working out is no news.
+- **What is never kept**: a reading with a check pending or missing, a merge state not worked out, a draft, or a closed or merged pull request.
+- **Read whole every time**:
+  one GitHub leaves out of its answer or cuts short (over 50 check suites, or over 50 checks in another app's suite),
+  every one in a request it refuses, for its rate limit too,
+  the read after a crewmate's turn,
+  and a host with no such question (GitLab, Bitbucket).
+- **Every six hours** an unchanged one is read whole again (`WHOLE_READ_EVERY_MS`), and so is each after a restart, since answers are kept in memory only.
+- **Nobody else** is answered from them: a kept merge, a steer or a crewmate's read asks GitHub afresh.
+- **In the calls log** the refresh's calls, its question included, are counted as `waiting pull requests`.
+
+Evidence: `waitingPulls.bounded.test.ts` (five passes over one pull request, with every placement of up to two of 19 kinds of change) and `checkWatch.waiting.test.ts`.
 
 ## Reading many runs together
 

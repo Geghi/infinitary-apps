@@ -152,6 +152,7 @@ export class CrewWatch {
           ...(round
             ? {
                 ask: round.askVersions.bind(round),
+                askWaiting: round.askWaiting.bind(round),
                 joins: round.changeJoins.bind(round),
                 held: round.changeHeld.bind(round),
               }
