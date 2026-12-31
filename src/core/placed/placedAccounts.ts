@@ -211,6 +211,7 @@ export class PlacedAccounts
           class: cutOff.class,
           ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
           ...(cutOff.budget ? { budget: cutOff.budget } : {}),
+          ...(cutOff.spendingLimit ? { spendingLimit: true as const } : {}),
         }
       : undefined;
   }

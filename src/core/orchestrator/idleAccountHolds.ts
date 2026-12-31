@@ -29,6 +29,8 @@ export type StandingCutOff = {
   gateway?: GatewayRefusal;
   /** The person's own spending budget is what is spent (`AccountStop`). */
   budget?: AccountBudget;
+  /** The spent allowance is a limit set at the provider (`CutOff.spendingLimit`). */
+  spendingLimit?: true;
 };
 
 /** What holds a crewmate's lane: a typed cut-off, or its account paused or spent (`AccountStop`). */

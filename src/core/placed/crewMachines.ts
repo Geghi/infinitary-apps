@@ -696,6 +696,7 @@ export type CrewMachines = {
         class: CutOffClass;
         resetsAt?: number;
         budget?: AccountBudget;
+        spendingLimit?: true;
       }
     | undefined;
 };
