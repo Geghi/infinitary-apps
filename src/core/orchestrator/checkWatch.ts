@@ -393,9 +393,11 @@ export class CheckWatcher {
     );
     await Promise.all(
       due.map((record) => {
-        const quiet = waiting.has(record.id)
-          ? async (read: () => Promise<void>) =>
-              callsByWaitingPulls(read, await kept?.get(record.id))
+        const answers = kept?.get(record.id);
+        // With nothing asked the read starts at once, before a merge asked for meanwhile.
+        const quiet: ReadThrough | undefined = waiting.has(record.id)
+          ? async (read) =>
+              answers ? callsByWaitingPulls(read, await answers) : callsByWaitingPulls(read)
           : undefined;
         const read = () => this.pollGuarded(record, now, asked?.get(record.id), quiet);
         return inRound.has(record.id) ? forRound(read) : read();
