@@ -807,13 +807,15 @@ So each action that keeps a download in the Actions cache names it to the cache 
 - `.github/actions/pnpm` keeps pnpm's package under `.actions-cache/pnpm/<version>` and moves it to the runner's temporary folder, where the `pnpm` and `pnpx` commands run it.
 - `.github/actions/electron-builder-tools` keeps the archives under `.actions-cache/electron-builder-tools`: the first use copies a restored set into electron-builder's cache folder, and the second copies the set from it before saving.
 - `.github/actions/demo-encoder` keeps the build under `.actions-cache/demo-encoder` and moves a restored build to the machine's own cache folder, where the journeys read it.
-- `.github/actions/window-recorder` keeps Playwright's FFmpeg build, the window recorder, under `.actions-cache/window-recorder`, keyed on the system, processor and the build's revision, and moves a restored build to Playwright's own cache folder before `playwright install ffmpeg` runs, which then finds it installed and downloads nothing.
-  A miss saves the build the install fetched in a step of its own, so a job whose journeys fail still fills the key.
-  Every job that runs journeys installs the recorder through it, after `.github/actions/linux-desktop` on Linux, so a batch's Mac lanes and its Mac confirm job on GitHub's Macs reach Playwright's download hosts only when `main` has saved no entry for the build: a held batch's Mac confirm job once lost all three rounds when neither of those hosts resolved.
 - `.github/actions/linux-check-image` keeps the filled image's archive under `.actions-cache/linux-check-image` and loads it from there.
 
 Each action removes `.actions-cache` before it ends, so no later step finds it in the checkout and git needs no rule for it.
-`tests/pnpm-action.test.ts`, `tests/electron-builder-tools.test.ts`, `tests/demo-encoder-action.test.ts`, `tests/window-recorder-action.test.ts` and `tests/linux-check-image-action.test.ts` save through each action on one kind of runner's folders and restore on another kind's, through a stand-in for the Actions cache (`tests/helpers/actionsCacheStandIn.ts`) that ties an entry to its paths as `actions/cache` does.
+`tests/pnpm-action.test.ts`,
+`tests/electron-builder-tools.test.ts`,
+`tests/demo-encoder-action.test.ts`,
+`tests/window-recorder-action.test.ts` (for `.github/actions/window-recorder`,
+`docs/testing/playwright-window-recorder.md`) and `tests/linux-check-image-action.test.ts` save through each action on one kind of runner's folders and restore on another kind's,
+through a stand-in for the Actions cache (`tests/helpers/actionsCacheStandIn.ts`) that ties an entry to its paths as `actions/cache` does.
 
 ## A checkout GitHub refuses or leaves hanging
 
@@ -3009,7 +3011,13 @@ In CI every job that prepares the window recorder restores that folder from the 
 A miss fetches the build in that same step, before any journey runs, and saves it to the cache at once, so one fetch fills the key whether or not the job's journeys pass; a fetch that fails there leaves the demo journeys to fetch it on first use, as on a developer's machine.
 The pull request's critical path is the one exception: its journey records no demo, so it restores none (`tests/workflow-hygiene.test.ts`).
 It is a development tool: the app ships no FFmpeg, and installing the project's dependencies downloads none.
-Playwright's screencast still runs through Playwright's own FFmpeg build, which installing the dependencies does not fetch either, so `startDemo` installs it on first use with the project's Playwright (`playwright install ffmpeg`, into Playwright's cache; `needWindowRecorder` in `tests/e2e/demoEncoder.ts`); in CI each journey job has already installed it from the Actions cache (`.github/actions/window-recorder`, "One cache path on every runner").
+Playwright's screencast still runs through Playwright's own FFmpeg build,
+which installing the dependencies does not fetch either,
+so `startDemo` installs it on first use with the project's Playwright (`playwright install ffmpeg`,
+into Playwright's cache;
+`needWindowRecorder` in `tests/e2e/demoEncoder.ts`);
+in CI each journey job has already installed it from the Actions cache (`.github/actions/window-recorder`,
+"One cache path on every runner").
 A machine that cannot install it gets `DemoEncoderUnavailable` before launch, rather than opening an app that cannot record.
 
 For a keyboard demo, wrap each press and its result assertion in `await demo.step(async () => { ... })`.
