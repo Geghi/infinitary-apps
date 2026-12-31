@@ -125,8 +125,8 @@ test("a crewmate works at a cloud provider after one yes, and its machine is gon
       await openRecord(page, key, id);
       await openRecordMore(page);
       const runsOn = recordFact(page, "runs-on");
-      await expect(runsOn).toContainText(m.recordRunsOnCloud());
-      await expect(runsOn).toContainText(/E2B, \$0\.\d\d so far/);
+      // Seconds of work can cost under half a cent, which reads $0.
+      await expect(runsOn).toContainText(/^Cloud sandbox · E2B, \$0(?:\.\d\d)? so far/);
     });
 
     // INF-23026's approved design: Remove "names the tasks and asks", and where the work cannot come

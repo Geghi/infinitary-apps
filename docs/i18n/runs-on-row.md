@@ -5,8 +5,7 @@ Automatic,
 this computer,
 why Automatic chose a computer,
 why it has not chosen yet,
-a cloud sandbox,
-its provider with what the task has cost there,
+a cloud sandbox with its provider and what the task has cost there,
 and why it cannot take the task yet.
 The English agents read stays as it was.
 The window words them as it reads the record (`wordedRunsOn` in `src/shared/i18n/wordedActivity.ts`).

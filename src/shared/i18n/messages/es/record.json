@@ -1070,7 +1070,7 @@
   "recordRunsOnAutomatic": "Automático",
   "recordRunsOnAutomaticReason": "Tu primer oficial elige una computadora cuando empieza esta tarea. La tarea se queda allí.",
   "recordRunsOnCloud": "Sandbox en la nube",
-  "recordRunsOnCloudSpent": "{provider}, {spent} hasta ahora",
+  "recordRunsOnCloudSpent": "Sandbox en la nube · {provider}, {spent} hasta ahora",
   "recordRunsOnThisComputer": "Esta computadora",
   "recordShowCard": "Mostrar la tarjeta",
   "recordShowEarlier": {

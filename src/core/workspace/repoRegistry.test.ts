@@ -329,7 +329,7 @@ describe("RepoRegistry.setRunsOn", () => {
         .prepare("UPDATE repos SET runs_on = 'mini-1', runs_in = 'cloud' WHERE id = ?")
         .run(repo.id);
     savedBefore();
-    registry.configure(repo.id, { decisionCards: "short" });
+    registry.configure(repo.id, { decisionCards: "recommend" });
     expect(registry.get(repo.id)).toMatchObject({ runsOn: "cloud", runsIn: null });
     expect(registry.setRunsOn(repo.id, null)).toMatchObject({ runsOn: null, runsIn: null });
     expect(saved()).toEqual({ runs_on: null, runs_in: null });

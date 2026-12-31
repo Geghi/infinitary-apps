@@ -791,14 +791,14 @@ export class TaskPlacement {
           : place.kind === "here"
             ? HERE.This
             : place.kind === "cloud"
-              ? m.recordRunsOnCloud()
+              ? saidLine(this.cloudLabel(record)).text
               : place.label,
       ...(place.kind === "automatic"
         ? { labelSaid: said("recordRunsOnAutomatic") }
         : place.kind === "here"
           ? { labelSaid: said("recordRunsOnThisComputer") }
           : place.kind === "cloud"
-            ? { labelSaid: said("recordRunsOnCloud") }
+            ? { labelSaid: this.cloudLabel(record) }
             : {}),
       source: this.ownRunsOn(record)?.from ?? "project",
       ...(reason
@@ -819,21 +819,23 @@ export class TaskPlacement {
     return repo?.runsOn === CLOUD && mayUseCloud(record, repo);
   }
 
-  /** What a cloud task waits for, or its provider and what its sandboxes have cost. */
+  /** What a cloud task that has not started waits for. */
   private cloudReason(
     record: TaskRecord,
     settled: boolean,
   ): { text: string; said: Said | undefined } | undefined {
     const wait = record.shape?.placement_wait;
-    if (!settled && wait && record.startPolicy === "when-ready")
-      return { text: waitWords(wait), said: wait.said };
+    return !settled && wait && record.startPolicy === "when-ready"
+      ? { text: waitWords(wait), said: wait.said }
+      : undefined;
+  }
+
+  /** A cloud task's place as its row names it, with its provider and what its sandboxes have cost once it had one. */
+  private cloudLabel(record: TaskRecord): Said {
     const spent = this.options.cloud?.spent(record.id);
-    return (
-      spent &&
-      saidLine(
-        said("recordRunsOnCloudSpent", { provider: spent.provider, spent: formatUsd(spent.usd) }),
-      )
-    );
+    return spent
+      ? said("recordRunsOnCloudSpent", { provider: spent.provider, spent: formatUsd(spent.usd) })
+      : said("recordRunsOnCloud");
   }
 
   /**

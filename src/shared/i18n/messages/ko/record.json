@@ -992,7 +992,7 @@
   "recordRunsOnAutomatic": "자동",
   "recordRunsOnAutomaticReason": "이 작업이 시작될 때 일등항해사가 컴퓨터를 골라요. 작업은 그 컴퓨터에 남아요.",
   "recordRunsOnCloud": "클라우드 샌드박스",
-  "recordRunsOnCloudSpent": "{provider}, 지금까지 {spent}",
+  "recordRunsOnCloudSpent": "클라우드 샌드박스 · {provider}, 지금까지 {spent}",
   "recordRunsOnThisComputer": "이 컴퓨터",
   "recordShowCard": "카드 보기",
   "recordShowEarlier": {

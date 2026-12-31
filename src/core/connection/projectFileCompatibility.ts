@@ -80,19 +80,20 @@ function beforeRunsOnCloud(repo: RepoView): RepoView {
 }
 
 /**
- * Whether a view from before Runs on named a cloud sandbox saves a place on a
- * computer in Runs in. It shows a cloud project's place there, so its choice
+ * The project whose Runs in a view from before Runs on named a cloud sandbox
+ * sets to a place on a computer. It shows a cloud project's place there, so its choice
  * of another is the whole choice: a project in the cloud then leaves it, and
  * Runs on goes back to the first mate's computer as that view shows it.
  */
 export function mayLeaveCloud(
   channel: string,
-  args: readonly unknown[],
+  args: unknown,
   changes: readonly string[] | null | undefined,
-): boolean {
-  if (channel !== "inf:repos:configure" || listsChange(changes, RUNS_ON_CLOUD)) return false;
-  const [, patch] = args as [string, { runsIn?: string | null } | undefined];
-  return patch?.runsIn !== undefined && patch.runsIn !== CLOUD;
+): string | undefined {
+  if (channel !== "inf:repos:configure" || listsChange(changes, RUNS_ON_CLOUD)) return undefined;
+  if (!Array.isArray(args) || typeof args[0] !== "string") return undefined;
+  const patch = args[1] as { runsIn?: string | null } | null | undefined;
+  return patch?.runsIn !== undefined && patch.runsIn !== CLOUD ? args[0] : undefined;
 }
 
 /**

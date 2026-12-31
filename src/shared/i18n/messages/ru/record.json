@@ -1109,7 +1109,7 @@
   "recordRunsOnAutomatic": "Автоматически",
   "recordRunsOnAutomaticReason": "Ваш старпом выберет компьютер, когда эта задача запустится. Задача останется там.",
   "recordRunsOnCloud": "Облачная песочница",
-  "recordRunsOnCloudSpent": "{provider}, пока {spent}",
+  "recordRunsOnCloudSpent": "Облачная песочница · {provider}, пока {spent}",
   "recordRunsOnThisComputer": "Этот компьютер",
   "recordShowCard": "Показать карточку",
   "recordShowEarlier": {

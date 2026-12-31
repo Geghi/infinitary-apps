@@ -992,7 +992,7 @@
   "recordRunsOnAutomatic": "自動",
   "recordRunsOnAutomaticReason": "這項任務開始時，你的大副會選一台電腦。任務會留在那裡。",
   "recordRunsOnCloud": "雲端沙盒",
-  "recordRunsOnCloudSpent": "{provider}，目前為 {spent}",
+  "recordRunsOnCloudSpent": "雲端沙盒 · {provider}，目前為 {spent}",
   "recordRunsOnThisComputer": "這台電腦",
   "recordShowCard": "顯示卡片",
   "recordShowEarlier": {

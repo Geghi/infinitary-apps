@@ -992,7 +992,7 @@
   "recordRunsOnAutomatic": "Tự động",
   "recordRunsOnAutomaticReason": "Thuyền phó của bạn chọn một máy tính khi tác vụ này bắt đầu. Tác vụ sẽ ở lại máy đó.",
   "recordRunsOnCloud": "Sandbox đám mây",
-  "recordRunsOnCloudSpent": "{provider}, đến nay {spent}",
+  "recordRunsOnCloudSpent": "Sandbox đám mây · {provider}, đến nay {spent}",
   "recordRunsOnThisComputer": "Máy tính này",
   "recordShowCard": "Hiện thẻ",
   "recordShowEarlier": {

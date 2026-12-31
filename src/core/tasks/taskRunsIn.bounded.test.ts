@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 import { seedTask } from "./seedTask";
+import { inCloud } from "./taskRunsOn";
 import { TaskService } from "./taskService";
 
 const CHOICES = ["choose docker", "choose a working copy", "start", "return"] as const;
@@ -72,11 +73,7 @@ describe("where a started task runs its commands", () => {
           else if (step.startsWith("the task is named")) {
             if (started) continue;
             own = step.endsWith("the cloud") ? CLOUD : RUNS_ON_THIS_MAC;
-            tasks.updateFields(
-              id,
-              { runsOn: { ask: own, words: { from: "", to: "" } } },
-              "captain",
-            );
+            tasks.updateFields(id, { runsOn: { ask: own, words: "" } }, "captain");
           } else if (step === "start") {
             if (tasks.starts.claimForDispatch(id))
               started = { runsIn: (own ?? project.runsOn) === CLOUD ? CLOUD : project.runsIn };
@@ -84,10 +81,15 @@ describe("where a started task runs its commands", () => {
             tasks.starts.returnStart(id, { kind: "retry", text: "not confirmed" });
             started = undefined;
           }
-          if (started)
+          if (started) {
             expect(tasks.placement.settleRunsIn(id, project), order.join(", ")).toBe(
               started.runsIn,
             );
+            // Its reviews, models and Details read the place from the record alone.
+            const task = tasks.get(id);
+            const reads = { task: (other: string) => tasks.get(other), repo: () => project };
+            expect(task && inCloud(task, reads), order.join(", ")).toBe(started.runsIn === CLOUD);
+          }
         }
         await freeSpentMemory();
       }

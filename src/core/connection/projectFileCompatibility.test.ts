@@ -127,7 +127,7 @@ it("reads a revision that sets every key, and hands a home without the change th
 it("shows an older view a project's cloud sandbox in Runs in, and lets its next choice there leave the cloud", async () => {
   let tides: RepoView = repoViewSchema.parse({ ...harbour, runsOn: "cloud", runsIn: null });
   const connected = await home({
-    dispatch: (async (channel, args) => {
+    dispatch: (async (channel: string, args: readonly unknown[]) => {
       if (channel === "inf:repos:list") return [tides];
       if (channel === "inf:devices:runs-on") tides = { ...tides, runsOn: args[1] as string | null };
       if (channel === "inf:repos:configure") tides = { ...tides, ...(args[1] as object) };

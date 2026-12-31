@@ -258,11 +258,12 @@ export async function answerRequest(
     // the words it types are his own words (the captain's pick, FI3-709).
     // A computer that runs work asks as itself, by the pairing it proved.
     let unconfirmed = false;
-    if (client.role === "view" && mayLeaveCloud(channel, frame.args, client.changes)) {
-      const id = String(frame.args[0]);
+    const leaving =
+      client.role === "view" ? mayLeaveCloud(channel, frame.args, client.changes) : undefined;
+    if (leaving !== undefined) {
       const repos = (await dispatch("inf:repos:list", [], actor)) as readonly RepoView[];
-      if (repos.find((repo) => repo.id === id)?.runsOn === CLOUD)
-        await dispatch("inf:devices:runs-on", [id, null], actor);
+      if (repos.find((repo) => repo.id === leaving)?.runsOn === CLOUD)
+        await dispatch("inf:devices:runs-on", [leaving, null], actor);
     }
     const answer = dispatch(
       channel,

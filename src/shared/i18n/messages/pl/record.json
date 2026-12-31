@@ -1109,7 +1109,7 @@
   "recordRunsOnAutomatic": "Automatycznie",
   "recordRunsOnAutomaticReason": "Twój pierwszy oficer wybierze komputer, gdy to zadanie się uruchomi. Zadanie tam zostanie.",
   "recordRunsOnCloud": "Piaskownica w chmurze",
-  "recordRunsOnCloudSpent": "{provider}, dotąd {spent}",
+  "recordRunsOnCloudSpent": "Piaskownica w chmurze · {provider}, dotąd {spent}",
   "recordRunsOnThisComputer": "Ten komputer",
   "recordShowCard": "Pokaż kartę",
   "recordShowEarlier": {

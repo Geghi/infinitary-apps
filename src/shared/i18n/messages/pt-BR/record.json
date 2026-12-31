@@ -1070,7 +1070,7 @@
   "recordRunsOnAutomatic": "Automático",
   "recordRunsOnAutomaticReason": "Seu imediato escolhe um computador quando esta tarefa começa. Ela continua lá.",
   "recordRunsOnCloud": "Sandbox na nuvem",
-  "recordRunsOnCloudSpent": "{provider}, {spent} até agora",
+  "recordRunsOnCloudSpent": "Sandbox na nuvem · {provider}, {spent} até agora",
   "recordRunsOnThisComputer": "Este computador",
   "recordShowCard": "Mostrar o cartão",
   "recordShowEarlier": {

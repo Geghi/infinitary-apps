@@ -1031,7 +1031,7 @@
   "recordRunsOnAutomatic": "Automatic",
   "recordRunsOnAutomaticReason": "Your first mate chooses a computer when this task starts. It stays there.",
   "recordRunsOnCloud": "Cloud sandbox",
-  "recordRunsOnCloudSpent": "{provider}, {spent} so far",
+  "recordRunsOnCloudSpent": "Cloud sandbox · {provider}, {spent} so far",
   "recordRunsOnThisComputer": "This computer",
   "recordShowCard": "Show the card",
   "recordShowEarlier": {
