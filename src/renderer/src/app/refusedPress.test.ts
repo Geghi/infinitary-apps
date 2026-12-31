@@ -158,7 +158,7 @@ describe("a choice refused in a window that was behind", () => {
     const answers = shown();
     const pressed = press();
     await settle();
-    // The home's list comes first, then its answer (src/core/dispatcher.ts).
+    // The home's list comes first, then its answer (src/core/dispatcher/cardPressHandlers.ts).
     state().applyCards([]);
     answers[0]?.resolve({ refusal: REFUSAL });
     await pressed;
