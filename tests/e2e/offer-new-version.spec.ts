@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
+import { REGISTRY } from "../helpers/shareGitHub";
 import { cardBody } from "./frames";
 import { STUB_LOGIN, STUB_USER_ID, seedGitHubSignIn } from "./githubStub";
 import { contributionHome } from "./homeFixtures";
@@ -112,7 +113,7 @@ test("the note of a finished change offers a new version of each shared item it 
     const home = `${STUB_LOGIN}/${id}`;
     const { id: repositoryId } = hub.make(home, { id: STUB_USER_ID, login: STUB_LOGIN });
     const commit = hub.commit(home, "main", files, `Share ${name} 1.0.0`);
-    return listing({
+    const listed = listing({
       id,
       kind,
       name,
@@ -122,6 +123,9 @@ test("the note of a finished change offers a new version of each shared item it 
       folder: undefined,
       versions: [{ version: "1.0.0", commit, listedOn: "2026-12-24" }],
     });
+    // The share command reads the last version from the registry's own branch, not the public list.
+    hub.commit(REGISTRY, "registry", { [`listings/${id}.json`]: JSON.stringify(listed) });
+    return listed;
   };
   const LICENSE = "MIT License\n\nCopyright (c) 2026 octo\n";
   const index = await standInIndex([
