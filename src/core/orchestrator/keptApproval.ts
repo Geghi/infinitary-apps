@@ -297,6 +297,7 @@ export class KeptApproval {
       direction?: MergeAuthorization["direction"];
       questionHead?: string;
       fromWords?: true;
+      withoutApproval?: true;
     } = {},
   ): "standing" | "queued" | undefined {
     const record = this.host.tasks.get(taskId);
@@ -598,6 +599,7 @@ export class KeptApproval {
       direction?: MergeAuthorization["direction"];
       questionHead?: string;
       fromWords?: true;
+      withoutApproval?: true;
     } = {},
   ): MergeAuthorization | undefined {
     const repo = record.repoId ? this.host.repos.get(record.repoId) : undefined;
@@ -681,6 +683,7 @@ export class KeptApproval {
       ...(declared.questionHead ? { questionHead: declared.questionHead } : {}),
       ...(declared.direction ? { direction: declared.direction } : {}),
       ...(declared.fromWords ? { fromWords: true } : {}),
+      ...(declared.withoutApproval ? { withoutApproval: true } : {}),
       ...(handoff && shown?.afterDraft ? { afterDraft: shown.afterDraft } : {}),
       at: now,
       card: {
@@ -992,6 +995,7 @@ export class KeptApproval {
       head,
       approval: authorization.id,
       issuer: authorization.issuer,
+      ...(authorization.withoutApproval ? { withoutApproval: true } : {}),
       prNumber: authorization.target.prNumber,
       unattended,
       approvedAt: authorization.at,
