@@ -333,6 +333,7 @@
   "recordDeliveredAnswerCarriesOn": "Её ответ продолжается в задаче {key} «{title}»",
   "recordDeliveredAnswerNone": "Её член экипажа не сообщил ответа",
   "recordDeliveredAnswerReported": "Её член экипажа сообщил ответ",
+  "recordDeliveredBranchPullsUnread": "Не удалось прочитать, открыт ли пул-реквест из её ветки {branch}",
   "recordDeliveredCommitNotFound": "Не удалось найти коммит {commit}",
   "recordDeliveredCommitNotOnMain": "Коммита {commit} нет в основной ветке",
   "recordDeliveredCommitOnMain": "Коммит {commit} есть в основной ветке",

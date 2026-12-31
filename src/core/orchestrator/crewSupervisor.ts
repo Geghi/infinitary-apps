@@ -681,6 +681,7 @@ export class CrewSupervisor {
       },
       ...(options.closePullRequest ? { closePullRequest: options.closePullRequest } : {}),
       ...(options.readPull ? { readPull: options.readPull } : {}),
+      ...(options.openPulls ? { openPulls: options.openPulls } : {}),
       ...(options.mergedStory ? { mergedStory: options.mergedStory } : {}),
       assessRepair: (taskId) => this.reviews.assessRepair(taskId),
       fileFolderRepair: (merged, refusal) => this.inPlaceWork.fileFolderRepair(merged, refusal),

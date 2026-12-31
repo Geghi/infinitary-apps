@@ -328,6 +328,7 @@
   "recordDeliveredAnswerCarriesOn": "Sa réponse se poursuit dans {key} « {title} »",
   "recordDeliveredAnswerNone": "Son équipier n’a rapporté aucune réponse",
   "recordDeliveredAnswerReported": "Son équipier a rapporté la réponse",
+  "recordDeliveredBranchPullsUnread": "Impossible de lire si une demande de tirage est ouverte depuis sa branche {branch}",
   "recordDeliveredCommitNotFound": "Le commit {commit} est introuvable",
   "recordDeliveredCommitNotOnMain": "Le commit {commit} n’est pas sur la branche principale",
   "recordDeliveredCommitOnMain": "Le commit {commit} est sur la branche principale",

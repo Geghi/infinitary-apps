@@ -318,6 +318,7 @@
   "recordDeliveredAnswerCarriesOn": "답변은 {key} \"{title}\"에서 이어서 진행돼요",
   "recordDeliveredAnswerNone": "선원이 답변을 보고하지 않았어요",
   "recordDeliveredAnswerReported": "선원이 답변을 보고했어요",
+  "recordDeliveredBranchPullsUnread": "분기 {branch}에서 열린 끌어오기 요청이 있는지 읽을 수 없었어요",
   "recordDeliveredCommitNotFound": "커밋 {commit}을(를) 찾을 수 없었어요",
   "recordDeliveredCommitNotOnMain": "커밋 {commit}은(는) 기본 분기에 없어요",
   "recordDeliveredCommitOnMain": "커밋 {commit}은(는) 기본 분기에 있어요",

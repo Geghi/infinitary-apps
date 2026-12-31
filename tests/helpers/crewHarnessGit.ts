@@ -435,6 +435,7 @@ export async function approved(
     reviewGate: (id, reviewId) => service().reviews.reviewGate(id, reviewId),
     readPull: (id, prNumber, mergeTask, place) =>
       service().merges.pullState(id, prNumber, mergeTask, place),
+    openPulls: (id) => service().openPulls(id),
     mergedStory: (id, pull) => service().merges.mergedStory(id, pull),
     openChange: (id, input) => service().publication.open(id, input),
     checkChange: (id, input) => service().checkTool.checkForCrew(id, input),
