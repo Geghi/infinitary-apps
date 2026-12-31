@@ -219,6 +219,12 @@ export type MoveTarget = {
   providerName: string;
   /** Open a new conversation instead of resuming the prior session token. */
   fresh?: true;
+  /**
+   * The open waits for this: what the move ended is on the task's lane by then
+   * (`CrewSessions.releaseForMove`). Waited for inside the open, never before it, so a message
+   * that comes meanwhile joins the move's open rather than starting one of its own.
+   */
+  after?: Promise<void>;
 };
 
 /** Whether the running turn leaves its task as it was: it reads a quiet look or a priority notice, and no row that moves it (`leavesTaskAsItWas`). */
