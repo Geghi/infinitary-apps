@@ -40,6 +40,7 @@ import { type ComposerSlice, composerSlice, mainInputHeld, mainSendWaits } from 
 import { keepWordsByFirstMate } from "./firstMateWords";
 import { followPolicy } from "./followPolicy";
 import { followOverlayLending } from "./lendDraft";
+import { type MenuReadSlice, menuReadSlice } from "./menuReads";
 import { type PredictionSlice, predictionSlice } from "./predictedCards";
 import { conversationFocus, projectFocus } from "./projectFocus";
 import { mirrorReviewModelPicks } from "./reviewModelPicks";
@@ -56,7 +57,8 @@ import { type VoiceSlice, voiceSlice } from "./voice";
  * Shell state on real orchestrator data, composed of one slice per owner:
  * the look (./appearance.ts), the card stack (./stackActions.ts over the
  * pure ./stack.ts), the main message (./composer.ts), hold-to-talk
- * (./voice.ts) and what the captain does on a card (./cardActions.ts).
+ * (./voice.ts), what the captain does on a card (./cardActions.ts) and what
+ * its menus last read (./menuReads.ts).
  * This file keeps the window's own state, its boot, its reconnect and the
  * core's events. Any stack entry claims the Working layout; Firstmate
  * mid-turn is `firstmateBusy`; crew work never heats the character (a
@@ -319,7 +321,8 @@ export type ShellState = ShellCore &
   PredictionSlice &
   ComposerSlice &
   VoiceSlice &
-  CardSlice;
+  CardSlice &
+  MenuReadSlice;
 /** The store's own writer and reader, as each slice (`(set, get)`) is handed them. */
 export type ShellSet = StoreApi<ShellState>["setState"];
 export type ShellGet = StoreApi<ShellState>["getState"];
@@ -456,6 +459,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   ...composerSlice(set, get),
   ...voiceSlice(set, get),
   ...cardSlice(set, get),
+  ...menuReadSlice(set),
   view: "home",
   readyCardId: null,
   cardOverlayArriving: false,
