@@ -1,5 +1,6 @@
 import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
 import {
+  existsSync,
   mkdirSync,
   readFileSync,
   renameSync,
@@ -591,7 +592,7 @@ it("reads this computer's copy only while it is the file the card carries, and s
         copy.make(here);
         // Made a while before the Save, as a finished film is, so a later write shows in its time.
         const anHourAgo = Date.now() / 1000 - 3600;
-        if (copy.whole) utimesSync(here.copy, anHourAgo, anHourAgo);
+        if (existsSync(here.copy)) utimesSync(here.copy, anHourAgo, anHourAgo);
         const film = { ...here.film, path: `${here.copy}.elsewhere` };
         const window = windowOf(
           (channel, args) => {
