@@ -95,6 +95,12 @@ export type TaskMovesHost = {
   readonly placement: TaskPlacement;
   runtime(taskId: string): TaskRuntime | undefined;
   releaseSession(runtime: TaskRuntime): void;
+  /** `releaseSession` for a move to another account or model; resolves once what it ended is told (`CrewSessions.releaseForMove`). */
+  releaseForMove(runtime: TaskRuntime): Promise<void>;
+  /** The app's own move off a spent account waits for what the task's client runs (`CrewSessions.moveWaits`). */
+  moveWaits(taskId: string): boolean;
+  /** The same, asked of the computer that runs the task's client (`CrewSessions.moveWaitsThere`). */
+  moveWaitsThere(taskId: string): Promise<boolean>;
   forgetRuntime(taskId: string): void;
   /** Opens the task's conversation, as `actor` passes its door (`StayActor`). */
   resumeTask(taskId: string, actor: StayActor, move?: MoveTarget): Promise<TaskRuntime>;
@@ -1009,10 +1015,8 @@ export class TaskMoves {
           waits = true;
           return;
         }
-        if (runtime) {
-          this.host.releaseSession(runtime);
-          this.host.forgetRuntime(taskId);
-        }
+        const told = runtime ? this.host.releaseForMove(runtime) : undefined;
+        if (runtime) this.host.forgetRuntime(taskId);
         const toName = this.providerName(choice.provider);
         const fromModel = record.model
           ? this.offeringName(record.model)
@@ -1052,6 +1056,7 @@ export class TaskMoves {
           ...(accountId ? { accountId } : {}),
           thinkingLevel: this.effortFor(record, choice, level),
           providerName: toName,
+          ...(told ? { after: told } : {}),
         };
       };
       const router = this.options.router;
