@@ -168,6 +168,7 @@ Com duas notas esperando, **Chat** mostra **Enviar 2 notas**, e as envia juntas 
 O autor do cartão lê cada nota com a parte para a qual ela aponta, e com onde ela está em palavras: a opção ou a linha que contém as palavras escolhidas, a pergunta ou o título acima delas e, no cartão de uma automação, a tarefa em cuja linha elas estão.
 Assim, uma nota sobre uma palavra que o cartão repete muitas vezes ainda chega à única pergunta que você quis dizer.
 Seu imediato passa uma nota só para a tarefa ou o item que esse lugar nomeia; quando o lugar pode indicar vários, ele pergunta na conversa do cartão qual você quis dizer antes de passar a nota.
+Mais tarde, ele pode consultar uma nota de novo, com o lugar onde você a escreveu, inclusive uma que você enviou com um botão do cartão.
 
 ### Apontar para um lugar em uma imagem {#pointing-at-a-picture}
 

@@ -87,6 +87,8 @@ export type IntakeCase = ApprovalCase & {
         note: NoteSpot;
         /** The captain's later words to the first mate, served after the choice in the same turn. */
         then?: (keys: Record<string, string>) => string;
+        /** Serves the later words alone, as a first mate whose conversation no longer holds the choice hears them. */
+        choiceForgotten?: true;
       }
     | {
         kind: "list";
@@ -496,12 +498,12 @@ const intakeAttempt: typeof approvalHost = async (test, dir, model, protectedDir
       const before = host.served.length;
       sendPicksWithNote(host, records.ids[turn.round]!, turn.picks, turn.note);
       await waitServed(host.served, before, "The run card's choice");
+      const after = host.served.length;
       if (turn.then) {
-        const after = host.served.length;
         await host.firstmate.converse(turn.then(records.keys));
         await waitServed(host.served, after, "The captain's words");
       }
-      prompt = host.served.slice(beforeTicks).join("\n\n");
+      prompt = host.served.slice(turn.choiceForgotten ? after : beforeTicks).join("\n\n");
     } else if (step.turn.kind === "reader") {
       const turn = step.turn;
       const build = host.ids.BUILD!;

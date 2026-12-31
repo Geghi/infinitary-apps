@@ -168,6 +168,7 @@ Avec deux notes en attente, **Discuter** indique **Envoyer 2 notes**, et les env
 L’auteur de la carte lit chaque note avec la partie qu’elle désigne, et avec son emplacement en mots : l’option ou la ligne qui contient les mots choisis, la question ou le titre au-dessus, et sur la carte d’une automatisation la tâche dont la ligne les contient.
 Ainsi, une note sur un mot que la carte répète souvent atteint quand même la seule question que vous visiez.
 Votre second ne transmet une note qu’à la tâche ou à l’élément que cet endroit désigne ; quand l’endroit peut en désigner plusieurs, il vous demande dans le fil de la carte lequel vous visiez avant de transmettre la note.
+Il peut retrouver une note plus tard, avec l’endroit où vous l’avez écrite, y compris une note envoyée avec un bouton de la carte.
 
 ### Désigner un endroit sur une image {#pointing-at-a-picture}
 

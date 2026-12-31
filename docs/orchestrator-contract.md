@@ -609,6 +609,7 @@ Each input the first mate is served opens with one context, and a context carrie
   what its drawings and pictures say,
   its fields with the values each may send,
   its thread,
+  the notes the captain sent with a choice (`docs/card-threads.md`, "Pointing at a card"),
   and each choice with what pressing it does (`src/core/orchestrator/cardReadParts.ts`).
   It leaves the body's markup out and names the read that gives it, `card` with `markup` true, which answers the body exactly as saved.
   A bare `open_work` reads the full overview: each message's first 400 characters and the tasks it lists, and each card's choices and the captain's words it still owes an answer to.
