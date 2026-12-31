@@ -406,11 +406,16 @@ function taskBranchesAmong(
   return [...found].map(([branch, taskId]) => ({ branch, taskId }));
 }
 
+/** The task the repository's own mark gives `branch`; null without one, whatever the branch is named. */
+export async function markedTaskOf(repoDir: string, branch: string): Promise<string | null> {
+  return (
+    (await git(repoDir, ["config", "--get", `branch.${branch}.${MARK}`]).catch(() => "")) || null
+  );
+}
+
 /** The task a branch belongs to, by its mark or its `fm/task-<id>` name; null for any other. */
 export async function taskOfBranch(repoDir: string, branch: string): Promise<string | null> {
-  const marked = await git(repoDir, ["config", "--get", `branch.${branch}.${MARK}`]).catch(
-    () => "",
-  );
+  const marked = await markedTaskOf(repoDir, branch);
   if (marked) return marked;
   return branch.startsWith(TASK_BRANCH_PREFIX) ? branch.slice(TASK_BRANCH_PREFIX.length) : null;
 }
