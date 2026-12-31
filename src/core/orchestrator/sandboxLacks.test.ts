@@ -5,6 +5,7 @@ import { CLOUD } from "@shared/runsIn";
 import { describe, expect, it, vi } from "vitest";
 import { cloudCrew, crewInSandbox, saysSandboxLacks } from "../../../tests/helpers/cloudCrew";
 import { endTurn, fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
+import type { CrewMachines } from "../placed/crewMachines";
 import { sandboxCardId } from "./sandboxLacks";
 
 /**
@@ -52,6 +53,32 @@ describe("a started task in a cloud sandbox", () => {
       `the first mate moved it from its cloud sandbox to ${HERE.this}; it keeps its key, branch, working copy, files and conversation`,
     );
     expect(h.sessionSpecs.at(-1)?.runsIn ?? null).toBeNull();
+  });
+
+  it("is not sent straight to another computer, which its first mate hears with the way there", async () => {
+    const paired: string[] = [];
+    const h = await crewInSandbox(
+      TASK,
+      "task",
+      cloudCrew({
+        machines: {
+          computers: () => paired,
+          nameOf: () => "Mac mini",
+          ready: () => true,
+          takesMoves: () => true,
+        } as unknown as CrewMachines,
+      }),
+    );
+    paired.push("mini");
+    await endTurn(h.crewmate, TASK);
+    const { ok, text } = await h.supervisor.moves.requestComputerMove(TASK, "mini", "firstmate");
+    expect(ok).toBe(false);
+    expect(text).toContain(
+      "moves to the computer where your first mate lives first, and can move on from there",
+    );
+    await tick();
+    expect(h.left).toEqual([]);
+    expect(h.tasks.get(TASK)?.runsIn).toBe(CLOUD);
   });
 
   it("moves by itself once its crewmate says what the sandbox Automatic picked is missing", async () => {
