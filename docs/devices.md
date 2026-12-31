@@ -1929,11 +1929,18 @@ the protected owner hands them to the seal itself (`sealForStandbys`),
 so no file and no other caller names a lock to seal to.
 A program running as the captain that writes the data folder can therefore neither add a lock to this home's list nor swap one for a listed computer's.
 The home writes the same list to `devices/standby-locks.json` for versions from before and puts it back there when the file says anything else;
-it reads that file only once,
-at its first seal after the update,
-when its record holds no list yet,
-and trusts the locks in it then.
-An older version that saves the record drops the list, and the next seal on this version trusts the file once again.
+it trusts every lock in that file only at a seal that finds neither a list in its record nor marks of one in native custody,
+as at the first seal after the update from a version without the list.
+An older version that saves the record drops the list.
+A mark of each confirmed lock stays in native custody,
+in an item no older version touches (`ConfirmedLocks`,
+`src/core/secrets/confirmedLocks.ts`),
+so the next seal on this version keeps the locks in the file it had confirmed before, with no new prompt,
+and a lock the file gained or changed since is left out until the captain confirms it with Keep Secrets there.
+Every lock in the file is trusted again where the list is dropped and that item does not hold its marks:
+a program deleted or replaced it, before or after the older version's save,
+or the list was only ever held by a version from before the marks, the first being 0.8.24-alpha.303.
+This version cannot tell either from a first update.
 A program that holds the local door's key still asks as the captain (`docs/connection.md`,
 "The local door"),
 so it can press Keep Secrets there for a listed computer with no prompt on the home;
