@@ -75,6 +75,9 @@ export const KEPT_KEYS = {
     // A merge approval, one line for each: when its merge began to wait
     // (`mergeSpans`).
     "mergeAuthorization",
+    // A yes the captain took back, which its card is read back with after the
+    // kept yes itself is gone (`ConsentCards.takenBack`).
+    "allowanceWithdrawn",
     // Every field edit: the policies a crewmate was not told of yet, and who
     // set the internal step mark (`updateTaskFields`).
     "changes",
