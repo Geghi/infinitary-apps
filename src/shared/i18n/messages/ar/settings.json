@@ -1556,6 +1556,7 @@
   "settingsHooksProblemMatcher": "مُطابِقه ليس نمطًا يستطيع Infinitary قراءته، لذا يوقف كل استدعاء.",
   "settingsHooksProblemNoCommand": "لا يذكر أي أمر، لذا يوقف كل استدعاء يشمله.",
   "settingsHooksProblemNotAbsolute": "برنامج أو نص برمجي يشغّله ليس مسارًا مطلقًا، لذا يوقف كل استدعاء يشمله.",
+  "settingsHooksProblemShell": "يطلب حقله shell صدفة غير bash، وInfinitary لا يستخدمها، لذا يوقف كل استدعاء يشمله.",
   "settingsHooksProblemTimeout": "مهلته ليست بين ثانية واحدة و10 دقائق، لذا يوقف كل استدعاء يشمله.",
   "settingsHooksProblemWorkingCopy": "يشغّل ملفًا من مجلد المشروع، لذا يوقف كل استدعاء يشمله.",
   "settingsHooksReadFile": "قراءة",
