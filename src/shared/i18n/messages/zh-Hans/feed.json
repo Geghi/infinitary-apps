@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "{account} 上的船员工作正在等待：{budget}的预算已用完。预算重置或你在设置中提高预算后会继续。",
   "feedAccountPausedCrewWaits": "{account} 已暂停，其上的船员工作正在等待。",
   "feedAccountSpentCrewWaits": "{account} 上的船员工作正在等待其额度重置。",
   "feedAddListingMoved": "无法添加“{title}”：卡片上显示的版本已不在社区的列表中。",

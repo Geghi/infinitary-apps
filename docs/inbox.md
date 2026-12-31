@@ -672,7 +672,7 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   A Claude client may start a turn of its own when background work it runs finishes (`startAutonomousTurn`); the host observes it rather than delivering it, so one refused request can still go out.
   It spends no inbox attempt and folds into the standing fact.
 - **One wake when it starts, one when it ends** (`AccountHolds.checkCutOffs`).
-  `provider-cut-off {provider, class, since, resetsAt?, waitMs?, tasks, moving?}` goes out once per cut-off (`once: cut-off:<account>:<since>`) while a cut-off stands on an account with open tasks,
+  `provider-cut-off {provider, class, since, resetsAt?, waitMs?, budget?, tasks, moving?}` goes out once per cut-off (`once: cut-off:<account>:<since>`) while a cut-off stands on an account with open tasks,
   naming every one:
   `tasks` wait,
   and `moving` move by themselves to another account (`AccountServeability.movesByItself`),

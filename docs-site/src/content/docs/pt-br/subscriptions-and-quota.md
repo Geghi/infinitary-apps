@@ -351,7 +351,8 @@ Defina-o no menu da conta com **Orçamento de gastos**, pelo botão **Orçamento
 Um dia começa à meia-noite, uma semana na segunda-feira e um mês no dia 1º, no horário do computador onde seu imediato mora.
 O Infinitary conta o que a conta gastou nesse período pelo preço de cada modelo, em qualquer um dos seus computadores, e sua tripulação pesa a conta como pesa a franquia de uma assinatura.
 Enquanto o gasto está abaixo de um ritmo uniforme até o fim do período, a tripulação usa mais a conta; quando passa à frente, a tripulação usa outras contas primeiro.
-Quando o orçamento acaba, a conta fica pausada até começar o próximo dia, semana ou mês.
+A resposta que esgota o orçamento para a conta: um tripulante que trabalha nela para no próximo ponto seguro, e o trabalho espera até começar o próximo dia, semana ou mês, ou até você aumentar ou remover o orçamento.
+Seu imediato termina a resposta que está dando; depois, um cartão diz qual é o orçamento e oferece aumentá-lo.
 Com duas ou mais contas do OpenRouter ou do Amazon Bedrock, dê um orçamento a cada uma: até que todas tenham um, todas são avaliadas como sem orçamento.
 Uma API personalizada precisa antes de um preço ou **Grátis** em cada modelo, e uma API personalizada cujos modelos são todos **Grátis** não tem o que contar.
 Quando respostas não tinham preço ou contagem de tokens, a linha diz que o valor é pelo menos o que mostra; sem nenhuma resposta com preço ainda, a conta é pesada como se não tivesse orçamento.

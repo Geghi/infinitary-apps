@@ -739,7 +739,11 @@ export class CrewFacts {
             model: held.cutOff.model,
             ...(held.cutOff.limit !== undefined ? { limit: held.cutOff.limit } : {}),
           }
-        : { kind: "account", ...(held.cutOff.class === "paused" ? { paused: true as const } : {}) };
+        : {
+            kind: "account",
+            ...(held.cutOff.class === "paused" ? { paused: true as const } : {}),
+            ...(held.cutOff.budget ? { budget: true as const } : {}),
+          };
     // This computer's update, or the update of the computer the task runs on.
     if (this.core.updates.heldForUpdate(taskId)) return { kind: "update" };
     if (this.core.updates.waitsForUpdateThere(taskId)) return { kind: "update" };
@@ -781,12 +785,13 @@ export class CrewFacts {
   spentHold(taskId: string): SpentHold | undefined {
     const held = this.accountHeld(taskId);
     if (held?.cutOff.class !== "no_headroom") return undefined;
-    const { resetsAt, model, limit } = held.cutOff;
+    const { resetsAt, model, limit, budget } = held.cutOff;
     return {
       provider: this.serveability()?.providerName(held.account) ?? held.account,
       ...(resetsAt !== undefined ? { resetsAt } : {}),
       ...(model !== undefined ? { model } : {}),
       ...(limit !== undefined ? { limit } : {}),
+      ...(budget ? { budget } : {}),
     };
   }
 
