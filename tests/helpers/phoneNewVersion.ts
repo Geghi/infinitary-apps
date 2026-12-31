@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Core } from "@core/index";
+import { SharedCopies } from "@core/listings/sharedCopies";
 import { blobOf } from "@core/listings/shareTree";
 import { commitLiveTurn } from "@core/orchestrator/personalCommit";
 import { seedTask } from "@core/tasks/seedTask";
@@ -27,6 +28,7 @@ export async function raiseNewVersionCard(
   await clearPhoneCards(core);
   const { id, name } = PHONE_MADE.shared;
   const { sharedCopies, personal, supervisor, tasks } = core.services;
+  if (!(sharedCopies instanceof SharedCopies)) throw new Error("This home links no shared copies");
   const folder = join(core.paths.personalWorkspaceDir, "runbooks", id);
   const changing = seedTask(tasks, {
     id: "phone-new-version",

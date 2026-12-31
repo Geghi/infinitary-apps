@@ -36,7 +36,6 @@ import { pressKey, runFromSearch } from "./windowKeys";
  */
 
 const CLOCK = "tests/fixtures/personal-skills/tokyo-clock";
-const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
 
 let launched: LaunchedApp | undefined;
 let closers: (() => Promise<unknown>)[] = [];
@@ -69,6 +68,7 @@ const setLanguage = async (page: Page, language: "en" | "ar" | "ru") => {
 
 test("the note of a finished change offers a new version of each shared item it changed", async () => {
   test.setTimeout(420_000);
+  const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR ?? test.info().outputPath("evidence");
   const userDataDir = scratchDir("infinitary-offer-version-");
   const workspace = seedPersonalWorkspace(userDataDir, CLOCK, "tokyo-clock");
   // e2e-fixture: input -- A second clock of the person's own that they never shared.
@@ -152,7 +152,7 @@ test("the note of a finished change offers a new version of each shared item it 
   await resizeWindow(app, page, { width: 1280, height: 900 });
   const openShares = () =>
     page.evaluate(async () =>
-      (await window.infinitary.settings.listings.copies()).items.flatMap(({ id, open }) =>
+      (await window.infinitary.listings.copies()).items.flatMap(({ id, open }) =>
         open ? [`${id}: ${open}`] : [],
       ),
     );
@@ -162,7 +162,7 @@ test("the note of a finished change offers a new version of each shared item it 
       .poll(
         () =>
           page.evaluate(async () =>
-            (await window.infinitary.settings.listings.copies()).items
+            (await window.infinitary.listings.copies()).items
               .filter(({ copy }) => copy?.stands === "in-step")
               .map(({ id }) => id)
               .sort(),
@@ -193,14 +193,13 @@ test("the note of a finished change offers a new version of each shared item it 
     // The note keeps its one leaving button, and the offer added no card.
     await expect(noteDone(page)).toBeEnabled();
     expect(await page.evaluate(async () => (await window.infinitary.cards.list()).length)).toBe(1);
-    if (evidence) {
-      await regionShot(shownCard(page, CHANGE_NOTE), join(evidence, "after-note-offers.png"));
-      await heroShot(app, page, {
-        region: shownCard(page, CHANGE_NOTE),
-        anchors: [share(page, PANEL), noteDone(page)],
-        name: "offer-new-version",
-      });
-    }
+    await regionShot(shownCard(page, CHANGE_NOTE), join(evidence, "after-note-offers.png"));
+    await heroShot(app, page, {
+      region: shownCard(page, CHANGE_NOTE),
+      anchors: [share(page, PANEL), noteDone(page)],
+      name: "offer-new-version",
+      dir: evidence,
+    });
   });
 
   await test.step("in a narrow window, right to left and in long words, nothing is cut off", async () => {
@@ -220,7 +219,7 @@ test("the note of a finished change offers a new version of each shared item it 
       await expect(offer(page, PANEL)).not.toContainText(
         m.cardNewVersionChanged({ name: "Tokyo", version: "1.0.0" }),
       );
-      if (evidence) await regionShot(card, join(evidence, `after-note-offers-${language}.png`));
+      await regionShot(card, join(evidence, `after-note-offers-${language}.png`));
     }
     await setLanguage(page, "en");
     await resizeWindow(app, page, { width: 1280, height: 900 });
@@ -239,11 +238,10 @@ test("the note of a finished change offers a new version of each shared item it 
     await resizeWindow(view.app, view.page, { width: 1280, height: 900 });
     await showCard(view.page, CHANGE_NOTE);
     await expect(offers(view.page)).toHaveCount(2, { timeout: 30_000 });
-    if (evidence)
-      await regionShot(
-        shownCard(view.page, CHANGE_NOTE),
-        join(evidence, "after-note-offers-other-window.png"),
-      );
+    await regionShot(
+      shownCard(view.page, CHANGE_NOTE),
+      join(evidence, "after-note-offers-other-window.png"),
+    );
     // The search presses the first offer still open, the runbook's own button the other.
     await runFromSearch(view.app, view.page, "cards.share-version");
     await Promise.all([page, view.page].map((at) => pressKey(share(at, RUNBOOK), "Enter")));
@@ -260,8 +258,7 @@ test("the note of a finished change offers a new version of each shared item it 
       }
     expect((await openShares()).sort()).toEqual(["reading-desk: share", "tokyo-clock: share"]);
     await expect(noteDone(page)).toBeEnabled();
-    if (evidence)
-      await regionShot(shownCard(page, CHANGE_NOTE), join(evidence, "after-note-sharing.png"));
+    await regionShot(shownCard(page, CHANGE_NOTE), join(evidence, "after-note-sharing.png"));
   });
 
   await test.step("the share's own card asks, and nothing is on GitHub before its yes", async () => {

@@ -69,7 +69,7 @@ export const changeSharedItems: Scenario =
     if (!calledTool(body, "write"))
       return calls(
         ...Object.entries(CHANGED_FILES).map(([path, from]) => ({
-          name: "write",
+          name: "write" as const,
           args: { path, content: `${readFileSync(from, "utf8")}${ADDED}` },
         })),
       );
