@@ -67,7 +67,7 @@ describe("a turn another computer's full disk refused", () => {
       crewmate.failPrompt(await refusedThere(answer));
       await settle();
       expect(tasks.get(taskId)).toMatchObject({ status: "active", activity: "interrupted" });
-      expect(inbox.allFor(taskId)).toMatchObject([{ deliveredAt: null, failures: 1 }]);
+      expect(inbox.allFor(taskId)).toMatchObject([{ deliveredAt: null, attempts: 1 }]);
     },
   );
 });
