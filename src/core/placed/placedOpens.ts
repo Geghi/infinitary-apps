@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { accountOnComputer } from "@shared/accountKeys";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { awayWord } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
@@ -73,6 +74,7 @@ import { type Device, heldSession, type Placed, trackPlacedReopen, turnThere } f
  */
 
 const BROWSER_POLICY = contractChange("task-browser-policy");
+const PROJECT_ACCOUNT = contractChange("project-account");
 const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** The idle form of the detach order (`idle-let-go.md`). */
 const IDLE_LET_GO = contractChange("idle-let-go");
@@ -104,10 +106,22 @@ export class PlacedOpens {
   constructor(
     private readonly options: Pick<
       PlacedSessionsOptions,
-      "tasks" | "devices" | "profiles" | "reachOf" | "now" | "browsers"
+      "tasks" | "devices" | "profiles" | "reachOf" | "now" | "browsers" | "projectFixedAccount"
     >,
     private readonly reach: OpensReach,
   ) {}
+
+  /**
+   * The account a project fixed, as that computer names it: its id there, or
+   * empty when the account lives elsewhere, so nothing there may bind. None
+   * for a project without one, and for a computer that does not list
+   * `project-account`, which the home never places such work on.
+   */
+  private fixedAccountThere(deviceId: string, project: string | undefined): string | undefined {
+    const fixed = project ? this.options.projectFixedAccount?.(project) : undefined;
+    if (fixed === undefined || !this.reach.listsChange(deviceId, PROJECT_ACCOUNT)) return undefined;
+    return accountOnComputer(fixed, deviceId);
+  }
 
   async open(
     deviceId: string,
@@ -175,6 +189,10 @@ export class PlacedOpens {
       roster: device.roster,
       takes: this.reach.takes,
       project: this.options.tasks.get(spec.owner)?.projectId ?? null,
+      projectAccount: this.fixedAccountThere(
+        deviceId,
+        this.options.tasks.get(spec.owner)?.projectId,
+      ),
       taskKey: this.options.tasks.get(spec.owner)?.key,
     });
     // The home's set reaches it before a conversation that reads it opens (a failed send keeps it).

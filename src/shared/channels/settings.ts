@@ -108,6 +108,20 @@ export const settingsChannels = {
     request: z.tuple([z.string().min(1), z.string().trim().min(1)]),
     response: z.object({ id: z.string(), name: z.string(), was: z.string() }),
   },
+  // The one account a project's work runs on, or null for any its Use on
+  // allows (`project-account.md`): the project page's Account row and the
+  // first mate's `project-account` line. A refusal throws its words.
+  "inf:projects:account": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1), z.string().min(1).max(256).nullable()]),
+    response: z.object({
+      id: z.string(),
+      account: z.string().nullable(),
+      was: z.string().nullable(),
+    }),
+  },
   // A project's own tags (docs/task-tags.md, `project-tags.md`): add one,
   // edit its name or description, or remove it from every task. Settings
   // and the first mate's `project-tags` line share it; a refusal throws

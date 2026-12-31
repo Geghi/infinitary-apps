@@ -118,6 +118,12 @@ it ends the heading's line of a project of one and follows the last tab of a pro
 and its form opens in the page's one panel.
 A repository already added moves to another project with `project-move`, below.
 Delivery, autonomy, rigor, scope and Runs on stay with each repository, and the project's directions reach every repository in it.
+The project's Account belongs to the project,
+so a repository added to it runs on the same account,
+and a new project added in a folder inside a project that fixed one is proposed that account,
+which its page can change (`RepoRegistry.proposedAccountFor`;
+`docs/subscriptions-tab.md`,
+"A project's Account").
 A repository's own `.infinitary/settings.json` may set its scope, standing rigor and Require pull request checks, over the app's saved values and for that repository alone (`docs/project-files.md`, "Settings").
 A project of several has a name of its own,
 which the Name field in its page's Whole project tab and the first mate's `project-name` action change through `inf:projects:rename` (`RepoRegistry.renameProject`),

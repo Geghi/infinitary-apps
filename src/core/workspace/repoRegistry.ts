@@ -83,6 +83,7 @@ import { writeFirstCommit } from "./firstCommit";
 import { FolderArrivals } from "./folderArrivals";
 import { git, isGitRepo } from "./git";
 import { HELD, heldFoldersWords, pathKindWithin } from "./heldReads";
+import { nearestHolding } from "./nearestHolding";
 import { RepoAccounts } from "./repoAccounts";
 import { forgetBatch, readBatch, saveBatchText } from "./repoBatches";
 import {
@@ -1425,12 +1426,13 @@ export class RepoRegistry {
    */
   projectOf(
     repoId: string,
-  ): { id: string; key: string; name: string; repositories: number } | undefined {
+  ): { id: string; key: string; name: string; repositories: number; account?: string } | undefined {
     if (!this.get(repoId)) return undefined;
     const project = this.projects.forRepo(repoId);
     if (!project) return undefined;
-    const { id, key, name } = project;
-    return { id, key, name, repositories: this.projects.repositoriesOf(id).length };
+    const { id, key, name, account } = project;
+    const repositories = this.projects.repositoriesOf(id).length;
+    return { id, key, name, repositories, ...(account ? { account } : {}) };
   }
 
   /**
@@ -1455,6 +1457,29 @@ export class RepoRegistry {
     const joined = applyRepositoryMove({ db: this.db, projects: this.projects }, move);
     for (const repo of move.repos) this.projection?.delete(repo.id);
     return joined;
+  }
+
+  /** The account the project fixed (`ProjectSeat.account`), or undefined for Any account its Use on allows. */
+  projectAccount(projectId: string): string | undefined {
+    return this.projects.account(projectId);
+  }
+
+  /** The account a new project in `path` is proposed: the one the nearest project holding `path` fixed, none when that project fixed none. */
+  proposedAccountFor(path: string): string | undefined {
+    const holders = this.list().filter(({ kind }) => kind !== "personal");
+    const holder = nearestHolding(holders, path, realPath);
+    return holder ? this.projectOf(holder.id)?.account : undefined;
+  }
+
+  /** Fix the account a project's work runs on, by its key as Use on names it, or take it back with null; its repositories read it from the project. */
+  setProjectAccount(
+    projectId: string,
+    account: string | null,
+  ): { id: string; account: string | null; was: string | null } {
+    const was = this.projects.account(projectId) ?? null;
+    if (!this.projects.setAccount(projectId, account))
+      throw new Error(m.settingsProjectsAccountNoProject());
+    return { id: projectId, account, was };
   }
 
   /**

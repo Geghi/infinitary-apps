@@ -115154,6 +115154,11 @@
                 "archived": {
                   "type": "boolean"
                 },
+                "account": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
                 "tags": {
                   "type": "array",
                   "items": {
@@ -148503,6 +148508,11 @@
             "archived": {
               "type": "boolean"
             },
+            "account": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
             "tags": {
               "type": "array",
               "items": {
@@ -148607,6 +148617,67 @@
         "required": [
           "id",
           "name",
+          "was"
+        ]
+      }
+    },
+    "inf:projects:account": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "was": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "account",
           "was"
         ]
       }
@@ -194334,6 +194405,7 @@
                     "enum": [
                       "project-settings",
                       "project-move",
+                      "project-account",
                       "project-name",
                       "project-runs-on",
                       "device-rename",
@@ -195051,6 +195123,7 @@
                     "enum": [
                       "project-settings",
                       "project-move",
+                      "project-account",
                       "project-name",
                       "project-runs-on",
                       "device-rename",
@@ -195984,6 +196057,7 @@
                     "enum": [
                       "project-settings",
                       "project-move",
+                      "project-account",
                       "project-name",
                       "project-runs-on",
                       "device-rename",
@@ -228793,6 +228867,11 @@
                 "archived": {
                   "type": "boolean"
                 },
+                "account": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
                 "tags": {
                   "type": "array",
                   "items": {
@@ -234523,6 +234602,11 @@
                 "archived": {
                   "type": "boolean"
                 },
+                "account": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
                 "tags": {
                   "type": "array",
                   "items": {
@@ -234795,6 +234879,7 @@
                     "enum": [
                       "project-settings",
                       "project-move",
+                      "project-account",
                       "project-name",
                       "project-runs-on",
                       "device-rename",
@@ -235512,6 +235597,7 @@
                     "enum": [
                       "project-settings",
                       "project-move",
+                      "project-account",
                       "project-name",
                       "project-runs-on",
                       "device-rename",
@@ -236305,6 +236391,7 @@
                     "enum": [
                       "project-settings",
                       "project-move",
+                      "project-account",
                       "project-name",
                       "project-runs-on",
                       "device-rename",
@@ -250072,6 +250159,10 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "projectAccount": {
+                          "type": "string",
+                          "maxLength": 256
                         }
                       },
                       "required": [

@@ -238,13 +238,62 @@ A review routes as a task of its builder's project before its own row is filed (
 A computer's own account is saved from home only once that computer's rows read the new Use on back (`DeviceSignIns.setUseOn`).
 The first mate's own account stays the captain's pick, whatever its Use on; its seat never moves by itself onto an account on Selected projects (`Flagship.sibling`).
 
-A project's page shows an Accounts row,
-in its Whole project tab when it holds several repositories,
-once any account here or on a computer is limited,
-listing read only the enabled accounts that may serve it (`settings/ProjectAccounts.tsx`);
-the setting itself changes only from the account.
-The first mate changes it with the asked `account-use-on` action (`docs/helper.md`).
+The accounts a project may run on are named on its page by its Account row ("A project's Account", below).
+The first mate changes an account's Use on with the asked `account-use-on` action (`docs/helper.md`).
 `accountPolicy.test.ts`, `accountRouter.test.ts`, `accountChoice.test.ts` and `placedAccounts.useOn.test.ts` own the rule; `useOn.bounded.test.ts` checks it across every combination of a few accounts.
+
+## A project's Account
+
+A project's page shows an Account row (`settings/ProjectAccounts.tsx`), in its Whole project tab when it holds several repositories.
+Its menu holds "Any account its Use on allows",
+the value of every project saved before the setting existed,
+and "Only" each enabled account,
+this Mac's and each computer's,
+whose Use on includes the project (`offeredForProject`);
+it is a native select,
+so its keys are the select's own.
+A project with a single account to choose from and none fixed shows no row.
+The first mate sets it with the asked `project-account` action (`docs/helper.md`).
+Only an account whose Use on includes the project is taken: the refusal names the ones that do, and nothing is saved (`setProjectAccount`).
+The choice is the project's,
+saved as the account's key as Use on names accounts (`ProjectStore.setAccount`;
+`docs/saved-data/project-account.md`),
+so every repository the project holds,
+and every one added to it later,
+reads the same account.
+It never changes an account's saved Use on or any account itself.
+
+One rule reads it everywhere (`servesProjectWork` in `src/shared/accountUseOn.ts`): an account serves a project's work when its Use on includes the project and the project fixed no other account.
+With an account fixed, the selector that follows Use on keeps only that account, for every provider: no other account and no other provider works on that project.
+The router,
+the policy and the selector,
+a run-out move,
+a reopened conversation,
+a computer's binding,
+a picture or a video and the words on the project page all call it;
+the first mate's seat and work tied to no project never do,
+and a project that fixed none behaves as before.
+A computer is told the project's account on its order,
+as that computer names it,
+or empty when the account lives elsewhere,
+so no account there serves it;
+a computer that does not list `project-account` is never given such a project's work.
+
+When the fixed account cannot run work, the project's work waits and never moves to another account.
+A paused account waits with a line naming it;
+a signed-out or refused one waits with its access card;
+one with no allowance left waits until its reset,
+and runs on credits only when Keep going is already on for it;
+a removed one waits with a line saying so,
+and the page asks for another (`placementPinnedWait`,
+`placementPinnedGoneWait`,
+`placementPinnedLeftOutWait`,
+chosen in `waitForUseOn`).
+
+A new project added in a subfolder of a project that fixed an account is proposed the same account, read by real paths from the nearest enclosing project, and the person can change it on its page.
+A proposal the account's Use on would refuse is not taken.
+A phone's Projects page says "Account: only" the account, or why the work waits, in the project's notes (`projectAccountNote`); it draws no control of its own.
+`accountUseOn.test.ts` owns the rule; `accountRouter.projectAccount.test.ts`, `conversations.bindHere.test.ts` and `useOnHold.pinned.test.ts` own what each reader does with it.
 
 ## A key sign-in
 

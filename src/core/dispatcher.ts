@@ -73,6 +73,7 @@ import {
   pairedBrowserHandlers,
 } from "./dispatcher/pairedBrowserHandlers";
 import { pluginHandlers } from "./dispatcher/pluginHandlers";
+import { proposeProjectAccount } from "./dispatcher/projectAccount";
 import { saveFollowingFolder } from "./dispatcher/projectFolder";
 import { projectHandlers } from "./dispatcher/projectHandlers";
 import { moveRepositories } from "./dispatcher/repositoryMove";
@@ -538,6 +539,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
               accountAccessFailed.push(account);
             }
           }
+        if (projectId) await proposeProjectAccount(services, projectId, result.repo.path);
         return {
           ...result,
           repo: services.repos.get(result.repo.id) ?? result.repo,
