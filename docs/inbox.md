@@ -163,6 +163,10 @@ A task lane has nowhere else to go, exactly as the first mate's lane has none.
   The still-down wake is once per outage even across a restart (its once-identity, "The wake envelope" below).
   A lane whose model has answered since its last failure is not still down, though its outage ends only when that turn does: a retry that is working now, such as one a computer that runs work took up again after it quit, sends no still-down wake (`IdleLadder.checkStillDown` reads the runtime's `answeredAt` against its `failedAt`).
   A spent allowance gets no still-down wake: a lane whose newest failure reads as its plan's allowance running out (`isSpentAllowance`, the feed line's own reading of a typed class or a prose backend's words, `TaskTurns.lastFailure`) waits for the reset, so its first wake says it is told again only when it answers (outside issue #2037).
+  When the lane's last failure was its missing folder (`folderMissing`),
+  all three name the folder and where it belongs in place of the provider,
+  and so do the line that says the crewmate goes on and the task's own state ("A folder that is away",
+  `docs/task-record.md`).
   Each failure is still its own line on the task's timeline, and identical repeats keep deduping as they always have.
 - The feed says what happened and that the app tries again on its own, never asking anyone to try again: each failure the retry takes records its outage on its timeline row (`data.retry`: how many tries failed and since when), and the outage's rows share one fold (`providerOutageFold`, by when it began), so Activity shows one line per outage, updated by each failure and by the crewmate answering again (`answeringAgainLine`).
   A crewmate's turn the provider refused, its 400, reads "the provider refused the crewmate's request" (`crewProblem`); the first mate's own failure and a forge's answer keep `plainProblem`'s words.

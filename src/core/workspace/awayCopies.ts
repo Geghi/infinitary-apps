@@ -44,6 +44,11 @@ export async function copyStands(cwd: string): Promise<void> {
   letGo.delete(await placeOf(cwd));
 }
 
+/** `letGoOf` did not end in the copy going: one still at `cwd`, a disk mounted over it included, is an open task's to keep again. */
+export async function guardIfStanding(cwd: string): Promise<void> {
+  if (await pathExists(cwd)) await copyStands(cwd);
+}
+
 export async function samePlace(one: string, other: string): Promise<boolean> {
   return basename(one) === basename(other) && (await placeOf(one)) === (await placeOf(other));
 }

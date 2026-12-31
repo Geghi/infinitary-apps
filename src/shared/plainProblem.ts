@@ -558,9 +558,11 @@ export function retriedProblemLine(
     : `Problem: ${what} - the app tries again on its own (${tries} failed since ${feedClock(retry.since)})`;
 }
 
-/** The feed line when the crewmate answers again after an outage, as a fact. */
-export function answeringAgainSaid(failures: number): Said {
-  return said("recordNoteCrewAnsweringAgain", { count: failures });
+/** The feed line when the crewmate answers again after an outage, as a fact; `folderBack` when its folder was what it waited for. */
+export function answeringAgainSaid(failures: number, folderBack = false): Said {
+  return said(folderBack ? "recordNoteCrewFolderBack" : "recordNoteCrewAnsweringAgain", {
+    count: failures,
+  });
 }
 
 /** The fallback when no known shape matches: plain, and still true. */

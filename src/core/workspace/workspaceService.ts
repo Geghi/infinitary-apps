@@ -24,7 +24,7 @@ import { projectFolderChanges } from "../projectFiles/readFolder";
 import { renameUnlocking } from "../removePastRefusals";
 import { atUtilityQos } from "../utilityQos";
 import { nearestAncestor } from "./ancestry";
-import { copyStands, letGoIfAway, letGoOf } from "./awayCopies";
+import { copyStands, guardIfStanding, letGoIfAway, letGoOf } from "./awayCopies";
 import {
   defaultBranchName,
   isAncestor,
@@ -742,7 +742,6 @@ export class WorkspaceService {
       await copyStands(cwd);
       return { taskId, cwd, branch, repoDir: repo };
     }
-    await letGoOf(cwd);
     const leftover = place.place === "take" ? place.source : null;
     const unindexed = place.place === "take" && place.unindexed;
     if (place.place === "clear") await removeInPlace(cwd);
@@ -756,6 +755,7 @@ export class WorkspaceService {
     if (at && existing && existingHead !== at.headSha)
       throw new Error("The task's branch holds another commit; nothing was replaced.");
     if (remote) await inheritWorktreeRemotes(repo, repo, remote, branch);
+    await letGoOf(cwd);
     try {
       const base: DispatchBase = at
         ? { sha: at.headSha, ref: at.headSha, fetch: "none" }
@@ -824,6 +824,7 @@ export class WorkspaceService {
         acquired: { source, base, ms: Date.now() - started },
       };
     } catch (error) {
+      await guardIfStanding(cwd);
       if (remote && !existing) await releaseTaskRemote(repo, branch);
       throw error;
     }
@@ -1324,6 +1325,18 @@ export class WorkspaceService {
     // that folder with everything in it (INF-585).
     if (!workspace.cwd || holds(workspace.cwd, workspace.repoDir)) return;
     await letGoOf(workspace.cwd);
+    try {
+      await this.removeCopy(workspace, options);
+    } catch (refused) {
+      await guardIfStanding(workspace.cwd);
+      throw refused;
+    }
+  }
+
+  private async removeCopy(
+    workspace: TaskWorkspace,
+    options: { keepBranch?: boolean },
+  ): Promise<void> {
     await refuseMounts(workspace.cwd);
     if (taskCloneAt(workspace.cwd)) {
       await this.takeFromPath(workspace.cwd);

@@ -1504,6 +1504,7 @@ export class CrewTurns {
             spentAllowance:
               recorded !== undefined && isSpentAllowance(recorded.error, recorded.typed),
             ...(sameComputer ? { sameComputer } : {}),
+            folderMissing,
           })
         : {
             facts: {

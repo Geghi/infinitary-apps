@@ -2,7 +2,8 @@
  * A crewmate whose task's folder is not at its place (issue #3590: a task
  * whose folder a person moved away closed itself): no turn that meets it
  * closes the task, its words wait unspent and go once the folder is back,
- * and the timeline names the folder and where it belongs. Each case drives a
+ * the timeline names the folder and where it belongs, and nothing blames a
+ * provider no try reached. Each case drives a
  * real CrewSupervisor and its inbox (tests/helpers/idleLadderHarness.ts) over
  * a folder that is really moved, and fails the turn as Claude's client does
  * there.
@@ -10,6 +11,7 @@
 import { existsSync, renameSync } from "node:fs";
 import type { FmEvent } from "@shared/events";
 import { failureProblem } from "@shared/plainProblem";
+import { workPostureLabel } from "@shared/workPostureWords";
 import { describe, expect, it, vi } from "vitest";
 import {
   endTurn,
@@ -58,6 +60,9 @@ describe("a crewmate whose task's folder is missing", () => {
       await settle();
       expect(tasks.get(taskId)?.status).toBe("active");
       expect(inbox.allFor(taskId)).toMatchObject([{ failures, refusals: 0, attempts: 0 }]);
+      const record = tasks.get(taskId);
+      if (!record) throw new Error("the task is gone");
+      expect(workPostureLabel(supervisor.postures.workPosture(record))).toBe("A reply is queued");
       await sweepWhenDue(harness, taskId);
       expect(crewmate.promptCalls).toHaveLength(prompts + failures);
       expect(crewmate.promptCalls.at(-1)).toBe(GUIDANCE);
@@ -71,6 +76,16 @@ describe("a crewmate whose task's folder is missing", () => {
 
     putBack();
     await endTurn(crewmate, taskId, "Checked the hinge.");
+    expect(tasks.timeline(taskId).map(({ text }) => text)).toContain(
+      "Working again now that its folder is back, after 6 failed tries",
+    );
+    const wakes = harness.ops.filter((line) => line.includes("folder"));
+    expect(wakes).toEqual([
+      expect.stringContaining(`the folder it works in is missing: it belongs at ${folder}.`),
+      expect.stringContaining(`only once the folder is back at ${folder}`),
+      expect.stringContaining(`after 6 failed tries: its folder is back at ${folder}`),
+    ]);
+    expect(harness.ops.filter((line) => line.includes("provider"))).toEqual([]);
     expect(inbox.allFor(taskId)).toEqual([]);
     expect(tasks.get(taskId)?.status).toBe("active");
   });

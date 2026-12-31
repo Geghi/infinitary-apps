@@ -277,6 +277,7 @@ a lock left by a stop inside a prune goes before the next prune,
 move or removal,
 and one a person made stays theirs.
 A copy the app itself takes away or makes anew is let go first, whatever its task's row says (`letGoOf`).
+One still standing after that failed, such as a removal a mounted disk refused, is held again (`guardIfStanding`).
 The home asks its task record which copies are an open task's, and a computer that runs work asks the notes it keeps of its tasks' branches; one that cannot be read is held.
 A prune a person or a crewmate runs by hand is git's own and holds nothing.
 

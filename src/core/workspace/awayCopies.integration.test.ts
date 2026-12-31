@@ -1,6 +1,14 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join } from "node:path";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { mounts, nothingMounted } from "../../../tests/helpers/mounts";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { WorkingCopies } from "../helper/workingCopies";
 import { homeProjectWorkspace } from "../homeProjectGit";
@@ -16,15 +24,26 @@ import { RepoRegistry } from "./repoRegistry";
  * #3590), over the wiring each computer keeps its copies with: another task
  * of the project starts, the folder is put back and its next commit goes to
  * the task's branch; and a close, a new copy and the pool work on a copy a
- * cut-short prune left locked, which git would neither move nor remove.
+ * cut-short prune left locked, which git would neither move nor remove. A
+ * removal a mounted disk refused leaves the copy kept as before.
  */
 
 // Integration budget (docs/test-cohorts/away-copies.md): real git.
 vi.setConfig({ testTimeout: 15_000 });
 
+// The test setup loads some of these modules before the mocks below.
+vi.hoisted(() => vi.resetModules());
+vi.mock("../platform", async (load) =>
+  (await import("../../../tests/helpers/mounts")).platformWithMounts(load),
+);
+vi.mock("../plainFs", async (load) =>
+  (await import("../../../tests/helpers/mounts")).plainFsWithMounts(load),
+);
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
+
+beforeEach(() => nothingMounted());
 
 async function projectAt(dir: string): Promise<string> {
   mkdirSync(dir, { recursive: true });
@@ -103,6 +122,43 @@ it("keeps the same on a computer that runs work for its home", async () => {
   await commit(cwd, "second.txt");
   expect(await git(cwd, ["log", "--format=%s", "-1", branch])).toBe("add second.txt");
 });
+
+it.each(["here", "on a computer that runs work"])(
+  "keeps a copy whose removal a mounted disk refused, its folder away after it, %s",
+  async (where) => {
+    let cwd: string;
+    let other: () => Promise<unknown>;
+    let remove: () => Promise<unknown>;
+    if (where === "here") {
+      const { start, workspace } = await home();
+      const task = await start("aaaa1111");
+      cwd = task.cwd;
+      other = () => start("bbbb2222");
+      remove = async () => {
+        const retired = await workspace.retireTaskWorktree(task);
+        if (retired.outcome === "kept") throw new Error(retired.reason);
+      };
+    } else {
+      const copies = new WorkingCopies(scratchDir("infinitary-away-computer-"), { pool: false });
+      const origin = await projectAt(join(scratchDir("infinitary-away-origin-"), "project"));
+      await copies.prepare("t-away", { origin });
+      cwd = join(copies.worktreesDir, "t-away");
+      other = () => copies.prepare("t-other", { origin });
+      remove = () => copies.discard("t-away");
+    }
+    const branch = await git(cwd, ["branch", "--show-current"]);
+    mkdirSync(join(cwd, "disk"));
+    mounts.at = [join(realpathSync(cwd), "disk")];
+    await expect(remove()).rejects.toThrow();
+    expect(existsSync(cwd)).toBe(true);
+    nothingMounted();
+    renameSync(cwd, `${cwd}-aside`);
+    await other();
+    renameSync(`${cwd}-aside`, cwd);
+    await commit(cwd, "second.txt");
+    expect(await git(cwd, ["log", "--format=%s", "-1", branch])).toBe("add second.txt");
+  },
+);
 
 it("forgets a copy whose folder is away once its task closes, its branch included", async () => {
   const { repo, start, workspace } = await home();
