@@ -8,11 +8,12 @@ Each file is there only while it holds one, and holds references to Secrets entr
 An MCP server's sign-in needs no such file, since its own record stays until then (`mcp-sign-in-ending.md`);
 all three forget keys through the same `forgetEnded`.
 
-A new key is in the file from when Secrets took it until its record is saved, so a sign-in the app closed on leaves none behind.
+A new key is written to the file just after Secrets took it and stays until its record is saved, so a sign-in the app closed on leaves none behind.
+Only an app that closes between Secrets taking the key and that write leaves a key no file names.
 A removed Google sign-in also keeps whose it was and the client it was made with, to ask Google to revoke it.
 
 The next start ends what is left (`endLeft`):
-it asks Google to revoke a removed sign-in, unless a saved sign-in stands on the same grant,
+it asks Google to revoke a removed sign-in, unless a saved sign-in stands on the same grant or a saved one cannot be read,
 and forgets each key no saved record names.
 While a saved Google or Discord record cannot be read whole, it might name one, so nothing is forgotten.
 What a start that finds Secrets locked could not end stays for the next one.
