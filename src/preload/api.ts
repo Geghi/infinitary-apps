@@ -1162,6 +1162,12 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
             ? invoke("inf:accounts:sign-in", accountId, options)
             : invoke("inf:accounts:sign-in", accountId),
         )) as FirstmateApi["accounts"]["signIn"],
+      tryAgain: (accountId, deviceId) =>
+        readableRequest("inf:accounts:try-again", () =>
+          deviceId
+            ? invoke("inf:accounts:try-again", accountId, deviceId)
+            : invoke("inf:accounts:try-again", accountId),
+        ),
       remove: (accountId, deviceId) =>
         readableRequest("inf:accounts:remove", () =>
           deviceId

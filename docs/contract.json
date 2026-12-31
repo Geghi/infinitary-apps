@@ -36473,6 +36473,29 @@
                               "credits": {
                                 "type": "boolean",
                                 "const": true
+                              },
+                              "gateway": {
+                                "type": "object",
+                                "properties": {
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "organization",
+                                      "claude-settings"
+                                    ]
+                                  },
+                                  "said": {
+                                    "type": "string"
+                                  },
+                                  "accepted": {
+                                    "type": "boolean",
+                                    "const": true
+                                  }
+                                },
+                                "required": [
+                                  "source",
+                                  "said"
+                                ]
                               }
                             },
                             "required": [
@@ -72833,6 +72856,29 @@
                 "credits": {
                   "type": "boolean",
                   "const": true
+                },
+                "gateway": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "organization",
+                        "claude-settings"
+                      ]
+                    },
+                    "said": {
+                      "type": "string"
+                    },
+                    "accepted": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "said"
+                  ]
                 }
               },
               "required": [
@@ -73065,6 +73111,29 @@
                   "credits": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "gateway": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "organization",
+                          "claude-settings"
+                        ]
+                      },
+                      "said": {
+                        "type": "string"
+                      },
+                      "accepted": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "said"
+                    ]
                   }
                 },
                 "required": [
@@ -73302,6 +73371,29 @@
                   "credits": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "gateway": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "organization",
+                          "claude-settings"
+                        ]
+                      },
+                      "said": {
+                        "type": "string"
+                      },
+                      "accepted": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "said"
+                    ]
                   }
                 },
                 "required": [
@@ -73358,6 +73450,38 @@
               "signInId"
             ]
           }
+        ]
+      }
+    },
+    "inf:accounts:try-again": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
         ]
       }
     },
@@ -111856,6 +111980,29 @@
                         },
                         "where": {
                           "type": "string"
+                        },
+                        "gateway": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "organization",
+                                "claude-settings"
+                              ]
+                            },
+                            "said": {
+                              "type": "string"
+                            },
+                            "accepted": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "source",
+                            "said"
+                          ]
                         }
                       },
                       "required": [
@@ -114669,6 +114816,29 @@
                   },
                   "where": {
                     "type": "string"
+                  },
+                  "gateway": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "organization",
+                          "claude-settings"
+                        ]
+                      },
+                      "said": {
+                        "type": "string"
+                      },
+                      "accepted": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "said"
+                    ]
                   }
                 },
                 "required": [
@@ -117389,6 +117559,29 @@
                         },
                         "where": {
                           "type": "string"
+                        },
+                        "gateway": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "organization",
+                                "claude-settings"
+                              ]
+                            },
+                            "said": {
+                              "type": "string"
+                            },
+                            "accepted": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "source",
+                            "said"
+                          ]
                         }
                       },
                       "required": [
@@ -120082,6 +120275,29 @@
                         },
                         "where": {
                           "type": "string"
+                        },
+                        "gateway": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "organization",
+                                "claude-settings"
+                              ]
+                            },
+                            "said": {
+                              "type": "string"
+                            },
+                            "accepted": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "source",
+                            "said"
+                          ]
                         }
                       },
                       "required": [
@@ -133965,6 +134181,29 @@
                     },
                     "where": {
                       "type": "string"
+                    },
+                    "gateway": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "organization",
+                            "claude-settings"
+                          ]
+                        },
+                        "said": {
+                          "type": "string"
+                        },
+                        "accepted": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "said"
+                      ]
                     }
                   },
                   "required": [
@@ -136707,6 +136946,29 @@
                     },
                     "where": {
                       "type": "string"
+                    },
+                    "gateway": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "organization",
+                            "claude-settings"
+                          ]
+                        },
+                        "said": {
+                          "type": "string"
+                        },
+                        "accepted": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "said"
+                      ]
                     }
                   },
                   "required": [
@@ -139451,6 +139713,29 @@
                         },
                         "where": {
                           "type": "string"
+                        },
+                        "gateway": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "organization",
+                                "claude-settings"
+                              ]
+                            },
+                            "said": {
+                              "type": "string"
+                            },
+                            "accepted": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "source",
+                            "said"
+                          ]
                         }
                       },
                       "required": [
@@ -208999,6 +209284,29 @@
                                         "off",
                                         "spent"
                                       ]
+                                    },
+                                    "gateway": {
+                                      "type": "object",
+                                      "properties": {
+                                        "source": {
+                                          "type": "string",
+                                          "enum": [
+                                            "organization",
+                                            "claude-settings"
+                                          ]
+                                        },
+                                        "said": {
+                                          "type": "string"
+                                        },
+                                        "accepted": {
+                                          "type": "boolean",
+                                          "const": true
+                                        }
+                                      },
+                                      "required": [
+                                        "source",
+                                        "said"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -211018,6 +211326,29 @@
                                         },
                                         "where": {
                                           "type": "string"
+                                        },
+                                        "gateway": {
+                                          "type": "object",
+                                          "properties": {
+                                            "source": {
+                                              "type": "string",
+                                              "enum": [
+                                                "organization",
+                                                "claude-settings"
+                                              ]
+                                            },
+                                            "said": {
+                                              "type": "string"
+                                            },
+                                            "accepted": {
+                                              "type": "boolean",
+                                              "const": true
+                                            }
+                                          },
+                                          "required": [
+                                            "source",
+                                            "said"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -211512,6 +211843,29 @@
                                         "off",
                                         "spent"
                                       ]
+                                    },
+                                    "gateway": {
+                                      "type": "object",
+                                      "properties": {
+                                        "source": {
+                                          "type": "string",
+                                          "enum": [
+                                            "organization",
+                                            "claude-settings"
+                                          ]
+                                        },
+                                        "said": {
+                                          "type": "string"
+                                        },
+                                        "accepted": {
+                                          "type": "boolean",
+                                          "const": true
+                                        }
+                                      },
+                                      "required": [
+                                        "source",
+                                        "said"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -211691,6 +212045,29 @@
                                           "enum": [
                                             "off",
                                             "spent"
+                                          ]
+                                        },
+                                        "gateway": {
+                                          "type": "object",
+                                          "properties": {
+                                            "source": {
+                                              "type": "string",
+                                              "enum": [
+                                                "organization",
+                                                "claude-settings"
+                                              ]
+                                            },
+                                            "said": {
+                                              "type": "string"
+                                            },
+                                            "accepted": {
+                                              "type": "boolean",
+                                              "const": true
+                                            }
+                                          },
+                                          "required": [
+                                            "source",
+                                            "said"
                                           ]
                                         }
                                       },
@@ -214215,6 +214592,29 @@
                         "credits": {
                           "type": "boolean",
                           "const": true
+                        },
+                        "gateway": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "organization",
+                                "claude-settings"
+                              ]
+                            },
+                            "said": {
+                              "type": "string"
+                            },
+                            "accepted": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "source",
+                            "said"
+                          ]
                         }
                       },
                       "required": [
@@ -216830,6 +217230,29 @@
                       "off",
                       "spent"
                     ]
+                  },
+                  "gateway": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "organization",
+                          "claude-settings"
+                        ]
+                      },
+                      "said": {
+                        "type": "string"
+                      },
+                      "accepted": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "said"
+                    ]
                   }
                 },
                 "required": [
@@ -218818,6 +219241,29 @@
                       },
                       "where": {
                         "type": "string"
+                      },
+                      "gateway": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "organization",
+                              "claude-settings"
+                            ]
+                          },
+                          "said": {
+                            "type": "string"
+                          },
+                          "accepted": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "said"
+                        ]
                       }
                     },
                     "required": [
@@ -224301,6 +224747,29 @@
                         },
                         "where": {
                           "type": "string"
+                        },
+                        "gateway": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "organization",
+                                "claude-settings"
+                              ]
+                            },
+                            "said": {
+                              "type": "string"
+                            },
+                            "accepted": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "source",
+                            "said"
+                          ]
                         }
                       },
                       "required": [
@@ -227065,6 +227534,29 @@
                         },
                         "where": {
                           "type": "string"
+                        },
+                        "gateway": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "organization",
+                                "claude-settings"
+                              ]
+                            },
+                            "said": {
+                              "type": "string"
+                            },
+                            "accepted": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "source",
+                            "said"
+                          ]
                         }
                       },
                       "required": [
@@ -239300,6 +239792,29 @@
                               "credits": {
                                 "type": "boolean",
                                 "const": true
+                              },
+                              "gateway": {
+                                "type": "object",
+                                "properties": {
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "organization",
+                                      "claude-settings"
+                                    ]
+                                  },
+                                  "said": {
+                                    "type": "string"
+                                  },
+                                  "accepted": {
+                                    "type": "boolean",
+                                    "const": true
+                                  }
+                                },
+                                "required": [
+                                  "source",
+                                  "said"
+                                ]
                               }
                             },
                             "required": [
@@ -242502,6 +243017,29 @@
                               "credits": {
                                 "type": "boolean",
                                 "const": true
+                              },
+                              "gateway": {
+                                "type": "object",
+                                "properties": {
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "organization",
+                                      "claude-settings"
+                                    ]
+                                  },
+                                  "said": {
+                                    "type": "string"
+                                  },
+                                  "accepted": {
+                                    "type": "boolean",
+                                    "const": true
+                                  }
+                                },
+                                "required": [
+                                  "source",
+                                  "said"
+                                ]
                               }
                             },
                             "required": [
@@ -249167,6 +249705,29 @@
                       "credits": {
                         "type": "boolean",
                         "const": true
+                      },
+                      "gateway": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "organization",
+                              "claude-settings"
+                            ]
+                          },
+                          "said": {
+                            "type": "string"
+                          },
+                          "accepted": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "said"
+                        ]
                       }
                     },
                     "required": [
