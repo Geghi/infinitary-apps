@@ -589,6 +589,7 @@ describe("one reading's material", () => {
       // Pages an agent follows, and a file that runs, beside pages people read.
       "resources/runbooks/care/SKILL.md": "Read it twice.\n",
       "scripts/intake/shadow/prompts/look.md": "Look.\n",
+      "docs/outside-intake.md": "Ask once.\n",
       "docs-site/astro.config.mjs": "export default {};\n",
     });
     const found = await prepared(head, [comment(1, AUTHOR, "Ready.")]);
@@ -596,8 +597,8 @@ describe("one reading's material", () => {
     expect(found.facts).toMatchObject({
       agreedIssues: [12],
       inGitHub: [".github/labels.yml"],
-      // One line replaced, then one added in each of four files: tests and pages are not code.
-      code: 6,
+      // One line replaced, then one added in each of five files: tests and other pages are not code.
+      code: 7,
       words: [{ id: 1, where: "comment" }],
       open: [],
       asked: 0,

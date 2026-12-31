@@ -3407,7 +3407,7 @@ What it says:
 | The same, on a change under `.github/`, of more than 20 lines of code, or more than 1,500 commits behind `main` | the first yes alone; the pass is the crew's |
 
 Lines of code are those added and taken out, tests, pages, release notes and word catalogs left out;
-a runbook, a prompt or any other instruction an agent follows counts as code.
+a runbook, a prompt's own file and this page, whose sections go into the readers' prompts, count as code.
 On versions the crew had reviewed,
 readers who can run nothing passed larger ones whose faults showed only once `main`'s own code was tried,
 and an old one that a change to another file had made wrong.
@@ -3436,6 +3436,7 @@ With nothing left open the version passes.
 - a second disagreement about one request, and what would be the third request on one pull request;
 - whatever the last reader and the others differ on, a finding included that one calls serious and the last rejects;
   an ordinary one the last rejects is dropped, and the version can still pass;
+- a fault the last reader says repeats one left out about a line already read, when it is serious itself or on a changed line;
 - a version any of them did not read whole;
 - a version nobody finds a fault in that one of `main`'s checks refuses, that git cannot merge by itself, or that holds a commit GitHub credits to no account;
 - a reading that failed twice;
