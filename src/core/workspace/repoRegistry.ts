@@ -1444,6 +1444,7 @@ export class RepoRegistry {
     projectId: string,
     account: string | null,
   ): { id: string; account: string | null; was: string | null } {
+    noteSave(this.db, `project:${projectId}:account`);
     const was = this.projects.account(projectId) ?? null;
     if (!this.projects.setAccount(projectId, account))
       throw new Error(m.settingsProjectsAccountNoProject());

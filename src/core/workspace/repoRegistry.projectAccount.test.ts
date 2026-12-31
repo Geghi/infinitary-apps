@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { ChangeTurn, duringChange } from "../storage/changeTurns";
 import { RepoRegistry } from "./repoRegistry";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
@@ -95,5 +96,24 @@ describe("a project's fixed account in the registry", () => {
     registry.setProjectAccount(project.id, "claude-b");
     expect(registry.proposedAccountFor(repo.path)).toBeUndefined();
     expect(registry.proposedAccountFor(folder(fleetRoot, "garden"))).toBeUndefined();
+  });
+
+  // docs/change-lines.md, "A late save never replaces a newer choice".
+  it("refuses a late change's account once a newer choice is saved, and keeps the newer one", async () => {
+    const { project } = await added("observatory");
+    const turn = new ChangeTurn();
+    turn.letGo();
+    registry.setProjectAccount(project.id, "claude-b");
+    expect(() =>
+      duringChange(turn, () => registry.setProjectAccount(project.id, "claude-a")),
+    ).toThrow();
+    expect(registry.projectAccount(project.id)).toBe("claude-b");
+  });
+
+  it("lets a change that kept its line save the account", async () => {
+    const { project } = await added("observatory");
+    registry.setProjectAccount(project.id, "claude-b");
+    duringChange(new ChangeTurn(), () => registry.setProjectAccount(project.id, "claude-a"));
+    expect(registry.projectAccount(project.id)).toBe("claude-a");
   });
 });
