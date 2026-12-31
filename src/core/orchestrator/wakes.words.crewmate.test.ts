@@ -567,6 +567,26 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
         'Current policies for INF-2696: {"delivery":{"value":"direct-pr","source":"project"},"autonomy":{"value":true,"source":"task"},"rigor":{"value":"reviewed","source":"task","requested":"reviewed"},"revision":2}. These replace earlier delivery/care/merging instructions, not scope. Keep working without restarting; never start queued work from this notice. Before the next push or merge, perform any validation/review the new care requires. Retain published work, the existing pull request, evidence, repair counts and all unrelated holds. A lower care removes only policy-owned requirements. Explicit self-merging permission can release an already-ready result: the first mate rechecks every requirement and uses the existing settle path, without another approval click. It grants no permission past other decisions, explicit withdrawal holds, dependencies, caps or failed checks. Ask-first cancels unsent merges; a merge already sent cannot be stopped. Read the current record before acting.\n\nGuidance the new facts select, which your instructions did not carry:\n\n# Careful\nAn independent review reads the committed version.',
     },
     {
+      // Outside issue #2559: unread notices fold, and a section the newest policies did not add is told as an earlier change's.
+      name: "care raised and lowered again before the crewmate read either",
+      wake: {
+        facts: {
+          kind: "task-policies-changed",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          policies: {
+            delivery: { value: "direct-pr", source: "project" },
+            autonomy: { value: true, source: "task" },
+            rigor: { value: "standard", source: "task", requested: "standard" },
+            revision: 3,
+          },
+          guidance: ["# Default rigor\nRead the whole diff once."],
+          guidanceBefore: ["# Careful\nAn independent review reads the committed version."],
+        },
+      },
+      words:
+        'Current policies for INF-2696: {"delivery":{"value":"direct-pr","source":"project"},"autonomy":{"value":true,"source":"task"},"rigor":{"value":"standard","source":"task","requested":"standard"},"revision":3}. These replace earlier delivery/care/merging instructions, not scope. Keep working without restarting; never start queued work from this notice. Before the next push or merge, perform any validation/review the new care requires. Retain published work, the existing pull request, evidence, repair counts and all unrelated holds. A lower care removes only policy-owned requirements. Explicit self-merging permission can release an already-ready result: the first mate rechecks every requirement and uses the existing settle path, without another approval click. It grants no permission past other decisions, explicit withdrawal holds, dependencies, caps or failed checks. Ask-first cancels unsent merges; a merge already sent cannot be stopped. Read the current record before acting.\n\nGuidance the new facts select, which your instructions did not carry:\n\n# Default rigor\nRead the whole diff once.\n\nGuidance earlier changes added before you read them, which your instructions did not carry. Follow a section only where the policies above still call for it:\n\n# Careful\nAn independent review reads the committed version.',
+    },
+    {
       name: "with no key and no guidance",
       wake: {
         facts: {
@@ -831,6 +851,21 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       },
       words:
         'The captain took back their yes "Yes, use it", which covered "The captain\'s plan\'s allowance for the load test": ask again before anything it covered.\n\nNothing is recorded as already allowed on this task now.',
+    },
+    {
+      // Outside issue #2559: unread notices fold, and each yes taken back is still told.
+      name: "two yeses taken back before the crewmate read either",
+      wake: {
+        facts: {
+          kind: "task-allowed-changed",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          allowed: { allowances: [] },
+          takenBackBefore: [{ words: "Yes, use it", covers: "The load test" }],
+          takenBack: { words: "Yes, sign in", covers: "The sign-in check" },
+        },
+      },
+      words:
+        'The captain took back their yes "Yes, use it", which covered "The load test": ask again before anything it covered.\n\nThe captain took back their yes "Yes, sign in", which covered "The sign-in check": ask again before anything it covered.\n\nNothing is recorded as already allowed on this task now.',
     },
   ],
   "idle-nudge": [
