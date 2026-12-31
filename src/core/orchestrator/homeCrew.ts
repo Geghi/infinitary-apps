@@ -643,6 +643,7 @@ export function startHomeCrew({
     reviewGate: (taskId, reviewId) => changeDelivery.reviews.reviewGate(taskId, reviewId),
     readPull: (taskId, prNumber, mergeTask, place) =>
       changeDelivery.merges.pullState(taskId, prNumber, mergeTask, place),
+    openPulls: (taskId) => changeDelivery.openPulls(taskId),
     mergedStory: (taskId, pull) => changeDelivery.merges.mergedStory(taskId, pull),
     closePullRequest: (taskId) => changeDelivery.merges.close(taskId),
     checkCi: (taskId) => callsByTask(taskId, () => changeDelivery.checks.readForOffer(taskId)),

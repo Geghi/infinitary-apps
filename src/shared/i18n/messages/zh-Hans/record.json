@@ -318,6 +318,7 @@
   "recordDeliveredAnswerCarriesOn": "它的回答由 {key}“{title}”接续",
   "recordDeliveredAnswerNone": "它的船员没有汇报回答",
   "recordDeliveredAnswerReported": "它的船员汇报了回答",
+  "recordDeliveredBranchPullsUnread": "无法读取它的分支 {branch} 是否有打开的拉取请求",
   "recordDeliveredCommitNotFound": "找不到提交 {commit}",
   "recordDeliveredCommitNotOnMain": "提交 {commit} 不在主分支上",
   "recordDeliveredCommitOnMain": "提交 {commit} 已在主分支上",

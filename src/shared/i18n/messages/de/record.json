@@ -323,6 +323,7 @@
   "recordDeliveredAnswerCarriesOn": "Ihre Antwort geht weiter in {key} „{title}“",
   "recordDeliveredAnswerNone": "Ihr Crewmitglied hat keine Antwort berichtet",
   "recordDeliveredAnswerReported": "Ihr Crewmitglied hat die Antwort berichtet",
+  "recordDeliveredBranchPullsUnread": "Ob ein Pull Request aus ihrem Branch {branch} offen ist, konnte nicht gelesen werden",
   "recordDeliveredCommitNotFound": "Commit {commit} wurde nicht gefunden",
   "recordDeliveredCommitNotOnMain": "Commit {commit} ist nicht auf dem Hauptbranch",
   "recordDeliveredCommitOnMain": "Commit {commit} ist auf dem Hauptbranch",

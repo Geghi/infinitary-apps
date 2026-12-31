@@ -328,6 +328,7 @@
   "recordDeliveredAnswerCarriesOn": "A resposta dela continua em {key} “{title}”",
   "recordDeliveredAnswerNone": "O tripulante dela não relatou nenhuma resposta",
   "recordDeliveredAnswerReported": "O tripulante dela relatou a resposta",
+  "recordDeliveredBranchPullsUnread": "Não foi possível ler se há uma solicitação de pull aberta a partir do branch {branch} da tarefa",
   "recordDeliveredCommitNotFound": "Não foi possível encontrar o commit {commit}",
   "recordDeliveredCommitNotOnMain": "O commit {commit} não está no branch principal",
   "recordDeliveredCommitOnMain": "O commit {commit} está no branch principal",

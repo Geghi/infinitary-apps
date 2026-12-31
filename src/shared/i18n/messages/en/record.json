@@ -323,6 +323,7 @@
   "recordDeliveredAnswerCarriesOn": "Its answer carries on in {key} \"{title}\"",
   "recordDeliveredAnswerNone": "Its crewmate reported no answer",
   "recordDeliveredAnswerReported": "Its crewmate reported the answer",
+  "recordDeliveredBranchPullsUnread": "Whether a pull request is open from its branch {branch} could not be read",
   "recordDeliveredCommitNotFound": "Commit {commit} could not be found",
   "recordDeliveredCommitNotOnMain": "Commit {commit} is not on the main branch",
   "recordDeliveredCommitOnMain": "Commit {commit} is on the main branch",

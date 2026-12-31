@@ -318,6 +318,7 @@
   "recordDeliveredAnswerCarriesOn": "回答は {key}「{title}」が引き継ぎます",
   "recordDeliveredAnswerNone": "担当の乗組員は回答を報告しませんでした",
   "recordDeliveredAnswerReported": "担当の乗組員が回答を報告しました",
+  "recordDeliveredBranchPullsUnread": "ブランチ {branch} から開いているプルリクエストがあるかどうかを読み取れませんでした",
   "recordDeliveredCommitNotFound": "コミット {commit} が見つかりませんでした",
   "recordDeliveredCommitNotOnMain": "コミット {commit} はメインブランチにありません",
   "recordDeliveredCommitOnMain": "コミット {commit} はメインブランチにあります",

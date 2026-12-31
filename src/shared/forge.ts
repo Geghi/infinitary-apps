@@ -253,6 +253,12 @@ export function sameRequestLink(
   return key !== undefined && key === requestIdentity(b);
 }
 
+/** The number a change's page names; undefined for any other address. */
+export function requestNumberOf(link: string | null | undefined): number | undefined {
+  const key = requestIdentity(link);
+  return key === undefined ? undefined : Number((JSON.parse(key) as unknown[]).at(-1));
+}
+
 /**
  * Whether a remote's address names no host: a folder path, absolute,
  * relative or `file://`, which reaches only the computer it was set on.
