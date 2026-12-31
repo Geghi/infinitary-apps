@@ -29,6 +29,12 @@ describe.runIf(process.platform === "win32")("a saved file a Windows account can
       vi.unstubAllEnvs();
     }
     expect(thrown).toBeInstanceOf(SavedDataCopyError);
-    expect((thrown as SavedDataCopyError).fault).toMatchObject({ kind: "file", path });
+    // Whole, so a failure shows the system's own code.
+    expect((thrown as SavedDataCopyError).fault).toEqual({
+      kind: "file",
+      path,
+      code: expect.stringMatching(/^(EACCES|EPERM)$/),
+      detail: expect.any(String),
+    });
   });
 });

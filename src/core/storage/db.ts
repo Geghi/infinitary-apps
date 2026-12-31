@@ -185,8 +185,16 @@ function readCopyIn<T>(place: string, files: readonly string[], read: (db: AppDa
     const copy = (suffix: string) => join(snapshot as string, `snapshot.db${suffix}`);
     try {
       snapshot = mkdtempSync(join(place, "fm-saved-data-check-"));
-      for (const [index, file] of files.entries()) privateCopy(file, copy(index ? "-wal" : ""));
+      for (const [index, file] of files.entries()) {
+        try {
+          privateCopy(file, copy(index ? "-wal" : ""));
+        } catch (error) {
+          if (!refusedAccess(error)) throw error;
+          throw new SavedDataCopyError(pathFault("file", file, error), { cause: error });
+        }
+      }
     } catch (error) {
+      if (error instanceof SavedDataCopyError) throw error;
       throw new SavedDataCopyError(pathFault("folder", place, error), { cause: error });
     }
     try {
@@ -206,6 +214,15 @@ function readCopyIn<T>(place: string, files: readonly string[], read: (db: AppDa
       console.warn(`[storage] could not remove a private copy: ${(error as Error).message}`);
     }
   }
+}
+
+/**
+ * A copy refused access, into a folder this account just made, was refused its source. Opening the
+ * file first does not always show it: Node opens with Windows' backup semantics, which pass over the
+ * access list for an account holding the backup privilege, as an administrator's may, and a copy does not.
+ */
+function refusedAccess(error: unknown): boolean {
+  return ["EACCES", "EPERM", "EBUSY"].includes(String((error as NodeJS.ErrnoException).code));
 }
 
 /**
