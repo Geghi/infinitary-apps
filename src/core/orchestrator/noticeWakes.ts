@@ -482,6 +482,11 @@ export type NoticeFacts =
        * its dispatch, so the notice carries what the change adds.
        */
       guidance?: string[];
+      /**
+       * Sections only the notices this one replaced unread had added, oldest first
+       * (`foldStandingNotices`): the policies as they stand may no longer select them.
+       */
+      guidanceBefore?: string[];
     }
   | {
       /**
@@ -553,6 +558,8 @@ export type NoticeFacts =
       task: { id: string; key: string; title: string };
       allowed: AlreadyAllowed;
       takenBack?: Pick<CaptainAllowance, "words" | "covers">;
+      /** Those taken back before it in notices this one replaced unread, oldest first (`foldStandingNotices`). */
+      takenBackBefore?: Pick<CaptainAllowance, "words" | "covers">[];
     }
   | {
       /** A schedule came due (R3). */
@@ -682,6 +689,11 @@ export type NoticeFacts =
 /** The policy notice's heading over the runbook sections the new facts select that the crewmate's instructions did not carry (INF-1876). */
 export const POLICY_GUIDANCE_HEADING =
   "Guidance the new facts select, which your instructions did not carry:";
+
+/** The heading over the sections only earlier, unread policy notices added (outside issue #2559). */
+const EARLIER_GUIDANCE_HEADING =
+  // i18n-exempt: a notice served to a crewmate, never shown to a person
+  "Guidance earlier changes added before you read them, which your instructions did not carry. Follow a section only where the policies above still call for it:";
 
 /** A seat as a wake names it: the provider's name and the model id. */
 export type WakeSeat = { provider: string; model: string };
@@ -1175,7 +1187,7 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
     // i18n-exempt: a notice served to a crewmate, never shown to a person
     `Your first mate moved to the computer your task already ran on and took over the work that computer ran for it. Your conversation reopened here as it was. Your working copy stays at the same path, and your evidence, your card bodies and your handed files were moved into the folders your messages name now. Paths in your earlier messages that name your task's folders name the old ones, so use the ones your messages name now. ${running ? "Your turn was under way when the work was handed over, and it stopped where nothing was lost: read your task's record, then carry on from where it stopped." : "Keep working without restarting; this notice changes nothing else."}`,
   "task-policies-changed": (facts) =>
-    `Current policies for ${facts.task.key || facts.task.id}: ${JSON.stringify(facts.policies)}. These replace earlier delivery/care/merging instructions, not scope. Keep working without restarting; never start queued work from this notice. Before the next push or merge, perform any validation/review the new care requires. Retain published work, the existing pull request, evidence, repair counts and all unrelated holds. A lower care removes only policy-owned requirements. Explicit self-merging permission can release an already-ready result: the first mate rechecks every requirement and uses the existing settle path, without another approval click. It grants no permission past other decisions, explicit withdrawal holds, dependencies, caps or failed checks. Ask-first cancels unsent merges; a merge already sent cannot be stopped. Read the current record before acting.${facts.guidance?.length ? `\n\n${POLICY_GUIDANCE_HEADING}\n\n${facts.guidance.join("\n\n")}` : ""}`,
+    `Current policies for ${facts.task.key || facts.task.id}: ${JSON.stringify(facts.policies)}. These replace earlier delivery/care/merging instructions, not scope. Keep working without restarting; never start queued work from this notice. Before the next push or merge, perform any validation/review the new care requires. Retain published work, the existing pull request, evidence, repair counts and all unrelated holds. A lower care removes only policy-owned requirements. Explicit self-merging permission can release an already-ready result: the first mate rechecks every requirement and uses the existing settle path, without another approval click. It grants no permission past other decisions, explicit withdrawal holds, dependencies, caps or failed checks. Ask-first cancels unsent merges; a merge already sent cannot be stopped. Read the current record before acting.${facts.guidance?.length ? `\n\n${POLICY_GUIDANCE_HEADING}\n\n${facts.guidance.join("\n\n")}` : ""}${facts.guidanceBefore?.length ? `\n\n${EARLIER_GUIDANCE_HEADING}\n\n${facts.guidanceBefore.join("\n\n")}` : ""}`,
   "review-from-card": ({ review, undone }) =>
     // i18n-exempt: a notice served to a crewmate, never shown to a person
     review
@@ -1194,6 +1206,7 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
   },
   "task-allowed-changed": (facts) =>
     [
+      ...(facts.takenBackBefore ?? []).map(allowanceTakenBackWords),
       ...(facts.takenBack ? [allowanceTakenBackWords(facts.takenBack)] : []),
       alreadyAllowedWords(facts.allowed, "crewmate", appTool("github_write")) ||
         NOTHING_ALREADY_ALLOWED,
