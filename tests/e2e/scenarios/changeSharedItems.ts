@@ -13,6 +13,8 @@ import { calledTool } from "../providerRequest";
 export const CHANGE_ASKED = "show seconds on my clocks and in my reading desk";
 export const CHANGE_REPORT = "The clocks and the reading desk show seconds.";
 export const CHANGE_NOTE = "Your clocks and reading desk show seconds";
+/** The closing line the first mate settles the task with, which the app adds to the note. */
+export const CHANGE_SETTLED = "Seconds show on both now.";
 /** Each file it adds a line to, and that line. */
 export const CHANGED_FILES = {
   "tokyo-clock/panel.tsx": "tests/fixtures/personal-skills/tokyo-clock/panel.tsx",
@@ -40,7 +42,7 @@ export const changeSharedItems: Scenario =
             mode: "done",
             why: "finished",
             evidence: "its report saved the changed files",
-            closing_sentence: "Your clocks and reading desk show seconds.",
+            closing_sentence: CHANGE_SETTLED,
           },
         });
       if (!latestUserTail.includes(CHANGE_ASKED)) return undefined;

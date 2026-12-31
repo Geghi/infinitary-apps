@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
+import { cardBody } from "./frames";
 import { STUB_LOGIN, STUB_USER_ID, seedGitHubSignIn } from "./githubStub";
 import { contributionHome } from "./homeFixtures";
 import { type LaunchedApp, launchApp, SHORT_TICK } from "./launch";
@@ -15,6 +16,7 @@ import { joinByLink } from "./replacedPage";
 import {
   CHANGE_ASKED,
   CHANGE_NOTE,
+  CHANGE_SETTLED,
   CHANGED_FILES,
   changeSharedItems,
 } from "./scenarios/changeSharedItems";
@@ -177,6 +179,10 @@ test("the note of a finished change offers a new version of each shared item it 
     await promptInput(page).press("Enter");
     await crewCardReady(page, CHANGE_NOTE);
     await showCard(page, CHANGE_NOTE);
+    // The first mate's closing line joins the note once the task settles, which draws its body again.
+    await expect(cardBody(page, CHANGE_NOTE).getByText(CHANGE_SETTLED)).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(offers(page)).toHaveCount(2, { timeout: 60_000 });
     for (const path of Object.keys(CHANGED_FILES)) expect(own(path)).toContain("Seconds beside");
     for (const [item, name] of [
