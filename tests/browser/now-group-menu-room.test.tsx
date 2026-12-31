@@ -99,6 +99,8 @@ test("a short Tasks list makes room for its open menu, and for a line the menu g
   const short = bottom(list());
 
   panel.openMenu();
+  // The menu grows from its corner as it opens; its room is read against its full size.
+  for (const growth of menu()?.getAnimations() ?? []) growth.finish();
   const opened = bottom(menu());
   expect(opened).toBeGreaterThan(short);
   expect(bottom(list())).toBeGreaterThanOrEqual(opened);

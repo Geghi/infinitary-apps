@@ -27,9 +27,9 @@ test("a link to a project opens its page once the lists answer, with focus on Ba
     (each) => each.key === PROJECT.key,
   );
   if (!project) throw new Error(`The seeded home lists no ${PROJECT.key}`);
+  const read = bridge.requests("inf:repos:list").length;
   bridge.push("inf:event", { type: "settings_shown", section: "projects", item: project.id });
-  await shown('[role="tab"][aria-selected="true"]');
-  await expect.poll(() => bridge.requests("inf:repos:list").length).toBeGreaterThan(0);
+  await expect.poll(() => bridge.requests("inf:repos:list").length).toBeGreaterThan(read);
   await afterNextFrame();
   expect(document.querySelector("[data-project-page]")).toBeNull();
 
