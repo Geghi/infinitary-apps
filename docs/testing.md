@@ -701,8 +701,16 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   `GIT_ASKPASS`,
   `SSH_ASKPASS`,
   `SSH_ASKPASS_REQUIRE` and `GCM_INTERACTIVE`,
-  with an older app's `INFINITARY_GIT_SIGNIN_DIR`),
-  so a run from a Claude crewmate starts its workers,
+  with an older app's `INFINITARY_GIT_SIGNIN_DIR`,
+  and a model provider's key the person's shell may hold:
+  every `*_API_KEY`,
+  `HF_TOKEN`,
+  `COPILOT_GITHUB_TOKEN`,
+  `GOOGLE_APPLICATION_CREDENTIALS` and `GOOGLE_CLOUD_LOCATION`,
+  which Pi would otherwise read as a signed-in provider;
+  names match in any case,
+  as Windows reads them),
+  so a run from a Claude crewmate or a person's shell starts its workers,
   apps and boxed Claude clients the way CI does;
   a test that wants one names it in the environment it builds.
   The git half matters because the app keeps an inherited `GIT_CONFIG_PARAMETERS` ahead of its own credential-helper resets (`src/core/hostEnv.ts`): a run from a crewmate's shell whose computer empties the helpers for gitlab.com and bitbucket.org would otherwise fail the forge sign-in tests that read which hosts are not yet reset, and its route and key would send a test's git through the real app's git endpoint.
