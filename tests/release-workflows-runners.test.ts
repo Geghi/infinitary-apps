@@ -846,7 +846,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // GitHub's review of outside pull requests, whose readers hold the intake plan's token and read
     // strangers' words, and whose post job holds a write token (docs/outside-intake.md, "Reviewed on GitHub").
     "outside-review.yml:list",
+    "outside-review.yml:checks",
     "outside-review.yml:review",
+    "outside-review.yml:look",
     "outside-review.yml:second",
     "outside-review.yml:decide",
     "outside-review.yml:post",
