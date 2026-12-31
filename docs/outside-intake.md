@@ -3381,6 +3381,7 @@ Its steps are jobs on GitHub's hosted Ubuntu.
    It installs `main`'s own packages with no install script, merges the version into `main` and lays its files over that copy.
    There it runs Biome, the typecheck, the release-note and file-size checks, and each script of `pnpm check` that only reads files.
    `scripts/intake/review/load-guard.mjs` refuses to load a file of the change as code, and a check that needs one is reported as not run.
+   So is the typecheck when a change edits a `tsconfig`, which says where it writes compiled code.
    One that refuses `main` too says nothing about the change.
    Every reader gets the result: which passed, which refused the version and what they printed, and which did not run.
 3. **Review**: `reviewer` judges the six criteria of "Which pull requests reach the review" and what "The review" looks for.
