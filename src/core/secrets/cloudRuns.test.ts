@@ -126,7 +126,7 @@ describe.skipIf(process.platform === "win32")("a protected run on a provider's m
       const w = await scriptFolder();
       await YESES["Always allowed"](f);
       const { request } = await run(f, w, "cloud");
-      expect(useCard(f, request)?.body).toContain(
+      expect(cardFor(f, request)?.body).toContain(
         "<dt>Why it asks</dt><dd>This task has not asked for this before.</dd>",
       );
     },
