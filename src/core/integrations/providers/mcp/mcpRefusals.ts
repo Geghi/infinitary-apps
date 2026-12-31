@@ -1,4 +1,9 @@
-import { SdkHttpError, UnauthorizedError } from "@modelcontextprotocol/client";
+import {
+  SdkError,
+  SdkErrorCode,
+  SdkHttpError,
+  UnauthorizedError,
+} from "@modelcontextprotocol/client";
 import * as m from "@shared/i18n/messages.generated";
 import { INTEGRATION_KIND_NAMES } from "@shared/integrations";
 import type { KeyUnavailable } from "../../../secrets/requests";
@@ -41,7 +46,20 @@ export function unavailableWords(
   }
 }
 
-export function wordsOf(error: unknown, link?: { slack?: true; stderr: string }): string {
+/**
+ * What failed beneath a version probe. Over HTTP the probe is a connection's
+ * first request, and the MCP client replaces whatever ended it - this
+ * binding's own refusal or Node's error with its code - with an error of its
+ * own that keeps the original only as `cause`.
+ */
+function beneathProbe(error: unknown): unknown {
+  return SdkError.isInstance(error) && error.code === SdkErrorCode.EraNegotiationFailed
+    ? (error.cause ?? error)
+    : error;
+}
+
+export function wordsOf(thrown: unknown, link?: { slack?: true; stderr: string }): string {
+  const error = beneathProbe(thrown);
   if (
     error instanceof McpAddressError ||
     error instanceof McpRunsError ||
@@ -76,6 +94,6 @@ export function wordsOf(error: unknown, link?: { slack?: true; stderr: string })
     .slice(-STDERR_LINES)
     .join(" ");
   if (said) return `The program stopped before it answered. It said: ${clipStart(said, 400)}`;
-  const message = error instanceof Error ? error.message : String(error);
+  const message = thrown instanceof Error ? thrown.message : String(thrown);
   return `The server did not answer as an MCP server: ${clip(message, 200)}`;
 }
