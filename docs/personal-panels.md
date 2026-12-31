@@ -864,6 +864,8 @@ Everything an author wrote is drawn as text.
 A first mate's computer from before item pages answers a runbook's files and a panel's reach alone:
 the page shows those, and the version, license and repository its row knew.
 
+Each version its author wrote a note for says under its line what it brings ("What a version brings").
+
 The iPhone,
 iPad and Android apps have Find,
 Added and Mine on one page,
@@ -931,6 +933,16 @@ A stopped item is kept from serving beside one the organization's policy blocks:
 Its files and what its owner agreed to stay as they were.
 The stop holds, whatever the list says next, until its owner presses Turn back on, on the card or the row (`inf:settings:added:turn-on`); its switch, the first mate and another add of it are refused.
 Turned back on, it stays on while the list still calls it harmful; once a read no longer does, a later harmful mark stops it again.
+
+### What a version brings
+
+The author's note for a version stands in `CHANGES.md` beside the item's files (`docs/listing-share.md`, "A new version").
+`ListingNotes` (`src/core/plugins/listingNotes.ts`) reads that file from the author's repository at the newest listed commit, 256 KB at most, and keeps the answer in memory by its address.
+The item's page shows each version's note, and Update's line on an added item ends with the newer version's, in every window and on the phones.
+The added item's note is kept on its own record (`newerNote`) until the newer version changes, so it stands across a restart and with no network.
+A list read never waits for a note: the line shows the version first and gains its words once they are read.
+A file that is missing, too large or out of reach shows the version alone, and nothing is read for an item the organization blocks.
+A note is an author's text: at most two short sentences' worth of plain text is shown, never as markup.
 
 Settings, Community's Added holds every one of them together ("In Community").
 Settings,
