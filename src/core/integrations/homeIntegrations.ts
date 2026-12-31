@@ -72,6 +72,8 @@ export type HomeIntegrations = {
   offerPanels: (panels: OfferingPanels) => void;
   /** What runs once the connections kept changed (`IntegrationsServiceOptions.connectionsChanged`), handed over once the crew exists. */
   onConnectionsChanged: (run: () => void) => void;
+  /** What runs once anything a row shows changed, such as a pause, its Use on or its key's health. */
+  onRowsChanged: (run: () => void) => void;
   /** Which conversations received fenced words, and when, so they go when due. */
   outsideReads: OutsideReads;
 };
@@ -239,6 +241,7 @@ export function startHomeIntegrations(options: {
   let offering: OfferingPanels | undefined;
   // Set once the crew exists: a sign-in's check can change connections before it does.
   let connectionsChanged: (() => void) | undefined;
+  let rowsChanged: (() => void) | undefined;
   const integrations: IntegrationsService = new IntegrationsService({
     bindings: [
       githubIntegration({
@@ -368,7 +371,10 @@ export function startHomeIntegrations(options: {
     ...(options.directionYeses ? { directionYeses: options.directionYeses } : {}),
     ...(options.crewMode ? { crew: options.crewMode } : {}),
     now,
-    push: (view) => options.emit("inf:integrations", view),
+    push: (view) => {
+      options.emit("inf:integrations", view);
+      rowsChanged?.();
+    },
     ruleChanged: () => options.crew().integrationAsks.redrawQuestions(),
     connectionsChanged: () => connectionsChanged?.(),
   });
@@ -393,6 +399,9 @@ export function startHomeIntegrations(options: {
     },
     onConnectionsChanged: (run) => {
       connectionsChanged = run;
+    },
+    onRowsChanged: (run) => {
+      rowsChanged = run;
     },
     moveKeys: async () => {
       await Promise.all([googleBinding?.moveKeys(), mcpBinding.moveKeys()]);

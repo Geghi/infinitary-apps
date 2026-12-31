@@ -42,6 +42,7 @@ import {
 } from "./roomRetry";
 import { START_AGAIN_KEY, TaskGraphRefusal } from "./taskGraph";
 import { runsInAsSaved } from "./taskRunsIn";
+import { placeOf, readsOf } from "./taskRunsOn";
 import { TaskService } from "./taskService";
 import { keyOrId, type TaskWriter } from "./taskWriter";
 
@@ -1002,7 +1003,11 @@ export class TaskStarts {
         activity: "starting",
         gate: null,
         // Settled in the write that begins the start: a started task's own answer is read, never its project's.
-        runsIn: runsInAsSaved(record, this.writer.repoOf(record)),
+        runsIn: runsInAsSaved(
+          record,
+          this.writer.repoOf(record),
+          placeOf(record, readsOf(this.writer)),
+        ),
         startedAt: record.startedAt ?? at,
         updatedAt: at,
       });

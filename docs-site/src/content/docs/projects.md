@@ -166,7 +166,7 @@ Your crew never works in your project's folder directly.
 Each crewmate works in its own working copy of your project, on its own branch.
 Your files stay as they are until you merge a change.
 
-On the project's page in **Settings → Projects**, **Runs in** chooses where your crew runs its commands: **Working copy**, which is the default, a local container on **Docker**, **Podman** or **Apple container**, or a **Cloud sandbox**.
+On the project's page in **Settings → Projects**, **Runs in** chooses where your crew runs its commands: **Working copy**, which is the default, or a local container on **Docker**, **Podman** or **Apple container**.
 In a container, commands reach the network and the task's own copy and folders, not your computer's other files.
 Install the container app yourself and keep it running on each computer that runs the project's tasks, or those tasks do not start.
 Antigravity runs its commands on the computer itself, so it takes no tasks in such a project.
@@ -179,9 +179,18 @@ A task that has started stays where it is when you change this.
 A cloud sandbox runs your crew's commands on a provider's computers, through your own account there.
 Connect E2B, boat.dev or Agent37 once in **Settings → Integrations**, and any of your projects can use it (see [how to connect one](/integrations/#cloud-sandboxes)).
 
+To send all of a project's new tasks there, choose **Cloud sandbox** under **Runs on**, on the project's page in **Settings → Projects**.
+To send one task, tell your first mate before it starts, such as "run the docs fix in a cloud sandbox".
+When you approve a plan, the menu beside the button offers it too, under **Computer**.
+
 When you choose **Cloud sandbox** for a project, Infinitary names the providers its code would go to, which charge your account there while a sandbox runs.
 It sends nothing there before you press **Allow**, and a provider you connect later asks for its own yes.
+When one task is the first to go, a card asks instead.
+It says what the monthly limit is and about how many tasks that covers.
+**Allow** also covers the project's later tasks, and **Run on a computer** starts the task on a computer.
 A new task goes to the first of those providers, in your order, whose key works and whose monthly limit has room.
+A task that no provider can take waits, for example while the monthly limit is reached or the provider is paused, and never runs on a computer instead.
+Its details say why it waits, and later which provider runs it and what it has cost so far.
 A task that has started stays with its provider.
 
 The API key stays in [Secrets](/secrets/) on the computer where your first mate lives, so that computer runs these tasks.

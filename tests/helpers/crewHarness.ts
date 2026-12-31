@@ -514,6 +514,8 @@ export type SetupExtras = {
   load?: CrewSupervisorOptions["load"];
   /** This computer's task containers; absent, it opens none. */
   environments?: CrewSupervisorOptions["environments"];
+  /** The accounts at cloud sandbox providers on the harness's database; absent, none is connected. */
+  cloud?: (db: AppDatabase) => CrewSupervisorOptions["cloud"];
   /** The host's one clock (the ticker's), for the task record, the inbox and the supervisor. */
   now?: () => number;
   /** An account's binding; absent, every account binds to a Pi runtime. */
@@ -882,6 +884,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.oldestRunningJob ? { oldestRunningJob: extras.oldestRunningJob } : {}),
     ...(extras.oldestLineJob ? { oldestLineJob: extras.oldestLineJob } : {}),
     ...(extras.environments ? { environments: extras.environments } : {}),
+    ...(extras.cloud ? { cloud: extras.cloud(db) } : {}),
     ...(extras.lineRun ? { lineRun: extras.lineRun } : {}),
     ...(extras.killJobs ? { killJobs: extras.killJobs } : {}),
     ...(extras.purgedFolders ? { purgedFolders: extras.purgedFolders(db) } : {}),

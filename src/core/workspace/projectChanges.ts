@@ -24,6 +24,7 @@ import {
   RUNS_ON_THIS_MAC,
   reviewGateOn,
 } from "@shared/repos";
+import { CLOUD } from "@shared/runsIn";
 import { runsInLabel } from "@shared/runsInWords";
 import { devicePlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
@@ -506,9 +507,11 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     if (key === "runsOn")
       return value === AUTOMATIC_COMPUTER
         ? AUTOMATIC_WORD
-        : value === null
-          ? "This computer"
-          : devicePlace(devices, String(value)).where;
+        : value === CLOUD
+          ? m.recordRunsOnCloud()
+          : value === null
+            ? "This computer"
+            : devicePlace(devices, String(value)).where;
     if (key === "placementRequirements") {
       const requirements = value as PlacementRequirements | null | undefined;
       const profiles = {

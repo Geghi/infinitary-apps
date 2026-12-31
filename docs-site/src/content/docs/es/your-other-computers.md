@@ -227,6 +227,7 @@ Inicia su sesión en una suscripción en Configuración → **Inteligencia**, do
 Luego dale un proyecto.
 
 En Configuración → **Proyectos**, abre un proyecto y define **Se ejecuta en**: **Automático**, **Esta computadora**, que es la computadora donde vive tu primer oficial, o una de **Tus computadoras**.
+También puede ser un **Sandbox en la nube** de un proveedor que conectaste (consulta [Sandboxes en la nube](/es/projects/#cloud-sandboxes)).
 Mientras esa computadora está fuera de alcance, las tareas del proyecto esperan, y nunca se ejecutan en la computadora donde vive tu primer oficial en su lugar.
 
 Un proyecto que vive solo en la computadora donde vive tu primer oficial también puede ejecutarse en tus otras computadoras.

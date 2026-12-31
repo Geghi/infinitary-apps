@@ -166,7 +166,7 @@ Deine Crew arbeitet nie direkt im Ordner deines Projekts.
 Jedes Crewmitglied arbeitet in seiner eigenen Arbeitskopie deines Projekts, auf seinem eigenen Branch.
 Deine Dateien bleiben unverändert, bis du eine Änderung zusammenführst.
 
-Auf der Seite des Projekts in **Einstellungen → Projekte** legt **Läuft in** fest, wo deine Crew ihre Befehle ausführt: **Arbeitskopie**, die Voreinstellung, ein lokaler Container mit **Docker**, **Podman** oder **Apple container** oder eine **Cloud-Sandbox**.
+Auf der Seite des Projekts in **Einstellungen → Projekte** legt **Läuft in** fest, wo deine Crew ihre Befehle ausführt: **Arbeitskopie**, die Voreinstellung, oder ein lokaler Container mit **Docker**, **Podman** oder **Apple container**.
 In einem Container erreichen Befehle das Netzwerk sowie die eigene Kopie und die Ordner der Aufgabe, nicht die anderen Dateien deines Computers.
 Installiere die Container-App selbst und lass sie auf jedem Computer laufen, der Aufgaben des Projekts ausführt, sonst starten diese Aufgaben nicht.
 Antigravity führt seine Befehle auf dem Computer selbst aus und übernimmt deshalb in einem solchen Projekt keine Aufgaben.
@@ -179,9 +179,18 @@ Eine bereits gestartete Aufgabe bleibt, wo sie ist, wenn du das änderst.
 Eine Cloud-Sandbox führt die Befehle deiner Crew auf den Computern eines Anbieters aus, über dein eigenes Konto dort.
 Verbinde E2B, boat.dev oder Agent37 einmal in **Einstellungen → Integrationen**, und jedes deiner Projekte kann es nutzen (siehe [So verbindest du einen Anbieter](/de/integrations/#cloud-sandboxes)).
 
+Um alle neuen Aufgaben eines Projekts dorthin zu schicken, wähle **Cloud-Sandbox** unter **Läuft auf** auf der Seite des Projekts in **Einstellungen → Projekte**.
+Um eine einzelne Aufgabe zu schicken, sag es deinem ersten Offizier, bevor sie startet, etwa „führ die Korrektur der Doku in einer Cloud-Sandbox aus“.
+Wenn du einen Plan genehmigst, bietet das Menü neben dem Button sie ebenfalls an, unter **Computer**.
+
 Wenn du für ein Projekt **Cloud-Sandbox** wählst, nennt Infinitary die Anbieter, an die sein Code ginge und die dein Konto dort belasten, solange eine Sandbox läuft.
 Es sendet nichts dorthin, bevor du **Erlauben** drückst, und ein Anbieter, den du später verbindest, braucht seine eigene Zustimmung.
+Wenn eine einzelne Aufgabe als erste dorthin geht, fragt stattdessen eine Karte.
+Sie nennt das Monatslimit und für wie viele Aufgaben es ungefähr reicht.
+**Erlauben** gilt auch für die späteren Aufgaben des Projekts, und **Auf einem Computer ausführen** startet die Aufgabe auf einem Computer.
 Eine neue Aufgabe geht an den ersten dieser Anbieter in deiner Reihenfolge, dessen Schlüssel funktioniert und dessen Monatslimit noch Platz hat.
+Eine Aufgabe, die kein Anbieter übernehmen kann, wartet, etwa solange das Monatslimit erreicht oder der Anbieter pausiert ist, und läuft nie stattdessen auf einem Computer.
+Ihre Details sagen, warum sie wartet, und später, welcher Anbieter sie ausführt und was sie bisher gekostet hat.
 Eine begonnene Aufgabe bleibt bei ihrem Anbieter.
 
 Der API-Schlüssel bleibt in [Geheimnisse](/de/secrets/) auf dem Computer, auf dem dein erster Offizier lebt, deshalb führt dieser Computer diese Aufgaben aus.

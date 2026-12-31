@@ -317,6 +317,33 @@ describe("RepoRegistry.setRunsOn", () => {
     );
     expect(registry.get(personal.id)?.runsOn).toBeNull();
   });
+
+  // INF-24121's approved plan: "A project saved with Cloud sandbox in Runs in reads as Runs on Cloud sandbox".
+  it("reads a cloud sandbox saved in Runs in as Runs on's, and lets the next choice replace it", async () => {
+    const { registry, db } = setup();
+    const { repo } = await registry.setup({ kind: "init", name: "tides" });
+    const saved = () =>
+      db.prepare("SELECT runs_on, runs_in FROM repos WHERE id = ?").get(repo.id) as object;
+    const savedBefore = () =>
+      db
+        .prepare("UPDATE repos SET runs_on = 'mini-1', runs_in = 'cloud' WHERE id = ?")
+        .run(repo.id);
+    savedBefore();
+    registry.configure(repo.id, { decisionCards: "short" });
+    expect(registry.get(repo.id)).toMatchObject({ runsOn: "cloud", runsIn: null });
+    expect(registry.setRunsOn(repo.id, null)).toMatchObject({ runsOn: null, runsIn: null });
+    expect(saved()).toEqual({ runs_on: null, runs_in: null });
+
+    savedBefore();
+    expect(registry.configure(repo.id, { runsIn: "docker" })).toMatchObject({
+      runsOn: "cloud",
+      runsIn: "docker",
+    });
+    expect(registry.configure(repo.id, { runsIn: "cloud" })).toMatchObject({
+      runsOn: "cloud",
+      runsIn: "docker",
+    });
+  });
 });
 
 /**
