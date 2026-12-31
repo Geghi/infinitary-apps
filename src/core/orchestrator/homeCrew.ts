@@ -176,6 +176,7 @@ export function startHomeCrew({
   loadLine,
   loadScheduler,
   environments,
+  cloud,
   files,
   availableModels,
   quota,
@@ -286,6 +287,8 @@ export function startHomeCrew({
   loadScheduler: HomeDevices["scheduler"];
   /** This computer's task containers (docs/worker-environments.md, "In the app"). */
   environments: import("../environments/taskEnvironments").TaskEnvironments;
+  /** The cloud accounts a task's Runs on may name (docs/worker-environments.md). */
+  cloud: import("../environments/cloudSandboxes").CloudSandboxes;
   files: ReturnType<typeof startHomeFiles>;
   availableModels: HomeRouting["availableModels"];
   quota: QuotaService;
@@ -683,6 +686,7 @@ export function startHomeCrew({
     browserDisabled,
     onDisk,
     environments,
+    cloud,
     ...(taskCommands
       ? {
           taskCommands,

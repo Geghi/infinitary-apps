@@ -18,13 +18,13 @@ export async function allowCloud(
   await expect(accounts.cloudRow(page, "e2b")).toBeVisible();
   await page.getByRole("tab", { name: "Projects", exact: true }).click();
   const settings = await openProject(page, repoId);
-  const runsIn = settings.getByRole("combobox", { name: m.settingsProjectsRunsIn() });
+  const runsOn = settings.getByRole("combobox", { name: m.settingsRunsOnLabel() });
   // The menu offers it only once the home has answered, after the page itself is up.
-  await expect(runsIn.locator('option[value="cloud"]')).toHaveCount(1);
-  await focusOn(runsIn);
-  await runsIn.pressSequentially("Cloud");
+  await expect(runsOn.locator('option[value="cloud"]')).toHaveCount(1);
+  await focusOn(runsOn);
+  await runsOn.pressSequentially("Cloud");
   await pressKey(settings.locator("[data-cloud-allow]"), "Enter");
-  await expect(settings.locator("[data-runs-in-cloud]")).toContainText("E2B");
+  await expect(settings.locator("[data-runs-on-cloud]")).toContainText("E2B");
   await page.locator("[data-project-back]").click();
   await page.keyboard.press("Escape");
 }
@@ -35,6 +35,11 @@ export async function reportedTask(page: Page, title: string, report: string): P
   await expect(input).toBeEnabled({ timeout: 30_000 });
   await input.fill(`${SPAWN_PROMPT_MARKER} ${title}`);
   await input.press("Enter");
+  return awaitReport(page, title, report);
+}
+
+/** Waits for the report of the task with this title. Answers the task's key. */
+export async function awaitReport(page: Page, title: string, report: string): Promise<string> {
   const key = await taskKey(page, title);
   const reported = reportLine(page, key).filter({ hasText: report });
   // A start the app refused says why here, where a report that never comes would not.

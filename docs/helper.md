@@ -1637,17 +1637,32 @@ The ordinary source-card and hand-over destinations are unchanged.
 
 ## Runs on
 
-A project's Runs on says where its next task starts: Automatic, this computer, or a computer that runs work (design skill `components/devices/RunsOn`).
+A project's Runs on says where its next task starts: Automatic, this computer, a computer that runs work, or a cloud sandbox (design skill `components/devices/RunsOn`).
 An explicit computer stays the captain's choice; Automatic chooses separately for each new task, and moves started work only as "Moving a started task" says.
 
 - **The setting.**
-  `repos.runs_on` (migration 64) holds the computer's device id, or null for this Mac, written only by `RepoRegistry.setRunsOn`, and `RepoView.runsOn` carries it.
+  `repos.runs_on` (migration 64) holds the computer's device id,
+  null for this Mac,
+  or `cloud` for a cloud sandbox (`docs/helper/runs-on-a-cloud-sandbox.md`),
+  written only by `RepoRegistry.setRunsOn`,
+  and `RepoView.runsOn` carries it.
   `inf:devices:runs-on` sets it to `automatic`, this computer (`null`), or a listed device that may run work (`mac` or `work`) whose Can take work is on (`resolveTakingWork`); a computer whose take work is off is refused with "Mac mini takes no work.
   Turn on Can take work for it in Settings → Devices.", Runs on leaves it out of its choices, and Automatic never picks it (`docs/devices.md`, "What a computer can do").
   Only the personal workspace runs only here (`runsHereOnly`), since it builds in place.
   A project with no origin may run on any computer that runs work: its history crosses from here (above, "Its working copies"), and it starts on this computer until its Runs on names another.
 - **In Settings and by talking.**
-  Settings -> Projects draws Runs on in the Tasks group of the repository's settings on its project's page, for an eligible project or once a computer that runs work is on the list, with one select: Automatic, This computer, then "Your computers", then "As another user", each naming why it cannot take work now ("out of reach", "connecting" while its connection is being made, "no sign-ins yet").
+  Settings -> Projects draws Runs on in the Tasks group of the repository's settings on its project's page,
+  for an eligible project,
+  once a computer that runs work is on the list or cloud sandboxes can be connected,
+  with one select:
+  Automatic where there is another computer to pick,
+  This computer,
+  then "Your computers",
+  then "As another user",
+  then Cloud sandbox,
+  each naming why it cannot take work now ("out of reach",
+  "connecting" while its connection is being made,
+  "no sign-ins yet").
   A task on a computer whose connection is being made reads "connecting" in the Tasks panel and the task footer, with its mark as it was, not warn (`TaskPlace.reach` is `connecting`).
   A project that runs only here shows "This computer" as text with its reason, and a project that runs elsewhere says so on its line in the list, "runs on Mac mini" or "runs as Builder".
   The first mate sets the same row with `app_change` `project-runs-on`, a line offered only where this build offers devices.
@@ -1720,7 +1735,7 @@ This placement applies in every build, without a development gate.
   `IntakeReviews.commissionReview` (`src/core/orchestrator/intakeReviews.ts`) copies the builder's recorded placement, not the project's current setting.
   Routing prefers another provider among that computer's subscriptions, never among the home's when the builder is elsewhere.
   With no suitable subscription there, the review cannot start; it never borrows a home subscription.
-  A separate placement request for a review is refused because its builder owns the choice.
+  A separate placement request for a review is refused because its builder owns the choice ([but for one from a cloud sandbox](helper/runs-on-a-cloud-sandbox.md)).
 - **Code to read.**
   `reviewFacts` asks the builder's computer for its committed head, complete changed-file list, change reading and files' tree id (`inf:working-copy:revision`).
   The head is the commit its working copy has checked out, which that computer names first (`inf:working-copy:status`); one that names no checkout answers its task branch's head.
@@ -1984,7 +1999,7 @@ The captain can tell the first mate where one task runs, apart from its project'
 The first mate sets it only from the captain's words, never by judging, and only before the task starts.
 
 - **The setting.**
-  `WorkShape.runs_on_ask` holds a computer that runs work by its device id, or `this-mac` (`RUNS_ON_THIS_MAC`); absent, the task follows its parent's, else its project's.
+  `WorkShape.runs_on_ask` holds a computer that runs work by its device id, `this-mac` (`RUNS_ON_THIS_MAC`) or `cloud`; absent, the task follows its parent's, else its project's.
   The first mate passes it as `spawn_crewmate`'s `shape.runs_on_ask`, or as `update_task`'s `runs_on` on a filed task, where `project` clears it.
   Both accept a full computer name as well as an ID; the host matches names case-insensitively, refuses duplicate names with their IDs, and stores the resolved ID before writing the task.
   Project placement through `app_change project-runs-on` and a `project-setup` proposal resolve names the same way, including computers out of reach; no partial-name guessing or fallback changes where work runs.
@@ -1993,7 +2008,7 @@ The first mate sets it only from the captain's words, never by judging, and only
   A task's own Runs on wins; without one, a part takes its nearest parent's; without either, its project's (`TaskPlacement.ownRunsOn`, `runsOnFor`).
   It works in both directions: a task can run on Mac mini while its project runs here, or stay here while its project runs on Mac mini.
   The personal workspace always runs here, and has none; a project with no origin follows the same rules as any other.
-  A review has no independent choice: it follows the computer its builder actually uses.
+  A review has no independent choice: it follows the computer its builder actually uses or goes [into a cloud sandbox with it](helper/runs-on-a-cloud-sandbox.md).
   A task with no project runs here unless the captain asks, and has no project to follow: it runs on a computer only by its own Runs on, or its parent's.
   Work the first mate declares on a project's folder itself runs here, where the folder is, and has none (`docs/task-record.md`, "A folder a merge left behind").
 - **What each side is told** (INF-567).
@@ -2026,7 +2041,16 @@ The first mate sets it only from the captain's words, never by judging, and only
   It says `"Fix the footer" waits for Mac mini. It never runs on this computer instead.` once, a day later `Mac mini has been out of reach for a day. "Fix the footer" still waits.` and `To run it here instead, ask Firstmate to run "Fix the footer" on this computer.`, and `"Fix the footer" started on Mac mini.` when it starts.
   Removing that computer forgets each task's own Runs on that names it, as each project's moves home, so the task follows its parent's or its project's (`TaskService.placement.forgetRunsOn`, called from `stopTasksOn`).
 - **Where the captain sees it.**
-  The task record's Details has a read-only Runs on row once a computer that runs work is on the list (for a task with no project, only once it or its parent has its own) (`TaskDetail.runsOn`, `TaskPlacement.runsOnFact`): where it started, or where it would start now, then its source, "This task", "Parent task" or "Project setting" (design skill `components/cards/TaskRecord`).
+  The task record's Details has a read-only Runs on row once a computer that runs work is on the list,
+  and always for a task in a cloud sandbox,
+  with its provider and what it has cost so far (for a task with no project,
+  only once it or its parent has its own) (`TaskDetail.runsOn`,
+  `TaskPlacement.runsOnFact`):
+  where it started,
+  or where it would start now,
+  then its source,
+  "This task",
+  "Parent task" or "Project setting" (design skill `components/cards/TaskRecord`).
   A window on another computer names the first mate's computer there, and in the Computer choice row, by its name (`docs/view.md`, "The first mate's own words").
   A card from the task names where it runs as before ("Fix the footer on Mac mini").
 

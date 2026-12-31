@@ -1017,6 +1017,11 @@ export type CrewSupervisorOptions = {
      */
     scheduled?: (machine: string) => boolean;
   };
+  /** The accounts a task may run at in a cloud sandbox, on the first mate's own computer; absent, none does. */
+  cloud?: Pick<
+    import("../environments/cloudSandboxes").CloudSandboxes,
+    "offered" | "asks" | "spent" | "allow"
+  >;
   /** This computer's task containers; absent, a task whose commands run in one is refused here. */
   environments?: Pick<
     import("../environments/taskEnvironments").TaskEnvironments,

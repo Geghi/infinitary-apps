@@ -159,6 +159,9 @@
   "recordChangeRunsOnAutomaticParent": "Działa na: Automatycznie (Zadanie nadrzędne)",
   "recordChangeRunsOnAutomaticProject": "Działa na: Automatycznie (Ustawienie projektu)",
   "recordChangeRunsOnAutomaticTask": "Działa na: Automatycznie (To zadanie)",
+  "recordChangeRunsOnCloudParent": "Działa na: Piaskownica w chmurze (Zadanie nadrzędne)",
+  "recordChangeRunsOnCloudProject": "Działa na: Piaskownica w chmurze (Ustawienie projektu)",
+  "recordChangeRunsOnCloudTask": "Działa na: Piaskownica w chmurze (To zadanie)",
   "recordChangeRunsOnHere": "Działa na: Ten komputer",
   "recordChangeRunsOnHereParent": "Działa na: Ten komputer (Zadanie nadrzędne)",
   "recordChangeRunsOnHereProject": "Działa na: Ten komputer (Ustawienie projektu)",
@@ -1105,6 +1108,8 @@
   "recordReviewSameFilesHere": "te same pliki co w tej wersji",
   "recordRunsOnAutomatic": "Automatycznie",
   "recordRunsOnAutomaticReason": "Twój pierwszy oficer wybierze komputer, gdy to zadanie się uruchomi. Zadanie tam zostanie.",
+  "recordRunsOnCloud": "Piaskownica w chmurze",
+  "recordRunsOnCloudSpent": "Piaskownica w chmurze\u2003{provider}, dotąd {spent}",
   "recordRunsOnThisComputer": "Ten komputer",
   "recordShowCard": "Pokaż kartę",
   "recordShowEarlier": {

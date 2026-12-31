@@ -1,24 +1,11 @@
-import { isHostAssessment } from "@shared/planCritique";
 import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { CrewMachines } from "../placed/crewMachines";
 import { openedByTask, otherChangeNumbers, otherChangeRepoId } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
+import { readsBuilder } from "../tasks/readsBuilder";
 import type { TaskService } from "../tasks/taskService";
 import type { UnmergedWork } from "../workspace/unmergedWork";
 import { unpushedCommits } from "./checkedOutHead";
-
-/**
- * Whether a task is an independent review of the builder it is a part of:
- * its working copy starts at the builder's version it was assigned, never
- * at the main branch (`CrewStarts`, `ReviewReads.refreshReview`).
- */
-export function readsBuilder(
-  record:
-    | { parentId?: string | null; shape?: { kind?: string; kind_source?: string } | null }
-    | undefined,
-): boolean {
-  return record?.shape?.kind === "review" && !isHostAssessment(record.shape) && !!record.parentId;
-}
 
 /**
  * The version a review-kind task's working copy starts at and the task whose

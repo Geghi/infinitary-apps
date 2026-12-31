@@ -26,6 +26,7 @@ import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { keptWorkSaid } from "../workspace/workspaceRefs";
 import { TaskGraphRefusal } from "./taskGraph";
 import { runsInOf } from "./taskRunsIn";
+import { placeOf, type RunsOnRepo, readsOf } from "./taskRunsOn";
 import { TaskService } from "./taskService";
 import { type TaskWriter, withShapeKey } from "./taskWriter";
 
@@ -1030,16 +1031,27 @@ export class TaskPlacement {
     })();
   }
 
+  /** Where a task's commands run, or would if it started now (`taskRunsIn.ts`); null for a task that is gone. */
+  runsInOf(id: string): RunsIn {
+    const record = this.writer.store.get(id);
+    return record
+      ? runsInOf(record, this.writer.repoOf(record), placeOf(record, readsOf(this.writer)))
+      : null;
+  }
+
   /**
    * Where a starting task's commands run, saved with it: once it began it
    * keeps this answer, whatever its project says by then, since its folder
    * and its container were made for that one. A queued task's claim settled
    * it already (`TaskStarts.claimForDispatch`); this settles any other start.
    */
-  settleRunsIn(id: string, repo: Partial<Pick<RepoView, "kind" | "runsIn">> | undefined): RunsIn {
+  settleRunsIn(
+    id: string,
+    repo: (RunsOnRepo & Partial<Pick<RepoView, "runsIn">>) | undefined,
+  ): RunsIn {
     return this.writer.write(() => {
       const record = this.writer.mustGet(id);
-      const runsIn = runsInOf(record, repo);
+      const runsIn = runsInOf(record, repo, placeOf(record, readsOf(this.writer)));
       if (runsIn !== (record.runsIn ?? null))
         this.writer.patch(id, { runsIn, updatedAt: this.writer.now() });
       return runsIn;

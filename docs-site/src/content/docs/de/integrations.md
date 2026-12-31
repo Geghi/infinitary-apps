@@ -344,7 +344,7 @@ Was ein Server unter einer Adresse antwortet, erreicht deinen ersten Offizier un
 ## Cloud-Sandboxes {#cloud-sandboxes}
 
 E2B, boat.dev und Agent37 vermieten Computer, die die Befehle deiner Crew ausführen können.
-Verbinde hier einmal einen davon und wähle dann **Cloud-Sandbox** für jedes Projekt, das ihn nutzen soll (siehe [Cloud-Sandboxes](/de/projects/#cloud-sandboxes)).
+Verbinde hier einmal einen davon und wähle dann **Cloud-Sandbox** unter **Läuft auf** für jedes Projekt, das ihn nutzen soll, oder bitte deinen ersten Offizier, eine Aufgabe dort auszuführen (siehe [Cloud-Sandboxes](/de/projects/#cloud-sandboxes)).
 
 1. Drück unter **Verbindungen** auf den Namen des Anbieters.
 2. Füg einen API-Schlüssel ein, den du auf der Website des Anbieters erstellt hast.

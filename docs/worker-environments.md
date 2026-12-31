@@ -3,7 +3,7 @@
 Infinitary drafts an open standard for the places an agent orchestrator's workers run: containers, virtual machines and cloud sandboxes.
 The standard's own text is `worker-environments/README.md`, and it speaks to every orchestrator, not to this app.
 This page owns how the app holds to it.
-A project can keep its crew's commands in a local container or in a virtual machine on a Mac (below, "In the app"), or in a cloud sandbox ("Cloud sandboxes").
+A project can keep its crew's commands in a local container or in a virtual machine on a Mac (below, "In the app"), and a project or one task can run them in a cloud sandbox ("Cloud sandboxes").
 
 ## What is where
 
@@ -96,9 +96,8 @@ is a working copy,
 the default,
 a local container on Docker,
 Podman or Apple `container`,
-a Linux or macOS virtual machine on Tart,
-or a cloud sandbox at E2B,
-boat.dev or Agent37.
+or a Linux or macOS virtual machine on Tart.
+A cloud sandbox is no place on a computer, so Runs on names it instead ("Cloud sandboxes").
 What follows calls each local one a container, and says where a virtual machine differs.
 A repository's `.infinitary/settings.json` never sets it, and one that names it is refused (`docs/project-files.md`).
 A task settles its own in the write that begins its start (`TaskStarts.claimForDispatch`),
@@ -275,7 +274,12 @@ A command the app starts for a task, such as a page's saved start, fails while t
 
 ## Cloud sandboxes
 
-A project's commands can run in a cloud sandbox: a machine at E2B, boat.dev or Agent37, on the person's own account.
+Runs on can name a cloud sandbox,
+for a project or for one task:
+a machine at E2B,
+boat.dev or Agent37,
+on the person's own account,
+where the task's commands run ([The home and its helpers](helper.md#runs-on)).
 Everything in "In the app" and "The copy inside" holds there too, and this section says what differs.
 No launcher or key of the app's is on such a machine,
 and the one relay there leads to git's route ("What is inside and what stays out"),
@@ -285,7 +289,7 @@ so no program there can run the app's commands:
 ### What a person allows
 
 The person connects accounts in Settings → Integrations, each with its key, monthly limit, Stops after and place in the order ([Integrations](integrations.md#cloud-sandboxes)).
-A project's Runs in says only Cloud sandbox.
+Runs on says only Cloud sandbox, and names no account.
 
 - **The code goes only where the person let it.**
   An account takes a project's task when it is connected and not paused, its Use on serves the project, and the person clicked Allow for that project and that account.
@@ -299,10 +303,25 @@ A project's Runs in says only Cloud sandbox.
 - **The key** is a hidden entry in Secrets that only the `cloud-sandboxes` broker opens, and only for that provider's own address (`docs/secrets.md`, "App sign-ins").
   No key is written inside, given to a program the driver starts or put in a log.
 
-A task no account can take does not start and says what is missing: a provider, its Use on, the project's yes, a pause, a refused key or room under the limit.
+A task no account can take waits as queued work,
+never runs on a computer instead,
+and says what is missing:
+a provider,
+its Use on,
+the project's yes,
+a pause,
+a refused key,
+room under the limit or a model that works there (`CloudHolds`,
+`src/core/orchestrator/cloudHold.ts`).
 The words are those of the account nearest to taking it.
+A change to an account, or to anything its row shows, tries every waiting task again at once (`onRowsChanged`), and so does the ready sweep.
 
-The keys are on the first mate's computer, so that computer runs the tasks, whatever Runs on says, and a started one does not move to another.
+Where the project's yes is all a waiting task lacks, the app puts up one card for the project.
+It names the account, the tasks that wait, that a yes also covers the project's later tasks, the account's monthly limit and about how many tasks that is, at 5 cents a task.
+Allow is the same yes as the one on the project's page, and only the person's own press gives it.
+Run on a computer starts those tasks as if no cloud sandbox were on the list, and the project's next task that names one asks again.
+
+The keys are on the first mate's computer, so that computer runs the task's conversation, and a started task moves neither to another computer nor into a cloud sandbox.
 On a Windows computer no provider can be connected, and a task already set to a cloud sandbox is refused by name before anything is made (`cloudSandboxes.ts`).
 A session on Claude or Pi goes there, and one on Antigravity is refused by name (`providerEnters`), since its program runs its own commands on the computer.
 Claude's client,

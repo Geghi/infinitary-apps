@@ -147,6 +147,9 @@
   "recordChangeRunsOnAutomaticParent": "运行于：自动（上级任务）",
   "recordChangeRunsOnAutomaticProject": "运行于：自动（项目设置）",
   "recordChangeRunsOnAutomaticTask": "运行于：自动（本任务）",
+  "recordChangeRunsOnCloudParent": "运行于：云沙盒（上级任务）",
+  "recordChangeRunsOnCloudProject": "运行于：云沙盒（项目设置）",
+  "recordChangeRunsOnCloudTask": "运行于：云沙盒（本任务）",
   "recordChangeRunsOnHere": "运行于：这台电脑",
   "recordChangeRunsOnHereParent": "运行于：这台电脑（上级任务）",
   "recordChangeRunsOnHereProject": "运行于：这台电脑（项目设置）",
@@ -988,6 +991,8 @@
   "recordReviewSameFilesHere": "与此版本文件相同",
   "recordRunsOnAutomatic": "自动",
   "recordRunsOnAutomaticReason": "这个任务开始时，你的大副会选择一台电脑。任务会留在那里。",
+  "recordRunsOnCloud": "云沙盒",
+  "recordRunsOnCloudSpent": "云沙盒\u2003{provider}，目前为 {spent}",
   "recordRunsOnThisComputer": "这台电脑",
   "recordShowCard": "显示卡片",
   "recordShowEarlier": {

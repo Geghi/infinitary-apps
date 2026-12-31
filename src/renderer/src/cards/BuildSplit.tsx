@@ -4,6 +4,7 @@ import type { CardAction } from "@shared/cards";
 import { formatList, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { SWITCH_MISS_MESSAGES } from "@shared/modelSwitch";
+import { CLOUD } from "@shared/runsIn";
 import type React from "react";
 import { useCallback, useRef, useState } from "react";
 import { useShellStore } from "../app/store";
@@ -46,7 +47,9 @@ function pickedValue(picks: StoredBuildSettings, setting: BuildSetting): string 
   const { settings, names } = picks;
   switch (setting) {
     case "computer":
-      return settings.computer && (names?.computer ?? settings.computer);
+      return settings.computer === CLOUD
+        ? m.recordRunsOnCloud()
+        : settings.computer && (names?.computer ?? settings.computer);
     case "start":
       return settings.start && clockWords(settings.start.time);
     case "model":
@@ -172,7 +175,7 @@ export function buildMenuItems(
             m.buildMenuAutomatic(),
             read.computers.map(({ id, name }) => ({
               id: `computer:${id}`,
-              label: name,
+              label: id === CLOUD ? m.recordRunsOnCloud() : name,
               chosen: settings?.computer === id,
               onSelect: () => set("computer", id, name),
             })),

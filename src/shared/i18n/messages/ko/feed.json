@@ -300,6 +300,7 @@
   "feedRunTaskHereInstead": "대신 {here} 실행하려면 일등항해사에게 {task}을(를) {computer}에서 실행해 달라고 하세요.",
   "feedRunbookUpdated": "{author}의 런북 \"{title}\"을(를) {version}(으)로 업데이트했어요",
   "feedRunsOnAutomatic": "Infinitary가 {name}의 새 작업마다 컴퓨터를 골라요. 시작된 작업은 시작한 곳에 그대로 있어요.",
+  "feedRunsOnCloud": "{name}은(는) 이제 클라우드 샌드박스에서 실행돼요. 다음 작업은 그곳에서 시작되고, 이미 실행 중인 작업은 시작한 곳에서 끝나요.",
   "feedRunsOnFromHere": "{name}은(는) 이제 {where} 실행돼요. 다음 작업은 그곳에서 시작하고, {here} 실행 중인 작업은 {here} 끝나요.",
   "feedRunsOnHere": "{name}은(는) 이제 {computer}에서 실행돼요. 다음 작업은 {here} 시작해요.",
   "feedRunsOnThere": "{name}은(는) 이제 {where} 실행돼요. 다음 작업은 그곳에서 시작하고, 이미 실행 중인 작업은 시작한 곳에서 끝나요.",

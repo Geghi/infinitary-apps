@@ -227,6 +227,7 @@ Melde ihn in den Einstellungen → **Intelligenz** bei einem Abo an, wo die Anme
 Gib ihm dann ein Projekt.
 
 Öffne in den Einstellungen → **Projekte** ein Projekt und stell **Läuft auf** ein: **Automatisch**, **Dieser Computer**, also der Computer, auf dem dein erster Offizier lebt, oder einen von **Deine Computer**.
+Es kann auch eine **Cloud-Sandbox** bei einem Anbieter sein, den du verbunden hast (siehe [Cloud-Sandboxes](/de/projects/#cloud-sandboxes)).
 Solange dieser Computer außer Reichweite ist, warten die Aufgaben des Projekts und laufen nie stattdessen auf dem Computer, auf dem dein erster Offizier lebt.
 
 Auch ein Projekt, das nur auf dem Computer liegt, auf dem dein erster Offizier lebt, kann auf deinen anderen Computern laufen.
