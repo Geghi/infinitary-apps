@@ -134,8 +134,12 @@ describe("the unpushed commits of a pushed branch the check watch does not read"
       const task = await pushedOnce();
       const read = vi.mocked(recordUnpushedUnwatched);
       read.mockClear();
-      const out = Promise.withResolvers<undefined>();
-      bringing.out = out.promise;
+      let comesOut = () => {};
+      let fails = () => {};
+      bringing.out = new Promise((resolve, reject) => {
+        comesOut = () => resolve(undefined);
+        fails = () => reject(new Error("the container is gone"));
+      });
       onTestFinished(() => {
         bringing.out = undefined;
       });
@@ -144,8 +148,8 @@ describe("the unpushed commits of a pushed branch the check watch does not read"
       expect(read).not.toHaveBeenCalled();
 
       const later = task.commit("fix: the night reading");
-      if (how === "comes out") out.resolve(undefined);
-      else out.reject(new Error("the container is gone"));
+      if (how === "comes out") comesOut();
+      else fails();
       await vi.waitFor(() =>
         expect(task.unpushed()).toEqual({ pushed: task.pushed, head: later, commits: [later] }),
       );
