@@ -69,7 +69,12 @@ export {
   type SinceRead,
   sinceReadSchema,
 } from "./workCopies";
-export { CHECKED_FILES_MAX_PER_ORDER } from "./workCopyOrders";
+export {
+  CHECKED_FILES_MAX_PER_ORDER,
+  followProjectOrder,
+  followsProjectAddress,
+  movedAddressOrder,
+} from "./workCopyOrders";
 export { placedSecretsSchema } from "./workSecrets";
 export { HANDOVER_FILE_NAME, type HandoverFile, handoverFileSchema } from "./workTools";
 

@@ -374,6 +374,36 @@ describe("the working copies a computer that runs work keeps", () => {
     expect(copies.list()).toEqual(["t-one", "t-two"]);
   });
 
+  // Outside issue #3589, part 1: the copy was rerouted to the second project
+  // instead, so its history and clone stayed the first project's.
+  it("makes a new copy in the second project when a task prepared for the first moved there before it ran, and saves the first one's work", async () => {
+    const first = await project();
+    const second = await project();
+    writeFileSync(join(second.seed, "README.md"), "# relay\n");
+    const secondMain = await commitAll(second.seed, "docs: name the relay");
+    await git(second.seed, ["push", "--quiet", "origin", "HEAD:main"]);
+    const { copies } = computer();
+    const branch = "feat/send-pushes";
+    const prepare = (origin: string) =>
+      copies.prepare("t-moved", { origin }, undefined, undefined, branch);
+    const { dir } = await prepare(first.origin);
+    const firstClone = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    writeFileSync(join(dir, "draft.ts"), "export const draft = 1;\n");
+
+    expect(await prepare(second.origin)).toMatchObject({ dir, branch });
+
+    expect(await git(dir, ["rev-parse", "HEAD"])).toBe(secondMain);
+    expect(await git(dir, ["status", "--porcelain"])).toBe("");
+    expect(await git(firstClone, ["show", "refs/infinitary/kept/t-moved:draft.ts"])).toBe(
+      "export const draft = 1;",
+    );
+    await git(dir, ["push", "--quiet", "origin", `HEAD:refs/heads/${branch}`]);
+    expect(await git(second.origin, ["rev-parse", `refs/heads/${branch}`])).toBe(secondMain);
+    expect(await git(first.origin, ["for-each-ref", "--format=%(refname)"])).toBe(
+      "refs/heads/main",
+    );
+  });
+
   // INF-18976's goal: "A missing runtime refuses the start, says what passes and never falls back
   // to a working copy", on every computer that runs work.
   it("makes nothing for a task whose container runtime is not ready, and a clone of its own once it is", async () => {
