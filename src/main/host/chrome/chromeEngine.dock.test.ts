@@ -322,14 +322,17 @@ it.each([
 );
 
 // Outside issue #1925: a page's leave question opened the person's own Chrome,
-// which took what they typed. One just after a page opened is no click either.
+// which took what they typed. One just after a page opened is no click either,
+// and its window goes back as soon, not once the page's opening is over.
 it.each([100, 1_000, 1_400])(
-  "hands nothing over for a leave question %i ms after a page opened",
+  "puts the window back within a second and hands nothing over for a leave question %i ms after a page opened",
   async (after) => {
     const mac = new Mac(join(scratchDir("chrome-dock-"), "0"), false, true);
     await mac.open();
     await pass(after);
     mac.do("leave question");
+    await pass(1_000);
+    expect(mac.inDock()).toBe(true);
     await pass(STEP_MS);
     expect(mac.handed).toBe(0);
     expect(mac.inDock()).toBe(true);
