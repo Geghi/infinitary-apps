@@ -65,7 +65,8 @@ const NO_PICTURE_IN_PICTURE = `
  * A page's question before it is left is never drawn either (`leaveGuard`).
  * This runs in every document, a frame's too, before the page's own script,
  * tells the host through a binding whose name it removes at once, and hears
- * the host through a function a page can find but not use without `hostKey`.
+ * the host through a function a page can find too, where only the host's own
+ * words need `hostKey`.
  * With `waitsForWindows` the page also stops, before it has a window it
  * opened, until the host answers that the window is ready and resumes it
  * (`Debugger.paused` in pageProtocol.ts), and finds no picture-in-picture

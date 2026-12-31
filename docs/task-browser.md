@@ -2155,6 +2155,7 @@ It walks one order of each pair of the engine's moves that commute, a run and a 
 across every way a page asks before it is left,
 alone and,
 but for a few that borrow a call from a frame removed later or a window the page opened,
+or ask in a frame the page reads before it loads,
 with every other in both orders,
 in a page written once,
 opened again or written over itself,

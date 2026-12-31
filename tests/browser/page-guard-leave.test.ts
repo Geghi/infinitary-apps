@@ -32,8 +32,9 @@ const WAYS: GuardLeaveWay[] = [
   "frame",
 ];
 
-/** Ways that end like one above, for a frame removed later or a window the page opened. */
+/** Ways that end like one above, for a frame read early or removed later, or a window the page opened. */
 const ALONE: GuardLeaveWay[] = [
+  "tag in a frame read before it loads",
   "listener from a frame removed later",
   "property from a frame removed later",
   "listener from a window closed later",

@@ -35,6 +35,7 @@ import type { ProtocolPage } from "./pageProtocol";
 export function leaveGuard(answerName: string): string {
   return `const leave = (() => {
     const page = window;
+    const later = setTimeout;
     const freeze = Object.freeze;
     const targets = EventTarget.prototype;
     const isUnder = Object.prototype.isPrototypeOf;
@@ -129,14 +130,26 @@ export function leaveGuard(answerName: string): string {
     freeze(calls);
     const children = { __proto__: null, childList: true };
     const tag = { __proto__: null, attributes: true, attributeFilter: ["onbeforeunload"] };
-    const watch = new MutationObserver(() => {
+    const lookForTag = () => {
       const root = apply(rootOf, document, []), body = apply(bodyOf, document, []);
       if (root) apply(observe, watch, [root, children]);
       if (!body) return;
       apply(observe, watch, [body, tag]);
       if (apply(has, body, ["onbeforeunload"])) goFirst();
-    });
-    apply(observe, watch, [document, children]);
+    };
+    const watch = new MutationObserver(lookForTag);
+    const watchDocument = () => {
+      apply(observe, watch, [document, children]);
+      lookForTag();
+    };
+    watchDocument();
+    // A window or frame starts with an empty document, and keeps its window
+    // and this script when a page of the same site takes that one's place. The
+    // empty one hears it is left, not DOMContentLoaded of the next, and a
+    // timer set then runs with the next in place, before its body is there.
+    if (location.href === "about:blank") {
+      apply(listen, page, ["pagehide", () => later(watchDocument), { __proto__: null, once: true }]);
+    }
     // A frame goes with the window around it, a window the page opened does not.
     return freeze({ __proto__: null, goFirst, outermost: (framed && around) || calls });
   })();`;

@@ -149,6 +149,7 @@ export type GuardLeaveWay =
   | "listener from a closed window"
   | "listener from an open window"
   | "property from an open window"
+  | "tag in a frame read before it loads"
   | "the guard's listener, read twice"
   | "the guard's property, read twice"
   | "frame";

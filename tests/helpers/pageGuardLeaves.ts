@@ -168,7 +168,11 @@ const FROM_GUARD = `const name = Object.getOwnPropertyNames(window).find((each) 
   let reads = 0;`;
 
 /** Ways that ask only once the page is loaded; its script says when. */
-const ASKS_LATE: GuardLeaveWay[] = ["frame", "listener from a closed window"];
+const ASKS_LATE: GuardLeaveWay[] = [
+  "frame",
+  "tag in a frame read before it loads",
+  "listener from a closed window",
+];
 
 const CLOSES_WINDOW: GuardLeaveWay[] = [
   "listener from a window closed later",
@@ -267,6 +271,14 @@ const ASKS: Record<Exclude<GuardLeaveWay, "tag">, string> = {
       length: 1,
       get 0() { return reads++ ? () => { ran("the guard's property, read twice"); return "Stay"; } : null; },
     });
+  }`,
+  // Read now, the frame's window starts with its first empty document, and stays for the page that takes its place.
+  "tag in a frame read before it loads": `{
+    const frame = document.createElement("iframe");
+    frame.srcdoc = "<body onbeforeunload=\\"parent.ran('tag in a frame read before it loads'); return 1\\">";
+    frame.onload = () => console.log("asks now");
+    document.body.append(frame);
+    void frame.contentWindow.document;
   }`,
   frame: `{
     const frame = document.createElement("iframe");
