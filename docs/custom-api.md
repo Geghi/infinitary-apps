@@ -90,8 +90,9 @@ This is a transport lifetime, not the account Pause policy.
   Stream cancellation destroys the native request.
   Fixed keys have no automatic retries; token commands have the one 401 renewal described below.
 - Redirects, 401 key rejection, 403 access refusal, 404 path/model and 429 rate limit are translated before their bodies are read, and a 429's only header read is Retry-After: whole seconds or a date to come, kept as `retryAfterMs` on the error and on the checked model (`customRetryAfterMs`).
-  A generation request's other server failure is read only far enough to tell whether it is a context overflow, at most 16 KiB, and the text is then discarded.
+  A generation request's other server failure is read only far enough to tell whether it is a context overflow or Claude's refusal of earlier thinking, at most 16 KiB, and the text is then discarded.
   An overflow becomes the context refusal a rolling session already compacts and retries on, and any other wording stays a server failure.
+  Claude's refusal of earlier thinking is also a server failure, marked so that the request goes once more without that thinking (`resendingWithoutThinking`, below).
   A 4xx among them is a refusal, and it also keeps the server's own reason, read from a JSON error's message or a plain-text body: one line, without control or direction marks, cut to `CUSTOM_API_REASON_MAX` characters, and dropped whole when it or the reason it was cut from carries the key, a token or a secret header value, raw or JSON-escaped (the transport's echo guard).
   A checked model carries the answer's HTTP `status` and that `reason` beside its `category`, never in the error's message (`custom-check-refusal-reason.md`).
   A turn such a refusal fails records "The server refused the request (<status>).", with the status and never the reason, so the crew reads it as a refusal and three alike hold the task as stuck at its provider ([the inbox](inbox.md), "Stuck at its provider"); every other failed turn records its category's words (`customApiStream`).
@@ -193,6 +194,10 @@ This is a transport lifetime, not the account Pause policy.
    A reply that reasoned to a request whose body carried no reasoning field (no level and no explicit off, `sendsReasoning`), the first try and the retry alike, marks that model **Reasons on its own**, saved beside the check and bound to its fingerprint like the picture result.
    The last sends a tiny synthetic picture of two digits through a tool result; only an exact answer marks that model **Reads pictures**.
    It replays the model's own first reply from the first level that passed, its signed thinking included, so a gateway that requires signed thinking before a tool call reads the picture too; the picture request itself names no level.
+   When Claude refuses that reply's thinking,
+   since the picture request's instructions differ from the ones it answered,
+   the picture is asked about once more with the reply's thinking left out,
+   inside the same 60 seconds.
    A refused, incorrect or timed-out picture answer keeps the successful text check, so Save still succeeds.
    Cancellation still prevents activation.
    The picture result is saved beside the check, bound to its fingerprint; older picture-less checks remain text-only until the next Save, with no startup request.
@@ -556,11 +561,21 @@ The rolling session tries each summary with an output budget of four fifths of t
 If the capped attempt fails or stops at its output limit, the session discards that result and tries once at the model's normal output limit, unless the request was cancelled, ran out of time or was refused as too large: a larger limit fits no prompt the window refused and wakes no silent server, so those two end the summary (`docs/firstmate-runaway-hardening.md`, "Conversation length").
 A summary that stops at the connection's own limit too ends the conversation, and a fresh one opens (the same page).
 An earlier compaction trigger for price or conversation length does not increase the first attempt's output budget; ordinary requests keep their own limits.
-On Anthropic Messages the assistant turns kept from before the summary are sent without their thinking blocks, signed and redacted alike, and keep every other block (`withoutCompactedThinking`, `src/core/pi/customCompactedThinking.ts`).
+On Anthropic Messages the assistant turns kept from before the summary are sent without their thinking blocks,
+signed and redacted alike,
+and keep every other block (`withoutStaleThinking`,
+`src/core/pi/customCompactedThinking.ts`).
 Claude binds a thinking block to everything before it, and the summary replaced that conversation, so it would refuse each kept block as "bound to a different conversation" on every retry; Pi's own guard, `thinking.block_binding`, needs an `anthropic-beta` header the connection never forwards.
 Thinking produced after the summary is sent back as usual.
+Claude binds a block to the instructions and the tools too, so an update, a setting or a tool that changes either has it refuse every earlier block with a 400 (outside issue #3133).
+On that exact refusal,
+which the transport reads from the server's whole message by the one sentence Claude's docs name for it (`refusesBoundThinking`),
+the session sends the same request once more with no thinking in it and saves a `thinking-refused` mark in its record (`resendingWithoutThinking`),
+so nothing is shown as failed and a conversation already refused goes on.
+Every later request, a reopened session's included, leaves out the thinking from before the latest summary or mark, whichever is later; a second refusal fails the turn as any refusal does.
+The signature check stays on: the app never asks Claude to skip it.
 The session's record decides which turns follow the summary, never the turns' stamps: Pi stamps the summary and each turn in whole milliseconds, and the first turn after a summary often starts in the summary's own millisecond.
-A turn keeps its thinking when it matches, by value, an assistant message the record holds after its latest compaction, and any other turn loses it, the remedy Claude's refusal names.
+A turn keeps its thinking when it matches, by value, an assistant message the record holds after its latest compaction or mark, and any other turn loses it, the remedy Claude's refusal names.
 Budget thinking (`type: "enabled"`, a profile without adaptive thinking) keeps the kept turns' thinking, since its final tool turn must start with it and those models bind none.
 A model whose window is larger still summarizes at the summary point chosen in Settings,
 by default the app's own limit (300,000 tokens,
