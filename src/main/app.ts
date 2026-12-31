@@ -355,6 +355,12 @@ export async function startApp(
   // (./chromiumPasswordStore.ts).
   chooseChromiumPasswordStore(app.commandLine);
 
+  // A desktop with no menu bar has no app menu either: the window takes
+  // the menu's keys itself (./keyboard.ts) and Settings is the top bar's
+  // gear. Set before any window can open, a page that says why this start
+  // ends included, so none carries Electron's default menu or its keys.
+  if (desktop.windowControls === "app") Menu.setApplicationMenu(null);
+
   // userData is decided before anything reads it - above all before the
   // single-instance lock, which lives inside it (./userDataDir.ts). The
   // release and pnpm dev open <appData>/infinitary, the person's own saved
@@ -963,10 +969,6 @@ export async function startApp(
           recursive: true,
           force: true,
         });
-      // A desktop with no menu bar has no app menu either: the window takes
-      // the menu's keys itself (./keyboard.ts) and Settings is the top bar's
-      // gear, so no window carries Electron's default menu or its keys.
-      if (desktop.windowControls === "app") Menu.setApplicationMenu(null);
       installCsp(session.defaultSession, rendererSource);
       // The frame realm's lib this build made (out/frame-lib, beside
       // out/main), which the shell serves its own frames and the first mate
