@@ -1248,11 +1248,9 @@ export class SettleFacts {
   }
 
   /**
-   * Counts a pushed version's lines as its checks are first read, so the
-   * count is on the record when its merge card goes up: on a busy computer
-   * git takes longer than the person does to open the card. Once per
-   * version, counted or not, since its checks are read every minute; the
-   * card reads it again (`strip`).
+   * Counts a pushed version's lines as its checks are first read: on a busy computer git takes
+   * longer than the person does to open its merge card. Once per version, counted or not, since its
+   * checks are read every minute; the card reads it again (`strip`).
    */
   countAhead(taskId: string): void {
     const record = this.options.tasks.get(taskId);
