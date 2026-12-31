@@ -5,10 +5,10 @@ import { customResponsesText } from "../../../tests/helpers/customApiDialect";
 import { crewProblem, isProviderRefusal } from "../../shared/plainProblem";
 import { customCapabilities, customCapabilityProfiles } from "./customApiModels";
 import { CustomApiError } from "./customApiPolicy";
-import { OpenRouterRefusedError } from "./openRouterRefusal";
 import type { CustomGeneration } from "./customApiProtocol";
 import { customApiStream } from "./customApiStream";
 import type { CustomApiTransport } from "./customApiTransport";
+import { OpenRouterRefusedError } from "./openRouterRefusal";
 import { fmEventsFromPiEvent } from "./piEvents";
 
 /**
