@@ -37447,6 +37447,31 @@
                                   "source",
                                   "said"
                                 ]
+                              },
+                              "budget": {
+                                "type": "object",
+                                "properties": {
+                                  "usd": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "period": {
+                                    "type": "string",
+                                    "enum": [
+                                      "day",
+                                      "week",
+                                      "month"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "usd",
+                                  "period"
+                                ]
+                              },
+                              "spendingLimit": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -45623,6 +45648,10 @@
                     "type": "string",
                     "const": "checks"
                   },
+                  "withoutApproval": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "critique": {
                     "type": "boolean",
                     "const": true
@@ -48421,6 +48450,10 @@
                       "type": "string",
                       "const": "checks"
                     },
+                    "withoutApproval": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "critique": {
                       "type": "boolean",
                       "const": true
@@ -50070,6 +50103,10 @@
                     "passes": {
                       "type": "string",
                       "const": "checks"
+                    },
+                    "withoutApproval": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "critique": {
                       "type": "boolean",
@@ -57982,6 +58019,10 @@
                         "type": "string",
                         "const": "checks"
                       },
+                      "withoutApproval": {
+                        "type": "boolean",
+                        "const": true
+                      },
                       "critique": {
                         "type": "boolean",
                         "const": true
@@ -59655,6 +59696,10 @@
                     "passes": {
                       "type": "string",
                       "const": "checks"
+                    },
+                    "withoutApproval": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "critique": {
                       "type": "boolean",
@@ -62715,6 +62760,10 @@
                 "passes": {
                   "type": "string",
                   "const": "checks"
+                },
+                "withoutApproval": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "critique": {
                   "type": "boolean",
@@ -75637,6 +75686,31 @@
                     "source",
                     "said"
                   ]
+                },
+                "budget": {
+                  "type": "object",
+                  "properties": {
+                    "usd": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "period": {
+                      "type": "string",
+                      "enum": [
+                        "day",
+                        "week",
+                        "month"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "usd",
+                    "period"
+                  ]
+                },
+                "spendingLimit": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -75892,6 +75966,31 @@
                       "source",
                       "said"
                     ]
+                  },
+                  "budget": {
+                    "type": "object",
+                    "properties": {
+                      "usd": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "period": {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "week",
+                          "month"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "usd",
+                      "period"
+                    ]
+                  },
+                  "spendingLimit": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -76152,6 +76251,31 @@
                       "source",
                       "said"
                     ]
+                  },
+                  "budget": {
+                    "type": "object",
+                    "properties": {
+                      "usd": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "period": {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "week",
+                          "month"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "usd",
+                      "period"
+                    ]
+                  },
+                  "spendingLimit": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -115752,9 +115876,34 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "budget": {
+                          "type": "object",
+                          "properties": {
+                            "usd": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "day",
+                                "week",
+                                "month"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "usd",
+                            "period"
+                          ]
+                        },
                         "model": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "spendingLimit": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "where": {
                           "type": "string"
@@ -118592,9 +118741,34 @@
                   "resetsAt": {
                     "type": "number"
                   },
+                  "budget": {
+                    "type": "object",
+                    "properties": {
+                      "usd": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "period": {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "week",
+                          "month"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "usd",
+                      "period"
+                    ]
+                  },
                   "model": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "spendingLimit": {
+                    "type": "boolean",
+                    "const": true
                   },
                   "where": {
                     "type": "string"
@@ -121339,9 +121513,34 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "budget": {
+                          "type": "object",
+                          "properties": {
+                            "usd": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "day",
+                                "week",
+                                "month"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "usd",
+                            "period"
+                          ]
+                        },
                         "model": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "spendingLimit": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "where": {
                           "type": "string"
@@ -124059,9 +124258,34 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "budget": {
+                          "type": "object",
+                          "properties": {
+                            "usd": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "day",
+                                "week",
+                                "month"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "usd",
+                            "period"
+                          ]
+                        },
                         "model": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "spendingLimit": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "where": {
                           "type": "string"
@@ -137969,9 +138193,34 @@
                     "resetsAt": {
                       "type": "number"
                     },
+                    "budget": {
+                      "type": "object",
+                      "properties": {
+                        "usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "period": {
+                          "type": "string",
+                          "enum": [
+                            "day",
+                            "week",
+                            "month"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "usd",
+                        "period"
+                      ]
+                    },
                     "model": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "spendingLimit": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "where": {
                       "type": "string"
@@ -140738,9 +140987,34 @@
                     "resetsAt": {
                       "type": "number"
                     },
+                    "budget": {
+                      "type": "object",
+                      "properties": {
+                        "usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "period": {
+                          "type": "string",
+                          "enum": [
+                            "day",
+                            "week",
+                            "month"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "usd",
+                        "period"
+                      ]
+                    },
                     "model": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "spendingLimit": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "where": {
                       "type": "string"
@@ -143509,9 +143783,34 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "budget": {
+                          "type": "object",
+                          "properties": {
+                            "usd": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "day",
+                                "week",
+                                "month"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "usd",
+                            "period"
+                          ]
+                        },
                         "model": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "spendingLimit": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "where": {
                           "type": "string"
@@ -175347,6 +175646,10 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "program": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -175503,6 +175806,10 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "program": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -175561,6 +175868,10 @@
                   ]
                 },
                 "stops": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "stopsCalls": {
                   "type": "boolean",
                   "const": true
                 }
@@ -175993,6 +176304,10 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "program": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -176149,6 +176464,10 @@
                           },
                           "exec": {
                             "type": "boolean"
+                          },
+                          "program": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -176207,6 +176526,10 @@
                   ]
                 },
                 "stops": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "stopsCalls": {
                   "type": "boolean",
                   "const": true
                 }
@@ -211917,6 +212240,10 @@
                     "type": "boolean",
                     "const": true
                   },
+                  "moved": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "startedAt": {
                     "type": "integer",
                     "minimum": 0,
@@ -213367,6 +213694,10 @@
                                         "source",
                                         "said"
                                       ]
+                                    },
+                                    "spendingLimit": {
+                                      "type": "boolean",
+                                      "const": true
                                     }
                                   },
                                   "required": [
@@ -213378,6 +213709,10 @@
                                   "const": true
                                 },
                                 "windowTooSmall": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "summaryRefused": {
                                   "type": "boolean",
                                   "const": true
                                 },
@@ -215380,9 +215715,34 @@
                                         "resetsAt": {
                                           "type": "number"
                                         },
+                                        "budget": {
+                                          "type": "object",
+                                          "properties": {
+                                            "usd": {
+                                              "type": "number",
+                                              "exclusiveMinimum": 0
+                                            },
+                                            "period": {
+                                              "type": "string",
+                                              "enum": [
+                                                "day",
+                                                "week",
+                                                "month"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "usd",
+                                            "period"
+                                          ]
+                                        },
                                         "model": {
                                           "type": "string",
                                           "minLength": 1
+                                        },
+                                        "spendingLimit": {
+                                          "type": "boolean",
+                                          "const": true
                                         },
                                         "where": {
                                           "type": "string"
@@ -215926,6 +216286,10 @@
                                         "source",
                                         "said"
                                       ]
+                                    },
+                                    "spendingLimit": {
+                                      "type": "boolean",
+                                      "const": true
                                     }
                                   },
                                   "required": [
@@ -216129,6 +216493,10 @@
                                             "source",
                                             "said"
                                           ]
+                                        },
+                                        "spendingLimit": {
+                                          "type": "boolean",
+                                          "const": true
                                         }
                                       },
                                       "required": [
@@ -216140,6 +216508,10 @@
                                       "const": true
                                     },
                                     "windowTooSmall": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
+                                    "summaryRefused": {
                                       "type": "boolean",
                                       "const": true
                                     },
@@ -218675,6 +219047,31 @@
                             "source",
                             "said"
                           ]
+                        },
+                        "budget": {
+                          "type": "object",
+                          "properties": {
+                            "usd": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "day",
+                                "week",
+                                "month"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "usd",
+                            "period"
+                          ]
+                        },
+                        "spendingLimit": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -221313,6 +221710,10 @@
                       "source",
                       "said"
                     ]
+                  },
+                  "spendingLimit": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -221324,6 +221725,10 @@
                 "const": true
               },
               "windowTooSmall": {
+                "type": "boolean",
+                "const": true
+              },
+              "summaryRefused": {
                 "type": "boolean",
                 "const": true
               },
@@ -223295,9 +223700,34 @@
                       "resetsAt": {
                         "type": "number"
                       },
+                      "budget": {
+                        "type": "object",
+                        "properties": {
+                          "usd": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "period": {
+                            "type": "string",
+                            "enum": [
+                              "day",
+                              "week",
+                              "month"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "usd",
+                          "period"
+                        ]
+                      },
                       "model": {
                         "type": "string",
                         "minLength": 1
+                      },
+                      "spendingLimit": {
+                        "type": "boolean",
+                        "const": true
                       },
                       "where": {
                         "type": "string"
@@ -224737,6 +225167,10 @@
                   "passes": {
                     "type": "string",
                     "const": "checks"
+                  },
+                  "withoutApproval": {
+                    "type": "boolean",
+                    "const": true
                   },
                   "critique": {
                     "type": "boolean",
@@ -229078,9 +229512,34 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "budget": {
+                          "type": "object",
+                          "properties": {
+                            "usd": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "day",
+                                "week",
+                                "month"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "usd",
+                            "period"
+                          ]
+                        },
                         "model": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "spendingLimit": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "where": {
                           "type": "string"
@@ -231869,9 +232328,34 @@
                         "resetsAt": {
                           "type": "number"
                         },
+                        "budget": {
+                          "type": "object",
+                          "properties": {
+                            "usd": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "day",
+                                "week",
+                                "month"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "usd",
+                            "period"
+                          ]
+                        },
                         "model": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "spendingLimit": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "where": {
                           "type": "string"
@@ -244210,6 +244694,31 @@
                                   "source",
                                   "said"
                                 ]
+                              },
+                              "budget": {
+                                "type": "object",
+                                "properties": {
+                                  "usd": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "period": {
+                                    "type": "string",
+                                    "enum": [
+                                      "day",
+                                      "week",
+                                      "month"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "usd",
+                                  "period"
+                                ]
+                              },
+                              "spendingLimit": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -247435,6 +247944,31 @@
                                   "source",
                                   "said"
                                 ]
+                              },
+                              "budget": {
+                                "type": "object",
+                                "properties": {
+                                  "usd": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "period": {
+                                    "type": "string",
+                                    "enum": [
+                                      "day",
+                                      "week",
+                                      "month"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "usd",
+                                  "period"
+                                ]
+                              },
+                              "spendingLimit": {
+                                "type": "boolean",
+                                "const": true
                               }
                             },
                             "required": [
@@ -249852,6 +250386,11 @@
                                 },
                                 "exec": {
                                   "type": "boolean"
+                                },
+                                "program": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4096
                                 }
                               },
                               "required": [
@@ -250362,6 +250901,11 @@
                             },
                             "exec": {
                               "type": "boolean"
+                            },
+                            "program": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 4096
                             }
                           },
                           "required": [
@@ -250668,6 +251212,10 @@
                   "maximum": 9007199254740991
                 },
                 "idle": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "moved": {
                   "type": "boolean",
                   "const": true
                 }
@@ -254178,6 +254726,31 @@
                           "source",
                           "said"
                         ]
+                      },
+                      "budget": {
+                        "type": "object",
+                        "properties": {
+                          "usd": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "period": {
+                            "type": "string",
+                            "enum": [
+                              "day",
+                              "week",
+                              "month"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "usd",
+                          "period"
+                        ]
+                      },
+                      "spendingLimit": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
