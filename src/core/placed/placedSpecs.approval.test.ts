@@ -94,6 +94,19 @@ describe("a computer that cannot run the person's hooks", () => {
     expect(hooksRefusal({}, "work-mac", () => false)).toBe(undefined);
     expect(hooksRefusal(spec, "work-mac", (change) => change === PERSONAL_HOOKS)).toBe(undefined);
   });
+
+  // INF-23700: "a task cannot change the guard that is meant to stop it". A
+  // computer from before refusals crossed would run such a hook instead.
+  it("is refused while a hook stops its calls until it is turned on again", () => {
+    let on: HookRun[] = [{ ...GUARD, refuse: "Infinitary kept no copy of guard.py" }];
+    const spec = { hooks: { runs: () => on, context: { copies: undefined, owner: "t" } } };
+    const refusal = hooksRefusal(spec, "work-mac", (change) => change === PERSONAL_HOOKS);
+    expect(refusal?.change).toBe(ORGANIZATION_HOOKS);
+    expect(refusal?.stillRequired?.()).toBe(true);
+    expect(hooksRefusal(spec, "work-mac", () => true)).toBe(undefined);
+    on = [GUARD];
+    expect(refusal?.stillRequired?.()).toBe(false);
+  });
 });
 
 /**
