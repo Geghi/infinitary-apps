@@ -358,6 +358,7 @@ export class ViewBackend {
   private caughtUp = 0;
   /** The times the link came back after a drop, replayed or not (`ThisMac`'s `linkBack`). */
   private linkBack = 0;
+  private readonly whenLanded: (() => void)[] = [];
   /** Whether the link was welcomed before, so the next welcome is a return. */
   private welcomedOnce = false;
   /** A return counted that the window has not been told yet. */
@@ -825,6 +826,7 @@ export class ViewBackend {
       caughtUp: this.caughtUp,
       ...(this.linkBack > 0 ? { linkBack: this.linkBack } : {}),
       ...(this.replaying ? { replaying: true as const } : {}),
+      ...(state.behind ? { behind: true as const } : {}),
       ...(this.record.grant.kind === "mac" ? { runsWork: true } : {}),
       ...(state.controlOff || this.record.grant.via === "ssh"
         ? {}
@@ -924,6 +926,9 @@ export class ViewBackend {
       typeof rawArgs[1] === "string"
     ) {
       const answered = await this.approver.act(rawArgs[0], rawArgs[1], rawArgs[3]);
+      // A refusal said here brings the card back, and rests on the home's approvals, whose answer
+      // may have gone ahead of the very push that took the card down.
+      if (answered?.refusal) await this.passedLanded();
       // A stale button can survive reconnecting to a home that no longer lists its format.
       if (answered?.reason === "older") {
         void this.approver.refresh();
@@ -1105,6 +1110,7 @@ export class ViewBackend {
     this.pairedClipboard?.close();
     if (this.disposed) return;
     this.disposed = true;
+    for (const landed of this.whenLanded.splice(0)) landed();
     this.unsubLocalTailscale?.();
     this.unfollowNetwork?.();
     this.taking?.dispose();
@@ -1126,6 +1132,17 @@ export class ViewBackend {
   private homeHas(name: FoldedInto16): boolean {
     const state = this.link.state();
     return hasSince16(state.homeVersion, state.homeChanges, name);
+  }
+
+  private awaitsPassed(): boolean {
+    const { behind, contact } = this.link.state();
+    return !this.disposed && behind === true && contact === "in-reach";
+  }
+
+  /** Settles once every push an answer went ahead of was handed to the window, or the home is out of reach. */
+  private passedLanded(): Promise<void> {
+    if (!this.awaitsPassed()) return Promise.resolve();
+    return new Promise((landed) => this.whenLanded.push(landed));
   }
 
   /**
@@ -1300,6 +1317,7 @@ export class ViewBackend {
   }
 
   private followed(state: HomeLinkState): void {
+    if (!this.awaitsPassed()) for (const landed of this.whenLanded.splice(0)) landed();
     if (state.removed) {
       this.options.onRemoved();
       return;

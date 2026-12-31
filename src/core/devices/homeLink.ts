@@ -160,6 +160,12 @@ export type HomeLinkState = {
    * Absent until one answered.
    */
   readonly twoHomes?: { readonly name: string | null };
+  /**
+   * A click's answer went ahead of pushes still on their way (`after`,
+   * `answers-between-parts`), so what the click changed may be among them.
+   * Only while one is.
+   */
+  readonly behind?: boolean;
 };
 
 /** What one welcome said that a device keeps on its grant (`HomeLinkOptions.onWelcome`). */
@@ -502,6 +508,8 @@ export class HomeLink {
   private welcomes = 0;
   /** This device's place: the newest push it holds, with every one before it. */
   private cursor: ConnectionCursor | undefined;
+  /** The newest push an answer went ahead of; the state says `behind` until this device holds it. */
+  private passed = 0;
   /** Whether the welcoming home numbers every push of a replay, a replaced one included. */
   private wholeReplays = false;
   private attempting = false;
@@ -904,7 +912,7 @@ export class HomeLink {
             return;
           }
           if (this.cursor) this.cursor = { epoch: this.cursor.epoch, seq: frame.seq };
-          // A replayed push a later whole list replaced moves the cursor and carries nothing.
+          // A replayed push a later whole list replaced moves the cursor and carries no list, only `by`, read below.
           if (channel !== REPLACED_PUSH_CHANNEL) {
             try {
               this.options.onPush(channel, payload, frame.seq <= this.welcomedAt);
@@ -912,6 +920,10 @@ export class HomeLink {
               // One listener's failure is not the connection's.
             }
           }
+          // After the push was handed on, so a window hears it is caught up with that push in hand.
+          if (frame.by !== undefined && frame.seq <= this.passed)
+            this.passed = Math.max(this.passed, frame.by);
+          this.notePassed();
           if (frame.seq === this.welcomedAt) {
             try {
               this.options.onReplayed?.();
@@ -950,6 +962,10 @@ export class HomeLink {
           if (frame.ok) {
             // Said before the answer, so a window that hears both shows the change with it.
             if (frame.unconfirmed) this.options.onSaveUnconfirmed?.();
+            if (frame.after !== undefined) {
+              this.passed = Math.max(this.passed, frame.after);
+              this.notePassed();
+            }
             pending.resolve(!asked && sent?.read ? sent.read.answered(frame) : frame.value);
           } else if (frame.missed) pending.reject(wentMidRequest());
           else pending.reject(new HomeRefusalError(frame.error));
@@ -1008,7 +1024,10 @@ export class HomeLink {
     // major 16 left a replaced whole list out of a replay, so only its live
     // pushes are counted (`skipped`).
     this.wholeReplays = speaksSince(frame.protocolVersion, FOLDED_INTO_16_SINCE);
-    if (!replay) this.cursor = { epoch: frame.epoch, seq: frame.seq };
+    if (!replay) {
+      this.cursor = { epoch: frame.epoch, seq: frame.seq };
+      this.passed = 0;
+    }
     this.welcomedAt = frame.seq;
     this.spelling = spellingFor(
       readSpellings(frame.spellings),
@@ -1043,6 +1062,7 @@ export class HomeLink {
       onHomeMac: frame.onHomeMac ?? this.current.onHomeMac,
       abilities: frame.abilities ?? null,
       controlOff: false,
+      behind: this.isBehind(),
     });
     try {
       this.options.onCaughtUp?.(frame.catchUp);
@@ -1535,6 +1555,14 @@ export class HomeLink {
     this.wake();
   }
 
+  private isBehind(): boolean {
+    return this.cursor !== undefined && this.passed > this.cursor.seq;
+  }
+
+  private notePassed(): void {
+    this.update({ behind: this.isBehind() });
+  }
+
   /** A change of contact also records when the home was last heard. */
   private update(change: Partial<HomeLinkState>): void {
     const contactChanged = change.contact !== undefined && change.contact !== this.current.contact;
@@ -1556,6 +1584,7 @@ export class HomeLink {
       next.removed === this.current.removed &&
       sameAbilities(next.abilities, this.current.abilities) &&
       (next.controlOff ?? false) === (this.current.controlOff ?? false) &&
+      (next.behind ?? false) === (this.current.behind ?? false) &&
       next.twoHomes?.name === this.current.twoHomes?.name &&
       (next.twoHomes === undefined) === (this.current.twoHomes === undefined)
     )

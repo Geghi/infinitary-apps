@@ -158,7 +158,14 @@ A phone reads Activity again on that stamp alone, so a new kind of Activity line
 A replay sends only what the newest whole list leaves (`replayOf`, `src/core/connection/journal.ts`; INF-3750's option C).
 The journal keeps every card list (`inf:cards`) whole, whatever each device was sent of it ("Changed cards"), so a later card list in the same replay replaces every earlier one.
 A whole board (`inf:tasks`) replaces every earlier board and every change to one (`inf:tasks:delta`).
-Each replaced push goes as an empty push under its own number, on `inf:replaced` (`REPLACED_PUSH_CHANNEL`, `src/shared/connection.ts`) with a null payload, so a device's numbering stays whole, as the phone requires, and it reads nothing from it.
+Each replaced push goes as an empty push under its own number,
+on `inf:replaced` (`REPLACED_PUSH_CHANNEL`,
+`src/shared/connection.ts`) with a null payload,
+so a device's numbering stays whole,
+as the phone requires,
+and it reads no list from it;
+a device that lists `answers-between-parts` reads the number of the list that replaced it (`by`,
+"Pacing and liveness").
 A device from before the change ignores that push, as it does any push on a channel it does not read.
 
 A device counts the numbers: a push whose `seq` skips one after the place it holds was lost on the way.
@@ -472,8 +479,8 @@ A device that pings nothing of its own is heard only in its pongs and requests, 
 A device that stops reading and sends nothing is still cut within two heartbeats; one whose own pings still arrive cuts the link itself once nothing reaches it (`homeLink.ts`; the phone's silence watch, `docs/ios.md`).
 A beat that fell due while the home's process was held, such as by work that kept its event loop busy past a heartbeat, runs as the process wakes, before the event loop has read what the devices sent meanwhile, so the beat judges one turn later (`setImmediate`), after that read: a device whose pong waited in its socket through the hold stays, and one that sent nothing since the beat before the hold is cut.
 
-Frames wait in the order they were sent, with two exceptions: a click's answer does not wait behind long reads queued before it, and a call's voice waits behind no list (below).
-The sender says what each frame is (`FrameAbout`): a numbered push, a `live` frame, a `result`, or a frame of a `call`.
+Frames wait in the order they were sent, with two exceptions: a short answer does not wait behind long reads queued before it, and a call's voice and a click's answer wait behind no list (below).
+The sender says what each frame is (`FrameAbout`): a numbered push, a `live` frame, a `result`, a `click`'s short answer, or a frame of a `call`.
 A push, a live frame or a result of at most one piece goes ahead of the results longer than one piece at the end of the queue that have not begun; a long result lets at most its own length go ahead of it, so a stream of pushes never keeps it waiting for good.
 A frame already begun ends whole before anything else, frames that go ahead keep their order among themselves, so pushes keep their numbered order, and nothing goes ahead of a frame sent with nothing said of it, such as a welcome or an order.
 A newer whole list (`WHOLE_LISTS`:
@@ -510,7 +517,7 @@ A device on major 15 or later, or an older device whose hello lists `frame-parts
 The outbox first sends `{"t":"parts","bytes":N}`,
 the frame's length in UTF-8 bytes,
 then each piece as a whole text message,
-and only a call's frame comes between them;
+and only a call's frame or a click's answer comes between them;
 a frame no longer than one piece still goes whole.
 The device joins the parts into the frame and reads it as if it had come whole (`FramePartsReader`; on the phone, `PhoneParts` in `PhoneFrame.swift`).
 A phone hears the computer only once a whole message has arrived, since its socket says nothing of a message still arriving, and gives up on a read when nothing has arrived for 40 seconds (`ReadOnlySession.answerWait`, `docs/ios.md`).
@@ -549,6 +556,33 @@ A move, a lit button and an opened browser wait as other live frames do, since a
 A call's frames keep their own order, and never pass a welcome or an order.
 On a phone, one that comes in the middle of a replay leaves the catch-up held ("Catching up").
 To any other device a call's frame waits as a live frame or an answer does.
+
+A device that reads parts and lists `answers-between-parts` gets a click's short answer the same way,
+behind any call's frame and the clicks answered before it,
+and ahead of every push and other answer.
+Behind a 2.41 MB card list at 36 KB/s, an answer that waits comes 81 seconds later.
+`callFrames.ts` names those answers in one closed list: `inf:cards:act`, `inf:secrets:approvals` and `inf:secrets:decide`.
+An answer joins it only when nothing it says of a card or a task could be contradicted by a push it passes.
+So only a choice that was taken goes ahead:
+a refusal,
+an error,
+or a decision the window reads as refused keeps its place,
+since the push it would pass may be the one that changed the card it brings back.
+The answer to a choice that opens a task's browser keeps its place too,
+since it names that card and task,
+and so does any answer over 16 KiB (`CLICK_ANSWER_MAX_BYTES`),
+which would hold up a call's next word.
+
+What the click changed may be in a push its answer passed, so the answer names the newest of those in `after`, and the home pushes the cards the click changed before it answers.
+Until that push arrives the device is `behind` (`HomeLinkState.behind`,
+the window's `ThisMac`),
+and the window keeps a pressed card away meanwhile instead of bringing it back after its 15 seconds (`primitives/predicted-changes.md`).
+It does the same while it reads the cards again after a drop that ended in a `reload`.
+The read of waiting approvals always goes ahead,
+as the fingerprint prompt waits on it,
+so a refusal this computer then says itself (`MacApprover`) waits until the device is no longer `behind` (`ViewBackend.passedLanded`).
+When a newer whole list replaces that push, its empty push names the newer one in `by`, and the device waits for that one.
+The phones do not list the change: their own 15-second wait would bring a pressed card back while its list still arrives.
 
 The kernel's send buffer and anything between the home and the device read eagerly, so the socket's own `bufferedAmount` says nothing about what a device has received; only its answers do.
 `behind` counts what waits in the outbox and in the socket together, except the answers to the device's own requests that wait in the outbox (`Outbox.waitingAnswers`).

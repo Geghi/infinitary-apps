@@ -66,6 +66,8 @@ export type ConnectionClient = {
   /** Resolves with the first push, received or still to come, that matches. */
   push: (match: (push: ReceivedPush) => boolean) => Promise<ReceivedPush>;
   invoke: <C extends InvokeChannel>(channel: C, args: unknown[]) => Promise<InvokeResponse<C>>;
+  /** For each answer that said so, in order, the push it went ahead of (`answers-between-parts`). */
+  passed: number[];
   /** Every request the home asked this device, in order (a computer that runs work's orders). */
   asked: { channel: string; args: unknown }[];
   /** Each of those requests' id and the bytes of its whole frame as the home sent it, in order. */
@@ -157,6 +159,7 @@ export async function connectClient(
   const lives: ReceivedLive[] = [];
   const asked: { channel: string; args: unknown }[] = [];
   const orders: { id: number | string; bytes: number }[] = [];
+  const passed: number[] = [];
   const answers = new Map<number, (frame: HomeFrame) => void>();
   const watchers = new Set<() => void>();
   let welcome: Welcome | undefined;
@@ -223,6 +226,7 @@ export async function connectClient(
             reply({ ok: false, error: error instanceof Error ? error.message : String(error) }),
         );
     } else if (frame.t === "result" && typeof frame.id === "number") {
+      if (frame.ok && frame.after !== undefined) passed.push(frame.after);
       answers.get(frame.id)?.(frame);
       answers.delete(frame.id);
     } else if (frame.t === "unpaired") heardUnpaired();
@@ -287,6 +291,7 @@ export async function connectClient(
     pushes,
     frames,
     lives,
+    passed,
     cursor: () => ({
       epoch: welcomeFrame().epoch,
       seq: pushes.at(-1)?.seq ?? welcomeFrame().seq,
