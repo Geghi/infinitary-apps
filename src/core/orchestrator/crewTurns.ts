@@ -33,18 +33,17 @@ import { takeAppReport } from "./appTakenReports";
 import { computerOfTask, openTasksOn, tellConnectionBack } from "./crewConnection";
 import type { CrewCore } from "./crewCore";
 import { servesDirections } from "./crewDirections";
-import { leavesTaskAsItWas } from "./crewFacts";
 import { handedFold } from "./crewFolds";
 import { CrewLane } from "./crewLane";
 import { CrewRenewals } from "./crewRenewals";
 import { isQuietTurn, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { handServedFacts } from "./crewServedFacts";
 import { CrewServing } from "./crewServing";
+import type { TurnPause } from "./crewTurn";
 import { isSignInFailure } from "./crewTurnSignIn";
 import { updatePauseLine } from "./crewUpdates";
 import { HeldWords } from "./heldWords";
 import { type BriefPart, briefText } from "./intentBrief";
-import { checkBackAskOnce } from "./jobWakes";
 import { noteQuestionsRead } from "./keepsOpen";
 import { outageFailedWake, type SameComputer } from "./outageWakes";
 import { commitLiveTurn } from "./personalCommit";
@@ -62,6 +61,7 @@ import { refusalsToStop } from "./refusalsToStop";
 import { implausibleReport } from "./reportPlausibility";
 import type { ReportSortResult } from "./reportSort";
 import { filedFacts, ReportSorting } from "./reportSorting";
+import { moveOn, movesNothing, turnBegan } from "./turnMoves";
 import { leavesJobUnsaid, turnEnded } from "./turnTail";
 import { refusedUnread, type ToldPrompt, tellAgain } from "./unreadPrompt";
 import { refusedWrite } from "./unsavedWrites";
@@ -558,7 +558,7 @@ export class CrewTurns {
     // and whatever its last report declared all stand, until a report or
     // a row that moves the task makes it an ordinary turn (`endQuietTurn`). A
     // priority notice's turn leaves it so too (`priorityNotice.ts`).
-    const quiet = !continuation && this.movesNothing(inboxIds);
+    const quiet = !continuation && movesNothing(this.core, inboxIds);
     const reads = (is: (row: InboxRow) => boolean) =>
       quiet
         ? inboxIds.find((id) => {
@@ -568,9 +568,8 @@ export class CrewTurns {
         : undefined;
     task.quietLook = reads((row) => row.facts?.kind === "quiet-look");
     task.priorityTurn = reads(isPriorityNotice) !== undefined ? true : undefined;
-    if (!isQuietTurn(task)) this.moveOn(task, inboxIds);
+    turnBegan(this.core, task, inboxIds, continuation);
     this.core.facts.broadcastCrewCounts();
-    this.core.options.tasks.turns.setActivity(task.id, "running");
     // A build the host started for its page is left alone while the turn runs.
     this.core.options.browsers?.turn?.(task.id, true);
   }
@@ -596,31 +595,6 @@ export class CrewTurns {
     return [...(task.unheardSteers ?? []), ...(task.session?.takeUndeliveredSteers() ?? [])];
   }
 
-  /** What a turn that moves the task ends: its idle episode, and what its last report declared. */
-  private moveOn(task: TaskRuntime, inboxIds: number[]): void {
-    // The task moving on its own ends its idle episode (docs/report-sort.md):
-    // the clock, the rungs and the host's stall card all go. The one turn
-    // that does not is the ladder's own nudge - that turn is the ladder
-    // acting, and its episode goes on until something else moves the task.
-    if (!this.isLadderTurn(task.id, inboxIds)) {
-      this.core.options.tasks.turns.endIdle(task.id);
-      this.core.ladder.withdrawStallCard(task.id);
-    }
-    // Whatever the last report declared about whose turn followed it no
-    // longer stands once a turn runs: a delivered input started this one,
-    // and its own report says it again if it still holds.
-    if (this.core.options.tasks.turns.clearDeclaration(task.id)) {
-      this.core.ladder.syncCaptainGate(task.id, this.core.now());
-    }
-  }
-
-  private movesNothing(inboxIds: readonly number[]): boolean {
-    return inboxIds.every((id) => {
-      const row = this.core.options.inbox.get(id);
-      return row !== undefined && leavesTaskAsItWas(row);
-    });
-  }
-
   /**
    * The quiet turn did more than read: the crewmate reported, or a row that
    * moves the task joined its turn. From here it is an ordinary turn, which moves the task
@@ -630,20 +604,7 @@ export class CrewTurns {
     if (!isQuietTurn(task)) return;
     task.quietLook = undefined;
     task.priorityTurn = undefined;
-    this.moveOn(task, inboxIds);
-  }
-
-  private isLadderTurn(taskId: string, inboxIds: number[]): boolean {
-    const record = this.core.options.tasks.get(taskId);
-    if (!record || record.recoveryAt == null) return false;
-    // A notice the ladder's nudge carries along is not the task moving: it
-    // moves nothing by being read (`leavesTaskAsItWas`), so the episode and
-    // its rungs go on (INF-7116, the stall steps climb behind a notice).
-    const moving = inboxIds.filter((id) => {
-      const row = this.core.options.inbox.get(id);
-      return row === undefined || !leavesTaskAsItWas(row);
-    });
-    return this.core.options.tasks.turns.onlyLadderSteers(taskId, moving);
+    moveOn(this.core, task, inboxIds);
   }
 
   /**
@@ -662,6 +623,8 @@ export class CrewTurns {
     summary?: string,
     declared?: ReportDeclaration,
   ): string | Promise<string> {
+    // A finished turn that waits to be saved keeps its own report: this one is the next turn's.
+    this.core.unsaved.saveTurnEnd(task.id);
     if (task.turn.busy) return this.recordReportInTurn(task, text, summary, declared);
     this.startAutonomousTurn(task);
     const endLate = () => {
@@ -725,6 +688,7 @@ export class CrewTurns {
     summary?: string,
     declared?: ReportDeclaration,
   ): Promise<string> {
+    this.core.unsaved.saveTurnEnd(task.id);
     const betweenTurns = !task.turn.busy;
     try {
       return await this.recordReportFromSession(task, text, summary, declared);
@@ -826,8 +790,6 @@ export class CrewTurns {
    */
   startAutonomousTurn(task: TaskRuntime, inboxIds: number[] = []): void {
     if (this.core.tasks.get(task.id) !== task || task.turn.closing) return;
-    // The turn before it still waits to be saved: refused again, the two end as one.
-    if (this.core.unsaved.waits(task.id, "end")) this.core.unsaved.retry(task.id);
     if (task.turn.busy) {
       task.turn.adoptPrompt(inboxIds);
       return;
@@ -856,11 +818,9 @@ export class CrewTurns {
     cut?: { unexpected: boolean },
   ): void {
     if (this.core.tasks.get(task.id) !== task) return;
-    if (this.core.unsaved.waits(task.id, "end")) {
-      this.core.unsaved.retry(task.id);
-      return;
-    }
     if (task.turn.stage !== "continuation") return;
+    // Its beginning is saved before its end, which would leave nothing for it to say.
+    this.core.unsaved.retry(task.id);
     // A stop or crash of the computer that ran it cut it, as the home's own
     // quit cuts one (`continuation-cut.md`): no provider failed it. One
     // with no lane row to deliver again is carried on by a turn-resumed
@@ -899,7 +859,7 @@ export class CrewTurns {
    * every event it counted is in. Nothing that still runs is stopped.
    */
   confirmTurn(task: TaskRuntime, answered?: (ended: boolean) => void): void {
-    if (!task.turn.busy) return;
+    if (!task.turn.busy || this.core.unsaved.waits(task.id, "end")) return;
     if (this.core.facts.machineOf(task.id) === LOCAL_MACHINE_ID) {
       if (task.turn.stage === "continuation" && task.session && !task.session.isStreaming())
         this.endAutonomousTurn(task, undefined, undefined, true);
@@ -931,7 +891,12 @@ export class CrewTurns {
     options: { interrupted?: boolean; promptUnread?: boolean } = {},
   ): void {
     task.unheardSteers = this.unheardSteers(task);
-    const save = () => this.core.unsaved.saveEnd(task, () => this.endTurn(task, options));
+    // A turn the app stopped for its computer's update ends as a pause
+    // (`pauseForUpdate`): whatever cut it there is the update, never the
+    // provider, so it fails nothing and wakes nobody. Taken once, here: an update
+    // that begins while this end waits to be saved never paused it.
+    const paused = task.turn.takePause();
+    const save = () => this.core.unsaved.saveEnd(task, () => this.endTurn(task, options, paused));
     const step = this.core.options.step;
     if (step) step("turn-end", save);
     else save();
@@ -946,6 +911,7 @@ export class CrewTurns {
   private endTurn(
     task: TaskRuntime,
     options: { interrupted?: boolean; promptUnread?: boolean },
+    paused: TurnPause | undefined,
   ): () => void {
     this.clearWait(task);
     const placement = this.core.options.tasks.get(task.id)?.placement;
@@ -955,10 +921,6 @@ export class CrewTurns {
         placement.snapshot.orderId,
         "ended",
       );
-    // A turn the app stopped for its computer's update ends as a pause
-    // (`pauseForUpdate`): whatever cut it there is the update, never the
-    // provider, so it fails nothing and wakes nobody.
-    const paused = task.turn.takePause();
     // Another computer's update cut the turn there, or this one's own
     // stopped it before its model took it: its words go again. A turn this
     // computer's own update stopped safely kept what it read.
@@ -1044,7 +1006,7 @@ export class CrewTurns {
     // A quiet turn that read a row which moves the task moved it.
     const lookRow = task.quietLook;
     const read = task.turn.rows.filter((id) => !unread.has(id));
-    const onlyRead = this.movesNothing(read);
+    const onlyRead = movesNothing(this.core, read);
     if (!onlyRead) this.endQuietTurn(task, read);
     const lookOnly =
       onlyRead && read.some((id) => this.core.options.inbox.get(id)?.facts?.kind === "quiet-look");
@@ -1331,8 +1293,9 @@ export class CrewTurns {
         ? personal
         : undefined;
     let leftJob = false;
+    let reportEventId: number | undefined;
     const missing = tasks.together(() => {
-      const reportEventId = recordEnd();
+      reportEventId = recordEnd();
       let noted: number[] = [];
       if (!providerError && !cutByUpdate && !cut)
         noteQuestionsRead(this.core, task.id, consumed, paused !== undefined && !report);
@@ -1488,6 +1451,7 @@ export class CrewTurns {
         relayed,
         closingText,
         heard,
+        ...(reportEventId === undefined ? {} : { reportEventId }),
         ...(closingText || task.explicitCall === undefined ? {} : { call: task.explicitCall }),
       };
       const saved =
@@ -1635,12 +1599,12 @@ export class CrewTurns {
   /** Every idle boundary hands off its deferred work through this one exit. */
   private afterTurn(task: TaskRuntime, recoverContext = false): void {
     const { unsaved } = this.core;
-    let again = false;
     unsaved.attempt(task.id, "idle-hand-off", () => {
-      // A close that waits to be written, or a turn begun before this one's second try, owns the task.
+      // A close that waits to be written, or a turn begun since, owns the task.
       if (this.core.disposed() || unsaved.waits(task.id, "close")) return;
-      if (again && (this.core.tasks.get(task.id) !== task || task.turn.busy)) return;
-      again = true;
+      // Its client went on while this end waited: that turn's own end hands off.
+      unsaved.hearLater(task);
+      if (this.core.tasks.get(task.id) !== task || task.turn.busy) return;
       this.handOffIdle(task, recoverContext);
     });
   }
