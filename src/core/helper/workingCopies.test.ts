@@ -592,6 +592,28 @@ describe("the working copies a computer that runs work keeps", () => {
     expect(read).toMatchObject({ changedFiles: ["export.ts"], changeLines: { base: main } });
   });
 
+  // INF-12199: the checklist of a review here named every file of the batch version under the change.
+  it("answers what a change built on a batch version changed, and the commit to read it from", async () => {
+    const { origin, main } = await project();
+    const { copies } = computer();
+    const { dir } = await copies.prepare("t-batch", { origin });
+    writeFileSync(join(dir, "readings.ts"), "export const readings = 1;\n");
+    const version = await commitAll(dir, "feat: add the readings");
+    writeFileSync(join(dir, "meter.ts"), "export const meter = 'short';\n");
+    const head = await commitAll(dir, "fix: trim the meter words");
+    expect((await copies.revision("t-batch", head, undefined, [version])).onBatch).toEqual({
+      from: version,
+      changedFiles: ["meter.ts"],
+    });
+    // A change that does not hold the version is read from the default branch.
+    await git(dir, ["reset", "--quiet", "--hard", main]);
+    writeFileSync(join(dir, "meter.ts"), "export const meter = 'short';\n");
+    const apart = await commitAll(dir, "fix: trim the meter words");
+    const read = await copies.revision("t-batch", apart, undefined, [version]);
+    expect(read.onBatch).toBeUndefined();
+    expect(read.changedFiles).toEqual(["meter.ts"]);
+  });
+
   it("starts a later task from the origin's newest commit, fetched first", async () => {
     const { origin, seed } = await project();
     const { copies } = computer();
