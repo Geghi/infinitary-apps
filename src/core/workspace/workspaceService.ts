@@ -1298,6 +1298,16 @@ export class WorkspaceService {
     }
   }
 
+  /** `removeCopy`; a copy still standing after a refusal is an open task's to keep again. */
+  async removeTaskWorktree(workspace: TaskWorkspace, options: { keepBranch?: boolean } = {}) {
+    try {
+      return await this.removeCopy(workspace, options);
+    } catch (refused) {
+      await guardIfStanding(workspace.cwd);
+      throw refused;
+    }
+  }
+
   /**
    * Removes a task's worktree and branch (decision D-13: a task's workspace
    * dies with it). The repo itself and anything merged from the branch stay.
@@ -1315,7 +1325,7 @@ export class WorkspaceService {
    * holds of a task that runs on another computer (docs/helper.md,
    * "Moving a task off a computer that is out of reach").
    */
-  async removeTaskWorktree(
+  private async removeCopy(
     workspace: TaskWorkspace,
     options: { keepBranch?: boolean } = {},
   ): Promise<void> {
@@ -1325,18 +1335,6 @@ export class WorkspaceService {
     // that folder with everything in it (INF-585).
     if (!workspace.cwd || holds(workspace.cwd, workspace.repoDir)) return;
     await letGoOf(workspace.cwd);
-    try {
-      await this.removeCopy(workspace, options);
-    } catch (refused) {
-      await guardIfStanding(workspace.cwd);
-      throw refused;
-    }
-  }
-
-  private async removeCopy(
-    workspace: TaskWorkspace,
-    options: { keepBranch?: boolean },
-  ): Promise<void> {
     await refuseMounts(workspace.cwd);
     if (taskCloneAt(workspace.cwd)) {
       await this.takeFromPath(workspace.cwd);

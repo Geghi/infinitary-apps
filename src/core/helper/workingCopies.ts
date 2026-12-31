@@ -1433,13 +1433,13 @@ export class WorkingCopies {
    * `removeTaskWorktree` leaves a copy with none alone, so it goes here.
    */
   private async removeCopy(workspace: TaskWorkspace): Promise<void> {
+    await letGoOf(this.dir(workspace.taskId));
     if (workspace.cwd) await this.workspace.removeTaskWorktree(workspace);
     else if (
       workspace.branch &&
       (await commitOf(workspace.repoDir, `refs/heads/${workspace.branch}`))
     ) {
       // A folder removed without git leaves its bookkeeping, which holds the branch.
-      await letGoOf(this.dir(workspace.taskId));
       await git(workspace.repoDir, ["worktree", "prune"]);
       await git(workspace.repoDir, ["branch", "-D", workspace.branch]);
     }
