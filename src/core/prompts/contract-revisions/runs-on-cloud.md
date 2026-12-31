@@ -8,6 +8,8 @@ What the first mate is now told, each in its one home:
 - The task-settings guide says that the app's own card asks for a project's Allow, that a cloud task waits and says why instead of running on a computer, which models never work there, and that a started task never moves into one.
 - `project-runs-on`, an `app_change` line read through `app_state`, takes `cloud` and says that a card asks before a project's code first goes to an account.
 - `project-settings`' `runsIn` no longer takes it.
+- The wake for a task that waits for its named model has words of its own for a task in the cloud: the model does not work there, and the captain chooses another model or a computer.
+- `update_task`'s refusal of `runs_on` for a review says that one whose builder is in a cloud sandbox takes `this-mac` alone, where the builder's work comes home; that wake says the same.
 
 The fixed context grows by about 10 tokens, in `runs_on`'s description; the guide and the two lines grow by about 150 together.
 

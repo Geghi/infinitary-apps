@@ -43,7 +43,6 @@ export class CloudHolds {
 
   constructor(private readonly core: CrewCore) {}
 
-  /** `before` is the record as it stood before this attempt cleared its wait, which says whether the wait was already said. */
   async held(before: TaskRecord, ignoreAsk: boolean): Promise<boolean> {
     const refused = await this.core.options.environments?.refusal(CLOUD, before.id);
     if (!refused) return false;
@@ -55,7 +54,10 @@ export class CloudHolds {
     return true;
   }
 
-  /** The model routing gave a cloud task does not work there, or none that does is served. */
+  /**
+   * The model routing gave a cloud task does not work there, or none that does is served. `before` is
+   * the record from before this attempt cleared its wait, which says whether the wait was already said.
+   */
   heldForModel(
     before: TaskRecord,
     routed: RouteResult,

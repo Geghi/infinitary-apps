@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { CLOUD } from "@shared/runsIn";
@@ -21,6 +22,12 @@ const start = async (h: Crew, ...ids: string[]) => {
   for (const id of ids) await h.supervisor.starts.dispatchQueuedTask(id);
   await tick();
 };
+
+/** Each task whose session opened on the first mate's computer, outside any sandbox. */
+const startedHere = (h: Crew) =>
+  h.sessionSpecs
+    .filter(({ machine, runsIn }) => machine === "local" && runsIn !== CLOUD)
+    .map(({ cwd }) => basename(cwd));
 
 const withMini = () =>
   cloudCrew({
@@ -117,6 +124,9 @@ describe("a project's first task named for a cloud sandbox", () => {
     await start(h, "links");
     h.supervisor.cardActions.act(h.ask()?.id ?? "", "computer");
     expect(h.tasks.get("links")?.shape?.runs_on_ask).toBe(place);
+    if (place !== RUNS_ON_THIS_MAC) return;
+    await vi.waitFor(() => expect(startedHere(h)).toEqual(["links"]));
+    expect(h.opened).toEqual([]);
   });
 
   // The plan: "its other choice runs the task on a computer", and a review can run only where its
@@ -130,6 +140,8 @@ describe("a project's first task named for a cloud sandbox", () => {
     expect(h.ask()?.body).toContain("Review the links");
     h.supervisor.cardActions.act(h.ask()?.id ?? "", "computer");
     expect(h.tasks.get("review")?.shape?.runs_on_ask).toBe(RUNS_ON_THIS_MAC);
+    await vi.waitFor(() => expect(startedHere(h)).toEqual(["review"]));
+    expect(h.opened).toEqual(["links"]);
   });
 
   // The plan has one card ask for a project; it stays as it is while anything waits on its answer.
