@@ -28,6 +28,7 @@ import { canReplaceSeal } from "@shared/secretSeal";
 import { type Credentials, probeCredentials, TPM_DEVICE, type TpmProbe } from "./linuxCredentials";
 import type { LinuxSecretCustody } from "./linuxSecretCustody";
 import { linuxTpmSetup } from "./linuxTpmSetup";
+import { desktopLogin } from "./sessionScreen";
 
 const SLOTS = [
   "root",
@@ -42,6 +43,7 @@ type Choices = {
   name: string;
   standby: boolean;
   screen: () => Promise<boolean>;
+  login?: () => Promise<boolean>;
   keyring: LinuxSecretCustody;
   probe?: () => Promise<TpmProbe>;
   home?: string;
@@ -283,7 +285,9 @@ export function linuxSealedCustody(options: Choices): SecretCustody {
       }
       return "sealed";
     }
-    screen ??= options.screen();
+    // Asked here, so every start counts a desktop whose login is still going on:
+    // a move to the TPM is for good.
+    screen ??= options.screen().then((shown) => shown || (options.login ?? desktopLogin)());
     const personsScreen = await screen;
     if (personsScreen && !(await present(waiting))) return "keyring";
     const service = await credentials();
@@ -298,8 +302,8 @@ export function linuxSealedCustody(options: Choices): SecretCustody {
       chosen ||= await present(active);
     }
     if (chosen) return "sealed";
-    // With no default keyring the store takes no first key, and only a screen can show
-    // the prompt that makes one. An earlier item can still sit in another keyring there.
+    // With no person's screen, a working TPM comes before asking anyone to make a
+    // keyring. An earlier item can still sit in another keyring of the store.
     return empty && lacks === "no-keyring" && !personsScreen ? "new" : "keyring";
   }
 

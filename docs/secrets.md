@@ -159,7 +159,11 @@ Windows custody therefore protects the sealed files and mediates requests throug
 
 #### Linux TPM custody
 
-`src/main/host/linuxSealedCustody.ts` selects the store without a setting on a computer without a session screen (`sessionScreen.ts`) or after a start found the store locked.
+`src/main/host/linuxSealedCustody.ts` selects the store without a setting on a computer without a person's screen or after a start found the store locked.
+A person's screen is a display the start or the user's systemd holds,
+or a graphical session logind holds for the user (`sessionScreen.ts`):
+a unit started at login can run before the desktop hands systemd its display.
+Only the display says whether a store's prompt can show.
 A desktop whose login opens the keyring keeps that store.
 A locked start leaves a request to move, not permission to open the keyring.
 Once it opens, the adapter seals and reads back every present slot under that flavor and custody name before publishing the whole directory by rename.
@@ -167,10 +171,10 @@ The private, synced credential files live in `~/.local/share/infinitary-credenti
 The keyring keeps a copy of the root, with the generation id for a recovered home but no authority head; its separate head item goes too.
 An interrupted retirement resumes on an open keyring, never by selecting that keyring again.
 Where no Secret Service exists or the libsecret client cannot load, the first write on an eligible TPM computer selects the seal alone.
-So does the first write on one without a session screen whose store has no default keyring (`no-keyring`) and holds none of this flavor's slots;
+So does the first write on one without a person's screen whose store has no default keyring (`no-keyring`) and holds none of this flavor's slots;
 an earlier item elsewhere in the store moves as above,
 and a locked one stays with the store.
-A computer with a session screen and no default keyring keeps offering to set one up.
+A computer with a person's screen and no default keyring keeps offering to set one up.
 The run and the work mode read the session screen before they open a display of their own, which is never a person's screen.
 A missing credential reads `absent`; a present one that fails to open reads `unavailable` with cause `seal`, not a lost key to replace.
 
@@ -318,7 +322,7 @@ Where an installed Mac app's window starts that same run through that agent and 
 The recovery files' pickers alone come from the window in both cases, since a run has no window to show them over ("Recovery boundary").
 A run outside that session, such as one typed over a remote connection or a system job an earlier version set up, reads Secrets as locked, never lost, even after the account logs in at the Mac.
 Unlock cannot help it: the window opened beside it asks the run's own process, which cannot show either dialog ([run](run.md), "The window opened beside it").
-On Linux it composes `linuxSealedCustody` over the Secret Service for both Secrets and Standby Secrets, with the session screen reading, polkit and the keyring’s own unlock.
+On Linux it composes `linuxSealedCustody` over the Secret Service for both Secrets and Standby Secrets, with the readings of a person's screen, polkit and the keyring’s own unlock.
 On Windows it composes the Credential Manager custody and Windows Hello with the password behind it ("Trusted approvals"),
 with no Unlock,
 the confirmation's dialog belonging to the app's focused window (`confirmationWindow`,

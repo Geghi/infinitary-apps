@@ -70,12 +70,18 @@ function fixture() {
       return Buffer.from(bytes);
     },
   };
-  const start = (screen = false, credentials: TpmProbe = service, store = name) =>
+  // "at login": the desktop's session is there and its display is not yet.
+  const start = (
+    screen: boolean | "at login" = false,
+    credentials: TpmProbe = service,
+    store = name,
+  ) =>
     linuxSealedCustody({
       home,
       keyring,
       name: store,
-      screen: async () => screen,
+      screen: async () => screen === true,
+      login: async () => screen === "at login",
       standby: store !== name,
       probe: async () => credentials,
     });
@@ -261,6 +267,7 @@ describe("a selected Linux credential", () => {
         name,
         standby: false,
         screen: async () => false,
+        login: async () => false,
         keyring: createLinuxSecretCustody(undefined, { store: name }),
         probe: async () => service,
       });
@@ -788,7 +795,7 @@ describe("a selected Linux credential", () => {
 
   // Outside issue 2922 and docs/secrets.md, "Linux TPM custody": every pair of a
   // screen and a TPM, over every state a keyring program can answer, with
-  // a sign-in file an earlier version wrote waiting at the start.
+  // a sign-in file an earlier version wrote waiting at a first start.
   const keyrings = {
     open: {},
     "open, with an earlier key": { earlier: true },
@@ -812,7 +819,7 @@ describe("a selected Linux credential", () => {
     "missing",
   ];
   it.each(
-    [true, false].flatMap((screen) =>
+    ([true, "at login", false] as const).flatMap((screen) =>
       [true, false].flatMap((tpm) =>
         (Object.keys(keyrings) as Keyring[]).map((keyring) => ({
           screen,
