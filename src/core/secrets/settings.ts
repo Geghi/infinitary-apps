@@ -1162,6 +1162,10 @@ export class SecretsSettings {
     return this.recovery.standbyLocks();
   }
 
+  trustStandbyLocks(file: readonly StandbyLockEntry[]): Promise<StandbyLockEntry[] | undefined> {
+    return this.recovery.trustStandbyLocks(file);
+  }
+
   saveStandbyLocks(locks: readonly StandbyLockEntry[]): Promise<boolean> {
     return this.recovery.saveStandbyLocks(locks);
   }
