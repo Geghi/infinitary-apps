@@ -346,13 +346,21 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   The vault's `health()` lays a standing `refused` or `signed_out` over the backend's reading as `degraded` with that reason, so the account stays connected - only proof shows "sign in again" - but serves nothing.
   A proven sign-out still reads as one, and a missing client keeps its own sentence.
   The routing pool (`availableModelsByAccount`), the flagship's eligibility (`Flagship.isEligible` through `servesSync`) and account selection (`selectAccount`, whose `account` row says `skipped <label>: withheld (<reason>)`, and names a withheld account of another provider too, since routing never reached it) read the same predicate.
-  Crew delivery holds a lane while a typed cut-off stands on its account - the fact itself, a spent allowance included - and leaves every other not-serving reason to fail its turn as before (`docs/inbox.md`, "A lane on a withheld account").
+  Crew delivery holds a lane while a typed cut-off stands on its account - the fact itself,
+  a spent allowance included - or while the account takes no turn by its own switches or reading ("An account that takes no turn" below),
+  and leaves every other not-serving reason to fail its turn as before (`docs/inbox.md`,
+  "A lane on a withheld account").
 - **A spent allowance withholds nothing.**
   Its predicate is headroom: a pushed `rejected` reading is a zero window until its reset, even for the sensed Claude row (`withRejectedReadings`, laid over each sensed row by `createQuotaFetcher`'s `overlay`; a reading that flips to or from `rejected` refreshes the snapshot at once).
   The row the sensor measured keeps its other windows; a row it could not measure carries only the refusal; `auth_required` is left standing.
   Only a `rejected` reading's reset is trusted (rows from before migration 51 held seconds).
   The vault still records `no_headroom` with its reset for the lane and seat phases, and holds none with no reset named, since nothing could clear it.
-  When the captain's Try again ends the hold, the home's quota wiring ends the account's `rejected` readings with it (`AccountVault.onCutOffChange` in `src/core/quota/homeQuota.ts`, only while the account goes by its answers), so the seat, the crew lanes and the meter never read two answers.
+  When the captain's Try again ends the hold,
+  the home's quota wiring ends the account's `rejected` readings with it (`AccountVault.onCutOffChange` in `src/core/quota/homeQuota.ts`,
+  only while the account goes by its answers),
+  so none of the seat,
+  the crew lanes and the meter still reads that refusal;
+  crew work then waits by the account's own reading alone ("An account that takes no turn" below).
   Every other way a hold ends keeps its own way with the readings: a reset ends each at its own reset, a reading with more left ends them, credits serve past them, and another login forgets them.
 - **A hold on one model.**
   A cut-off that names a model while the sensor's latest reading shows room in the plan's account-wide windows (`roomOf`, `spentAllowanceHold`; a model's own weekly does not count) holds only that model on the account (`AccountVault.modelHolds`, kept on the registry row as `modelHolds`, additive), never the account: the account's other models, and the crewmates on them, serve on, and the plan's window is not laid at 0% for it.
@@ -446,7 +454,13 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
   Work tied to no project, and the first mate's own moves, use only accounts on All projects.
 - Each pick records every account it weighed, why each was passed over and why the winner won (`account-candidates`), with the computer named for a computer that runs work's pick and each account by its key there.
 - A resume's check and a pick ask the accounts one lookup at a time, and a computer that runs work's pool reads its last report anew for each, narrowing it against the kept models in settings: each run of a resume's or a pick's lookups shares one read projection of the task record and the facts it composes (`AccountSelectorOptions.readFacts`, `TaskService.readProjection`), so it narrows that report once, however many accounts the computer holds.
-- What stops a task's turns reads the computer it runs on, too: a cut-off or a hold on its model there holds its lane (`AccountServeability`, over that computer's rows), and a task waiting for an allowance's reset goes on once that computer's own sign-ins have room (`quotaGateWhere`).
+- What stops a task's turns reads the computer it runs on,
+  too:
+  a cut-off,
+  a hold on its model there,
+  or that account's own pause or used-up allowance holds its lane (`AccountServeability`,
+  over that computer's rows),
+  and a task waiting for an allowance's reset goes on once that computer's own sign-ins have room (`quotaGateWhere`).
   The reset gate reads that computer's pool built for the task, as routing builds it, so only an account whose Use on allows the task's project clears it, on every computer (`QuotaGateReads.allows`).
   A provider's gate counts only those accounts' readings.
   A level's gate reads each model's catalog row, which is the best of every account's readings; once an account the task's Use on leaves out holds a reading of that model's provider, the accounts it lets in judge the model by the catalog's own rule for that model (`effectiveFromProvider`), and none of them measured yet stays eligible.
@@ -514,6 +528,7 @@ The row's menu offers it, and the provider's own limit is the only cap: Infinita
 - **The run-out cards.**
   When the first mate's account runs out and its provider says credits are available while its switch is off, the spent-allowance card (`card-fm-no-headroom`) puts Keep going on credits first, with Recheck allowance beside it (`Flagship.creditsOffer`, the `keep-going-on-credits` host op).
   When a crew decision would wait or drop a level because an account's allowance is spent, the router names those accounts (`RoutePreview.spentAt`), and the home raises one crew card per account (`creditsOffers`, `creditsOfferCard`), never keyed by a reset time, which moves with every Codex reading.
+  The same card comes up when an account's used-up allowance begins to hold crew work ("An account that takes no turn" below).
   The card carries Keep waiting (`declines`, `decline-offer`), which keeps the no in `SettingsStore` (`OfferAnswers`) for that account and computer across restarts and resets while the card would offer the same choices; a new choice (such as a saved reset becoming available) or another account or computer asks again, and the account row keeps the switch and Use a saved reset.
   An unanswered card put aside stays remembered in memory for the current spent episode until the allowance answers again (`answeredOfferAccounts`).
   Turning the switch on takes the account's card down.
@@ -532,6 +547,52 @@ The row's menu offers it, and the provider's own limit is the only cap: Infinita
   4pm" (`clockDay`),
   and the first mate's pause sentence names the date of one more than six days away (`formatResetDate`),
   since a weekday alone names two days.
+
+### An account that takes no turn
+
+A crewmate starts no turn on an account that is paused, or whose allowance is used up while Keep going on credits is off, and a turn already running there stops at its next safe point.
+Without it the provider keeps answering on the person's paid credits, since no request is refused.
+
+- **One rule.**
+  `accountStop` (`src/core/quota/accountStops.ts`) answers with why an account takes no turn:
+  `paused`,
+  or `no_headroom` with its reset,
+  for the whole account or for one model whose own limit is used up while the account's others go on.
+  The first mate's seat reads it (`Flagship.pause`), and crew work reads it through `crewAccountStop`, which an account whose switch is on never meets: only its provider's refusal stops that one.
+  Each cause is a class of its own, so another cause adds its class, its words where a hold is named, and what ends it.
+- **It is read, never saved.**
+  The hold follows the account's switches and its newest reading, so it ends at the reset, when the switch goes on, when the pause ends, or when a reading shows room.
+  A used-up window counts until its own reset even when the reading has gone stale, so a failed read ends nothing, and a window whose reset has passed counts no more.
+  The captain's Try again on the first mate's card (`tryPastSpent`) lifts the reading for the first mate alone: crew work still waits, and the switch is how it goes on.
+- **The lane and the running turn.**
+  The lane is held as for a typed cut-off (`AccountHolds.heldBy`; `docs/inbox.md`, "A lane on a withheld account").
+  A running turn is asked for its safe stop,
+  as at a cost limit (`stopTurnSafely`,
+  `src/core/orchestrator/accountTurnStops.ts`):
+  its running calls finish and keep their results,
+  and a `turn-resumed` row carries it on once the hold ends.
+  On a computer that runs work the turn is stopped as Interrupt stops it, since this computer cannot ask a session there for a safe stop.
+  A turn the client starts by itself on such an account is stopped the same way, after the request it began with.
+  One still being prepared, such as while its dependencies install or its review refreshes, never reaches its model:
+  the rule is read again right before its prompt goes out (`AccountTurnStops.stopsBeforeStart`),
+  and its words go again once the hold ends.
+- **When it is read.**
+  Each new reading,
+  each change of the account's switches and each tick run it (`CrewSupervisor.reconcileCutOffs`),
+  so the hold begins as the allowance is crossed,
+  on a reading the client pushes in the middle of a turn too.
+- **What the person sees.**
+  As the hold begins,
+  the run-out card comes up for that account when its provider offers a way on,
+  and one feed line says that its crew work waits (`sayAccountHeld`,
+  `src/core/orchestrator/accountHeldNews.ts`).
+  Keep waiting takes the card down and leaves the hold.
+  A task whose account is used up may move to another Claude account by itself,
+  as after a refusal (`docs/claude-client.md`,
+  "Moving work between Claude accounts");
+  a paused account's tasks wait for the pause to end.
+- **The first mate.**
+  Its running turn finishes its answer, and its next one is held with a card that says why.
 
 ### OpenCode Go's balance
 

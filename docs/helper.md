@@ -1237,7 +1237,14 @@ So a new tool takes its definition, its entry and the home's callback, and a new
 The home holds a conversation here through `PlacedSession` (`src/core/placed/placedSession.ts`), a `ModelSession` whose every control is an order, and opens it with the spec `askedSpec` builds (`src/core/placed/placedSpecs.ts`).
 `src/core/placed/sessionCrossing.ts` names, for each optional `ModelSession` member, whether the proxy serves it here, and for each `SessionSpec` field, the open order's fields that carry it, that only the home reads it to choose and send the order, or the listed reason it stays (`docs/principles.md`).
 The build fails for a member or field named nowhere there, a name that is no member or field, or a carried name the order lacks (each map's `satisfies`), and for a member named served that `PlacedSession` lacks or leaves optional (`PlacedSessionCoverage`).
-`stopSafely` stays, as owns: each computer stops its own crew's turns safely before its own update ("Saving its work before an update"), while the home's cost-limit stop of a turn here interrupts it, as Interrupt does, and its lane row carries it on.
+`stopSafely` stays,
+as owns:
+each computer stops its own crew's turns safely before its own update ("Saving its work before an update"),
+while the home's stop of a turn here for a cost limit,
+or for an account that takes no turn,
+interrupts it,
+as Interrupt does,
+and its lane row carries it on.
 `shellCommands` stays as owns: each computer hears its own sessions' shell commands for the audit stream and sends a computer's to the home with its browsers' audit events (`inf:work:browser-event`).
 The spec's `actionGate` stays as owns: a computer that runs work asks the home's gate for each call over its own channel (`homeActionGate`, `inf:work:action-gate`), so the home decides there as it does here (`docs/action-gate.md`).
 A working copy, the shell and the personal set's kept copy stay as owns too, each built here from the flags the spec carries.
@@ -2350,7 +2357,11 @@ The sign-ins a first mate kept on this same computer before it moved away become
   The home reads the account this computer last said: the open conversation's own; else, while it holds this computer's roster, the account of a conversation it let go since reading that roster; else that roster's row, which it reads once at each contact's start.
   A switch and a let-go within one contact so read the account the switch bound, never the one it left.
   A task starting here first leaves out each account whose Use on leaves out its project (`AccountSelector.offers`; `docs/subscriptions-tab.md`, "Use on"), and this computer sends each account's Use on on its row only to a home that lists `account-use-on` (`rowsForHome`).
-  When a spent allowance cuts an account here off, the home moves each task on it by itself between turns to the account here with the most room that serves its model and allows its project (`AccountSelector.runOutTarget`); when none has room, the home's switch card offers only an allowed account with room (`AccountSelector.roomElsewhere`) and moves them on the captain's click; either way the reopened conversation binds that account (`TaskMoves.switchAccount`).
+  When an account here takes no crew turn for its spent allowance,
+  the home moves each task on it by itself between turns to the account here with the most room that serves its model and allows its project (`AccountSelector.runOutTarget`);
+  when none has room,
+  the home's switch card offers only an allowed account with room (`AccountSelector.roomElsewhere`) and moves them on the captain's click;
+  either way the reopened conversation binds that account (`TaskMoves.switchAccount`).
   The task's record keeps no account of the home's: the account here stays the one this computer names.
   Each Claude account still on this computer's Terminal login gets one card at the home asking for the sign-in that moves it into a folder of its own, naming the organization its row sends (`ClaudeAccountCards`, the home's own rule); a sign-in there that leaves it on the Terminal's login raises the card again, and the row's own Sign in stays.
 - **GitHub** (`src/core/helper/forges.ts`; `docs/forge.md`, "A computer's own sign-in"): this computer's own sign-in for its clones and pushes, kept in `forges/` by its own `ForgeSignIns`.
@@ -2402,7 +2413,13 @@ The sign-ins a first mate kept on this same computer before it moved away become
   Each account row this computer tells the home carries the cut-off standing on it (`AccountView.cutOff`: its class, when it was seen, and a spent allowance's reset), and this computer tells the home its sign-ins whole as soon as one is recorded or cleared (`AccountVault.onCutOffChange`).
   The home skips that sign-in when it routes a task here (below, "A task's model"), and holds the lane of a task whose conversation here is bound to it, on the one predicate the home's own accounts use (`docs/inbox.md`, "A lane on a withheld account"): no turn is attempted, nothing is set aside, the idle ladder neither nudges it nor calls it stuck, a steer is kept (`recorded-held`), and the card thread's waiting line names where to sign in again ("Claude needs you to sign in again on Mac mini.").
   Only the turn that met it raises the sign-in card, and the first mate hears the cut-off once for the account and its end once ("Claude on Mac mini").
-  Once it is gone the lane's kept guidance goes out as one turn, the sign-in card comes down, and a task that waited for that sign-in starts here at the next ready sweep.
+  Once it is gone the lane's kept guidance goes out as one turn,
+  the sign-in card comes down,
+  and a task that waited for that sign-in starts here at the next ready sweep;
+  an account paused here,
+  or used up here with Keep going on credits off,
+  holds its task the same way (`docs/quota.md`,
+  "An account that takes no turn").
   A hold on one model of an account here (`docs/quota.md`, "A hold on one model") rides the same row (`AccountView.modelHolds`, sent only to a home that lists `model-holds-on-rows`), and the home holds the lane of a task here on that model, and only that model, until the hold ends, as it holds one on its own account's held model.
   A task here waiting for an allowance's reset (a `quota-reset` gate) goes on once this computer's own sign-ins have room again, read from the models it serves and its own readings (`quotaGateWhere`, `src/core/computers/quotaGateWhere.ts`), never from the home's.
   The home books each turn's usage on the account the conversation's state names (`CrewMachines.servingAccount`), or on none when it names none, and its sign-in card for that task says to sign in again on this computer ("on Mac mini").
