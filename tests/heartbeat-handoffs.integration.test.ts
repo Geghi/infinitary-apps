@@ -21,7 +21,7 @@ async function fixture(id: string) {
   );
   const call = async (name: string, args: unknown) => {
     const tool = host.spec.tools.find((t) => t.name === name);
-    if (!tool) throw Error(name);
+    if (!tool) throw new Error(name);
     return (await tool.run(args)).text;
   };
   const state = () => (host.state() as unknown as { handoff: Observations }).handoff;

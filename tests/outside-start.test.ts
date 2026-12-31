@@ -933,7 +933,7 @@ describe("staying until the work is done", () => {
 
   it("starts itself again after five hours of waiting", async () => {
     const { world } = await besideAlpha();
-    const { woke, looksAgain } = await run(world, { meanwhile: Array(60).fill(() => {}) });
+    const { woke, looksAgain } = await run(world, { meanwhile: new Array(60).fill(() => {}) });
     expect(looksAgain).toBe(false);
     expect(woke).toEqual([{ workflow: "outside-start.yml", ref: "refs/heads/main", inputs: {} }]);
   });
