@@ -1227,6 +1227,9 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
   },
   "src/core/placed/windowsProcesses.ts": {
+    ENDED_PEAKS_MAX: physical(
+      "the oldest ended job's peak is dropped; its run's end line then gives the line's own readings",
+    ),
     PORT_READS_MAX: physical(
       "messages past it wait on the crew job's port for the next look, five seconds later",
     ),

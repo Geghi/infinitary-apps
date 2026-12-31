@@ -22185,6 +22185,10 @@
                                     "type": "boolean",
                                     "const": true
                                   },
+                                  "committed": {
+                                    "type": "boolean",
+                                    "const": true
+                                  },
                                   "overMs": {
                                     "type": "integer",
                                     "minimum": 0,
@@ -22301,6 +22305,11 @@
                                 "maxLength": 200
                               },
                               "memoryBytes": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "committedPeakBytes": {
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 9007199254740991
@@ -241731,6 +241740,10 @@
                                     "type": "boolean",
                                     "const": true
                                   },
+                                  "committed": {
+                                    "type": "boolean",
+                                    "const": true
+                                  },
                                   "overMs": {
                                     "type": "integer",
                                     "minimum": 0,
@@ -241847,6 +241860,11 @@
                                 "maxLength": 200
                               },
                               "memoryBytes": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "committedPeakBytes": {
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 9007199254740991
@@ -266245,6 +266263,10 @@
                             "type": "boolean",
                             "const": true
                           },
+                          "committed": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "overMs": {
                             "type": "integer",
                             "minimum": 0,
@@ -266361,6 +266383,11 @@
                         "maxLength": 200
                       },
                       "memoryBytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "committedPeakBytes": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991
@@ -266553,6 +266580,10 @@
                     "maximum": 9007199254740991
                   },
                   "peakFootprint": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "peakCommitted": {
                     "type": "boolean",
                     "const": true
                   },
