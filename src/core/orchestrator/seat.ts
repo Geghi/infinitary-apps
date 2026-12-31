@@ -168,6 +168,11 @@ export type SeatPause = {
   budget?: AccountBudget;
 };
 
+/** Whether a turn may try a spent allowance again: no provider refuses one on the person's own budget. */
+export function takesAttempt(pause: SeatPause): boolean {
+  return pause.class === "no_headroom" && !pause.budget;
+}
+
 /**
  * The saved line for a captain message a paused seat keeps (FI3-592;
  * docs/architecture.md §16 "A paused seat"): that it is saved, what stopped
@@ -228,6 +233,12 @@ export function budgetSpentSentence(
       minute: "2-digit",
     }),
   });
+}
+
+/** The pause card on a spent budget: `sentence`, what waits, and the move when another account can serve. */
+export function budgetSpentBody(sentence: string, moveTo: string | undefined): string {
+  const move = moveTo ? [m.cardBudgetSpentMove({ provider: moveTo })] : [];
+  return [sentence, m.cardBudgetSpentWaits(), ...move].join(" ");
 }
 
 /** A credits-only model's spent allowance: its account serves other models. */

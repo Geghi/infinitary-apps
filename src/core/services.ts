@@ -479,9 +479,8 @@ async function buildServices(
     copies: () => budgetCopies(),
     computers: () => workComputers(),
   });
-  const quota = homeQuota.quota;
+  const { quota, recordClaudeRateLimit, noteCutOff } = homeQuota;
   const quotaCatalogModels = homeQuota.catalogModels;
-  const { recordClaudeRateLimit, noteCutOff } = homeQuota;
   // The run-out cards and saved-reset use (docs/quota.md); attached once the
   // card stack and the computers' sign-ins exist.
   const credits = lateHomeCredits();

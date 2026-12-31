@@ -109,3 +109,25 @@ export function budgetSet(
   if (hold.budget) return true;
   return before !== undefined && hold.resetsAt === budgetPeriod(before.period, now).end;
 }
+
+/**
+ * The hold once the person's spending budget went from `before` to `next`;
+ * none once the old budget's answer no longer stands. What spent the old
+ * budget spends one no larger for the same period, so that hold goes on
+ * under the new amount; after any other change, the new budget's next
+ * reading holds the account again only if it too is spent.
+ */
+export function holdUnderBudget(
+  hold: AccountCutOff,
+  before: AccountBudget | undefined,
+  next: AccountBudget | undefined,
+  now: number,
+): AccountCutOff | undefined {
+  if (!budgetSet(hold, before, now)) return hold;
+  const spentToo =
+    before !== undefined &&
+    next !== undefined &&
+    next.period === before.period &&
+    next.usd <= before.usd;
+  return spentToo ? { ...hold, budget: { ...next } } : undefined;
+}

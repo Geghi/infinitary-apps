@@ -56,6 +56,7 @@ import type { SeatMoveReason, SeatMover, WakeSeat } from "./noticeWakes";
 import {
   ALLOWANCE_CHECKING_WORDS,
   allowanceCheckedWords,
+  budgetSpentBody,
   type FirstmateThinkingLevel,
   firstmateContractStamp,
   type SeatBackend,
@@ -64,6 +65,7 @@ import {
   seatMovedSaid,
   seatPausedLine,
   seatSessionSpec,
+  takesAttempt,
 } from "./seat";
 import { digestFor, seatBackendOf, seatIdentity } from "./seatDigest";
 import { type Opening, SeatOpening } from "./seatOpening";
@@ -1190,12 +1192,7 @@ export class FirstmateSeat {
     const flagship = this.options.flagship;
     if (!flagship) return "";
     const providerId = flagship.providerOf(accountId);
-    if (pause.budget)
-      return [
-        flagship.pauseSentence(accountId, pause),
-        m.cardBudgetSpentWaits(),
-        ...(moveTo ? [m.cardBudgetSpentMove({ provider: moveTo })] : []),
-      ].join(" ");
+    if (pause.budget) return budgetSpentBody(flagship.pauseSentence(accountId, pause), moveTo);
     if (pause.class === "no_headroom") {
       const summary = providerId ? flagship.exhaustionSummary(providerId) : undefined;
       // One account (Claude has one login ever) is named, never counted.
@@ -1488,12 +1485,7 @@ export class FirstmateSeat {
 
   /** Whether the pause card offers the attempt in place of another recheck. */
   private offersAttempt(accountId: string, pause: SeatPause): boolean {
-    return (
-      pause.class === "no_headroom" &&
-      !pause.budget &&
-      !this.rechecking &&
-      this.attemptOffered === accountId
-    );
+    return takesAttempt(pause) && !this.rechecking && this.attemptOffered === accountId;
   }
 
   private async runRecheck(): Promise<QuotaSnapshotView | undefined> {

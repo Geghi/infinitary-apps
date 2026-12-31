@@ -67,7 +67,13 @@ import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
 import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
 import { type CustomApiSecrets, startCustomApiKeys } from "./customApiKeys";
-import { budgetSet, newCutOff, settledCutOff, withCredits, withGateway } from "./cutOffChanges";
+import {
+  holdUnderBudget,
+  newCutOff,
+  settledCutOff,
+  withCredits,
+  withGateway,
+} from "./cutOffChanges";
 import { claudeLoginContext, MachineLogins } from "./machineLogins";
 import { ModelHoldBook } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
@@ -1359,23 +1365,10 @@ export class AccountVault {
     if (budget !== undefined) account.budget = accountBudgetSchema.parse(budget);
     else delete account.budget;
     this.saveRegistry();
-    const standing = this.cutOff(accountId);
-    if (!budgetSet(standing, before, this.now())) return;
-    // What spent the old budget spends one no larger for the same period, so
-    // its hold goes on under the new amount.
-    if (
-      account.cutOff &&
-      budget !== undefined &&
-      before?.period === budget.period &&
-      budget.usd <= before.usd
-    ) {
-      account.cutOff = { ...account.cutOff, budget: { ...budget } };
-      this.saveRegistry();
-      return;
-    }
-    // Any other hold the old budget set is the old budget's answer: the new
-    // one's next reading holds the account again only if it too is spent.
-    this.clearCutOff(accountId);
+    const hold = this.cutOff(accountId) && account.cutOff;
+    const next = hold && holdUnderBudget(hold, before, account.budget, this.now());
+    if (next) this.keepCutOff(account, next);
+    else if (hold) this.clearCutOff(accountId);
   }
 
   /** The account's spending budget, when one is saved and still reads as one. */
