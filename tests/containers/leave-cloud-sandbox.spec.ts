@@ -92,8 +92,11 @@ test("a started task leaves its cloud sandbox by its card and from its record, w
     const card = (title: string) => shownCard(page, m.cardSandboxLacksTitle({ task: title }));
     const arrived = async (key: string, title: string, was: { branch?: string }) => {
       await awaitReport(page, title, LEFT_REPORT);
-      await expect.poll(() => standIn.machines.size, { timeout: 60_000 }).toBe(0);
-      await expect.poll(async () => (await recordOf(page, key)).moving).toBe(false);
+      // The move ends once the provider answers, and Podman may take ten seconds to stop a container first.
+      await expect
+        .poll(async () => (await recordOf(page, key)).moving, { timeout: 60_000 })
+        .toBe(false);
+      expect(standIn.machines.size).toBe(0);
       const printed = after.get(title) ?? "";
       expect(reading(printed, "inside")).toBe("no");
       expect(reading(printed, "log")).toContain(LEAVING_COMMIT);
