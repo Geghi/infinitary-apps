@@ -1295,7 +1295,11 @@ While the old home waits for the arrive's answer (below, "The stop"), it asks th
 The ask only reads, and nothing the move decides waits on it: a computer without the change is never asked, and an ask unanswered, refused or out of reach leaves the start as the last answer said; a start with no answer shows a moving stripe in its segment and its time so far.
 Under the bar the panel says when the move began and the time left until the first mate pauses, from the bytes the copy crossed over its last two minutes (`RATE_WINDOW_MS`), counting a wait for the destination inside them as nothing crossed, said once it has copied for a minute (`RATE_AFTER_MS`); from the last copy on it says how long the first mate has paused.
 The core keeps the latest push while a move runs, and a Devices tab opened mid-move reads it at once (`inf:home-move:now`), so it shows where the move stands without waiting for the next push.
+A move that fails after the first mate stopped starts the old home's app again right after its last line, so the window that heard it is gone.
+The core keeps that push (`home-moving/ended.json`, `src/core/homeMove/endedMove.ts`), and the same read answers it in the app's next run.
+It does so from the first time the Devices tab opens until another move starts or the app starts once more.
 The move's own words show on a line inside the panel where a row cannot say them: a wait for the destination, a failure, a cancel or the offer to start the first mate here.
+A destination that cannot take the move back yet counts as such a wait, so the line names the file that holds its undo until that computer answers that the undo is done.
 Failed, cancelled, out of reach, started here and moved keep their words and buttons inside the panel, and a failed or cancelled move shows the Ready list's question and sentences above it again.
 When the Secrets stay on this computer, the panel says so under its rows until the move ends (`secretsStay`), since the Ready list may have said they go.
 A move a relaunch takes up again after the stop (below, "The stop") shows every step before the start done with no count or time, since that launch never saw them, and no time left.
@@ -1384,8 +1388,14 @@ It then leaves the new home a note, `moved-here.json` (`src/core/homeMove/movedT
 An undo puts Start at login back as it was and takes the note away.
 It answers the addresses the new home answers at; asked again while it runs or after it answered, it answers the same and places nothing twice.
 While it runs, `inf:home:arrive-steps` answers which of its four steps it is in, checking the files, putting them in place, cloning the projects or starting the first mate, with the files or the project it reached of all, and null once it answered or was undone.
-Before it changes anything of the destination's own it writes `arriving.json` in the move's folder, saying how far it went; anything that fails from there, the first mate not starting included, is undone before the refusal answers: what it placed goes, and what it set aside comes back.
-What was made again at a path set aside goes aside in turn, in `moved-away/<move>/made-since/`, so the undo deletes nothing.
+Before it changes anything of the destination's own it writes `arriving.json` in the move's folder,
+saying how far it went;
+anything that fails from there,
+the first mate not starting included,
+is undone before the refusal answers:
+what it placed goes,
+and what it set aside comes back ("The app while a move is placed",
+below).
 When that computer already runs work for the same person, the arrive takes that work over after the record is placed and before the first mate starts (below, "The work already there"), and the undo takes that back too.
 An arrive a restart cut short is undone the same way when the old home asks again, unless it had begun to start the first mate: a first mate already answering there is left as it is, one not answering is started again, and a first mate running there is the move arrived.
 Git goes on copying a project after the app that started it stopped,
@@ -1407,8 +1417,77 @@ From then on only the destination's answer decides: while that computer is out o
 A refused arrive is followed by `inf:home:abandon`; an abandon not answered, or refused, is asked again, and one that did not drop the move asks the arrive again, which answers the arrival once it is there.
 The old home starts its first mate again only after the destination answered the abandon with nothing of the move left there, and drops the mark then.
 The destination refuses that abandon while its arrive runs, once it arrived and while a first mate it started runs, so two computers never both run the first mate.
+A destination whose undo is not done answers `held` with the file or folder it cannot move or remove,
+which the old home's line names,
+and once it dropped the move it answers `kept`:
+the folder with what a first mate wrote there,
+or null for nothing (`home-move-undo-kept`).
+The old home says "nothing lost" only when that is null; an older destination answers neither, and the line then only says that the first mate starts again where it was.
 A launch that finds the mark keeps the first mate stopped: the core starts no timer, recovery or quota reading, the connection holds from its start, and the old home asks the destination again as the move would have (`OutgoingHomeMove.resume`).
 The mark goes aside with the record once the old home starts again as a Mac of the new one.
+
+### The app while a move is placed
+
+The destination's work service places the move and takes it back, and the app there may be opened at any moment of that.
+Opened on a record that is half in place it would start a second first mate, and joining the work beside it would stop the service that has to finish.
+So every start of a first mate asks `openArriving` (`src/core/homeMove/arrivingState.ts`) before the record opens and before the join, and a move or a takeover not settled answers one of three ways:
+
+- **It is being placed.**
+  No first mate starts, and a window says your first mate is moving to this computer (`ArrivingHeldError`).
+- **It starts its own first mate** (`starting`).
+  Whichever start comes is that first mate, and it first notes in the move's folder that it opens the record, `opened.json`.
+- **It is being undone** (`undoing`).
+  No first mate starts, and the window says Infinitary is putting this computer back as it was, naming the file that holds it up when there is one.
+
+The undo writes `undoing` before it looks for `opened.json`, and the start writes `opened.json` before it reads `undoing` again, so whichever comes second sees the other.
+The window leaves the work service running, and starts it when nothing holds its folder (`keepWorkGoing`, `src/main/app.ts`).
+A run started by a command or at login says the same words and ends with 1, so its starter tries again.
+
+What an undo does with what stands at the record's places depends on whether a first mate may have written there (`mayBeWrittenOn`):
+
+- With `opened.json`,
+  or on a move an earlier version began,
+  which kept no such note,
+  nothing is deleted:
+  the database goes aside first,
+  then the rest of the record,
+  the placed Claude conversations and the cloned projects,
+  all in `moved-away/<move>/made-since/`,
+  and what a hand-over's step would write over goes to `handed-over/made-since/`.
+  A database a first mate still has open refuses to move on Windows, so the undo stops before it touched anything else.
+- Otherwise only the move wrote there and the old home still has all of it, so it is removed.
+
+What was made again at a path set aside goes aside the same way, numbered when an earlier undo left one there.
+Each part is noted as gone before the next, so an undo cut short anywhere goes on where it stopped and never takes this computer's own record for the placed one.
+
+An undo that cannot move or remove a file names it:
+Windows names only the folder it was asked to move,
+so `heldFile` (`src/core/homeMove/heldFile.ts`) looks under it for the file that refuses to be given its own name,
+for four seconds at most.
+The old home asks again every two seconds,
+and this computer's work service also tries again by itself every 15 seconds,
+after a restart of it too (`IncomingHomeMove.watchUndos`),
+so an old home that is off or gone never keeps its app shut.
+A move undone that way leaves `undone.json`,
+so the old home's next arrive is told the move was cut short instead of being placed anew;
+a takeover,
+which no old home asks after,
+removes its own folder.
+
+`arriving.json` alone says how far a move went,
+so each version of it is on the drive before it takes the last one's place (`keepArriving`),
+and a power cut leaves it whole.
+One that still cannot be read,
+as after damage to the drive,
+keeps the first mate from starting and every undo and later move from touching anything:
+the window and the old home name the file,
+say the undo cannot go on by itself,
+and say to leave it and write for help.
+Once it reads again,
+the undo goes on by itself.
+A plain file beside the moves' folders,
+such as the one Finder leaves,
+is no move and keeps nothing from starting (`movesIn`).
 
 ### A destination that never answers
 
@@ -1544,7 +1623,11 @@ A hand-over an earlier version began keeps its steps in `arriving.json`, as does
 A working copy whose re-link or unpack falls back takes its own steps back the same way, marking each in the log as soon as it is back.
 A path the undo puts back that was made again meanwhile goes aside first, in `moved-away/<move>/handed-over/made-since/`, under a name no earlier undo left there, so the undo writes over nothing and leaves nothing where it removes the placed record.
 A service that starts again while a hand-over is noted and not settled loads none of its own work first (`IncomingHomeMove.holdsHandOver`): before the first mate began to start, it takes the hand-over back and then loads; after, it holds its work until the move settles, either way.
-A step the undo cannot take back yet, such as a rename refused while a file is open, stays in the move's journal: the placed record and its folders stay where they are, the destination answers the old home's abandon that it has not dropped the move, and its arrive that it is still putting that work back, and the next undo tries that step again; a service starting again holds its work while one is left.
+A step the undo cannot take back yet, such as a rename refused while a file is open, stays in the move's journal, and the next undo tries it again.
+Every older step of the same file or folder waits with it, since a file taken back past it would go aside with what the newer step still has to put there.
+While a step is left, the placed record and its folders stay where they are, and a service starting again holds its work.
+The destination then answers the old home's abandon that it has not dropped the move, and its arrive that it is still putting that work back.
+That answer never counts as why the move failed: an old home that started again meanwhile and heard nothing else gives no reason.
 A takeover hands the work over the same way, since it arrives as a move does (below, "Taking over"); the service's run then ends only once the takeover's answer, which the window reads, is written.
 Once the first mate started and the old home heard it, the service's grant and background start go aside too (`finishHandOver`), so its run ends once the old home lets go, or after ten minutes, and nothing starts it again.
 The old home may sleep, or lose its link, before the arrive's answer reaches it, and only this service answers its next ask, so the last step waits for that hearing: `unheard.json` in the move's folder keeps the move's number from the arrival on, and a restart keeps the service holding its work with its grant and background start in place (`IncomingHomeMove.holdsHandOver`).
@@ -3257,6 +3340,31 @@ A link that expires with nothing paired stops the listener.
   a working copy re-linked where it is and listed there by the project's git,
   and its `.git` file put back by an undo;
   it runs only on Windows, in the Windows check's tests job (`.github/windows-tests/hand-over-copies.yml`).
+- `src/core/homeMove/arrivingState.test.ts`:
+  with every mix of what earlier moves and other programs leave there and no move under way,
+  a first mate starts,
+  and one move being taken back among them still keeps it from starting;
+  a mark that cannot be read is named in the window.
+- `src/core/homeMove/undoMove.bounded.test.ts`:
+  one real move's arrive ended before each change it makes on disk,
+  its undo ended before each change up to two times over,
+  each file it touches held in turn,
+  and every order of a start's steps beside an undo's:
+  a first mate starts only on a whole record,
+  nothing one wrote is deleted,
+  the computer's own files come back,
+  a held file is named,
+  and each mark of how far a move went is on the drive before it takes its place.
+  `src/core/homeMove/undoAgain.test.ts`: the undo a computer finishes by itself with its old home gone,
+  a takeover's included,
+  a damaged mark changing nothing until it reads again,
+  the old home saying where what was written is kept,
+  and one that started again meanwhile giving no false reason.
+  `src/core/homeMove/heldFile.test.ts`: which file under a folder is named.
+  `src/core/homeMove/undoHeld.windows.integration.test.ts`: a file another program holds open on Windows named,
+  and the undo finished once it lets go;
+  it runs only on Windows, in the Windows check's tests job (`.github/windows-tests/undo-held.yml`).
+  `tests/e2e/move-undo-refusal.spec.ts`: the window and the command run while a move is placed or taken back.
 - `src/core/homeMove/handOverObjects.property.test.ts`: after every run of up to two pieces of work in a copy, each of a commit, an amend, a dropped commit, a staged edit, a file to add later and a rebase with a conflict, git's own whole check finds nothing missing in the project once the copy is re-linked, nor once the repair ran over what an earlier version left behind; `src/core/homeMove/handOverRepair.test.ts`: git's cleanup stopping in a project an earlier version left short, and finishing after the repair, which is taken again when the clone could not be read; `src/core/core.boot.test.ts`, "a project folder an earlier hand-over left short": the first mate's start runs it.
 - `src/core/standby/leftCopy.bounded.test.ts`:
   across every pairing of a grant,
