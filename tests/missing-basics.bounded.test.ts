@@ -355,7 +355,7 @@ describe("the silence timer", () => {
     const silent: Step = { name: "nothing", happen: () => undefined };
     const all = [...STEPS, asks];
     // A hand-back needs the ask before the pass, so orders of five that open that way reach it often.
-    const asked = orders(all, 3).filter(({ length }) => length === 3);
+    const asked = [...orders(all, 3)].filter(({ length }) => length === 3);
     for (const order of [...orders(all, 4), ...asked.map((order) => [STEPS[0]!, asks, ...order])]) {
       cases++;
       const { world, told } = start();
