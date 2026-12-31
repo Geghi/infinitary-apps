@@ -44,7 +44,7 @@ const drawRow =
     }),
   });
 
-/** A hook whose source went is listed only while its kept copy runs. */
+/** A hook whose source went is listed only until it is turned off. */
 const drawOff = (id: string) =>
   drawRow(id, ({ approved: _dropped, ...row }) =>
     row.state === "removed" ? null : { ...row, state: "off" },
@@ -57,7 +57,8 @@ const drawOff = (id: string) =>
  * - when, which calls, the command, each file it names with its
  * fingerprint, its time limit and where it was found - and none runs until
  * the person presses its Turn on. A hook whose source changed since shows
- * Changed beside the copy that keeps running. An organization's hooks
+ * Changed beside what was turned on, which keeps running unless its own
+ * program changed. An organization's hooks
  * from its policy list first, read-only with their sources, whatever the
  * switch says; while the policy keeps only those, the switch is locked off.
  */
@@ -333,7 +334,7 @@ function HookFileLine({ id, file }: { id: string; file: FoundHook["files"][numbe
   );
 }
 
-function HookEntry({
+export function HookEntry({
   row,
   error,
   change,
@@ -433,18 +434,28 @@ function HookEntry({
   );
 }
 
-/** What the approved copy does and what ends it, naming Turn on again only where the row has that button. */
-function approvedWords({ hook, state, stops }: HookRow): string {
-  if (state === "removed")
-    return stops ? m.settingsHooksStopsOffNote() : m.settingsHooksRemovedNote();
-  if (!hook.notRun) return stops ? m.settingsHooksStopsNote() : m.settingsHooksChangedNote();
-  if (!stops) return m.settingsHooksKeptNote();
+/**
+ * What the approved hook does and what ends it, naming Turn on again only
+ * where the row has that button: it keeps running from its copy, or stops
+ * its calls for want of a copy (`stops`) or once a program it runs changed
+ * (`stopsCalls`).
+ */
+function approvedWords({ hook, state, stops, stopsCalls }: HookRow): string {
+  if (state === "removed") {
+    if (stops) return m.settingsHooksStopsOffNote();
+    return stopsCalls ? m.settingsHooksRemovedProgramNote() : m.settingsHooksRemovedNote();
+  }
+  if (!hook.notRun) {
+    if (stops) return m.settingsHooksStopsNote();
+    return stopsCalls ? m.settingsHooksProgramChangedNote() : m.settingsHooksChangedNote();
+  }
+  if (!stops) return stopsCalls ? m.settingsHooksKeptProgramNote() : m.settingsHooksKeptNote();
   return hook.notRun === "working-copy-file"
     ? m.settingsHooksStopsPathNote()
     : m.settingsHooksStopsOffNote();
 }
 
-/** The copy that keeps running while its source changed or went, or that stops its calls. */
+/** What the person turned on, while its source changed or went, with what it does now. */
 function ApprovedCopy({ row, approved }: { row: HookRow; approved: ApprovedHook }) {
   return (
     <div
