@@ -1,3 +1,4 @@
+import type { AccountView } from "@shared/accounts";
 import type { CutOff } from "@shared/authFailure";
 import { type AccountBudget, budgetPeriod, sameBudget } from "@shared/budget";
 import type { GatewayRefusal } from "@shared/claudeAccess";
@@ -21,10 +22,24 @@ export function newCutOff(cutOff: CutOff, seen: HoldSeen | undefined, now: numbe
     ...(cutOff.class === "refused" && cutOff.credits === true ? { credits: true as const } : {}),
     ...(spent && cutOff.creditsState !== undefined ? { creditsState: cutOff.creditsState } : {}),
     ...(spent && cutOff.budget !== undefined ? { budget: cutOff.budget } : {}),
+    ...(spent && cutOff.spendingLimit ? { spendingLimit: true as const } : {}),
     ...(cutOff.class === "signed_out" && cutOff.gateway ? { gateway: cutOff.gateway } : {}),
     // Left for the next read to adopt: the last one may predate a renewal,
     // and a stale stamp would clear the fact on the next read.
     stamp: {},
+  };
+}
+
+/** The cut-off as windows and phones see it: never the stamp, the reading or the credits' state. */
+export function shownCutOff(cutOff: AccountCutOff): NonNullable<AccountView["cutOff"]> {
+  return {
+    class: cutOff.class,
+    since: cutOff.since,
+    ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
+    ...(cutOff.credits === true ? { credits: true as const } : {}),
+    ...(cutOff.gateway ? { gateway: cutOff.gateway } : {}),
+    ...(cutOff.budget ? { budget: cutOff.budget } : {}),
+    ...(cutOff.spendingLimit ? { spendingLimit: true as const } : {}),
   };
 }
 
@@ -105,7 +120,7 @@ export function budgetSet(
   before: AccountBudget | undefined,
   now: number,
 ): boolean {
-  if (hold?.class !== "no_headroom") return false;
+  if (hold?.class !== "no_headroom" || hold.spendingLimit) return false;
   if (hold.budget) return true;
   return before !== undefined && hold.resetsAt === budgetPeriod(before.period, now).end;
 }

@@ -96,10 +96,14 @@ export type FlagshipVaultView = {
   /** The projects the account may serve; undefined is All projects (`AccountVault.limitedToSync`). */
   limitedToSync?(accountId: string): readonly string[] | undefined;
   /** The typed cut-off standing on the account (`AccountVault.noteCutOff`). */
-  cutOff(
-    accountId: string,
-  ):
-    | { class: CutOffClass; resetsAt?: number; gateway?: GatewayRefusal; budget?: AccountBudget }
+  cutOff(accountId: string):
+    | {
+        class: CutOffClass;
+        resetsAt?: number;
+        gateway?: GatewayRefusal;
+        budget?: AccountBudget;
+        spendingLimit?: true;
+      }
     | undefined;
   /** A spent allowance held on one model of the account (`AccountVault.modelHolds`). */
   modelHolds?: { held(accountId: string, model: string): { resetsAt: number } | undefined };
@@ -412,6 +416,7 @@ export class Flagship {
         class: "no_headroom",
         ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
         ...(cutOff.budget ? { budget: cutOff.budget } : {}),
+        ...(cutOff.spendingLimit ? { spendingLimit: true as const } : {}),
       };
     }
     // A credits-only model refused on its own: the account serves its
@@ -480,11 +485,13 @@ export class Flagship {
         return access ? CLAUDE_ACCESS_PAUSED_SENTENCE[access] : signedOutSentence(label);
       }
       case "no_headroom": {
+        const held =
+          pause.resetsAt !== undefined ? formatResetDate(pause.resetsAt, Date.now()) : undefined;
+        if (pause.spendingLimit)
+          return `${m.cardSpendingLimitSpent({ account: label, provider })}${held ? ` (${held})` : ""}.`;
         if (pause.model) {
-          const reset =
-            pause.resetsAt !== undefined ? formatResetDate(pause.resetsAt, Date.now()) : undefined;
           const name = claudeModelName(pause.model) ?? pause.model;
-          return `${modelCreditsSpentWords(name, label)}${reset ? ` (${reset})` : ""}.`;
+          return `${modelCreditsSpentWords(name, label)}${held ? ` (${held})` : ""}.`;
         }
         if (pause.budget)
           return budgetSpentSentence(

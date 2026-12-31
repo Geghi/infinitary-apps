@@ -179,6 +179,8 @@ export const cutOffSchema = z.object({
   creditsState: z.enum(CREDITS_REFUSED_STATES).optional(),
   /** The address the refusal came back from (`gateway-refusal.md`). */
   gateway: gatewayRefusalSchema.optional(),
+  /** What is spent is a limit set at the provider on the key itself (docs/quota.md, "A limit set at OpenRouter"). */
+  spendingLimit: z.literal(true).optional(),
 });
 
 /**
