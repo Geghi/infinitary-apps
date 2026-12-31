@@ -317,6 +317,7 @@ export function StackedCard({
   const setCardAnswers = useShellStore((s) => s.setCardAnswers);
   const [showing, setShowing] = useState<"card" | "thread">("card");
   const bodyEntrance = useBodyEntrance();
+  const { onDrawn: noteBodyDrawn } = bodyEntrance;
   const admitted = useRef(active);
   admitted.current = active;
   // The latest reading a not-yet-shown body posted: its saved draft once shown.
@@ -370,10 +371,10 @@ export function StackedCard({
   }, [threadLoaded, messages.length, threadBelow]);
   useLayoutEffect(() => {
     if (!bodyPending && showThread) {
-      bodyEntrance.onDrawn();
+      noteBodyDrawn();
       onDrawn?.();
     }
-  }, [bodyPending, showThread, bodyEntrance.onDrawn, onDrawn]);
+  }, [bodyPending, showThread, noteBodyDrawn, onDrawn]);
   // A settle card's fact strip stands above its buttons, in view however
   // long the body is, and the body shows the rest (`factStripOf`); so
   // does the strip on the note of a task that merges on its own. The stage's
