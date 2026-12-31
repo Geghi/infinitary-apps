@@ -359,6 +359,7 @@
           "ar-XB home/allow-menu",
           "ar-XB home/approval-card-five-actions",
           "ar-XB home/card-close-flash",
+          "ar-XB home/card-cursor-while-loading",
           "ar-XB home/card-drafts-prepared",
           "ar-XB home/card-list-keys",
           "ar-XB home/card-list-room",
@@ -396,6 +397,7 @@
           "pl home/allow-menu",
           "pl home/approval-card-five-actions",
           "pl home/card-close-flash",
+          "pl home/card-cursor-while-loading",
           "pl home/card-drafts-prepared",
           "pl home/card-list-keys",
           "pl home/card-list-room",
@@ -1265,6 +1267,7 @@
       {
         "on": [
           "en-XA home/card-close-flash",
+          "en-XA home/card-cursor-while-loading",
           "en-XA home/card-drafts-prepared",
           "en-XA home/card-list-keys",
           "en-XA home/card-maximize-keys",

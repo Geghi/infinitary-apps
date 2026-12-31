@@ -89,6 +89,16 @@ export type FrameInset = { width: number; height: number };
 
 type DocumentSpec = FrameBirthSpec & FrameCaptureSpec;
 
+/** What starts cursor or visual mode in a document; `top` and `page` are what of it is in view. */
+export type VisualStart = {
+  mode?: "cursor" | "visual";
+  vim: boolean;
+  top: number;
+  page: number;
+  initialMove?: string;
+  atWordsEnd?: boolean;
+};
+
 export type FrameMountSpec = DocumentSpec & {
   pluginId: string;
   onAnnotation?: (
@@ -100,6 +110,8 @@ export type FrameMountSpec = DocumentSpec & {
   onPointExit?: () => void;
   /** Visual mode ended in the frame (docs/keyboard.md, "Selecting words by keys"). */
   onVisualExit?: () => void;
+  /** The document visual or cursor mode could be on is gone, and no start waits for the next one. */
+  onVisualGone?: () => void;
   /** Visual or cursor mode moved to this box, in the document. */
   onVisualMoved?: (box: {
     top: number;
@@ -110,6 +122,11 @@ export type FrameMountSpec = DocumentSpec & {
     focus?: "frame" | "buttons" | "card";
     carry?: boolean;
   }) => void;
+  /**
+   * The mount already holds the document that replaces the one drawn, as a
+   * card body does whose markup changed before its first load was in.
+   */
+  superseded?: boolean;
   /** The selection a Copy and Annotate offer was shown for is gone. */
   onSelectionCleared?: () => void;
   /** The captain pressed inside the frame's annotated document. */
@@ -446,6 +463,10 @@ export class FrameController {
   private births = 0;
   /** Whether the document has read its form: one not started yet, such as a held page's, posts no reading. */
   private formRead = false;
+  /** Whether the document has laid out its words: a cursor placed sooner finds none. */
+  private laidOut = false;
+  /** A start of cursor or visual mode asked before the document that takes it was laid out. */
+  private waitingVisual: (() => VisualStart) | null = null;
   private disposed = false;
   private inFlight = 0;
   private readonly subscriptions: FrameSubscriptions;
@@ -709,6 +730,7 @@ export class FrameController {
         this.storeSeen.forget();
         this.births += 1;
         this.formRead = false;
+        this.laidOut = false;
         this.ready = true;
         this.reuseReads = message.reuseReads === true;
         this.documentId = message.document;
@@ -789,7 +811,8 @@ export class FrameController {
         this.spec.onPointExit?.();
         return;
       case "visual-exit":
-        this.spec.onVisualExit?.();
+        // A start still waiting is newer than the mode a document about to go has ended.
+        if (!this.waitingVisual) this.spec.onVisualExit?.();
         return;
       case "visual-moved":
         this.spec.onVisualMoved?.({
@@ -879,6 +902,10 @@ export class FrameController {
           message.width > 0
         ) {
           this.spec.onDrawn?.(message.height, message.width, message.held === true);
+        }
+        if (message.initialized && message.width !== 0) {
+          this.laidOut = true;
+          this.startWaitingVisual();
         }
         return;
       case "interaction":
@@ -1185,39 +1212,52 @@ export class FrameController {
   /**
    * Starts visual or cursor mode in the body, leaves visual to cursor, or
    * ends it with its selection cleared (docs/keyboard.md, "Selecting words by keys").
-   * Only the host starts it.
+   * Only the host starts it. A start asked while the body still loads waits
+   * for the document that stays, and is read as it is sent: that document may
+   * lay out at another size.
    */
-  visual(
-    start:
-      | {
-          mode?: "cursor" | "visual";
-          vim: boolean;
-          top: number;
-          page: number;
-          initialMove?: string;
-          atWordsEnd?: boolean;
-        }
-      | { leaveToCursor: true }
-      | null,
-  ): void {
-    if (this.disposed || !this.ready || !this.documentId) return;
-    if (start && "leaveToCursor" in start) {
-      this.port.post({
-        fm: V,
-        type: "visual",
-        document: this.documentId,
-        on: false,
-        leaveToCursor: true,
-      });
+  visual(start: (() => VisualStart) | { leaveToCursor: true } | null): void {
+    if (this.disposed) return;
+    this.waitingVisual = typeof start === "function" ? start : null;
+    if (typeof start === "function") {
+      this.startWaitingVisual();
       return;
     }
+    if (!this.ready || !this.documentId) return;
     this.port.post({
       fm: V,
       type: "visual",
       document: this.documentId,
-      on: start !== null,
+      on: false,
       ...(start ?? {}),
     });
+  }
+
+  /** Whether a start still waits for the body to load: no document has its cursor or words yet. */
+  visualWaits(): boolean {
+    return this.waitingVisual !== null;
+  }
+
+  private startWaitingVisual(): void {
+    const start = this.waitingVisual;
+    if (!start || !this.documentId || !this.laidOut || this.spec.superseded) return;
+    this.waitingVisual = null;
+    this.port.post({
+      fm: V,
+      type: "visual",
+      document: this.documentId,
+      on: true,
+      ...start(),
+    });
+  }
+
+  /**
+   * Told after `expectDocument` where both change at once, or a waiting
+   * start would go to the document being replaced.
+   */
+  setSuperseded(superseded: boolean): void {
+    this.spec = { ...this.spec, superseded };
+    this.startWaitingVisual();
   }
 
   /** Sends a cursor key from the window to the body's bridge while focus stays on the card. */
@@ -1289,6 +1329,8 @@ export class FrameController {
       this.spec.onAsking?.(undefined);
       this.spec.onPrivateShown?.(this.documentId, false);
     }
+    this.waitingVisual = null;
+    this.spec.onVisualGone?.();
     this.revealing?.resolve(undefined);
     this.questioning?.resolve(undefined);
     this.find.stop();
@@ -1375,6 +1417,7 @@ export class FrameController {
     this.spec.form?.onDocumentChange?.();
     this.births += 1;
     this.formRead = false;
+    this.laidOut = false;
     this.ready = false;
     this.spec.capture?.documentGone();
     this.dropSubscriptions();
@@ -1386,6 +1429,7 @@ export class FrameController {
     if (!this.documentId) return;
     this.spec.onTyping?.(undefined);
     this.spec.onAsking?.(undefined);
+    if (!this.waitingVisual) this.spec.onVisualGone?.();
     this.retiredDocuments.add(this.documentId);
     // A bounded birth history rejects queued notices without retaining an
     // unbounded amount of agent-authored message data.

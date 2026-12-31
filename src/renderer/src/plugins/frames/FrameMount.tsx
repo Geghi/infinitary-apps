@@ -475,6 +475,12 @@ export function useFrameController(
     else specRef.current.form?.onDocumentChange?.();
   }, [documentKey, frameRef]);
 
+  // After the birth is expected above: one commit both swaps the document and ends its being superseded.
+  const superseded = spec.superseded ?? false;
+  useLayoutEffect(() => {
+    controllerRef.current?.setSuperseded(superseded);
+  }, [superseded]);
+
   return controllerRef;
 }
 
