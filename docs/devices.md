@@ -2178,19 +2178,24 @@ on the task's own branch with its mark;
 a review,
 whose branch is never pushed,
 starts at the version it reads.
-The task keeps its folder path, or takes one beside it when an earlier stay left a folder there, which is never written over.
+A folder of the task's own that still stands, as on the first computer when it takes the first mate back, is used as it is, its commits and its edits never committed included (`folderHolding`):
+it is on the task's branch and holds the pushed version and every commit last read as unpushed.
+Otherwise the task keeps its folder path, or takes one beside it when an earlier stay left another folder there, which is never written over.
 Its crewmate hears once that the folder was made again, at which commit and what is missing (`work-brought-back`).
 
-What was never pushed is only on the old home:
+What was never pushed is only on the computer that made it, which is the old home unless an earlier takeover left it behind:
 
 - The commits last read as unpushed there (`TaskDelivery.unpushed`) that the version brought back does not hold are counted on the task's timeline,
-  with the old home's name and the folder there,
+  with that computer's name and the folder there,
   and the reading stays,
   so Merge stays held until a newer version is pushed (`docs/delivery-rigor.md`).
 - A task with nothing to bring back says why: no pushed branch was found, where it was pushed could not be read, its project was not cloned, or its working copy could not be made.
   Its record then names a folder path where nothing stands, so files an earlier stay left are never taken for its own.
   A message or a Start on it is refused at once in the same words (`missingFolder.ts`), and nothing retries it.
-- The answer to Take over names each such task and each project that could not be cloned again (`withLeft`, `src/core/standby/takeOver.ts`).
+- The takeover's note on the task keeps which computer and folder have that work (`lastTakeover`),
+  so a later takeover goes on naming them while the same commits are missing,
+  and a computer that never had the work does not claim it in its own note when it steps down (`workOnlyHere`, `src/core/standby/stepDown.ts`).
+- The answer to Take over names each such task under the computer that has its work, and each project that could not be cloned again (`withLeft`, `src/core/standby/takeOver.ts`).
 
 Edits never committed there are in no record, so nothing counts them.
 Nothing tries again later: a sign-in added after the takeover does not bring back a task it was missing for.

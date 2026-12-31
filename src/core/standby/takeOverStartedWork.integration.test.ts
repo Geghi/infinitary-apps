@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { cpSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { destination, move, oldHome, sh } from "../../../tests/helpers/homeMoveHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { branchGone } from "../orchestrator/missingFolder";
 import { openDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { TaskWriter } from "../tasks/taskWriter";
 import { STANDBY_COPY, STANDBY_DIR } from "./keeper";
+import { neverSentLines } from "./stepDown";
 import { readTakeOverAnswer, TakeOverHere, writeTakeOverAsk } from "./takeOver";
 
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -24,6 +26,7 @@ async function takesOver(
   old: OldHome,
   to: Destination,
   projects = () => [{ id: "r1", path: old.project }],
+  name = "MacBook Pro",
 ) {
   // The copy that computer kept: the record, and no working copy.
   const workDir = scratchDir("infinitary-take-over-work-");
@@ -31,7 +34,7 @@ async function takesOver(
   mkdirSync(copy, { recursive: true });
   for (const each of ["firstmate.db", "crewmates", "devices"])
     cpSync(join(old.userData, each), join(copy, each), { recursive: true });
-  const { outgoing } = move(old, to, { projects });
+  const { outgoing } = move(old, to, { projects, ownName: async () => name });
   const where = { stream: randomUUID(), seq: 3, at: Date.now() };
   writeFileSync(join(workDir, STANDBY_DIR, "state.json"), JSON.stringify({ version: 1, ...where }));
   writeFileSync(
@@ -60,12 +63,8 @@ async function takesOver(
   return readTakeOverAnswer(workDir);
 }
 
-/**
- * Intent: #2613. A takeover brought the record over and not the started
- * work: the task had no folder and no branch, and nobody was told. The whole
- * takeover from a kept copy, from the ask to its answer.
- */
-it("a takeover brings a started task back at what it pushed, and its answer names the commits only the old computer has", async () => {
+/** A home whose started task pushed one commit and made two more only there. */
+function partlyPushed() {
   const old = oldHome();
   const lives = join(scratchDir("infinitary-take-over-lives-"), "website.git");
   const worktreeDir = join(old.userData, "worktrees", "task-1");
@@ -89,7 +88,16 @@ it("a takeover brings a started task back at what it pushed, and its answer name
     unpushed: { pushed, head: commits[1] as string, commits },
   });
   before.close();
+  return { old, pushed, commits };
+}
 
+/**
+ * Intent: #2613. A takeover brought the record over and not the started
+ * work: the task had no folder and no branch, and nobody was told. The whole
+ * takeover from a kept copy, from the ask to its answer.
+ */
+it("a takeover brings a started task back at what it pushed, and its answer names the commits only the old computer has", async () => {
+  const { old, pushed, commits } = partlyPushed();
   const to = destination();
   const answer = await takesOver(old, to);
   expect(answer?.state).toBe("started");
@@ -123,6 +131,10 @@ it.each([
     sh(old.userData, "clone", "-q", old.project, second);
     const root = scratchDir("infinitary-take-over-lives-");
     const before = openDatabase(old.userData);
+    // A record opens with a started task that has no folder put back as never started.
+    new TaskWriter({ db: before }).patch("task-1", {
+      worktreeDir: join(old.userData, "worktrees", "task-1"),
+    });
     const tasks = new TaskService({ db: before });
     seedTask(tasks, { id: "task-2", title: "Fix the header", status: "idle" });
     const pushed = new Map<string, string>();
@@ -171,3 +183,68 @@ it.each([
     if (taken) expect(readdirSync(plain)).toEqual(["earlier.txt"]);
   },
 );
+
+/**
+ * Intent: #2613. Work that never came to the second computer was named as
+ * only there once a third took over, and the first computer, taking the first
+ * mate back, no longer opened its tasks in the folders that still held them.
+ */
+it("after a second takeover the work is still named where it is, and the first computer goes on in its own folders", async () => {
+  const { old, commits } = partlyPushed();
+  const never = join(old.userData, "worktrees", "task-2");
+  sh(old.project, "worktree", "add", "-q", "-b", "inf/never-pushed", never, "main");
+  sh(never, "commit", "-q", "--allow-empty", "-m", "feat: draw the header");
+  writeFileSync(join(never, "draft.txt"), "never committed\n");
+  const before = openDatabase(old.userData);
+  const key = seedTask(new TaskService({ db: before }), {
+    id: "task-2",
+    title: "Fix the header",
+    status: "idle",
+    repoDir: old.project,
+    worktreeDir: never,
+    branch: "inf/never-pushed",
+  }).key;
+  before.close();
+  const onlyThere =
+    `Some work is only on MacBook Pro: ${old.key} "Fix the footer" (2 unpushed commits) ` +
+    `and ${key} "Fix the header" (no pushed branch of it was found).`;
+
+  const second = destination();
+  expect((await takesOver(old, second))?.text).toContain(onlyThere);
+  const there = openDatabase(second.homeData);
+  const project = new TaskService({ db: there }).get("task-1")?.repoDir as string;
+  // What it would say was only in its folders, had it come back to a third.
+  const neverSent = neverSentLines(there, Date.now());
+  there.close();
+  expect(neverSent).toEqual([]);
+
+  const from = { ...old, userData: second.homeData, homeDir: second.homeDir, project };
+  const third = destination();
+  // The first computer's folders are no more on this one's disk than its record is.
+  renameSync(old.userData, `${old.userData}-away`);
+  const atThird = await takesOver(from, third, undefined, "Mac mini");
+  renameSync(`${old.userData}-away`, old.userData);
+  expect(atThird?.text).toContain(onlyThere);
+  expect(atThird?.text).not.toContain("only on Mac mini");
+  const landed = openDatabase(third.homeData);
+  const told = new TaskService({ db: landed }).timeline("task-2").at(-1)?.text;
+  landed.close();
+  expect(told).toContain(`Its work is on MacBook Pro, in ${never}.`);
+
+  const again = destination(undefined, undefined, undefined, undefined, undefined, undefined, old);
+  const atFirst = await takesOver(from, again, undefined, "Mac mini");
+  expect(atFirst?.state).toBe("started");
+  expect(atFirst?.text).not.toContain("Some work is only on");
+  const home = openDatabase(old.userData);
+  const records = new TaskService({ db: home });
+  const [footer, header] = [records.get("task-1"), records.get("task-2")];
+  const clicks = [footer, header].map((record) => record && branchGone(record));
+  home.close();
+  expect(footer?.worktreeDir).toBe(join(old.userData, "worktrees", "task-1"));
+  expect(sh(footer?.worktreeDir as string, "rev-parse", "HEAD")).toBe(commits[1]);
+  expect(header?.worktreeDir).toBe(never);
+  expect(readFileSync(join(never, "draft.txt"), "utf8")).toBe("never committed\n");
+  // The project was cloned again apart from its older folder, which has their branches: a local Merge keeps its card.
+  expect(footer?.repoDir).toBe(join(old.userData, "fleet", "website"));
+  expect(clicks).toEqual([true, true]);
+});

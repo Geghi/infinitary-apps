@@ -2,6 +2,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { setCurrentLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
+import { wordSaid } from "@shared/i18n/said";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   endTurn,
@@ -13,6 +14,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
+import { savedSaid } from "../tasks/taskFeed";
 
 /**
  * Intent: #2613. After a takeover that could not bring a started task's
@@ -101,6 +103,40 @@ describe("a started task whose folder is gone from the first mate's computer", (
 
     expect(answered).toContain('"Count presses" cannot go on: its folder is missing');
     expect(h.sessions.open).not.toHaveBeenCalled();
+  });
+
+  // Both notes on a new conversation that could not open put the refusal there in English.
+  it("says why a new conversation could not open in the person's language, and tells the first mate in English", async () => {
+    const crewmate = fakeCrewmate();
+    const h = setup(crewmate);
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Count presses",
+      intent: intentOf("make the meter count every press"),
+    });
+    await tick();
+    rmSync(h.tasks.get(taskId)?.worktreeDir as string, { recursive: true });
+    setCurrentLanguage("de");
+
+    // Its turn meets the model's context limit.
+    const error = "This request exceeds the context window.";
+    crewmate.emit({ type: "turn_failed", taskId, error, contextOverflow: true });
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.finishPrompt();
+    await tick();
+    // Its conversation is full, so the first mate restarts it.
+    const full = h.tasks.get(taskId)?.sessionFile as string;
+    h.tasks.turns.recordTurnFailure(taskId, error, undefined, undefined, undefined, full);
+    const answer = await h.supervisor.turns.unstick(taskId, "restart");
+
+    expect(answer.text).toContain("cannot go on: its folder is missing");
+    const notes = h.tasks.timeline(taskId).flatMap((event) => {
+      const fact = savedSaid(event.data?.said);
+      return fact?.m === "recordNoteCrewNewConversationFailed" ? [wordSaid(fact)] : [];
+    });
+    expect(notes).toEqual([
+      expect.stringContaining("kann nicht weitergehen: Der Ordner fehlt"),
+      expect.stringContaining("kann nicht weitergehen: Der Ordner fehlt"),
+    ]);
   });
 
   it("puts guidance already on its lane on its timeline, and no later look tries it again", async () => {

@@ -1051,6 +1051,7 @@
     "plural": "count",
     "other": "{count} 個或更多未推送的提交"
   },
+  "recordTakeoverKept": "從 {computer} 接手後，在任務自己的資料夾中找到了工作副本，記錄中的提交都在。",
   "recordTakeoverLeft": "這項任務沒有工作副本轉移過來，所以無法繼續：{why}。它的工作在 {computer} 的 {folder} 中。",
   "recordTakeoverLeftCommits": "這項任務沒有工作副本轉移過來，所以無法繼續：{why}。它的工作在 {computer} 的 {folder} 中，其中有 {commits}。",
   "recordTakeoverPartly": "已用推送過的內容（{head}）重新建立工作副本。只在 {computer} 的 {folder} 中：{commits}。",

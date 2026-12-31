@@ -16,7 +16,9 @@ import { writePrivate } from "../devices/identity";
 import type { ReturningIdentity } from "../devices/pairing";
 import type { HomeHandOver } from "../homeMove/outgoing";
 import { MOVED_AWAY_DIR } from "../homeMove/record";
+import { lastTakeover, workStillOn } from "../homeMove/startedWork";
 import type { AppDatabase } from "../storage/db";
+import { TaskEventStore } from "../storage/taskEventStore";
 import { TaskStore } from "../storage/taskRecords";
 
 /** What a home's welcome said, heard at one copy's addresses. */
@@ -314,17 +316,21 @@ export class StepDownWatch {
 /**
  * The started tasks whose work a copy of the record never holds: commits
  * last read here as unpushed, or a folder with no pushed version on record,
- * each with where it is on this computer. Newest first.
+ * each with where it is on this computer. Newest first. Work an earlier
+ * takeover left on another computer never came here.
  */
 function workOnlyHere(db: AppDatabase): SteppedDown["lines"] {
   const store = new TaskStore(db);
+  const events = new TaskEventStore(db);
   return store
     .getMany(store.liveOrClosedSinceIds(Number.POSITIVE_INFINITY))
     .flatMap((record) => {
       const folder = record.worktreeDir;
       if (record.kind !== "work" || record.status !== "active" || record.deviceId) return [];
       if (!record.branch || !folder || record.workspaceState !== "present") return [];
-      const count = record.delivery?.unpushed?.commits.length ?? 0;
+      const unpushed = record.delivery?.unpushed?.commits ?? [];
+      if (workStillOn(lastTakeover(events, record.id), unpushed)) return [];
+      const count = unpushed.length;
       if (!count && (record.delivery?.headSha || record.shape?.kind === "review")) return [];
       const text = !count
         ? m.settingsSteppedDownNoPush({ folder })

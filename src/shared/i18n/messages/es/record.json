@@ -1137,6 +1137,7 @@
     "many": "{count} o más commits sin insertar",
     "other": "{count} o más commits sin insertar"
   },
+  "recordTakeoverKept": "Copia de trabajo encontrada en su propia carpeta, con todos los commits registrados, tras tomar el relevo de {computer}.",
   "recordTakeoverLeft": "No llegó ninguna copia de trabajo de esta tarea, así que no puede continuar: {why}. Su trabajo está en {computer}, en {folder}.",
   "recordTakeoverLeftCommits": "No llegó ninguna copia de trabajo de esta tarea, así que no puede continuar: {why}. Su trabajo está en {computer}, en {folder}, con {commits}.",
   "recordTakeoverPartly": "Copia de trabajo creada de nuevo a partir de lo insertado ({head}). Solo en {computer}, en {folder}: {commits}.",

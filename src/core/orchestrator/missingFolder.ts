@@ -54,7 +54,9 @@ const named = (record: Pick<TaskRecord, "id" | "key" | "title">) =>
  * it. A project folder without git holds no branch, as a takeover leaves a
  * project that had no remote; one that is missing has its own repair. A
  * project whose branches git keeps another way than files is left to the
- * merge itself, which refuses in the same words.
+ * merge itself, which refuses in the same words. A folder that stood here
+ * through a takeover holds its branch in the project it was made from, not
+ * in the one cloned beside it.
  */
 export function branchGone(
   record: Pick<TaskRecord, "deviceId" | "worktreeDir" | "repoDir" | "branch">,
@@ -62,8 +64,9 @@ export function branchGone(
   const { branch, repoDir, worktreeDir } = record;
   if (record.deviceId || !branch || !repoDir) return false;
   const git = join(repoDir, ".git");
-  const holds = [worktreeDir, join(git, "reftable"), join(git, "refs", "heads", branch)];
-  if (holds.some((path) => path && isThere(path))) return false;
+  if (standsIn(worktreeDir, git)) return false;
+  const holds = [join(git, "reftable"), join(git, "refs", "heads", branch)];
+  if (holds.some(isThere)) return false;
   if (!isThere(git)) return isThere(repoDir);
   if (!isThere(join(git, "HEAD"))) return false;
   try {
@@ -72,5 +75,21 @@ export function branchGone(
       .some((line) => line.endsWith(` refs/heads/${branch}`));
   } catch (caught) {
     return (caught as NodeJS.ErrnoException).code === "ENOENT";
+  }
+}
+
+/**
+ * Whether the working copy at `dir` keeps its branch in the project's own
+ * `git`, which lists each worktree by the name its link ends in.
+ */
+function standsIn(dir: string, git: string): boolean {
+  if (!dir || !isThere(dir)) return false;
+  try {
+    const link = readFileSync(join(dir, ".git"), "utf8");
+    const name = /^gitdir: .*[\\/]worktrees[\\/]([^\\/\r\n]+)/m.exec(link)?.[1];
+    return !name || isThere(join(git, "worktrees", name));
+  } catch {
+    // A clone of its own, or a link nothing answers: the merge itself reads those.
+    return true;
   }
 }

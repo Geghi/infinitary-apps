@@ -3,6 +3,7 @@ import { formatDurationShort } from "@shared/durationWords";
 import type { FmEvent } from "@shared/events";
 import { reportSummary } from "@shared/feed";
 import { englishOf, type SaidPart, said, saidLine, saidPart } from "@shared/i18n/said";
+import { failureSaid } from "@shared/i18n/saidError";
 import { cutText } from "@shared/textCut";
 import { interruptedJobNote } from "../bootRecovery";
 import { OrderTooLongError } from "../connection/orderFrame";
@@ -825,11 +826,7 @@ export class CrewWatch {
         this.core.restarts.recordRestartOutcome(taskId, "waiting", caught.message);
         return;
       }
-      this.core.restarts.recordRestartOutcome(
-        taskId,
-        "stopped",
-        caught instanceof Error ? caught.message : String(caught),
-      );
+      this.core.restarts.recordRestartOutcome(taskId, "stopped", failureSaid(caught));
       this.core.options.inbox.release(ids);
     }
   }

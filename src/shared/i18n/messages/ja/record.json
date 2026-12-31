@@ -1051,6 +1051,7 @@
     "plural": "count",
     "other": "プッシュされていないコミット {count} 件以上"
   },
+  "recordTakeoverKept": "{computer} からの引き継ぎ後、このタスク自身のフォルダに、記録にあるすべてのコミットを含む作業コピーが見つかりました。",
   "recordTakeoverLeft": "このタスクの作業コピーは引き継がれなかったため、続けられません：{why}。作業内容は {computer} の {folder} にあります。",
   "recordTakeoverLeftCommits": "このタスクの作業コピーは引き継がれなかったため、続けられません：{why}。作業内容は {computer} の {folder} にあり、{commits}を含みます。",
   "recordTakeoverPartly": "プッシュ済みの内容（{head}）から作業コピーを作り直しました。{computer} の {folder} にだけあるもの：{commits}。",

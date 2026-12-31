@@ -573,8 +573,8 @@ export class TakeOverHere {
 
 /**
  * The takeover's answer with what it could not bring back: the projects that
- * start empty, then each task by name, as many as the answer has room for
- * and how many more.
+ * start empty, then each computer's tasks by name, as many as the answer has
+ * room for and how many more.
  */
 export function withLeft(text: string, left: WorkLeft | undefined): string {
   if (!left) return text;
@@ -588,13 +588,20 @@ export function withLeft(text: string, left: WorkLeft | undefined): string {
   const begun = left.projects.length
     ? `${text} ${m.settingsTakeOverNotCloned({ projects: listed(left.projects, 3) })}`
     : text;
-  const named = left.tasks.map(
-    ({ task, why }) => `${task} (${why.map((each) => wordSaid(each) ?? "").join(", ")})`,
-  );
+  const named = new Map<string, string[]>();
+  for (const { task, computer, why } of left.tasks)
+    named.set(computer, [
+      ...(named.get(computer) ?? []),
+      `${task} (${why.map((each) => wordSaid(each) ?? "").join(", ")})`,
+    ]);
   const whole = (shown: number) =>
-    `${begun} ${m.settingsTakeOverLeft({ computer: left.computer, tasks: listed(named, shown) })}`;
-  if (!named.length) return begun;
-  let shown = named.length;
+    [
+      begun,
+      ...[...named].map(([computer, tasks]) =>
+        m.settingsTakeOverLeft({ computer, tasks: listed(tasks, shown) }),
+      ),
+    ].join(" ");
+  let shown = Math.max(1, ...[...named.values()].map((tasks) => tasks.length));
   const fits = (text: string) => takeOverAnswerSchema.shape.text.safeParse(text).success;
   while (shown > 1 && !fits(whole(shown))) shown--;
   return whole(shown);

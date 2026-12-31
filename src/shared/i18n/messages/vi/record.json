@@ -1051,6 +1051,7 @@
     "plural": "count",
     "other": "{count} commit trở lên chưa được đẩy lên"
   },
+  "recordTakeoverKept": "Đã tìm thấy bản sao làm việc trong thư mục riêng của tác vụ, có đủ mọi commit đã ghi nhận, sau khi tiếp quản từ {computer}.",
   "recordTakeoverLeft": "Không có bản sao làm việc nào của tác vụ này được chuyển sang, nên nó không thể tiếp tục: {why}. Phần việc của nó nằm trên {computer}, trong {folder}.",
   "recordTakeoverLeftCommits": "Không có bản sao làm việc nào của tác vụ này được chuyển sang, nên nó không thể tiếp tục: {why}. Phần việc của nó nằm trên {computer}, trong {folder}, với {commits}.",
   "recordTakeoverPartly": "Đã tạo lại bản sao làm việc từ phần đã đẩy lên ({head}). Chỉ có trên {computer}, trong {folder}: {commits}.",

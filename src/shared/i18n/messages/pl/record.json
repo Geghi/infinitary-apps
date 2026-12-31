@@ -1180,6 +1180,7 @@
     "many": "{count} lub więcej niewypchniętych commitów",
     "other": "{count} lub więcej niewypchniętych commitów"
   },
+  "recordTakeoverKept": "Po przejęciu roli od komputera {computer} znaleziono kopię roboczą w jej własnym folderze, ze wszystkimi zapisanymi commitami.",
   "recordTakeoverLeft": "Kopia robocza tego zadania nie została przeniesiona, więc nie można go kontynuować: {why}. Jego praca jest na komputerze {computer}, w {folder}.",
   "recordTakeoverLeftCommits": "Kopia robocza tego zadania nie została przeniesiona, więc nie można go kontynuować: {why}. Jego praca jest na komputerze {computer}, w {folder}. W tym: {commits}.",
   "recordTakeoverPartly": "Odtworzono kopię roboczą z tego, co wypchnięto ({head}). Tylko na komputerze {computer}, w {folder}: {commits}.",

@@ -1266,6 +1266,7 @@
     "many": "{count} إيداعًا غير مدفوع أو أكثر",
     "other": "{count} إيداع غير مدفوع أو أكثر"
   },
+  "recordTakeoverKept": "عُثر على نسخة العمل في مجلدها الخاص، وفيها كل الإيداعات المسجّلة، بعد التولّي من {computer}.",
   "recordTakeoverLeft": "لم تصل نسخة عمل لهذه المهمة، لذا لا يمكنها الاستمرار: {why}. عملها على {computer}، في {folder}.",
   "recordTakeoverLeftCommits": "لم تصل نسخة عمل لهذه المهمة، لذا لا يمكنها الاستمرار: {why}. عملها على {computer}، في {folder}، ومعه {commits}.",
   "recordTakeoverPartly": "أُنشئت نسخة العمل من جديد مما دُفع ({head}). الموجود على {computer} وحده، في {folder}: {commits}.",

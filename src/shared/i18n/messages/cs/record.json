@@ -1180,6 +1180,7 @@
     "many": "{count} nebo více nepushnutých commitů",
     "other": "{count} nebo více nepushnutých commitů"
   },
+  "recordTakeoverKept": "Po převzetí z počítače {computer} byla pracovní kopie nalezena ve vlastní složce úkolu se všemi zaznamenanými commity.",
   "recordTakeoverLeft": "Pro tento úkol se nepřenesla žádná pracovní kopie, takže nemůže pokračovat: {why}. Jeho práce je na počítači {computer}, ve složce {folder}.",
   "recordTakeoverLeftCommits": "Pro tento úkol se nepřenesla žádná pracovní kopie, takže nemůže pokračovat: {why}. Jeho práce je na počítači {computer}, ve složce {folder}. Je tam i toto: {commits}.",
   "recordTakeoverPartly": "Pracovní kopie byla znovu vytvořena z toho, co bylo pushnuto ({head}). Jen na počítači {computer}, ve složce {folder}: {commits}.",

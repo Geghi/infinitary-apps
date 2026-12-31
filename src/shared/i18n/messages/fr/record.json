@@ -1137,6 +1137,7 @@
     "many": "{count} de commits non poussés ou plus",
     "other": "{count} commits non poussés ou plus"
   },
+  "recordTakeoverKept": "Copie de travail retrouvée dans son propre dossier, avec tous les commits enregistrés, après la reprise du relais de {computer}.",
   "recordTakeoverLeft": "Aucune copie de travail n’est arrivée pour cette tâche, elle ne peut donc pas continuer : {why}. Son travail est sur {computer}, dans {folder}.",
   "recordTakeoverLeftCommits": "Aucune copie de travail n’est arrivée pour cette tâche, elle ne peut donc pas continuer : {why}. Son travail est sur {computer}, dans {folder}, avec {commits}.",
   "recordTakeoverPartly": "Copie de travail recréée à partir de ce qui a été poussé ({head}). Uniquement sur {computer}, dans {folder} : {commits}.",

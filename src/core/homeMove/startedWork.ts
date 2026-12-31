@@ -9,6 +9,7 @@ import { pathRulesOf } from "../folderMove/pathRules";
 import { appPathsFor } from "../paths";
 import { openDatabase } from "../storage/db";
 import { InboxStore } from "../storage/inboxStore";
+import type { TaskEventStore } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskWriter } from "../tasks/taskWriter";
 import { isAncestor, resolveCommit } from "../workspace/changeReading";
@@ -21,19 +22,20 @@ import { pushedTipOf } from "../workspace/taskBranches";
  * The work a takeover brings back (docs/devices.md, "What the takeover
  * brings back"): the record crossed in the copy, and no working copy did, so
  * each task the old home itself ran gets its pushed branch and its folder
- * again from where its project lives. What was never pushed is only on the
- * old home, and is named on the task and in the takeover's answer.
+ * again from where its project lives, or goes on in the folder it left here
+ * when that still holds its work. What was never pushed is only on the
+ * computer that made it, and is named on the task and in the takeover's answer.
  */
 
 const REF = "refs/infinitary/brought-back/";
 /** Read by git as `git clone` is: a large project's branch may take as long. */
 const FETCH_TIMEOUT_MS = 30 * 60_000;
 
-/** What stayed on the old home: each task by name, with why, and the projects that start empty here. */
+/** What stayed behind: each task by name, with why and which computer has it, and the projects that start empty here. */
 export const workLeftSchema = z.object({
-  /** The old home, as it is named. */
-  computer: z.string(),
-  tasks: z.array(z.object({ task: z.string(), why: z.array(saidPartSchema).min(1) })),
+  tasks: z.array(
+    z.object({ task: z.string(), computer: z.string(), why: z.array(saidPartSchema).min(1) }),
+  ),
   projects: z.array(z.string()),
 });
 export type WorkLeft = z.infer<typeof workLeftSchema>;
@@ -52,12 +54,42 @@ export type BringBackInput = {
 };
 
 type Remotes = HomeMoveManifestHead["projects"][number]["remotes"];
-type Back = { head: string; dir: string };
+type Back = { head: string; dir: string; kept?: true };
+
+/** What a takeover did with a started task, on its timeline for a later one: the computer and folder that have what it left behind. */
+const takeoverSchema = z.object({
+  back: z.boolean(),
+  computer: z.string(),
+  folder: z.string(),
+  commits: z.array(z.string()),
+});
+type Takeover = z.infer<typeof takeoverSchema>;
+
+export function lastTakeover(events: TaskEventStore, taskId: string): Takeover | undefined {
+  return takeoverSchema.safeParse(
+    events.latestWithObject(taskId, "note", "takeover")?.data?.takeover,
+  ).data;
+}
+
+/**
+ * The earlier takeover's note while the work it left behind is still only
+ * where it says: `commits`, the ones missing now, were missing then, or the
+ * task had no folder on the computer that took over then. Undefined for work
+ * that computer's own folder holds.
+ */
+export function workStillOn(
+  before: Takeover | undefined,
+  commits: readonly string[],
+): Takeover | undefined {
+  if (!before?.back) return before;
+  return commits.length && commits.every((commit) => before.commits.includes(commit))
+    ? before
+    : undefined;
+}
 
 export async function bringBackStartedWork(input: BringBackInput): Promise<WorkLeft> {
   const { homeData, manifest, log } = input;
   const left: WorkLeft = {
-    computer: manifest.name,
     tasks: [],
     projects: input.projects
       .filter((project) => !project.cloned && project.remotes.length)
@@ -88,53 +120,63 @@ export async function bringBackStartedWork(input: BringBackInput): Promise<WorkL
       const record = writer.store.get(id);
       if (!record || !startedOnOldHome(record)) continue;
       const project = input.projects.find((each) => each.path === record.repoDir);
-      let back: Back | undefined;
+      const before = lastTakeover(writer.events, id);
       let why = saidPart("recordTakeoverWhyNotFound");
+      let head: string | undefined;
       if (project && !project.cloned && project.remotes.length)
         why = saidPart("recordTakeoverWhyNotCloned", { project: project.name });
       else if (project?.cloned)
         try {
-          const head = await pushedHead(record, project, heads.of, input.copying);
-          if (head) {
-            const dir = await freeDir(homeData, record);
-            input.made(dir);
-            if (record.runsIn) contained.add(id);
-            await workspace.createTaskWorktree(
-              id,
-              project.path,
-              { headSha: head, copy: dir },
-              preparedPublicationRemote(record),
-              { moving: record.branch },
-            );
-            back = { head, dir };
-          } else if (heads.unread(project.path)) why = saidPart("recordTakeoverWhyNotRead");
+          head = await pushedHead(record, project, heads.of, input.copying);
+          if (!head && heads.unread(project.path)) why = saidPart("recordTakeoverWhyNotRead");
+        } catch (caught) {
+          // i18n-exempt: a line of the work log, never shown
+          log(`could not read the pushed branch of ${id}: ${String(caught)}`);
+          why = saidPart("recordTakeoverWhyFailed");
+        }
+      let back: Back | undefined = await folderHolding(record, before, head);
+      if (!back && project && head)
+        try {
+          const dir = await freeDir(homeData, record);
+          input.made(dir);
+          if (record.runsIn) contained.add(id);
+          await workspace.createTaskWorktree(
+            id,
+            project.path,
+            { headSha: head, copy: dir },
+            preparedPublicationRemote(record),
+            { moving: record.branch },
+          );
+          back = { head, dir };
         } catch (caught) {
           // i18n-exempt: a line of the work log, never shown
           log(`could not bring back the working copy of ${id}: ${String(caught)}`);
           why = saidPart("recordTakeoverWhyFailed");
-        } finally {
-          await git(project.path, ["update-ref", "-d", `${REF}${id}`]).catch(() => "");
         }
-      const folder = folderThere(record, homeData, manifest);
-      const missing = back
+      if (project) await git(project.path, ["update-ref", "-d", `${REF}${id}`]).catch(() => "");
+      const lost = back
         ? await missingFrom(back.dir, back.head, record)
-        : (record.delivery?.unpushed?.commits.length ?? 0);
+        : (record.delivery?.unpushed?.commits ?? []);
+      const missing = lost.length;
+      const earlier = back?.kept ? undefined : workStillOn(before, lost);
+      const { computer, folder } = earlier ?? {
+        computer: manifest.name,
+        folder: folderThere(record, homeData, manifest),
+      };
       const commits = commitsPart(missing);
       const at = writer.now();
       const line = !back
         ? missing
-          ? said("recordTakeoverLeftCommits", { why, commits, computer: manifest.name, folder })
-          : said("recordTakeoverLeft", { why, computer: manifest.name, folder })
+          ? said("recordTakeoverLeftCommits", { why, commits, computer, folder })
+          : said("recordTakeoverLeft", { why, computer, folder })
         : missing
-          ? said("recordTakeoverPartly", {
-              commits,
-              computer: manifest.name,
-              folder,
-              head: back.head.slice(0, 7),
-            })
-          : said("recordTakeoverBack", { computer: manifest.name, head: back.head.slice(0, 7) });
+          ? said("recordTakeoverPartly", { commits, computer, folder, head: back.head.slice(0, 7) })
+          : back.kept
+            ? said("recordTakeoverKept", { computer: manifest.name })
+            : said("recordTakeoverBack", { computer: manifest.name, head: back.head.slice(0, 7) });
       // Never the path of a folder an earlier stay left: its files would open as the task's own.
       const dir = back?.dir ?? (await freeDir(homeData, record));
+      const takeover: Takeover = { back: Boolean(back), computer, folder, commits: lost };
       writer.write(() => {
         writer.patch(id, {
           worktreeDir: dir,
@@ -148,7 +190,7 @@ export async function bringBackStartedWork(input: BringBackInput): Promise<WorkL
           actor: "host",
           kind: "note",
           text: words.text,
-          data: { news: !back || missing > 0, said: words.said },
+          data: { news: !back || missing > 0, said: words.said, takeover },
           feed: !back || missing > 0,
         });
       })();
@@ -157,15 +199,18 @@ export async function bringBackStartedWork(input: BringBackInput): Promise<WorkL
           facts: {
             kind: "work-brought-back",
             computer: manifest.name,
-            folder,
+            folder: back.kept ? back.dir : folder,
             head: back.head,
             missing,
+            ...(back.kept ? { kept: true as const } : {}),
+            ...(earlier ? { holder: computer } : {}),
           },
           once: `work-brought-back:${input.move}`,
         });
       if (!back || missing)
         left.tasks.push({
           task: `${record.key || record.id} "${record.title.slice(0, 80)}"`,
+          computer,
           why: [...(back ? [] : [why]), ...(missing ? [commits] : [])],
         });
     }
@@ -253,13 +298,44 @@ function headsAt(log: (line: string) => void) {
   return { of, unread: (repo: string) => unread.has(repo) };
 }
 
+/** Whether the commit `head` of the repository at `dir` holds `commit`. */
+const holds = async (dir: string, commit: string, head: string) =>
+  Boolean(await resolveCommit(dir, commit)) && (await isAncestor(dir, commit, head));
+
 /** The commits last read as unpushed there that `head` does not hold here. */
-async function missingFrom(dir: string, head: string, record: TaskRecord): Promise<number> {
-  let missing = 0;
-  if (record.shape?.kind === "review") return 0;
+async function missingFrom(dir: string, head: string, record: TaskRecord): Promise<string[]> {
+  if (record.shape?.kind === "review") return [];
+  const missing: string[] = [];
   for (const commit of record.delivery?.unpushed?.commits ?? [])
-    if (!(await resolveCommit(dir, commit)) || !(await isAncestor(dir, commit, head))) missing += 1;
+    if (!(await holds(dir, commit, head))) missing.push(commit);
   return missing;
+}
+
+/**
+ * The task's own folder where it still stands, as on the computer that ran
+ * it before another took over: a checkout on the task's branch that holds
+ * the pushed version, `head` or else the one on record, and every commit
+ * last read there. It is taken as it is, edits never committed included. A
+ * folder without one of them is an earlier stay's.
+ */
+async function folderHolding(
+  record: TaskRecord,
+  before: Takeover | undefined,
+  head: string | undefined,
+): Promise<Back | undefined> {
+  const { checkTarget, headSha, localTip, unpushed } = record.delivery ?? {};
+  // While the checks follow another change, `headSha` is that change's version.
+  const pushed = head ?? (checkTarget ? undefined : headSha);
+  const known = [pushed, localTip?.head, ...(unpushed?.commits ?? [])].filter((each) => !!each);
+  for (const dir of new Set([record.worktreeDir, before?.folder])) {
+    if (!dir || !(await isThere(join(dir, ".git")))) continue;
+    const on = await git(dir, ["symbolic-ref", "--short", "HEAD"]).catch(() => "");
+    const tip = on === record.branch && (await resolveCommit(dir, "HEAD"));
+    if (!tip) continue;
+    const held = await Promise.all(known.map((commit) => holds(dir, commit as string, tip)));
+    if (held.every(Boolean)) return { head: tip, dir, kept: true };
+  }
+  return undefined;
 }
 
 const isThere = (path: string) =>
@@ -282,11 +358,10 @@ async function freeDir(homeData: string, record: TaskRecord): Promise<string> {
 
 /** The task's folder as the old home names it. */
 function folderThere(record: TaskRecord, homeData: string, manifest: HomeMoveManifestHead): string {
-  if (!record.worktreeDir.startsWith(`${homeData}${sep}`)) return record.worktreeDir;
+  const dir = record.worktreeDir;
+  if (!dir.startsWith(`${homeData}${sep}`)) return dir;
   const rules = pathRulesOf(manifest.from.userData);
-  return [manifest.from.userData, ...record.worktreeDir.slice(homeData.length + 1).split(sep)].join(
-    rules.sep,
-  );
+  return [manifest.from.userData, ...dir.slice(homeData.length + 1).split(sep)].join(rules.sep);
 }
 
 function commitsPart(count: number) {
