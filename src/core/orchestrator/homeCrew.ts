@@ -40,6 +40,7 @@ import { accountLimits } from "../placed/accountLimits";
 import type { AutomaticPlacement } from "../placed/automaticPlacement";
 import { accountKeyOn, accountOnKey } from "../placed/placedAccounts";
 import type { PlacedSessions } from "../placed/placedSessions";
+import { hostPlatform } from "../platform";
 import { captainWords } from "../policy/actionGateService";
 import { taskPolicy } from "../policy/computerPolicies";
 import type { ProgramQuestions } from "../program/programQuestions";
@@ -222,7 +223,10 @@ export function startHomeCrew({
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
   reachOf: HomeDevices["reachOf"];
-  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns">;
+  homeDevices: Pick<
+    HomeDevices,
+    "pairing" | "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns"
+  >;
   crewBinder: SessionBinder;
   vault: AccountVault;
   classifier: DecisionKindClassifier;
@@ -728,6 +732,11 @@ export function startHomeCrew({
             // Read at each conversation's start (docs/heavy-runs.md, "When the scheduler is off").
             scheduled: (machine: string) =>
               loadScheduler.isOn(machine === LOCAL_MACHINE_ID ? null : machine),
+            onWindows: (machine: string) =>
+              machine === LOCAL_MACHINE_ID
+                ? hostPlatform() === "win32"
+                : homeDevices.pairing.list().find((device) => device.id === machine)?.system ===
+                  "windows",
           },
         }
       : {}),

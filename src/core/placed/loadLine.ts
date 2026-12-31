@@ -15,7 +15,6 @@ import {
   runsNoCommand,
 } from "@shared/load";
 import {
-  memoryHeld,
   RESOURCE_MAX_AGE_MS,
   RESOURCE_REFRESH_MS,
   type ResourceObservation,
@@ -77,6 +76,7 @@ import {
 import { LoadSaves } from "./loadSaves";
 import { LoadStoreFailure, messageOf, refusalOf, STOP_WORDS, stopCauseOf } from "./loadStopped";
 import { awaitsLinux, memoryUsedBytes } from "./memoryUsed";
+import { memoryAsDeclared } from "./overAsk";
 import { type ProcessReading, readProcesses } from "./processResources";
 import { processRoots } from "./processRoots";
 import { emptyCapacity, pressureBlocksAdmission, resourceCapacity } from "./resourceCapacity";
@@ -140,9 +140,11 @@ export type LoadJournalEntry = {
   peakBytes?: number;
   /** The peak counts graphics and compressed memory (`LoadEndedRun.peakFootprint`). */
   peakFootprint?: true;
+  /** The peak is committed memory (`LoadEndedRun.peakCommitted`). */
+  peakCommitted?: true;
   /** How many readings measured the running hold; 0 when the run ended before the first. */
   readings?: number;
-  /** The app restarted while the hold ran, so its peak and readings count only readings since. */
+  /** The app restarted while the hold ran, so its readings, and a peak taken from them, count only since. */
   countedSinceRestart?: true;
   why?: string;
 };
@@ -218,7 +220,7 @@ export class LoadLine {
   private cpuEnd = -Infinity;
   private cpuSequence = -Infinity;
   private readonly retiredEpochs = new Set<string>();
-  /** Each held group's memory in the newest reading; the room arithmetic takes its resident part alone. */
+  /** Each held group's memory in the newest reading: resident against free memory, committed against the ceiling. */
   private measuredMemory = new Map<string, MemorySize>();
   /** Whether the newest sampled reading came with a process table to measure groups by. */
   private memoryMeasured = false;
@@ -270,8 +272,8 @@ export class LoadLine {
    */
   private readonly startTold = new Map<string, number>();
   /**
-   * Holds saved running when this line started: their peak and readings count only
-   * this lifetime's readings, and a Windows one's program was born after its admission.
+   * Holds saved running when this line started: their readings, and a peak taken
+   * from them, count only this lifetime, and a Windows one's program was born after its admission.
    */
   private readonly restoredRunning = new Set<string>();
   /** When this host lifetime admitted each running hold that is not yet granted. */
@@ -464,6 +466,7 @@ export class LoadLine {
       cancelling: this.cancelling,
       left: this.left,
       peaks: this.peaks,
+      jobPeak: (held) => this.jobs()?.peakBytes?.(held.pid, held.started),
       verified: this.verified,
       leftRuns: () => this.leftRuns,
     });
@@ -697,9 +700,10 @@ export class LoadLine {
           const size = this.measuredMemory.get(held.id);
           if (held.state !== "running" || this.uncollected.has(held.id) || size === undefined)
             continue;
-          const bytes = memoryHeld(size);
+          const bytes = memoryAsDeclared(size);
           const peak: RunPeak = this.peaks.get(held.id) ?? { bytes: 0, readings: 0, reads: [] };
-          if (size.heldBytes !== undefined) peak.footprint = true;
+          if (size.committedBytes !== undefined) peak.committed = true;
+          else if (size.heldBytes !== undefined) peak.footprint = true;
           peak.bytes = Math.max(peak.bytes, bytes);
           peak.readings++;
           addReading(peak.reads, bytes);
@@ -1112,7 +1116,8 @@ export class LoadLine {
     const remaining = off ? null : this.capacity();
     const outside = this.outsideUsed();
     let running = 0;
-    // What the running runs hold together, each the larger of its declaration and its use.
+    // What the running runs hold of the crew's ceiling, each the larger of its declaration and
+    // its use: committed memory on Windows, whose ceiling refuses by it (#3556), else resident.
     let reserved = 0;
     if (remaining) {
       const unused = new Map<string, number>();
@@ -1120,7 +1125,12 @@ export class LoadLine {
         if (held.state !== "running") continue;
         // Its program has exited: what its surviving processes use is already in
         // the reading, so nothing more is reserved and it no longer counts as admitted.
-        if (this.exited.has(held.id)) continue;
+        // Windows' ceiling still holds what they committed, which that reading does not show.
+        const size = this.measuredMemory.get(held.id);
+        if (this.exited.has(held.id)) {
+          reserved += size?.committedBytes ?? 0;
+          continue;
+        }
         running++;
         // Aggregate idle already excludes all real use. Only starts not yet
         // covered by a complete post-verification interval retain a CPU charge.
@@ -1128,9 +1138,9 @@ export class LoadLine {
         // The memory reading already lacks a running group's resident memory: add
         // it back, then reserve the larger of declared and resident once (INF-2165).
         // An unmeasured group reserves its declaration with nothing added back.
-        const resident = this.measuredMemory.get(held.id)?.residentBytes ?? 0;
+        const resident = size?.residentBytes ?? 0;
         remaining.memoryBytes += resident - Math.max(held.demand.memoryBytes, resident);
-        reserved += Math.max(held.demand.memoryBytes, resident);
+        reserved += Math.max(held.demand.memoryBytes, size?.committedBytes ?? resident);
         unused.set(held.id, Math.max(0, held.demand.memoryBytes - resident));
       }
       // Memory a run uses outside its group, such as a model server's or GPU-only buffers,
@@ -1463,6 +1473,7 @@ export class LoadLine {
           readings: peak.readings ?? 0,
           ...(peak.peakBytes === undefined ? {} : { peakBytes: peak.peakBytes }),
           ...(peak.peakFootprint ? { peakFootprint: true } : {}),
+          ...(peak.peakCommitted ? { peakCommitted: true } : {}),
           ended: true,
           ...(this.cancelling.get(held.id) ? { cancelled: true as const } : {}),
           ...(held.caller ? { caller: held.caller } : {}),

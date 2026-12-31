@@ -1022,6 +1022,8 @@ export type CrewSupervisorOptions = {
      * reads the words on declaring a heavy run; absent reads on.
      */
     scheduled?: (machine: string) => boolean;
+    /** Whether that computer runs Windows, whose declared memory is committed memory; absent reads no. */
+    onWindows?: (machine: string) => boolean;
   };
   /** The accounts a task may run at in a cloud sandbox, on the first mate's own computer; absent, none does. */
   cloud?: Pick<

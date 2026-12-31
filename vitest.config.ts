@@ -181,6 +181,9 @@ const isolatedUnit = [
   "tests/classifier-clock.test.ts",
   "src/core/secrets/journalDeletion.test.ts",
   "src/core/axi/cli.test.ts",
+  // Reads as each system in turn by mocking ../platform, which a shared worker
+  // may already hold through another file's import.
+  "src/core/axi/loadCommands.test.ts",
   "src/core/axi/browserCommands.test.ts",
   "src/core/accounts/claudeAccounts.test.ts",
   // Each reads settings through the Claude SDK's own reader, and importing
