@@ -147,6 +147,9 @@ describe("a task's own clone", () => {
     await git(repo, ["config", "branch.main.merge", "refs/heads/main"]);
     await git(repo, ["config", "branch.main.description", "Pushed with the token n0te"]);
     await git(repo, ["config", `remote.${signedIn}.tagOpt`, "--no-tags"]);
+    // A password can hold a raw slash, which ends the address early for a URL reader.
+    const slashed = (secret: string) => `https://me:${secret}@forge.example/mirror/shop.git`;
+    await git(repo, ["config", "remote.mirror.url", slashed("m1rr0r/k3pt")]);
     const main = await git(repo, ["rev-parse", "main"]);
     await git(repo, ["update-ref", "refs/remotes/origin/main", main]);
     await git(repo, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"]);
@@ -157,7 +160,7 @@ describe("a task's own clone", () => {
       "aabbccdd",
       repo,
       { sha: main, ref: "main", fetch: "none" },
-      { origin: "https://me:t4sk@forge.example/team/shop.git" },
+      { origin: "https://me:t4sk@forge.example/team/shop.git", pushOrigin: slashed("pu5h/0ut") },
     );
     expect(await inside(cwd, "rev-parse", "--absolute-git-dir")).toBe(
       await inside(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"),
@@ -165,8 +168,12 @@ describe("a task's own clone", () => {
     const config = readFileSync(join(cwd, ".git", "config"), "utf8");
     expect(config).toContain("https://forge.example/team/shop.git");
     expect(config).toContain("ssh://me@forge.example/shop.git");
-    for (const kept of [repo, "t0ken", "s3@cret", "pr0xy", "f0rk", "n0te", "t4sk", other.branch])
+    const secrets = ["t0ken", "s3@cret", "pr0xy", "f0rk", "n0te", "t4sk", "m1rr0r", "k3pt"];
+    for (const kept of [repo, ...secrets, "pu5h", "0ut", other.branch])
       expect(config).not.toContain(kept);
+    expect(await inside(cwd, "config", "--get", "remote.mirror.url")).toBe(
+      "https://forge.example/mirror/shop.git",
+    );
     for (const key of ["branch.main.remote", "branch.main.pushRemote"])
       expect(await inside(cwd, "config", "--get", key)).toBe(address);
     expect(await inside(cwd, "config", "--get", "branch.main.merge")).toBe("refs/heads/main");

@@ -1,5 +1,6 @@
 import { copyFile, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import { withoutSignIn } from "@shared/forge";
 import { saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
 import { KeyedTurns } from "../keyedTurns";
@@ -10,7 +11,6 @@ import {
   keepCloneSettings,
   noteBroughtTip,
   ownGitDir,
-  withoutSignIn,
 } from "./cloneSettings";
 import { git, inheritWorktreeRemotes, taskRemoteName } from "./git";
 import {
