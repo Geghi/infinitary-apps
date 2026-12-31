@@ -492,7 +492,7 @@ The `native` kind sends the native job and the parallel journeys there ("Each Ma
 the swept batch and the alpha pass `macos-15` as both `mac_runner` and `native_runner`,
 so every one of their Mac lanes runs there but the thirteenth desktop group.
 An outside contributor's pull request reaches none of the project's Macs,
-so its run leaves the thirteenth desktop group out (`contributors.yml` passes `skip_project_mac_group: true`) and runs the other groups on GitHub's Macs:
+so its run leaves the thirteenth desktop group out (`contributors-mac.yml` passes `skip_project_mac_group: true`) and runs the other groups on GitHub's Macs:
 there those journeys can fail a change that touches nothing they measure,
 and the batch the merge click puts the change in runs that group on the project's Mac before anything reaches `main`.
 The journeys part of an alpha, with no native job, runs the whole parallel lanes in the parallel journeys job.
@@ -1729,7 +1729,15 @@ The cost is GitHub's per-minute bill for those jobs.
 
 `ios-release.yml`'s four Linux jobs, `resolve`, `preflight`, `availability` and `external`, name `ubuntu-24.04` for every dispatch, since each one checks or releases a phone build.
 A requested check and this project's own pull request keep `LINUX_RUNNER`: `hosted` is an input only a call takes, never a request's.
-An outside contributor's pull request runs on GitHub's machines whatever the variables say: `ci.yml`'s branch check and the docs site's check name `ubuntu-24.04` first for it, and `contributors.yml` calls `verify.yml` with `hosted: true` and every Mac runner input set to `macos-15`, `linux-startup.yml`, and `journeys.yml` and `windows.yml` with `hosted: true` (`docs/public-ci.md`, "Outside contributors").
+An outside contributor's pull request runs on GitHub's machines whatever the variables say:
+`ci.yml`'s branch check and the docs site's check name `ubuntu-24.04` first for it,
+and `contributors.yml` calls `verify.yml` with `hosted: true` and `part: linux`,
+`linux-startup.yml`,
+and `journeys.yml` and `windows.yml` with `hosted: true`,
+and `contributors-mac.yml` calls `verify.yml` with `part: mac` and every Mac runner input set to `macos-15`,
+and `journeys.yml` (both `hosted: true`;
+`docs/public-ci.md`,
+"Outside contributors").
 `tests/release-workflows-runners.test.ts` holds where each job starts with `LINUX_RUNNER` set and unset, publishing and in a dry run.
 
 ## Native phone checks
@@ -2226,22 +2234,44 @@ and `tests/push-proof.test.ts` that on a batch's version it adds only the typech
 
 A pull request from another person's copy of the project runs on GitHub's own machines only, never on the project's (the captain's choice on INF-5002; `docs/public-ci.md`, "Outside contributors").
 It runs the same branch check on hosted `ubuntu-24.04`, and the docs site's check when it touches the site.
-Before the captain's click nothing runs it on the project's own machines, so `contributors.yml` runs on it the tests the swept batch runs ("The swept batch"), on GitHub's machines (the captain's route on INF-3559); once approved it joins the swept batch (`docs/forge.md`, "An outside pull request in a batch").
-Its `sweep` job calls `verify.yml` with the batch's selection but one Mac group (below) and `hosted: true`: the code checks, every Linux test group and every Linux journey on hosted Ubuntu, and the three Mac lanes on hosted `macos-15`, which `mac_runner` and `native_runner` name ahead of `MAC_QUEUES` and `MAC_RUNNER`.
+Before the captain's click nothing runs it on the project's own machines,
+so `contributors.yml` and,
+once every other check passed (`docs/public-ci.md`,
+"Starting a reviewed version"),
+`contributors-mac.yml` run on it the tests the swept batch runs ("The swept batch"),
+on GitHub's machines (the captain's route on INF-3559);
+once approved it joins the swept batch (`docs/forge.md`,
+"An outside pull request in a batch").
+Each has a `sweep` job that calls `verify.yml` with `hosted: true`,
+and together they hold the batch's selection but one Mac group (below):
+`part: linux` is the code checks,
+every Linux test group and every Linux journey on hosted Ubuntu,
+and `part: mac` the three Mac lanes on hosted `macos-15`,
+which `mac_runner` and `native_runner` name ahead of `MAC_QUEUES` and `MAC_RUNNER`.
 The Mac lanes run every journey but the thirteenth desktop group's,
 the journeys GitHub's Mac runs too close to a fixed line (`PROJECT_MAC_JOURNEYS`),
 which `skip_project_mac_group` leaves to the batch ("E2E scheduling and launch diagnostics");
 `project_mac_runner` still names `macos-15`,
 so that group could not reach the project's Mac even if it ran.
-Its `startup` job runs the Linux startup fixtures, and the branch check runs the critical path and the release notes check.
+The `startup` job of `contributors.yml` runs the Linux startup fixtures, and the branch check runs the critical path and the release notes check.
 Its `paths` job reads the merge commit against its base parent for the journey files it edits and `scripts/windows-paths.ts`,
 and its `android-paths` job, which installs the phone generators' packages,
 does the Android reading.
-A contributor cannot request a run, so its `journeys` job requests for them what a task branch requests for its own edited journeys ("What a task branch requests"): `journeys.yml` with `hosted: true`, the edited files and the base parent, which runs each three rounds and then by itself on hosted Ubuntu, and once on hosted `macos-15` (`mac_once`).
+A contributor cannot request a run,
+so its `journeys` job requests for them what a task branch requests for its own edited journeys ("What a task branch requests"):
+`journeys.yml` with `hosted: true`,
+the edited files and the base parent,
+which runs each three rounds and then by itself on hosted Ubuntu,
+and in `contributors-mac.yml` once on hosted `macos-15` (`mac_once`).
 When the change reaches the Windows installer, `windows.yml` with `hosted: true` builds it on hosted `windows-2025` and skips the fresh Windows 11 check.
 When it changes what the Android check reads, as the swept batch's `android-paths` job reads it, its `android` job runs `android.yml` with every emulator journey, since a contributor cannot request one.
-It confirms failed test files as the batch does, but in the job that failed, as main's check confirms its Linux test groups ("Main's desktop release check"), since its run has no verdict job (the captain's pick on INF-11745, "Confirm failed tests on outside pull request checks, as our batch does").
-Its `sweep` passes `confirm_in_group` to the Linux test groups and `confirm_lanes_in_group` to the Mac lanes' unit tests and journeys and to the Linux journey groups (`source-journeys.yml`'s `confirm_in_group`).
+It confirms failed test files as the batch does,
+but in the job that failed,
+as main's check confirms its Linux test groups ("Main's desktop release check"),
+since its runs have no verdict job (the captain's pick on INF-11745,
+"Confirm failed tests on outside pull request checks,
+as our batch does").
+Their `sweep` jobs pass `confirm_in_group` to the Linux test groups and `confirm_lanes_in_group` to the Mac lanes' unit tests and journeys and to the Linux journey groups (`source-journeys.yml`'s `confirm_in_group`).
 A failed group keeps its test log, reads the files it names as failed (`scripts/group-confirm.mjs`, which reads them with `scripts/batch-failures.mjs`), and runs them three more rounds with no retries on the same machine and version (`scripts/batch-confirm.ts`): GitHub's Mac with half its cores for the Mac lanes, and hosted Ubuntu on the virtual screen for the Linux journeys.
 The group passes only when every round passes, with a warning and a summary naming the files that failed once.
 A group whose run never printed its closing summary, whose journeys did not all run or failed outside any test, or whose log names no failed file stays failed.
@@ -2250,10 +2280,11 @@ On a failed or timed-out job, the contributor stop ends the remaining calls in t
 GitHub's Macs are smaller than the project's, so the Mac lanes run slower there.
 The fresh Windows 11 check needs the project's own Windows PC, so for an outside change it waits for the next alpha's release check; the phone check, the signed installer checks, signing and TestFlight run only from `main`.
 The run shares GitHub's limit on jobs at once with the batch's hosted Linux jobs, so a busy outside run can make a batch wait.
-This project's own pull requests start `contributors.yml` and skip every job.
+This project's own pull requests start both files and skip every job.
 `tests/release-workflows-public-admission.test.ts` holds which jobs an outside pull request starts,
 that each one it reaches through every call names a hosted machine with every routing variable set,
-and that its sweep keeps the batch's selection but the thirteenth desktop group,
+that its first run takes no Mac,
+and that its two sweeps together keep the batch's selection but the thirteenth desktop group,
 which the batch still runs;
 `tests/contributors-confirm.test.ts` holds its confirm.
 

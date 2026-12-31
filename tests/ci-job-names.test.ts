@@ -609,6 +609,26 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       },
     },
   },
+  // Its Mac checks, in a run of their own (contributors-mac.yml).
+  {
+    file: "contributors-mac.yml",
+    trigger: "Pull request",
+    scenario: {
+      github: {
+        event_name: "pull_request",
+        repository: "infinitary-labs/infinitary",
+        sha: "a".repeat(40),
+        event: { pull_request: { head: { repo: { full_name: "someone/infinitary" } } } },
+      },
+      needs: {
+        paths: {
+          ...pass,
+          outputs: { base: "b".repeat(40), journeys: "tests/e2e/critical-path.spec.ts" },
+        },
+        "choose-journeys": { ...pass, outputs: { count: "1", "linux-count": "0" } },
+      },
+    },
+  },
   // The contributor agreement check (contributor-agreement.yml, docs/public-ci.md
   // "Outside contributors"): an outside pull request, and a reply on one.
   {

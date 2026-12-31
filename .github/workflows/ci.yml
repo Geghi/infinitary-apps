@@ -57,9 +57,10 @@ name: ci
 # pnpm cache (DOP-66 fix 1).
 # An outside contributor's pull request (docs/public-ci.md, "Outside
 # contributors") runs only on GitHub's own machines, whatever the variables
-# say: these jobs on hosted Ubuntu, and contributors.yml's run of the swept
-# batch's tests, its edited journeys' rounds and its Windows build on hosted
-# Ubuntu, Mac and Windows. The fresh
+# say: these jobs on hosted Ubuntu, contributors.yml's run of the swept
+# batch's Linux tests, its edited journeys' rounds and its Windows build on
+# hosted Ubuntu and Windows, and contributors-mac.yml's of the batch's Mac
+# tests on hosted Macs. The fresh
 # Windows 11 check waits for the next alpha's release check; the signed
 # installer checks, signing and TestFlight run only from main. A pull request runs the
 # check files it carries, so GitHub's hold on each outside run until a review
