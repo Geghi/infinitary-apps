@@ -9,7 +9,8 @@
  * 2. The hold takes its reset from the spent limit itself: the one the refusal
  *    names, or the spent budget on the key where the refusal names none.
  * 3. The hold stands exactly until its reset, or until the key's own answer
- *    shows money left; one with no reset waits for that answer alone.
+ *    shows money left; one with no reset waits for that answer alone. While a
+ *    hold the person's own budget set stands, a refusal does not rename it.
  *
  * A bounded check on the real classifier, failure words, account record and
  * key pass: every refusal the documented fields can make beside every answer
@@ -232,7 +233,7 @@ it("holds the account exactly until the reset or a key read that shows money lef
       claude: { access: async () => undefined, keychain: absentKeychain, mayAsk: false },
       now: () => now,
     });
-    vi.spyOn(own.vault, "openRouterKey").mockImplementation(async () => key);
+    vi.spyOn(own.vault.spendingLimits, "key").mockImplementation(async () => key);
     // A hold starts a read of the stored key that nothing here waits for. It
     // builds the account's whole runtime, seconds of work over every order.
     vi.spyOn(own.vault, "health").mockResolvedValue({ state: "healthy", authType: "api_key" });
@@ -255,12 +256,14 @@ it("holds the account exactly until the reset or a key read that shows money lef
     for (const order of orders(length)) {
       // Only the last event is new: the orders one shorter checked the rest.
       let expected: { resetsAt?: number } | undefined;
+      // A hold Infinitary's own budget set takes no other name until its period ends.
+      let budgetUntil = 0;
       for (const event of order) {
         if (event === "refused, resets in 2 hours") {
-          expected = { resetsAt: now + 2 * HOUR };
+          if (budgetUntil <= now) expected = { resetsAt: now + 2 * HOUR };
           refused(now + 2 * HOUR);
         } else if (event === "refused, no reset") {
-          expected = {};
+          if (budgetUntil <= now) expected = {};
           refused();
         } else if (event === "key shows money left") {
           expected = undefined;
@@ -276,7 +279,12 @@ it("holds the account exactly until the reset or a key read that shows money lef
         } else if (event === "an allowance reading with room") {
           own.vault.noteReading(ACCOUNT, 100);
         } else if (event === "Infinitary's own budget spent") {
-          own.vault.noteCutOff(ACCOUNT, { class: "no_headroom", resetsAt: now + HOUR });
+          if (!expected && budgetUntil <= now) budgetUntil = now + HOUR;
+          own.vault.noteCutOff(ACCOUNT, {
+            class: "no_headroom",
+            resetsAt: now + HOUR,
+            budget: { usd: 4, period: "day" },
+          });
         } else own = open();
       }
       const held = own.vault.cutOff(ACCOUNT);
@@ -288,7 +296,7 @@ it("holds the account exactly until the reset or a key read that shows money lef
       checked += 1;
       // Back to an account nothing holds.
       now += 10 * HOUR;
-      own.vault.endSpendingLimit(ACCOUNT);
+      own.vault.spendingLimits.end(ACCOUNT);
       expect(own.vault.cutOff(ACCOUNT)).toBeUndefined();
     }
   }

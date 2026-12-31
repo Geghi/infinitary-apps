@@ -9,6 +9,7 @@ import { formatDateTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import { commandWaitedOn } from "@shared/plainProblem";
+import { clockTime } from "@shared/quota";
 import { seatCommandsNote } from "../axi/seatCommands";
 import { appToolTextTokens, unservedToolTokens } from "../axi/servedAppCommands";
 import type { AppPaths } from "../paths";
@@ -172,8 +173,8 @@ export type SeatPause = {
 
 /**
  * Whether a turn may try a spent allowance again: no provider refuses one on
- * the person's own budget, and a limit set at the provider ends by its reset
- * or a read of the key.
+ * the person's own budget, and the recheck of a limit set at the provider asks
+ * the very key a turn would spend on, so the attempt could only be refused.
  */
 export function takesAttempt(pause: SeatPause): boolean {
   return pause.class === "no_headroom" && !pause.budget && !pause.spendingLimit;
@@ -248,6 +249,18 @@ export function budgetSpentBody(sentence: string, moveTo: string | undefined): s
   return [sentence, m.cardBudgetSpentWaits(), ...move].join(" ");
 }
 
+/** The pause card on a limit spent at the provider: `sentence`, what waits, the recheck running and the move. */
+export function spendingLimitBody(
+  sentence: string,
+  provider: string,
+  moveTo: string | undefined,
+  checking: boolean,
+): string {
+  const check = checking ? [ALLOWANCE_CHECKING_WORDS] : [];
+  const move = moveTo ? [m.cardModelCreditsMove({ model: moveTo })] : [];
+  return [sentence, m.cardSpendingLimitWaits({ provider }), ...check, ...move].join(" ");
+}
+
 /** A credits-only model's spent allowance: its account serves other models. */
 export function modelCreditsSpentWords(model: string, label: string): string {
   return m.cardModelCreditsSpent({ model, account: label });
@@ -257,18 +270,20 @@ export function modelCreditsSpentWords(model: string, label: string): string {
 export const ALLOWANCE_CHECKING_WORDS = "Checking its allowance now.";
 
 /**
- * The spent-allowance card's line on its last reading: when it was taken
- * and who the account's client says is signed in, or that it could not be
- * taken - never that the allowance is still spent.
+ * The spent-allowance card's line on `check`, its last reading, with a leading
+ * space: when it was taken and who the account's client says is signed in, or
+ * that it could not be taken - never that the allowance is still spent.
  */
-export function allowanceCheckedWords(
-  reading: { read: true; time: string; identity?: string } | { read: false; time?: string },
+export function allowanceCheckLine(
+  check: { at: number; read: true; identity?: string } | { at?: number; read: false } | undefined,
+  checking: boolean,
 ): string {
-  if (!reading.read)
-    return `Its allowance could not be read just now${
-      reading.time ? `; last read at ${reading.time}` : ""
-    }.`;
-  return `Checked at ${reading.time}${reading.identity ? `, signed in as ${reading.identity}` : ""}.`;
+  if (checking) return ` ${ALLOWANCE_CHECKING_WORDS}`;
+  if (!check) return "";
+  const time = check.at !== undefined ? clockTime(check.at) : undefined;
+  if (!check.read)
+    return ` Its allowance could not be read just now${time ? `; last read at ${time}` : ""}.`;
+  return ` Checked at ${time}${check.identity ? `, signed in as ${check.identity}` : ""}.`;
 }
 
 /**

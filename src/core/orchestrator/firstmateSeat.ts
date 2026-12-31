@@ -12,7 +12,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { saidLine } from "@shared/i18n/said";
 import { commandWaitedOn, isRunawayProviderError } from "@shared/plainProblem";
 import { backendForProvider, catalogEntry } from "@shared/providers";
-import { clockTime, type QuotaSnapshotView } from "@shared/quota";
+import type { QuotaSnapshotView } from "@shared/quota";
 import { type SeatToolHeard, seatServing } from "../axi/seatCommands";
 import { FIRSTMATE_CONTRACT_VERSION, firstmatePromptSha } from "../pi/piResources";
 import { createPiSessionFactory } from "../pi/sessionFactory";
@@ -54,8 +54,7 @@ import {
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
 import type { SeatMoveReason, SeatMover, WakeSeat } from "./noticeWakes";
 import {
-  ALLOWANCE_CHECKING_WORDS,
-  allowanceCheckedWords,
+  allowanceCheckLine,
   budgetSpentBody,
   type FirstmateThinkingLevel,
   firstmateContractStamp,
@@ -65,6 +64,7 @@ import {
   seatMovedSaid,
   seatPausedLine,
   seatSessionSpec,
+  spendingLimitBody,
   takesAttempt,
 } from "./seat";
 import { digestFor, seatBackendOf, seatIdentity } from "./seatDigest";
@@ -1194,13 +1194,10 @@ export class FirstmateSeat {
     if (!flagship) return "";
     const providerId = flagship.providerOf(accountId);
     if (pause.budget) return budgetSpentBody(flagship.pauseSentence(accountId, pause), moveTo);
-    if (pause.spendingLimit)
-      return [
-        flagship.pauseSentence(accountId, pause),
-        m.cardSpendingLimitWaits({ provider: providerName }),
-        ...(this.rechecking ? [ALLOWANCE_CHECKING_WORDS] : []),
-        ...(moveTo ? [m.cardModelCreditsMove({ model: moveTo })] : []),
-      ].join(" ");
+    if (pause.spendingLimit) {
+      const sentence = flagship.pauseSentence(accountId, pause);
+      return spendingLimitBody(sentence, providerName, moveTo, this.rechecking);
+    }
     if (pause.class === "no_headroom") {
       const summary = providerId ? flagship.exhaustionSummary(providerId) : undefined;
       // One account (Claude has one login ever) is named, never counted.
@@ -1271,18 +1268,7 @@ export class FirstmateSeat {
   private allowanceCheckWords(accountId: string): string {
     const flagship = this.options.flagship;
     if (!flagship) return "";
-    if (this.rechecking) return ` ${ALLOWANCE_CHECKING_WORDS}`;
-    const check = flagship.allowanceCheck(accountId);
-    if (!check) return "";
-    return ` ${allowanceCheckedWords(
-      check.read
-        ? {
-            read: true,
-            time: clockTime(check.at),
-            ...(check.identity ? { identity: check.identity } : {}),
-          }
-        : { read: false, ...(check.at !== undefined ? { time: clockTime(check.at) } : {}) },
-    )}`;
+    return allowanceCheckLine(flagship.allowanceCheck(accountId), this.rechecking);
   }
 
   /**
@@ -1491,11 +1477,7 @@ export class FirstmateSeat {
   /** The account whose card offers one attempt: the captain's recheck saw it still spent. */
   private attemptOffered: string | undefined;
 
-  /**
-   * Whether the pause card offers the attempt in place of another recheck.
-   * Never on a limit set at the provider: its recheck asks the very key a
-   * turn would spend on, so the attempt could only be refused again.
-   */
+  /** Whether the pause card offers the attempt in place of another recheck. */
   private offersAttempt(accountId: string, pause: SeatPause): boolean {
     return takesAttempt(pause) && !this.rechecking && this.attemptOffered === accountId;
   }

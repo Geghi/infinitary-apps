@@ -811,6 +811,9 @@ A hold ends at its reset, or when a read of the key shows money left, as after t
 A limit with no reset stands until such a read (`spentHoldOver`).
 The allowance refresh reads each held key, at most once a minute, or at once when the person presses Recheck allowance (`spendingLimits` in `src/core/accounts/ownAccounts.ts`).
 No allowance percentage and no reading of Infinitary's budget ends it.
+An account keeps one hold, so where both are spent the one that stands stays:
+a refusal never renames a hold Infinitary's budget set, and the next refusal after that budget's period holds the account for the limit;
+a budget spent while a limit's hold stands is compared again as that hold ends.
 
 Where each request is named:
 
@@ -819,7 +822,7 @@ Where each request is named:
   `src/core/pi/openRouterRefusal.ts`),
   which `src/core/pi/modelRuntime.ts` puts on every runtime.
 - A custom connection whose address is `openrouter.ai`, through its own guarded transport (`openRouterTransport`).
-- Decision models and live voice, through `AccountVault.openRouterRefused`; a voice connection shows only the refusal's status, so its meaning comes from the key read.
+- Decision models and live voice, through `ProviderSpendingLimits.refused`; a voice connection shows only the refusal's status, so its meaning comes from the key read.
 
 An error OpenRouter sends after a reply has begun carries none of these fields by the time it reaches the app, so it stays an ordinary failed turn, and the retry's own refusal is named.
 `src/core/pi/openRouterRefusal.bounded.test.ts` checks over every documented combination of status,

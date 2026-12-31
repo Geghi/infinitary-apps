@@ -1,3 +1,4 @@
+import type { AccountView } from "@shared/accounts";
 import type { CutOff } from "@shared/authFailure";
 import { type AccountBudget, budgetPeriod, sameBudget } from "@shared/budget";
 import type { GatewayRefusal } from "@shared/claudeAccess";
@@ -26,6 +27,19 @@ export function newCutOff(cutOff: CutOff, seen: HoldSeen | undefined, now: numbe
     // Left for the next read to adopt: the last one may predate a renewal,
     // and a stale stamp would clear the fact on the next read.
     stamp: {},
+  };
+}
+
+/** The cut-off as windows and phones see it: never the stamp, the reading or the credits' state. */
+export function shownCutOff(cutOff: AccountCutOff): NonNullable<AccountView["cutOff"]> {
+  return {
+    class: cutOff.class,
+    since: cutOff.since,
+    ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
+    ...(cutOff.credits === true ? { credits: true as const } : {}),
+    ...(cutOff.gateway ? { gateway: cutOff.gateway } : {}),
+    ...(cutOff.budget ? { budget: cutOff.budget } : {}),
+    ...(cutOff.spendingLimit ? { spendingLimit: true as const } : {}),
   };
 }
 
