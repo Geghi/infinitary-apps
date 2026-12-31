@@ -413,6 +413,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       // INF-17739: these run only on a request for one pushed version's edited
       // tests, which starts none of the gate (tests/unit-repeats-workflow.test.ts).
       if (id.startsWith("edited-rounds")) continue;
+      // INF-24281: a held batch's focused request alone starts this one (tests/requested-version.test.ts).
+      if (id === "focused-files") continue;
       // INF-17868: the stand-ins run only for a change to a job order, and are
       // no gate step of this one (tests/job-order.test.ts).
       if (id.startsWith("job-order")) continue;

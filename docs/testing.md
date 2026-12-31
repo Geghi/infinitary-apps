@@ -620,7 +620,14 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   "Probes").
   The sweep's test steps end at 60 minutes, as the full check's Linux test groups do.
   The hosted runner has two processors and a personal account is offered no larger one, so the jobs run side by side; together they run what `verify.yml`'s `linux-checks` lane and its Linux test groups run, every probe included, and `tests/release-workflows-pr-checks.test.ts` holds every vitest project, in each layout, to one job or to shards that cover it, including the full probe project.
-  Every job runs on the label the repository variable `LINUX_RUNNER` names, the placement service's `shell-pc-linux` places (a fresh two-processor VM per job on the Windows PC, five at once), and on GitHub's hosted `ubuntu-24.04` when the variable is unset, the one hosted image every workflow falls back to (INF-2539); `tests/release-workflows-runners.test.ts` evaluates each job's runner both ways.
+  Every job but a held batch's focused request,
+  which always runs on GitHub's hosted `ubuntu-24.04` (`docs/testing/first-repair.md`),
+  runs on the label the repository variable `LINUX_RUNNER` names,
+  the placement service's `shell-pc-linux` places (a fresh two-processor VM per job on the Windows PC,
+  five at once),
+  and on GitHub's hosted `ubuntu-24.04` when the variable is unset,
+  the one hosted image every workflow falls back to (INF-2539);
+  `tests/release-workflows-runners.test.ts` evaluates each job's runner both ways.
   The shell PC job image supplies Node 24 and a pre-filled pnpm store, so setup-node restores its pnpm cache only on a GitHub-hosted runner (`runner.environment`); every self-hosted job, wherever a variable sent it, skips it.
   The same image gives pnpm's downloads ten minutes and four more tries, which `.github/actions/pnpm` gives a GitHub-hosted runner ("pnpm's own download").
   The repository variable `LINUX_QUEUES` can send a job's kind to another queue before `LINUX_RUNNER` ("Each Linux job's kind").
@@ -1080,7 +1087,9 @@ branch or requested checks covers can still hold the next batch.
 A held batch's fix and the send-back of a change take the same gate ("A held batch's repair"):
 `pnpm test --focused` on the test files of the files the fix or send-back edits,
 then the push and the branch checks,
-and the batch's rebuild runs everything else.
+and the batch's rebuild runs everything else but one exception to the rule of no three rounds:
+a fix built on the held version runs them on each unit test file it edits,
+through its focused request on GitHub (`docs/testing/first-repair.md`).
 Neither runs a heavy run that waits in the line; INF-16147's repair waited 66.0 minutes and INF-16234's 101.3 minutes in it while the batch stayed held.
 
 ## A local heavy run's place
@@ -1563,13 +1572,25 @@ The batch's run holds what the repair reads:
 its failed jobs,
 the test files the test groups' and lanes' own confirms and the `failures` job read from their logs,
 and whether each confirm passed or failed on them.
-A file the repair's computer cannot run, such as a journey where journeys run only through CI, is judged from its log and the changes' diffs, or run through `journeys.yml` with `files` on a branch the repair pushes at the batch's version.
-The repair requests no full run of its own: no `verify.yml` with `full_system`, `linux_only` or `mac_only`, and no `source-journeys.yml` with `suite: full`, since the batch's rebuild with the fix runs that full set anyway; a failed file it needs to run again goes through `journeys.yml` with `files` alone.
+Before it declares a fix,
+the repair also looks for a likely second failure in the task reports written since the batch before it formed,
+proves each one that applies on the exact held version and on its own proposed commit,
+and gives every one an answer;
+`docs/testing/first-repair.md` says how,
+and how to run a file the repair's computer cannot,
+which is else judged from its log and the changes' diffs.
+The repair requests no full run of its own:
+no `verify.yml` with `full_system`,
+`linux_only` or `mac_only`,
+and no `source-journeys.yml` with `suite: full`,
+since the batch's rebuild with the fix runs that full set anyway;
+a file it asks GitHub to run goes through that page's two requests alone, beside the focused tests its gate runs locally ("A conflict repair's gate"),
+whose pass is a diagnostic and answers no check of the batch.
 The batch's version is its branch's, `infinitary-batch/<id>`, which any clone fetches: one commit per change on the `main` version its last job names.
 A fix built on that version runs its branch's own check,
 which finds that version,
 runs the release notes check, `pnpm check` and, for a fix to a job order, the job order stand-ins from it and skips every other step ("A pushed branch"),
-and the fix requests no journeys of its own:
+and the fix requests no journeys on its own branch:
 once it joins,
 the batch's rebuild runs every check and every journey on it with the held changes beside it ("The swept batch").
 The rebuild carries only the held changes, less any sent back, and the approved fix; changes approved during the hold go up in the next batch (`docs/forge.md`, "A held batch").
@@ -2126,7 +2147,9 @@ the typecheck,
 `pnpm check`,
 each edited test file three rounds and the unedited ones that read a changed file once ("Notes"),
 except a held batch's fix or a told rebuild pushed on a batch's or a practice version,
-which runs only the release notes check and `pnpm check` and leaves the rest to the batch's own run ("A pushed branch").
+which runs only the release notes check and `pnpm check` and leaves the rest to the batch's own run ("A pushed branch"),
+but for the three rounds of a held batch's fix,
+which its focused request runs ("A conflict repair's gate").
 Code checks sets up Go and runs the Tailscale helper tests and license check only when the diff from the selected change base touches `tailscale-helper/` (including its `THIRD_PARTY_LICENSES.txt`), `scripts/generate-tailscale-licenses.ts` or the Android notice that script also writes (`android/app/src/main/assets/licenses/tailscale-NOTICE.txt`).
 A plain manual request compares the selected commit with its first parent.
 The `verify.yml` Linux checks lane still sets up Go and runs the helper tests and license check on every swept batch.
@@ -2176,7 +2199,7 @@ so its ledger checks,
 such as the raw-words count,
 read only the branch's own commits.
 Repo rule: a held batch's first fix once broke the raw-words ledger on a batch's version, passed this check when it skipped `pnpm check` too, and held the rebuilt batch again for 15.8 minutes (INF-16542's fix 5, the captain's pick "a held batch's fix branch check runs pnpm check").
-Each check it skips runs in the batch's own run once the branch joins,
+Each check it skips, but an edited test file's three rounds ("A conflict repair's gate"), runs in the batch's own run once the branch joins,
 with every change beside it ("The swept batch"):
 the typecheck,
 the Go Tailscale helper tests and license check,
@@ -2373,7 +2396,7 @@ So a journey the change only reaches some other way, by a word, a helper most jo
 
 | Check | A task branch requests it when | It requests |
 | --- | --- | --- |
-| Edited and importing journeys | its change edits a journey file; a journey directly imports a product module or a scenario under `tests/e2e/scenarios/` that the change edits, or a product module one import further (rule 14); it imports a changed export of an edited helper that no more than 40 journeys import that way; it imports a stand-in declaring the edited area (rule 13); it reads a `data-*` hook the change adds or removes (rule 4) or drawn by an edited screen region (rule 6, hub hooks aside); or a fallback row marked `request` matches; a held batch's fix requests none, since the batch's rebuild runs every journey on it ("A held batch's repair") | nothing by hand: the branch check's own `journeys` call runs the files `node scripts/affected-journeys.ts --request --base origin/main` lists and is the proof, which a Careful change's validation cites; a `journeys.yml` request by hand with the same files is only for a version the push did not run. An edited file runs three rounds and then alone, an importing one once (`scripts/journey-runs.ts`); with an edited file, `platforms=both` and `mac_once: true`, so each edited file runs every test once on the Mac too, after the rounds of its tagged tests |
+| Edited and importing journeys | its change edits a journey file; a journey directly imports a product module or a scenario under `tests/e2e/scenarios/` that the change edits, or a product module one import further (rule 14); it imports a changed export of an edited helper that no more than 40 journeys import that way; it imports a stand-in declaring the edited area (rule 13); it reads a `data-*` hook the change adds or removes (rule 4) or drawn by an edited screen region (rule 6, hub hooks aside); or a fallback row marked `request` matches; a held batch's fix requests none on its own branch, since the batch's rebuild runs every journey on it ("A held batch's repair"), and only a file that failed as a diagnostic (`docs/testing/first-repair.md`) | nothing by hand: the branch check's own `journeys` call runs the files `node scripts/affected-journeys.ts --request --base origin/main` lists and is the proof, which a Careful change's validation cites; a `journeys.yml` request by hand with the same files is only for a version the push did not run. An edited file runs three rounds and then alone, an importing one once (`scripts/journey-runs.ts`); with an edited file, `platforms=both` and `mac_once: true`, so each edited file runs every test once on the Mac too, after the rounds of its tagged tests |
 | Other reached journeys | never | nothing: they wait for the swept batch; a journey the batch sent the change back for is named again after its repair |
 | The batch's Linux checks | the swept batch sent the change back ("A change sent back from its batch", below) | `verify.yml` with `linux_only`, task and reason |
 | The Linux sweep | never, outside a named exception ("When to request full verification") | `source-journeys.yml` with `suite: full`, task and reason |

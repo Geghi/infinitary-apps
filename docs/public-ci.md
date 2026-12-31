@@ -291,6 +291,11 @@ GitHub hands out any commit a pull request holds, another copy's included, at th
 - it refuses a commit only a pull request or a tag holds, any other full name such as `refs/pull/7/head`, and a name no branch or tag has, and the run checks nothing;
 - it fails after five minutes when GitHub leaves its fetch hanging, and the request is sent again.
 
+`ci.yml` takes the same step for a held batch's focused request,
+whose version is its `focused_version` (`docs/testing/first-repair.md`):
+it runs before that job's checkout,
+and the job runs only on GitHub's hosted Linux with a token that reads.
+
 In `verify.yml` it is a step of the `request` job, which every other job needs, so no other job of a refused request starts.
 In the other three it runs before the checkout of each job that starts the run, every group of `source-journeys.yml` and the build of `windows.yml` and `linux-packages.yml`, and their later jobs need the build, so a refused version never reaches the clean Windows machine and no job checks it out.
 Under the routing variables above, those first jobs run on GitHub's hosted machines; on one of the project's own places the step still runs nothing of the version, since it reads commits alone.
@@ -302,7 +307,10 @@ the caller chose the version,
 and an outside pull request's call runs on GitHub's machines alone.
 It cannot stop a version someone with push access first put on a branch of the project; that stays the crew's safety rule above.
 After a refusal only the steps that run after any failure go on, such as keeping results, and none of them checks out the requested version: a checkout's second try runs only once its first try failed, and the journeys' timing exporter checks out the workflow's own commit.
-`tests/requested-version.test.ts` holds the four steps equal, holds that no checkout of the requested version and no later job runs once the step refused, and runs the step against a stand-in for GitHub's address that hands out a pull request's commit, as GitHub does.
+`tests/requested-version.test.ts` holds those four steps equal and `ci.yml`'s to their script,
+holds that no checkout of the requested version and no later job runs once the step refused,
+and runs the step against a stand-in for GitHub's address that hands out a pull request's commit,
+as GitHub does.
 
 ### Intake
 
