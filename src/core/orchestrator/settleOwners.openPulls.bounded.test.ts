@@ -221,8 +221,7 @@ async function taskWithPulls({ opened = true } = {}) {
       if (opens) await open();
     },
     /** A pull request from another branch, which the task then has selected. */
-    openAnother: async () => {
-      const branch = `fix/meter-${forge.pulls.length + 1}`;
+    openAnother: async (branch = `fix/meter-${forge.pulls.length + 1}`) => {
       await open(branch);
       return forge.pulls.at(-1)?.number;
     },
@@ -344,7 +343,7 @@ it("gives a rebuilt branch that has opened nothing no number of an earlier one's
   const task = await taskWithPulls();
   await task.clickMerge();
   await task.nextBranch({ opens: false });
-  await task.openAnother();
+  await task.openAnother("fix/another");
   expect(task.world.tasks.changeFor(TASK)?.handle ?? null).toBeNull();
   await task.backToOwn();
   expect(task.world.tasks.get(TASK)?.delivery?.prNumber).toBeUndefined();
