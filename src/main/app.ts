@@ -1321,7 +1321,11 @@ export async function startApp(
             ...(changes ? { changes } : {}),
             ...(standInSpelling ? { speaks: standInSpelling } : {}),
             appVersion: app.getVersion(),
-            browserFiles: { renderer: join(mainDir, "../renderer"), web: join(mainDir, "../web") },
+            browserFiles: {
+              renderer: join(mainDir, "../renderer"),
+              web: join(mainDir, "../web"),
+              copy: join(mainDir, "../browser"),
+            },
             browserFrames: (path, origin, details) => browserFrames.answer(path, origin, details),
           });
         },

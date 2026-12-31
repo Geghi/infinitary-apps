@@ -126,7 +126,9 @@ A view without `browser-any-device` in its contract changes gets the list withou
 
 The door bounds what a stranger can use up: 256 connections at once from the internet (`ANY_DEVICE_SOCKETS_MAX`) and 10,000 unspent challenges (`CHALLENGES_MAX`), the oldest dropped first.
 A connection may have four requests unanswered (`UNANSWERED_MAX`), answered one at a time, and one that takes nothing of its answer for 30 seconds is ended.
-Every answer under way with one of the build's files shares one copy of it in memory and sends it as fast as its caller reads (`src/core/connection/doorFiles.ts`).
+Every answer under way with one of the build's files shares one copy of it in memory,
+and one more where the door unpacks it,
+and sends it as fast as its caller reads (`src/core/connection/doorFiles.ts`).
 A flood can fill the public way, and the private one goes on beside it.
 Every answer says `noindex`, so search engines leave the page out.
 The page names the app's version, which a stranger can read.
@@ -291,9 +293,12 @@ A browser asks as a phone does: it is the captain, reaches only `reach: "views"`
 
 ## The page
 
-The door serves the window's own build, `out/renderer`, and `out/web/bridge.js`, the page's entry built on its own (`scripts/web-bridge.ts`).
+The page loads the window's own scripts and styles, and its entry, `src/web/bridge.ts`, built on its own (`scripts/web-bridge.ts`), from a packed copy ("The files a browser keeps").
+The door serves `out/renderer` for what that copy does not pack, such as typefaces, and `out/web` for the page's worker, manifest and icons.
 Its page (`browserPage`,
-`src/core/connection/browserPage.ts`) carries the window's content security policy with `connect-src` naming only the door's own origin,
+`src/core/connection/browserPage.ts`) names every script and style sheet the window starts with,
+so the browser asks for them together (`modulepreload`, `preload`) and runs them once the bridge loads them,
+and carries the window's content security policy with `connect-src` naming only the door's own origin,
 `manifest-src 'self'` for the manifest a Home Screen reads,
 and `frame-ancestors 'none'`.
 Every answer says `nosniff`, `no-referrer`, and same-origin for its resources and its opener.
@@ -313,6 +318,26 @@ keeps the key:
 the window says control is off as a computer's window does,
 and dials again at the slowest wait,
 and the yes there names the browser by its name in the list.
+
+### The files a browser keeps
+
+The build also writes `out/browser`, a packed copy for the door alone (`scripts/browser-copy.ts`):
+every script and style sheet of `out/renderer`, languages included, and `out/web/bridge.js`, without comments and spacing and in Brotli.
+The desktop window's own files stay as they are.
+Every function keeps the name its script gives it, since a stack trace in WebKit shows that name.
+
+The door serves the copy under `/app/<id>/`,
+where the id is a hash of every file in it (`browserCopyId`, `src/core/connection/browserCopy.ts`).
+A file there says `immutable` for a year, so a browser downloads it once,
+and an update that changes any file changes every address the page names.
+Typefaces and other files that are neither script nor style sheet are served there too, from `out/renderer`.
+
+- A browser that names `br` in `Accept-Encoding` gets the file as it is in the copy; for any other, such as Safari over plain http, the door unpacks the same file.
+- The door checks each file against the copy's list before it answers, so files an update replaced under a running app are never kept by a wrong name.
+- An asset asked for under another build's id, by a tab opened before an update, is served from `out/renderer` while this build has it, and is not kept.
+
+Every other answer says `no-store`: the page, pairing, challenges, frames, the worker, the manifest and its icons.
+`browserCopy.bounded.test.ts` checks this over every kind of answer, and that one address never means two contents.
 
 ## What stays with the app
 

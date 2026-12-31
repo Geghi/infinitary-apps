@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { request } from "node:https";
 import { connect } from "node:net";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import { type CollectorTls, collectorTlsFixture } from "../../../tests/helpers/collectorTlsFixture";
+import { writeDoorBuild } from "../../../tests/helpers/doorBuild";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   type StandInTailscaleConfig,
@@ -40,11 +41,7 @@ async function opened(
   before?: { dir: string; tls: CollectorTls },
 ) {
   const root = scratchDir("built-in-door-");
-  mkdirSync(join(root, "renderer"));
-  writeFileSync(
-    join(root, "renderer", "index.html"),
-    '<!doctype html><html><head><script type="module" src="./assets/index-Bx1.js"></script></head><body></body></html>',
-  );
+  const files = await writeDoorBuild(root);
   const tls = before?.tls ?? collectorTlsFixture(root, NAME);
   const devicePort = await claimedPort();
   const anyDevicePort = await claimedPort();
@@ -81,7 +78,7 @@ async function opened(
   home.attachBuiltIn(device);
   const door: BrowserDoor = startBrowserDoor({
     browsers: home.pairing,
-    files: () => ({ renderer: join(root, "renderer"), web: join(root, "web") }),
+    files: () => files,
     accept: (_request, socket) => socket.destroy(),
     allows: () => home.allows(),
     tailscale: () => home.doorTailscale(),
