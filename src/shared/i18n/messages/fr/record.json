@@ -547,6 +547,7 @@
   "recordMoveOpen": "Déplacer vers un ordinateur",
   "recordMoveOutOfReach": "{computer} est hors de portée.",
   "recordMoveRetiring": "Elle est passée sur {to}. Suppression de la copie de travail laissée sur {from}.",
+  "recordMoveRetiringSandbox": "Elle est passée sur {to}. Suppression de sa sandbox cloud.",
   "recordMoveStarts": "Elle passe sur {to}.",
   "recordMoveTaskTo": "Déplacer {key} vers",
   "recordMoveThisComputer": "cet ordinateur",

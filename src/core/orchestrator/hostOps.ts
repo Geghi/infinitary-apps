@@ -7,6 +7,8 @@ import {
   FSEVENTSD_AUTO_RESTART_OP,
   FSEVENTSD_RESTART_OP,
   INTERRUPT_FIRSTMATE_OP,
+  KEEP_SANDBOX_OP,
+  LEAVE_SANDBOX_OP,
 } from "@shared/hostOps";
 import * as m from "@shared/i18n/messages.generated";
 import { type Said, type SaidPart, said, saidLine, saidPart } from "@shared/i18n/said";
@@ -346,6 +348,15 @@ export class HostOps {
       case CLOUD_TO_COMPUTER_OP:
         this.core.starts.cloud.runOnComputer(effect.arg ?? "");
         return {};
+      case LEAVE_SANDBOX_OP:
+      case KEEP_SANDBOX_OP: {
+        const { arg = "" } = effect;
+        const { sandbox } = this.core;
+        void (effect.op === LEAVE_SANDBOX_OP ? sandbox.move(arg) : sandbox.keep(arg)).catch(
+          (caught: unknown) => this.reportCardEffectFailure(arg, caught),
+        );
+        return {};
+      }
       case "secrets-decision":
         // A use card's rows are read off the click's answers (docs/secrets.md, "Uses that wait together").
         if (effect.arg) void this.secretsDecision?.(effect.arg, answers);

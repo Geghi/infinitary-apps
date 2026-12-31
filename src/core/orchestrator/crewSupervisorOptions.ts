@@ -765,6 +765,8 @@ export type CrewSupervisorOptions = {
     settled(taskId: string): Promise<void>;
     /** Ends the container of an open task that left this computer (`LeftoverPrograms.leave`). */
     leave?(taskId: string): Promise<LeftoversReport | undefined>;
+    /** Runs what an open task registered in the cloud sandbox it left (`LeftoverPrograms.stopInLeft`). */
+    stopInLeft?(taskId: string): Promise<void>;
   };
   /**
    * Runs each part of a task's close, and each crewmate turn's end, as a
@@ -1033,7 +1035,7 @@ export type CrewSupervisorOptions = {
   /** This computer's task containers; absent, a task whose commands run in one is refused here. */
   environments?: Pick<
     import("../environments/taskEnvironments").TaskEnvironments,
-    "open" | "refusal"
+    "open" | "refusal" | "bringHome" | "leaveCloud" | "deleteLeft"
   >;
   /**
    * Resolves once everything the app saved before it is asked is on the disk

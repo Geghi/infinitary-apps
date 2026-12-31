@@ -302,10 +302,13 @@ export class WorkspaceService {
    * A copy whose node_modules links outside it is left alone: pnpm would
    * write and delete in that other folder, which no one asked for here.
    * Never throws: a failed install is an outcome the caller records.
+   * `runsHere`: the commands of the task whose clone this is run on this
+   * computer, as those of one that left its cloud sandbox may.
    */
-  async installDependencies(cwd: string): Promise<DependencyInstall> {
+  async installDependencies(cwd: string, runsHere = false): Promise<DependencyInstall> {
     // What this computer installs is for its own system, and is a command of the task's run outside its container.
-    if (taskCloneAt(cwd) || !existsSync(join(cwd, "pnpm-lock.yaml"))) return { outcome: "skipped" };
+    if ((taskCloneAt(cwd) && !runsHere) || !existsSync(join(cwd, "pnpm-lock.yaml")))
+      return { outcome: "skipped" };
     const started = Date.now();
     try {
       if ((await linkOutOf(cwd)) !== null)

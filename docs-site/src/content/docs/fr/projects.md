@@ -191,7 +191,10 @@ Elle indique la limite mensuelle et le nombre approximatif de tâches qu’elle 
 Une nouvelle tâche va au premier de ces fournisseurs, dans votre ordre, dont la clé fonctionne et dont la limite mensuelle laisse de la place.
 Une tâche qu’aucun fournisseur ne peut prendre attend, par exemple quand la limite mensuelle est atteinte ou que le fournisseur est en pause, et ne s’exécute jamais sur un ordinateur à la place.
 Ses détails disent pourquoi elle attend, puis quel fournisseur l’exécute et ce qu’elle a coûté jusqu’ici.
-Une tâche commencée reste chez son fournisseur.
+Une tâche commencée reste chez son fournisseur jusqu’à ce que vous l’en sortiez.
+Pour cela, appuyez sur **Déplacer vers un ordinateur** dans sa fiche, ou dites-le à votre second.
+Ses fichiers et ses commits arrivent sur l’ordinateur où vit votre second, la sandbox est supprimée une fois qu’ils sont arrivés, et la même conversation continue là.
+Quand un équipier dit qu’il manque à sa sandbox quelque chose dont le travail a besoin, comme Xcode, une carte demande s’il faut déplacer la tâche.
 
 La clé API reste dans [Secrets](/fr/secrets/), sur l’ordinateur où vit votre second, c’est donc cet ordinateur qui exécute ces tâches.
 Pour l’instant, ce doit être un Mac ou un ordinateur Linux.

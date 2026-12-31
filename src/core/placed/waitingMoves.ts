@@ -432,6 +432,16 @@ function tasksLike(room: LoadDemand, demand: LoadDemand): number {
   return Math.floor(Math.min(room.cpu / demand.cpu, room.memoryBytes / demand.memoryBytes));
 }
 
+/** A move the app asked because the sandbox Automatic picked lacks something, in the crewmate's words. */
+export function lacksMoveLine(
+  missing: string,
+  to: ComputerSaid,
+  when: "asked" | "moved",
+): { text: string; said: Said } {
+  const fact = said(when === "asked" ? "placeLacksMoveAsked" : "placeLacksMoved", { to, missing });
+  return { text: englishOf(fact), said: fact };
+}
+
 /**
  * A move the app asked for a wait, as Activity and the feed say it: how long
  * the run waited, the computer it waited on and the one it goes to.

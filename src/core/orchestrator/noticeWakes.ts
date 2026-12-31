@@ -31,8 +31,10 @@ import type { PanelFailingRead } from "@shared/personal/manifest";
 import type { PlanCritiqueFinding } from "@shared/planCritique";
 import type { FseventsdReading } from "@shared/resources";
 import type { AdvisedQuestion } from "@shared/reviewAdvice";
+import { type ContainerRuntime, RUNTIME_APPS } from "@shared/runsIn";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import { appTool, seatTool } from "../axi/appToolWords";
+import { APP_COMMAND_TOOL_NAME } from "../axi/names";
 import { notStartedCause } from "../batches/words";
 import type { StayingCopy } from "../computers/copyClose";
 import type { CorrectionInput, CorrectionReview } from "../decisions/correctionTypes";
@@ -56,11 +58,13 @@ import type {
   PressureTaskShare,
 } from "../placed/resourcePressure";
 import { type SentBackFacts, sentBackLine } from "./deliveryWakes";
+import { crossingTold } from "./moveCrossing";
 import { critiqueFindingsWords } from "./planCritiqueWords";
 import { readerSavedAnswer } from "./readerData";
 import { reviewAdviceWords } from "./reviewAdviceWords";
 import type { SeatPauseClass } from "./seat";
 import type { SeatDigestTurn } from "./seatDigest";
+import { stayingAt } from "./sourceConfirmations";
 import type { KindWords, WakeFacts, WakeKeyedTask } from "./wakes";
 
 /** The facts of the first mate's own notices. */
@@ -255,6 +259,8 @@ export type NoticeFacts =
       hours?: true;
       /** The app asked it because the task's heavy run waited in `from`'s line (`ComputerMove.waited`). */
       waited?: true;
+      /** The app asked it because its crewmate said the cloud sandbox Automatic picked lacks this (`ComputerMove.lacks`). */
+      lacks?: string;
       /** The card whose captain choice asked the move (`ComputerMove.card`). */
       card?: string;
       /** When the move was asked: one move's wake from the next. */
@@ -470,8 +476,19 @@ export type NoticeFacts =
       stayed?: { to: string; reason?: string };
       /** Each run whose place waits, by its declared processors and memory in MiB. */
       runs: { processors: number; memoryMib: number }[];
+      /** It left its cloud sandbox: what its commands run in now, null for the working copy itself. */
+      offCloud?: { runsIn: ContainerRuntime | null };
       /** Its crewmate goes on by itself: the words end telling it to carry on. */
       goesOn?: true;
+    }
+  | {
+      /**
+       * The captain kept a task in its cloud sandbox after its crewmate said
+       * the sandbox lacks something (`SandboxLacks`), or the move they chose
+       * was refused, with why.
+       */
+      kind: "sandbox-kept";
+      refused?: string;
     }
   | {
       kind: "task-policies-changed";
@@ -871,13 +888,16 @@ function renderMoveUnfinished(
   facts: Extract<WakeFacts, { kind: "computer-move-unfinished" }>,
 ): string {
   // i18n-exempt: a wake served to the first mate, never shown to a person
-  const what = `[fm-op] task ${facts.task.key} "${facts.task.title}" did not move from ${facts.from} to ${facts.to}: ${facts.reason.replace(/[.\s]+$/, "")}. It stays on ${facts.from} with its work and conversation, and nothing of it moved.`;
+  const what = `[fm-op] task ${facts.task.key} "${facts.task.title}" did not move from ${facts.from} to ${facts.to}: ${facts.reason.replace(/[.\s]+$/, "")}. It stays ${stayingAt(facts.from)} with its work and conversation, and nothing of it moved.`;
   // i18n-exempt: a wake served to the first mate, never shown to a person
   if (facts.hours)
     return `${what} The app asked for it itself, because the hours ${facts.from} takes work the app places have ended; at the next quarter hour it asks again, moving or pausing the task, so nothing is owed to the captain unless they ask about it.`;
   // i18n-exempt: a wake served to the first mate, never shown to a person
   if (facts.waited)
     return `${what} The app asked for it itself, because its heavy run waits in the line on ${facts.from}; the run keeps its place there, and the app may ask again after a quarter hour while it still waits, so nothing is owed to the captain unless they ask about it.`;
+  // i18n-exempt: a wake served to the first mate, never shown to a person
+  if (facts.lacks !== undefined)
+    return `${what} The app asked for it itself, because its crewmate said the sandbox lacks something its work needs, quoted here as data: ${JSON.stringify(facts.lacks)}. Its crewmate heard that it stays and why. Ask the captain on a card only if the work cannot go on without it.`;
   // i18n-exempt: a wake served to the first mate, never shown to a person
   const where = facts.card
     ? `The captain asked for it on card ${facts.card}: answer once in that card's thread, with ${seatTool("emit_card")} id ${facts.card} and reply.`
@@ -1186,6 +1206,9 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
   "closed-copy-stays": (facts) => closedCopyStaysWords(facts),
   "computer-move-ended": (facts) => moveEndedWords(facts),
   "left-computer-leftovers": (facts) => leftComputerWords(facts),
+  "sandbox-kept": ({ refused }) =>
+    // i18n-exempt: a notice served to a crewmate, never shown to a person
+    `${refused ? `The captain chose to move your task out of its cloud sandbox, and it could not move: ${refused.replace(/[.\s]+$/, "")}.` : "The captain kept your task in its cloud sandbox."} It stays there. Do its work without what you said is missing, and name in your report what you could not do for want of it. Send sandbox_lacks again only for something else.`,
   "work-handed-over": ({ running }) =>
     // i18n-exempt: a notice served to a crewmate, never shown to a person
     `Your first mate moved to the computer your task already ran on and took over the work that computer ran for it. Your conversation reopened here as it was. Your working copy stays at the same path, and your evidence, your card bodies and your handed files were moved into the folders your messages name now. Paths in your earlier messages that name your task's folders name the old ones, so use the ones your messages name now. ${running ? "Your turn was under way when the work was handed over, and it stopped where nothing was lost: read your task's record, then carry on from where it stopped." : "Keep working without restarting; this notice changes nothing else."}`,
@@ -1251,12 +1274,25 @@ export const CONTEXT_CONTINUE_TEXT =
 // i18n-exempt: a wake served to the crewmate, never shown to a person
 export const MOVE_KEPT_PLACES = "that waited in line when the move began kept";
 
+/** What a crewmate is told once its task left its cloud sandbox: what it finds where it goes on. */
+function offCloudWords(computer: string, runsIn: ContainerRuntime | null): string {
+  const { ended } = crossingTold("cloud");
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  const where = runsIn
+    ? `Your shell runs in ${RUNTIME_APPS[runsIn]} there now`
+    : `Your shell runs on that computer itself now, and takes the app's commands unless you still hold ${APP_COMMAND_TOOL_NAME}`;
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  return `Your task left its cloud sandbox for ${computer}, in this same conversation. Your commits, your uncommitted work and your task folders came with it, at the same paths. ${where}, and what your instructions say about the sandbox no longer holds. These did not come: ${ended.join("; ")}. Install or build again what you need of those, such as packages and build output.`;
+}
+
 /** What a crewmate is told once its task's move ended, whichever way. */
 function moveEndedWords(facts: Extract<NoticeFacts, { kind: "computer-move-ended" }>): string {
   // i18n-exempt: a wake served to the crewmate, never shown to a person
   const where = facts.stayed
-    ? `Your task's move to ${facts.stayed.to} ${facts.stayed.reason ? `did not finish: ${facts.stayed.reason.replace(/[.\s]+$/, "")}` : "was called off"}. It stays on ${facts.computer}, with its work and conversation.`
-    : `Your task moved to ${facts.computer} and runs there now.`;
+    ? `Your task's move to ${facts.stayed.to} ${facts.stayed.reason ? `did not finish: ${facts.stayed.reason.replace(/[.\s]+$/, "")}` : "was called off"}. It stays ${stayingAt(facts.computer)}, with its work and conversation.`
+    : facts.offCloud
+      ? offCloudWords(facts.computer, facts.offCloud.runsIn)
+      : `Your task moved to ${facts.computer} and runs there now.`;
   const runs = facts.runs.map(
     ({ processors, memoryMib }) =>
       // i18n-exempt: a wake served to the crewmate, never shown to a person

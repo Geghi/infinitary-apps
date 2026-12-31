@@ -939,6 +939,12 @@
     "other": "{count}개가 다음 차례를 기다립니다"
   },
   "cardRunWaitingHow": "이 답을 보내면 다음 행이 이 카드에 나타납니다.",
+  "cardSandboxLacksKeep": "샌드박스에 그대로 두기",
+  "cardSandboxLacksMissing": "담당 선원 말로는 샌드박스에 다음이 없어요: {missing}",
+  "cardSandboxLacksMove": "옮기면 파일과 커밋이 일등항해사가 있는 컴퓨터로 오고, 모두 도착한 뒤 샌드박스가 삭제돼요. 같은 대화가 거기서 이어져요.",
+  "cardSandboxLacksOver": "작업이 클라우드 샌드박스를 떠나는 중이에요.",
+  "cardSandboxLacksStay": "그대로 두면 담당 선원이 그것 없이 계속하고, 하지 못한 일을 알려 줘요.",
+  "cardSandboxLacksTitle": "‘{task}’ 작업을 클라우드 샌드박스에서 옮길까요?",
   "cardSavedResetCrewWaits": "저장된 재설정을 사용하지 않으면 선원들의 작업은 더 약한 모델로 바뀌거나 사용량이 재설정될 때까지 기다려요.",
   "cardSavedResetCrewWaitsThere": "저장된 재설정을 사용하지 않으면 선원들이 {where} 하는 작업은 더 약한 모델로 바뀌거나 사용량이 재설정될 때까지 기다려요.",
   "cardSavedResetsNow": {

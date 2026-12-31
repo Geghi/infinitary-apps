@@ -516,6 +516,49 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       words:
         "Your task moved to Mac mini and runs there now. None of its heavy runs left the line for the move.",
     },
+    // INF-24134's goal: "the same conversation goes on there, in the project's Runs in".
+    {
+      name: "left its cloud sandbox for the computer itself",
+      wake: {
+        facts: {
+          kind: "computer-move-ended",
+          computer: "Mac mini",
+          offCloud: { runsIn: null },
+          runs: [],
+          goesOn: true,
+        },
+      },
+      words:
+        "Your task left its cloud sandbox for Mac mini, in this same conversation. Your commits, your uncommitted work and your task folders came with it, at the same paths. Your shell runs on that computer itself now, and takes the app's commands unless you still hold app_command, and what your instructions say about the sandbox no longer holds. These did not come: files git ignores that the move was not asked to keep, and what your commands installed, which went with the sandbox; the files in your temporary folder that no command of the app named, which went with the sandbox; the stops you registered in the sandbox, which ran there before it went, and every program still running in it. Install or build again what you need of those, such as packages and build output. None of its heavy runs left the line for the move. Carry on with your task from where its record shows it stands.",
+    },
+    {
+      name: "left its cloud sandbox for a container",
+      wake: {
+        facts: {
+          kind: "computer-move-ended",
+          computer: "Mac mini",
+          offCloud: { runsIn: "docker" },
+          runs: [],
+          goesOn: true,
+        },
+      },
+      words:
+        "Your task left its cloud sandbox for Mac mini, in this same conversation. Your commits, your uncommitted work and your task folders came with it, at the same paths. Your shell runs in Docker there now, and what your instructions say about the sandbox no longer holds. These did not come: files git ignores that the move was not asked to keep, and what your commands installed, which went with the sandbox; the files in your temporary folder that no command of the app named, which went with the sandbox; the stops you registered in the sandbox, which ran there before it went, and every program still running in it. Install or build again what you need of those, such as packages and build output. None of its heavy runs left the line for the move. Carry on with your task from where its record shows it stands.",
+    },
+    {
+      name: "stayed in its cloud sandbox",
+      wake: {
+        facts: {
+          kind: "computer-move-ended",
+          computer: "its cloud sandbox",
+          stayed: { to: "Mac mini", reason: "Its cloud sandbox did not answer." },
+          runs: [],
+          goesOn: true,
+        },
+      },
+      words:
+        "Your task's move to Mac mini did not finish: Its cloud sandbox did not answer. It stays in its cloud sandbox, with its work and conversation. None of its heavy runs left the line for the move. Carry on with your task from where its record shows it stands.",
+    },
     {
       name: "failed with two runs that left the line",
       wake: {
@@ -545,6 +588,23 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       },
       words:
         "Your task's move to Mac mini was called off. It stays on MacBook Pro, with its work and conversation. None of its heavy runs left the line for the move.",
+    },
+  ],
+  // INF-24134's goal: "If the captain, its parent or its project named the sandbox, a card asks first."
+  "sandbox-kept": [
+    {
+      name: "the captain kept it there",
+      wake: { facts: { kind: "sandbox-kept" } },
+      words:
+        "The captain kept your task in its cloud sandbox. It stays there. Do its work without what you said is missing, and name in your report what you could not do for want of it. Send sandbox_lacks again only for something else.",
+    },
+    {
+      name: "the move they chose was refused",
+      wake: {
+        facts: { kind: "sandbox-kept", refused: "Docker is not running on this computer." },
+      },
+      words:
+        "The captain chose to move your task out of its cloud sandbox, and it could not move: Docker is not running on this computer. It stays there. Do its work without what you said is missing, and name in your report what you could not do for want of it. Send sandbox_lacks again only for something else.",
     },
   ],
   "task-policies-changed": [

@@ -24,7 +24,7 @@ import {
   computerBehind,
   contractChange,
 } from "../connection/contractChanges";
-import { containedOpen } from "../environments/containedOpen";
+import { containedOpen, withCloneCommits } from "../environments/containedOpen";
 import { containedFolders, crewmateSessionsDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
 import { parseAccountKey } from "../placed/placedAccounts";
@@ -361,6 +361,7 @@ export class CrewSessions {
     const commitName = this.core.options.commitName;
     let opening = async () => spec;
     if (crewmate.machineId === LOCAL_MACHINE_ID && !spec.fenced) {
+      if (!spec.runsIn) Object.assign(spec, withCloneCommits(spec));
       spec.shell = await this.core.toolHooks.homeShell(task.id, spec, commitName);
       const { environments, paths } = this.core.options;
       opening = () => containedOpen(environments, spec, containedFolders(paths, task.id));
