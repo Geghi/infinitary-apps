@@ -7,6 +7,7 @@ import type { FirstMatesView, ShowFirstMateRefusal } from "@shared/firstMates";
 import type { FirstmateTurnView } from "@shared/firstmateTurn";
 import type { CrewWord, FirstRunView } from "@shared/firstRun";
 import type { LastRound, LastTurn } from "@shared/lastTurn";
+import { isLostAnswer } from "@shared/lostAnswer";
 import type { ReleaseNotesView } from "@shared/releaseTracking";
 import type { TaskBoard, TaskStatus } from "@shared/tasks";
 import { create, type StoreApi } from "zustand";
@@ -145,6 +146,8 @@ type ShellCore = {
    * again (applyThisMac), as sightings wait on a loaded stack (useSeenReport).
    */
   cardsReadFailed: boolean;
+  /** The failed read was refused over a standing connection, not lost with it. */
+  cardsReadRefused: boolean;
   bootCardId: string | null;
   /**
    * Settings section to select when opening Settings (the restore card
@@ -390,10 +393,14 @@ function loadCards(
   loaded: () => Partial<ShellState>,
   round?: ReadRound,
 ): Promise<boolean> {
-  return readCardsAgain(get, () => set({ ...loaded(), cardsReadFailed: false }), round).then(
+  return readCardsAgain(
+    get,
+    () => set({ ...loaded(), cardsReadFailed: false, cardsReadRefused: false }),
+    round,
+  ).then(
     () => true,
-    () => {
-      set({ cardsReadFailed: true });
+    (error: unknown) => {
+      set({ cardsReadFailed: true, cardsReadRefused: !isLostAnswer(error, "inf:cards:list") });
       return false;
     },
   );
@@ -482,6 +489,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   initialized: false,
   cardsSnapshotLoaded: false,
   cardsReadFailed: false,
+  cardsReadRefused: false,
   bootCardId: null,
   settingsSection: null,
   settingsItem: null,

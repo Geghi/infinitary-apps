@@ -294,7 +294,9 @@ A browser asks as a phone does: it is the captain, reaches only `reach: "views"`
 ## The page
 
 The page loads the window's own scripts and styles, and its entry, `src/web/bridge.ts`, built on its own (`scripts/web-bridge.ts`), from a packed copy ("The files a browser keeps").
-The door serves `out/renderer` for what that copy does not pack, such as typefaces, and `out/web` for the page's worker, manifest and icons.
+The door serves `out/renderer` for what that copy does not pack, such as typefaces, and `out/web` for the page's worker, manifest and icons and its opening screen's script,
+`opening.js`,
+built on its own too.
 Its page (`browserPage`,
 `src/core/connection/browserPage.ts`) names every script and style sheet the window starts with,
 so the browser asks for them together (`modulepreload`, `preload`) and runs them once the bridge loads them,
@@ -319,6 +321,8 @@ the window says control is off as a computer's window does,
 and dials again at the slowest wait,
 and the yes there names the browser by its name in the list.
 
+One try to connect is given up after 20 seconds, since a network that drops packets answers nothing, and the next follows by itself.
+
 ### The files a browser keeps
 
 The build also writes `out/browser`, a packed copy for the door alone (`scripts/browser-copy.ts`):
@@ -338,6 +342,57 @@ Typefaces and other files that are neither script nor style sheet are served the
 
 Every other answer says `no-store`: the page, pairing, challenges, frames, the worker, the manifest and its icons.
 `browserCopy.bounded.test.ts` checks this over every kind of answer, and that one address never means two contents.
+
+### The opening screen
+
+The door's first answer already draws and says something, before any script or file of the window arrives:
+the first mate held still and one line,
+with their styles in the page (`openingMarkup`,
+`src/core/connection/openingPage.ts`).
+Its script (`src/web/openingScreen.ts`) sets the colors and language the window last had in this browser before the first paint, then follows the start.
+Where that script takes longer than a second the screen shows without it, and where it never arrives the bridge starts the same code.
+The page's script policy stays as it is, since the script is a file of the door's own.
+
+| What happened | The screen says |
+| --- | --- |
+| Nothing yet | Reaching the computer, by the name this browser kept from its last visit, else your first mate's computer |
+| The computer answered | Loading your cards |
+| Files are still on their way after 3 seconds | Loading Infinitary, with the percentage that arrived, over a bar |
+| No answer for 10 seconds, or the browser says it is offline | Out of reach, what to check, and Try again, while it goes on trying by itself |
+| A script or a style sheet did not arrive | That part of Infinitary did not arrive, with Try again |
+| An administrator's policy waits for a yes on that computer | That it waits for that yes |
+| The browser pairs, or is not paired | The bridge's own words, in the same look |
+
+The screen leaves once the first card is drawn, or the stage without one, and every style sheet the page named has arrived, and covers the window never after;
+a read of the cards lost with the connection keeps it up until the read is asked again, while one the computer refuses ends it;
+only the page's last words, such as that the browser is not paired, take the whole page (`followWebOpening`,
+`src/renderer/src/app/webOpening.ts`).
+What it says is decided in one pure function of the events so far (`src/web/openingState.ts`),
+and `src/web/openingState.bounded.test.ts` runs every order of up to five of them.
+
+- **The count.**
+  The page's facts carry each file the window needs to draw with its bytes in the packed copy.
+  The script counts a file when the browser reports it finished, one kept from an earlier visit included, so nothing is downloaded a second time to be counted, and the count moves file by file.
+  The page names the script before every other file, so a slow connection brings it first.
+- **Whether the computer answers.**
+  Until the window can be read, the script asks the door every three seconds for its own file's headers alone.
+  Once the bridge dials, only the connection's own answer says the computer can be used.
+  Time the page slept through, as a phone's does behind another app, is not counted as silence.
+- **Try again.**
+  It dials at once (`DoorLink.tryNow`).
+  Where only a fresh page helps,
+  because a part failed or the bridge never ran,
+  the page starts over at the door's next answer,
+  but never while it pairs or asks for a link,
+  since the link's code has left the address by then.
+- **What the browser keeps.**
+  One entry in its local storage holds the colors, the language and the computer's name, written by the script alone.
+  The name goes when the browser's key does.
+- **The words.**
+  They come from the catalog in every language, inlined in the script (`scripts/generate-messages.ts`), and `scripts/web-bridge.ts` refuses a build that uses a message the inlined catalog lacks.
+
+The script, the bridge and the window are separate builds, so they speak only through events on the document (`src/shared/browserOpening.ts`).
+`tests/e2e/browser-door-opening.spec.ts` and `tests/e2e/browser-door-reopened.spec.ts` drive it in a paired tab.
 
 ## What stays with the app
 
