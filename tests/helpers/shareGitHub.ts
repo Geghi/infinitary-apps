@@ -113,7 +113,7 @@ export class ShareGitHubStandIn {
   commit(
     fullName: string,
     branch: string,
-    files: Record<string, string | null>,
+    files: Record<string, string | Buffer | null>,
     message = "stand-in",
   ): string {
     const work = mkdtempSync(join(this.root, "work-"));

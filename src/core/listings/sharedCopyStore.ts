@@ -80,7 +80,11 @@ export type SharedCopyLink = LinkFacts & {
 type Row = { listing_id: string; item_kind: string; item_id: string | null; facts: string };
 
 export class SharedCopyStore {
-  constructor(private readonly db: AppDatabase) {}
+  constructor(
+    private readonly db: AppDatabase,
+    /** Hears each link written, inside its transaction. */
+    private readonly written: () => void = () => {},
+  ) {}
 
   list(): SharedCopyLink[] {
     // i18n-exempt: SQL, never shown
@@ -114,6 +118,7 @@ export class SharedCopyStore {
            item_kind = excluded.item_kind, item_id = excluded.item_id, facts = excluded.facts`,
       ).run(listing, kind, item, JSON.stringify(factsSchema.parse(facts)));
     })();
+    this.written();
   }
 
   /**

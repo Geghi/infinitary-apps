@@ -12,11 +12,13 @@ The app says share, listing and take back to people, never registry, plugin or e
   A panel added from elsewhere, a runbook's panel, a built-in and the app's own panels have none.
   The row goes by where the panel's files are, never by a missing maker: a panel added from a folder that names no maker has no Share either.
 - Share, Share new version and Take back in Settings → Community → Mine ("Mine"), in a window or a phone app.
+- Share new version on the card that shows a finished change ("Offered when a change is finished").
 - Asking the first mate, whose Share runbook guide starts the same task.
 
 The press is `inf:settings:share`, which starts one task on this computer in no project (`startShare`, `src/core/listings/shareFromApp.ts`).
 The task carries the marker `share:<kind>:<id>`, so another press while it is open, or while the first is still starting, answers with that task instead of a second.
 A press may name what it asks (`ask`): `take-back` starts the task to take the item's listing back, and marks it `share-ask:take-back` as well; without one it shares the item.
+A press on a card names that card (`card`), so the task's record says where it was pressed.
 A window onto another computer offers Share only when that computer's first mate lists the `share-listings` contract change (`ThisMac.sharesListings`).
 With the Share runbook off, the row says to turn it on and nothing starts.
 
@@ -118,6 +120,30 @@ Where the person's own copy has no saved state or cannot be read, the line says 
 Changes other people proposed on GitHub that touch the item's folder show as a count that links to them, and are handled there.
 
 An added copy of the person's own item says so in Added, beside Remove.
+
+## Offered when a change is finished
+
+The card that already shows a finished change to a shared item also has Share new version, one line and button for each such item.
+No card is added, and the card's Got it works as before.
+The press starts the item's share task, as Mine's does, so nothing is public before that task's own card is answered.
+
+A card offers an item only while all of this holds (`NewVersionOffers`, `src/core/listings/newVersionOffers.ts`):
+
+- the item is shared, and its own copy differs from the state both copies were last level at;
+- the card is a crewmate's note that has not ended;
+- that crewmate's task saved a change to the item after that state, and no turn of the task is running;
+- the item is not being taken back.
+
+A change kept to themself moves that state forward, so it is offered nowhere.
+While a share of the item is open, from whichever place it was started, the line says a card asks before anything is public and has no button.
+Once any share or take-back closes, the public list is asked for again, and the item is offered nowhere until that ask ends, so an item just taken back is not offered as shared.
+An ask that fails leaves the last list standing, which Mine goes by too.
+
+Whose change it was comes from the note a turn's commit leaves on its task (`data.commit`, `commitLiveTurn`), which the record keeps for good (`KEPT_KEYS`, `src/core/storage/keptLines.ts`).
+A closed task whose record was folded before that key was kept has no such note, so its card offers nothing and Mine still says the item changed.
+
+The offer is host chrome the card carries as `newVersions`, worked out when a snapshot is built, so every window and phone that shows the card draws the same one.
+Its place and look are in the design skill's `ResponseCard.prompt.md`, "A new version to share"; its keyboard command is `cards.share-version` (`docs/keyboard.md`).
 
 ## A new version
 
@@ -336,6 +362,9 @@ Bounded:
 `src/core/listings/copyStands.bounded.test.ts` checks that an item is in step exactly when neither copy differs from its saved state,
 over every pair of copies of up to two files with two contents each,
 unreadable ones included.
+`src/core/listings/newVersionOffers.bounded.integration.test.ts` checks which cards offer a new version, on real commits,
+over every order of up to three changes, shares, undone changes and changes kept private by two tasks,
+with every state of the item's share, of the card and of its task.
 `src/core/listings/versionRules.bounded.integration.test.ts` checks two rules on the same code a share runs,
 over every mix of edits each side makes to two places of a file and every mix of whole files:
 a change kept to themself never appears in a version,
@@ -345,7 +374,7 @@ Unit:
 
 - `src/core/listings/previewPng.test.ts`: the picture's own colors, size and limits, and that it carries nothing but pixels.
 - `src/core/orchestrator/shareClick.test.ts`: the button, the tick, a press on an older draft, and a share cut by a quit.
-- `src/core/listings/shareFromApp.test.ts`: one task for an item, a take back, the runbook off, an item that is not theirs.
+- `src/core/listings/shareFromApp.test.ts`: one task for an item, a take back, the card a press was on, the runbook off, an item that is not theirs.
 - `src/core/listings/madeItems.test.ts`: whose a listing is, over every mix of kind, id, author, sign-in and withdrawal, and what the open task was asked for.
 - `src/core/axi/shareCommands.test.ts`: a slow draft's answer, read by the next command.
 
@@ -353,6 +382,8 @@ Browser: `tests/browser/shared-copies.test.tsx` draws every line, what changed, 
 
 Journeys: `tests/e2e/shared-copies.spec.ts` walks a shared panel from in step through each line and Keep to myself, here and from another computer's window.
 `tests/e2e/share-new-version.spec.ts` shares a panel, changes both its copies and shares its next version, then reads the note as someone who added the first.
+`tests/e2e/offer-new-version.spec.ts` has a crewmate change a shared panel, a shared runbook and an unshared panel, then presses the two offers on its note from two windows.
+The phones' `cards-new-version` part presses the offer on the test home's own shared runbook.
 `tests/e2e/share-from-app.spec.ts` walks Share on a panel's and a runbook's row to the live notice, and Mine's states, Share and Take back.
 The panel's walk draws its pictures in the real hidden window, while the panel's own data holds a private title no picture may show.
 It also covers a window controlling another computer, asking the first mate, and no sign-in, and background code, a planted key and a panel that cannot be drawn, each stopped before any share card.

@@ -770,6 +770,8 @@
   "cardMoveBackStay": "Оставить провайдера {provider}",
   "cardMoveBackStayHere": "Оставить текущего провайдера",
   "cardMoveBackTitle": "Вернуть вашего старпома к провайдеру {provider}?",
+  "cardNewVersionChanged": "{name}: после публикации версии {version} есть изменения.",
+  "cardNewVersionSharing": "{name}: публикуется новая версия. Прежде чем что-либо станет публичным, вас спросит карточка.",
   "cardNoteAnnotate": "Пометить",
   "cardNoteCancel": "Отменить",
   "cardNoteCommentLabel": "Комментарий к этой части",

@@ -315,7 +315,7 @@
     {
       "name": "listings",
       "path": "src/core/listings",
-      "about": "Shares a person's own panel or runbook with everyone: draws a panel's pictures from made-up answers, checks the item, keeps it for the click, publishes it, says which of the two copies changed since, and starts a new version from the shared one as it is now",
+      "about": "Shares a person's own panel or runbook with everyone: draws a panel's pictures from made-up answers, checks the item, keeps it for the click, publishes it, says which of the two copies changed since, offers a new version on the card of the work that changed it, and starts one from the shared copy as it is now",
       "group": "Panels and plugins"
     },
     {
@@ -3414,12 +3414,12 @@
     {
       "from": "listings",
       "to": "orchestrator",
-      "why": "words the share's strip on a card"
+      "why": "words the share's strip on a card, starts a share and has cards drawn again when an offer changes"
     },
     {
       "from": "listings",
       "to": "tasks",
-      "why": "finds an item's open share task by its marker, and the report behind each change to the person's own copy"
+      "why": "finds an item's open share task by its marker, the report behind each change to the person's own copy, and whose turn saved it"
     },
     {
       "from": "listings",
@@ -3439,7 +3439,7 @@
     {
       "from": "orchestrator",
       "to": "listings",
-      "why": "serves the share command, draws the share on its card and publishes it on the click"
+      "why": "serves the share command, draws the share on its card, publishes it on the click and asks which card offers a new version"
     },
     {
       "from": "environments",
