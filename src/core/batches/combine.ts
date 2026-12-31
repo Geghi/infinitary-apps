@@ -11,11 +11,12 @@ import {
 import { OUTSIDE_PULL_REQUEST_TRAILER } from "../releaseNotes/catalog";
 import { heldIn, nearestAncestor } from "../workspace/ancestry";
 import { resolveCommitName } from "../workspace/commitName";
-import { generatedPaths, git, gitFailure, REMOTE_TIMEOUT_MS } from "../workspace/git";
+import { generatedPaths, git, REMOTE_TIMEOUT_MS } from "../workspace/git";
 import { matchRewritten } from "../workspace/landedRange";
 import type { BatchBranchVersion } from "./branchVersions";
 import { commitSubject } from "./commitWords";
 import { droppedWork } from "./droppedWork";
+import { failedRead } from "./failedRead";
 import { clashAhead } from "./halved";
 import { LEFT_OUT_WORDS } from "./leftOutWords";
 import { type OwnWork, ownWork } from "./ownEarlier";
@@ -1371,7 +1372,7 @@ export async function changeCredit(
     const gitDir = await git(repoDir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
     return await creditIn(gitDir, base, head, builtOn, earlier);
   } catch (caught) {
-    console.warn(`[batches] reading who wrote a change: ${gitFailure(caught)}`);
+    console.warn(`[batches] reading who wrote a change: ${failedRead(caught)}`);
     return undefined;
   }
 }
@@ -1517,7 +1518,7 @@ export async function missingCredit(input: {
       if (lost.length) missing.set(member.taskId, lost);
     }
   } catch (caught) {
-    console.warn(`[batches] reading the merged commits' credit: ${gitFailure(caught)}`);
+    console.warn(`[batches] reading the merged commits' credit: ${failedRead(caught)}`);
   }
   return missing;
 }
@@ -1787,7 +1788,7 @@ export async function landedCommits(input: {
     );
     for (const [taskId, sha] of found) landed.set(taskId, sha);
   } catch (caught) {
-    console.warn(`[batches] reading the merged commits: ${gitFailure(caught)}`);
+    console.warn(`[batches] reading the merged commits: ${failedRead(caught)}`);
   }
   return landed;
 }

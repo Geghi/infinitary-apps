@@ -38,7 +38,6 @@ import {
 } from "../forge";
 import { callsByBatchLine } from "../forge/callOwners";
 import type { MergeWait } from "../storage/taskRecordTypes";
-import { gitFailure } from "../workspace/git";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { BatchBranch } from "./batchBranch";
 import { withBatchVersions } from "./branchVersions";
@@ -724,7 +723,7 @@ export class Batches {
   private startRun(repoId: string, start: () => Promise<void>): void {
     void this.turns
       .job(repoId, start)
-      .catch((caught: unknown) => console.warn(`[batches] ${repoId}: ${gitFailure(caught)}`));
+      .catch((caught: unknown) => console.warn(`[batches] ${repoId}: ${failedRead(caught)}`));
   }
 
   /** What the held batch does with `taskId`'s declared fix as it stands (`declaredRun`). */
