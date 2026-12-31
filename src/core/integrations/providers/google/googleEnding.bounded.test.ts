@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { NOTICE_ACCEPTED } from "@shared/integrations";
 import { afterEach, describe, expect, it } from "vitest";
@@ -229,6 +229,27 @@ describe("a Google sign-in removed while Secrets is locked", () => {
     expect(listed.refused).toBeUndefined();
   });
 
+  it("is not ended at Google while the sign-in made since cannot be read", async () => {
+    const world = await signedIn();
+    await world.restart();
+    world.keys.custody.state = "locked";
+    await world.integrations.remove("google");
+    await nextStart(world);
+    world.keys.custody.state = "open";
+    await world.binding.keepClient(own());
+    await world.integrations.signIn("google", NOTICE_ACCEPTED);
+    const file = join(world.dir, "google.json");
+    const record = readFileSync(file, "utf8");
+    const revoked = world.google.revoked.length;
+    writeFileSync(file, '{"later":true}');
+    await nextStart(world);
+    expect(world.google.revoked).toHaveLength(revoked);
+    writeFileSync(file, record);
+    await nextStart(world);
+    expect(world.google.revoked).toHaveLength(revoked);
+    expect(await labels(world)).toEqual(["Google client", "Google sign-in"]);
+  });
+
   it("ends beside another removed with it that shares its client", async () => {
     const world = await signedIn();
     // Signed in again as another account and added: both rows keep one client's secret.
@@ -272,6 +293,27 @@ describe("a Google sign-in removed while Secrets is locked", () => {
     await nextStart(world);
     expect(await labels(world)).toEqual([]);
   });
+});
+
+it("the same account signing in again while its removed key renews keeps its new sign-in", async () => {
+  const world = await signedIn();
+  await world.restart();
+  const [renewed, released] = [deferred<void>(), deferred<void>()];
+  watch(world, (step) => {
+    if (step !== "after use") return undefined;
+    renewed.resolve();
+    return released.promise;
+  });
+  const removing = world.integrations.remove("google");
+  await renewed.promise;
+  await world.binding.keepClient(own());
+  await world.integrations.signIn("google", NOTICE_ACCEPTED);
+  const revoked = world.google.revoked.length;
+  released.resolve();
+  await removing;
+  await expect.poll(() => existsSync(join(world.dir, "google-ending.json"))).toBe(false);
+  expect(world.google.revoked).toHaveLength(revoked);
+  expect(await labels(world)).toEqual(["Google client", "Google sign-in"]);
 });
 
 // As INF-23444 found for MCP servers: a renewal still running kept the key it brought after Remove forgot it.

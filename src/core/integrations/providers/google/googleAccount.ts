@@ -154,7 +154,8 @@ export type GoogleShared = {
    * Whether an account other than `except` keeps a sign-in Google issued
    * to `account` with `client`: Google's revoke ends that whole grant, so
    * a sign-in it stands on is never revoked for another account's sake.
-   * With `account` unknown, any account's sign-in with `client` counts.
+   * With `account` unknown, any account's sign-in with `client` counts, and
+   * so does one whose file cannot be read, since it might be that one.
    */
   grantKept: (
     account: string | undefined,

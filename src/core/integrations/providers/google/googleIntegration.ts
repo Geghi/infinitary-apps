@@ -261,8 +261,12 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         return unread ? undefined : false;
       },
       revoke: async (ending, token) => {
-        if (ending.account && shared.grantKept(ending.account, ending.client)) return;
-        await revoke(token ?? (await tokenToRevoke(ending)));
+        const kept = () =>
+          ending.account !== undefined && shared.grantKept(ending.account, ending.client);
+        if (kept()) return;
+        const access = token ?? (await tokenToRevoke(ending));
+        // The account can have signed in again while its old key renewed.
+        if (!kept()) await revoke(access);
       },
     }),
     exchangeAs: (own) => exchangeAs(own),
@@ -270,8 +274,8 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       signedIn().some((entry) => {
         if (entry === except) return false;
         const record = entry.record();
+        if (!record) return true;
         return (
-          record !== undefined &&
           (account === undefined || record.account.toLowerCase() === account.toLowerCase()) &&
           record.client === client
         );
