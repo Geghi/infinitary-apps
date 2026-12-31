@@ -1099,6 +1099,14 @@ Words in a choice's label can be selected and annotated like any other words, an
 Words in a link, a task key the body links among them, a button or a section's summary are annotated the same way, as a text note on the part around them, while a press on them keeps its own action; only words inside a field the person types in offer no Annotate.
 Any other selected words open a note too (`cardNoteParts` in `src/shared/cardParts.ts`).
 Words outside every part, such as a boxed row's or a fold's title, take it on their nearest block.
+Words that are only the app's own,
+such as the Recommended line under a select,
+take it on the card's own words in the part around them,
+since the saved body holds none of the app's (`APP_WORDS`,
+`src/shared/plugins/frameAnnotationScript.ts`).
+The line counting a shared card's votes takes it on the question it follows, as Say why does.
+Copy, and the Share panel's Hide selected words, still take the words selected (`selectedWords`,
+`src/shared/plugins/bridge.ts`).
 Words that no single block or part holds take it on the whole body.
 Those blocks hold selected words only: Point at, ⇧V and the revision bars know the parts alone.
 A note runs from the selection's first word to its last, whatever empty edge the selection itself has.
@@ -1139,6 +1147,36 @@ Each note on a card's part also names its place in words, so a reader can tell w
 The host reads that place when the note is sent, from the card's body as the captain saw it and as the card's frame draws it (`cardBodyMarkup` over `cardBodyHtml`, whose part text the frame counts a note's characters in), with the app's own words in English or in the app's language, whichever holds the quoted words, and saves it on the note as `where` (`src/shared/cardNoteWhere.ts`), replacing any a view sent.
 A line longer than `NOTE_WHERE_PHRASE_MAX` characters is cut around the picked words, and every other phrase at its end.
 When the note's part is not in that body, or its characters no longer hold the note's words, the line says the place was not found and why, and names nothing else.
+On a card whose own script draws, such as a playable preview, the saved body never holds what the script drew.
+There the frame sends what it showed around a pick at that moment (`drawnAround`,
+`src/shared/plugins/frameDrawnScript.ts`) as the note's `drawn`:
+the line or caption,
+the control the words are on,
+the named picture or control beside them,
+the question and heading over them,
+the preview's own name and what its controls are set to,
+up to `NOTE_SETTINGS_MAX` of them.
+When the saved body does not hold the pick,
+the host names those in the line after `as the card's own script drew it`,
+as `beside the picture "The banner in the store now", under heading "The new listing", in the part "Playable preview of the store listing", with "SHOW: Proposed", "DEVICE: Phone" chosen`,
+saves them on `where` and drops `drawn`.
+The page's own script could write any of those words, so each is bounded again, and none ever names a run card's row or stands for a place the saved body holds.
+A wrong place is worse than none, since nobody asks about it,
+so the frame names only what is surely the pick's own:
+a caption whose picture has no name, or its caption's words as its name, is not told as beside the next picture,
+a caption that wraps, as many do on a phone, is measured as a whole, so a word in its last row still names its own picture,
+a heading that shares its box with other words hides every earlier heading of its level,
+and a part, a group and a drawing go by their own caption, legend and title, never by those of one inside them.
+A whole preview is found in the saved body by its first words, as many as a note quotes, however much its script drew after them,
+so its name in the body and the settings the frame sent are named beside its saved place.
+A window or phone app from before this sends none,
+and the line then says the card's own script draws the page,
+so its saved text does not hold the pick there,
+with the name of the part it sits in and the heading above it where the body has them.
+A place in a picture is found by the picture's own words, and one the script drew is named the same way (`landsOnPicture`, `cardNoteWhere.ts`).
+Both sides count only the words the card itself holds:
+never a style's or script's code,
+and never what the app's own page code adds, such as a demo's Play button or the As built line under a select (`APP_WORDS`, `frameAnnotationScript.ts`).
 The first mate is told to give a note only to the task or item that place names, to ask in the card's thread when the place leaves it open, and to read where a note was written before telling a task to drop it, then search the tasks for the note's words and take it out of every task that place does not name (`HANDOFF`, `src/core/prompts/cardContract.ts`); `scripts/evals/notePlace.ts` checks it on a live turn (`docs/account-evaluation.md`, "Note place evaluation").
 A note sent with a card's button is on no thread line,
 so the crew's card read (`tasks card`) carries it as `choiceNotes` and the first mate's `open_work` card read as `choice_notes`:
@@ -1199,5 +1237,17 @@ A draft's notes are never folded: a desktop view that keeps card drafts and does
 
 `cardNoteMarks.test.ts` holds a mark's geometry as a pointer or the keys make it, and where each number is drawn.
 `tests/cardNotes.test.ts` holds the place's bounds, the numbering and the author's lines, `src/core/orchestrator/cardNoteWhere.test.ts` a note's place in words on a run card and a plain card, and `cardCompatibility.test.ts` the fold for a view that reads no place.
+`src/core/orchestrator/cardNoteDrawn.test.ts` holds what the host makes of a pick the card's own script drew,
+whatever its page reports,
+and `tests/browser/card-preview-note.test.tsx` and `tests/browser/phone-card-preview-note.test.ts` read the author's line for picks on a preview:
+a caption and a marked picture its script drew,
+in the window,
+and that caption and the whole preview,
+in the phones' card page.
+`tests/browser/card-preview-layouts.test.ts` draws cards in a frame of their own for the layouts where a neighbour could be named by mistake,
+a preview longer than the quote,
+and the words the app adds.
+`tests/browser/phone-card-app-line.test.ts` asks for a note on one of the app's own lines from the phones' card page,
+and `tests/share-page/page.spec.ts` copies one from a shared card's page.
 `tests/browser/card-picture-marks.test.tsx` marks a drawing by keys in the real viewer, marks over the note being written, opens the viewer from the queued note, reads the note of a replaced picture, and reads the pictures a reply carries: one per marked picture, at its own size, with its marks drawn in.
 A journey in `tests/e2e/card-annotations.spec.ts` marks a card's picture by pointer and its drawing by keys, and reads the crewmate's side: each numbered place and one picture per marked picture.
