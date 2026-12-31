@@ -191,7 +191,10 @@ It says what the monthly limit is and about how many tasks that covers.
 A new task goes to the first of those providers, in your order, whose key works and whose monthly limit has room.
 A task that no provider can take waits, for example while the monthly limit is reached or the provider is paused, and never runs on a computer instead.
 Its details say why it waits, and later which provider runs it and what it has cost so far.
-A task that has started stays with its provider.
+A task that has started stays with its provider until you move it out.
+To do that, press **Move to a computer** on its record, or tell your first mate.
+Its files and commits come to the computer where your first mate lives, the sandbox is deleted once they arrive, and the same conversation goes on there.
+When a crewmate says that its sandbox lacks something the work needs, such as Xcode, a card asks whether to move the task.
 
 The API key stays in [Secrets](/secrets/) on the computer where your first mate lives, so that computer runs these tasks.
 It has to be a Mac or a Linux computer for now.

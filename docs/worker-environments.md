@@ -321,7 +321,10 @@ It names the account, the tasks that wait, that a yes also covers the project's 
 Allow is the same yes as the one on the project's page, and only the person's own press gives it.
 Run on a computer starts those tasks as if no cloud sandbox were on the list, and the project's next task that names one asks again.
 
-The keys are on the first mate's computer, so that computer runs the task's conversation, and a started task moves neither to another computer nor into a cloud sandbox.
+The keys are on the first mate's computer, so that computer runs the task's conversation.
+A started task leaves its sandbox only for that computer,
+from which it can move on to another,
+and none moves into one ([Off a cloud sandbox](helper/off-a-cloud-sandbox.md)).
 On a Windows computer no provider can be connected, and a task already set to a cloud sandbox is refused by name before anything is made (`cloudSandboxes.ts`).
 A session on Claude or Pi goes there, and one on Antigravity is refused by name (`providerEnters`), since its program runs its own commands on the computer.
 Claude's client,
@@ -438,6 +441,8 @@ The client is the Claude Agent SDK's, whose version `package.json` pins, so an u
 its commands, edit and page run there, its commit comes home, and closing the task leaves no machine.
 `tests/containers/claude-cloud-task.spec.ts` takes a Claude crewmate through one:
 the client's own Read, Edit, Write and Bash calls work there, and no sign-in of the client's is on it.
+`tests/containers/leave-cloud-sandbox.spec.ts` takes two tasks out of one, by the card and from the record:
+their commit, edits and evidence come home before the machine is deleted, and a provider that refuses the key keeps both where they are.
 The journey suite's machines have no container runtime, so it has a configuration of its own, and `INFINITARY_CONTAINER_RUNTIME` names the runtime.
 A change to the container driver also runs it on Apple `container`, after `pnpm build`:
 
@@ -459,14 +464,23 @@ and `src/core/environments/driverHost.bounded.test.ts` the real host over a care
 `tests/helpers/everyOrder.ts` lets one waiting step through at a time and tries every choice.
 The driver's checks let the actors run between choices only until their promise jobs are done (`settle: "microtasks"`), since the memory runtime answers through promises alone.
 
-Four are for cloud sandboxes.
+Five are for cloud sandboxes.
 `src/core/environments/cloudSandboxes.bounded.test.ts` checks that no order of connecting,
 allowing,
 pausing,
 removing and working sends a project's code to an account the person did not allow,
 passes an account's limit,
 or leaves a machine or a key behind Remove.
-Its machines hold no work: how that comes home, and what stays when it cannot, are examples in `cloudTask.integration.test.ts`.
+Its machines hold no work: how that comes home, and what stays when it cannot, are in `cloudTask.integration.test.ts`.
+There a task that leaves its sandbox brings home every combination of commits,
+edits,
+staged,
+new and deleted files and evidence as the sandbox held them,
+and with the provider lost at each point of the move, one side still has all of it.
+`src/core/orchestrator/sandboxLacks.bounded.test.ts` checks that no order of the crewmate's word,
+the card,
+an ask and a cancel takes a task out of a sandbox somebody named without the captain's yes,
+or deletes a sandbox before its work came home.
 `src/core/storage/cloudSpending.bounded.test.ts` checks that no order of reserving, settling and ending passes the monthly limit,
 `src/core/environments/cloudMachines.bounded.test.ts` that no order of work, reading, time, a restart, a failed request and changed limits gives a machine more time or cost than the person allows,
 and `tests/worker-environments/cloudDriver.bounded.test.ts` holds the cloud driver to the container driver's rules.

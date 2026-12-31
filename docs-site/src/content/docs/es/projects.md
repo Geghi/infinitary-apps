@@ -191,7 +191,10 @@ Dice cuál es el límite mensual y para cuántas tareas alcanza, más o menos.
 Una tarea nueva va al primero de esos proveedores, en tu orden, cuya clave funciona y cuyo límite mensual tiene margen.
 Una tarea que ningún proveedor puede tomar espera, por ejemplo mientras se alcanzó el límite mensual o el proveedor está en pausa, y nunca se ejecuta en una computadora en su lugar.
 Sus detalles dicen por qué espera y, después, qué proveedor la ejecuta y cuánto ha costado hasta ahora.
-Una tarea que ya empezó se queda con su proveedor.
+Una tarea que ya empezó se queda con su proveedor hasta que la saques de allí.
+Para hacerlo, presiona **Mover a una computadora** en su registro o díselo a tu primer oficial.
+Sus archivos y confirmaciones llegan a la computadora donde vive tu primer oficial, el sandbox se elimina cuando han llegado y la misma conversación sigue allí.
+Cuando un tripulante dice que a su sandbox le falta algo que el trabajo necesita, como Xcode, una tarjeta pregunta si mover la tarea.
 
 La clave de API se queda en [Secretos](/es/secrets/), en la computadora donde vive tu primer oficial, así que esa computadora ejecuta estas tareas.
 Por ahora tiene que ser una Mac o una computadora con Linux.

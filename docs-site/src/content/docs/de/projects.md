@@ -191,7 +191,10 @@ Sie nennt das Monatslimit und für wie viele Aufgaben es ungefähr reicht.
 Eine neue Aufgabe geht an den ersten dieser Anbieter in deiner Reihenfolge, dessen Schlüssel funktioniert und dessen Monatslimit noch Platz hat.
 Eine Aufgabe, die kein Anbieter übernehmen kann, wartet, etwa solange das Monatslimit erreicht oder der Anbieter pausiert ist, und läuft nie stattdessen auf einem Computer.
 Ihre Details sagen, warum sie wartet, und später, welcher Anbieter sie ausführt und was sie bisher gekostet hat.
-Eine begonnene Aufgabe bleibt bei ihrem Anbieter.
+Eine begonnene Aufgabe bleibt bei ihrem Anbieter, bis du sie von dort wegholst.
+Drücke dafür **Auf Computer verschieben** in ihrem Protokoll, oder sag es deinem ersten Offizier.
+Ihre Dateien und Commits kommen auf den Computer, auf dem dein erster Offizier lebt, die Sandbox wird gelöscht, sobald sie angekommen sind, und dieselbe Unterhaltung geht dort weiter.
+Wenn ein Crewmitglied sagt, dass seiner Sandbox etwas für die Arbeit fehlt, etwa Xcode, fragt eine Karte, ob die Aufgabe umziehen soll.
 
 Der API-Schlüssel bleibt in [Geheimnisse](/de/secrets/) auf dem Computer, auf dem dein erster Offizier lebt, deshalb führt dieser Computer diese Aufgaben aus.
 Er muss vorerst ein Mac oder ein Linux-Computer sein.
