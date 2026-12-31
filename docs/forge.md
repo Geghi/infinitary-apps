@@ -4678,7 +4678,7 @@ The place is kept in memory alone, so a restart starts at the first change, and 
 It covers the batch's own combine and a held batch's early run; a new batch forms from the waiting batch's tip, which keeps its own place ("The waiting batch's tip").
 `combineResume.bounded.test.ts` checks a connection lost at every call of a combine against each thing that can move before the next try.
 
-A practice run on the waiting changes that fails is logged once, however many passes joined it, and names itself a practice run (`Batches.practiceFailed`).
+A practice run on the waiting changes that fails is logged once, however many passes joined it, and names itself a practice run (`BatchFailureLog.practice`, `src/core/batches/failureLog.ts`).
 
 ### A push that is cut
 
