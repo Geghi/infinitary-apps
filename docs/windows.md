@@ -106,7 +106,8 @@ Those are a Pi crewmate's and the first mate's shell commands from their start, 
   A program whose every handle-holding program ended while the app was not running keeps the earlier run's job and its limit, which nothing reads.
   Where a found crew job will not take this run's port or limit, the app leaves it and makes a new crew job without the name, so this run keeps a limit: programs from before then keep the earlier limit, which nothing reads, beside a second full ceiling for the new task programs.
 - **Where it does not apply.**
-  A coding Claude crewmate's client itself, an Antigravity crewmate's program, a hook and a task page's start lead no job on Windows, so they stay outside the crew job.
+  A coding Claude crewmate's client itself, an Antigravity crewmate's program and a hook lead no job on Windows, so they stay outside the crew job.
+  A task page's start leads a job of its own outside the crew job, so stopping its browser ends exactly the programs it started, even after the shell that started them exited.
   The app's own reads, such as Antigravity's allowance, lead a job outside it.
   Where Windows refuses to make or limit any crew job, every command leads its own job alone, as before.
   A journey's isolated resources skip the crew job, so no journey's own app holds the machine's programs.
@@ -211,6 +212,11 @@ changes a kept personal set and deletes folders holding junctions inside the Ele
 "Your projects").
 It runs `src/core/helper/windowsHeldTask.windows.integration.test.ts` too, the PowerShell that starts a PC's work while Windows holds the start back (`docs/helper/a-start-windows-holds-back.md`).
 It runs `src/core/placed/loadCancel.windows.integration.test.ts` too, which cancels a heavy run of a native program and one of a Git Bash script by its id through the real launcher under Git Bash and expects each to exit 143 with the ended line ([heavy runs](heavy-runs.md), "Cancelling a run").
+It runs `src/core/browser/pageStarts.windows.integration.test.ts` too,
+which keeps a task page's Node listener started by `--start` serving through a crewmate's turn when its browser stops during the turn,
+then ends its job at the turn's end,
+and also ends it after its shell exits ([task browser](task-browser.md),
+"Starting a page again").
 Every job first unpacks Git for Windows' portable build, pinned by its SHA-256, and put it first on their own steps' search path, so the job's bash, git and curl are that release's: the places' own Git 2.45.2 has a curl that refuses a plain download (exit 43), and the fresh machine has no Git.
 A checkout GitHub refuses or leaves hanging then waits and checks out once more,
 as every checkout does (`docs/testing.md`,
