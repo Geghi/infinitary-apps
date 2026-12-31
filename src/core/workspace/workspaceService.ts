@@ -96,7 +96,7 @@ import { isMatchingWorktree, pruneWorktrees, worktreePlace } from "./worktreePla
 import {
   clearCutMarks,
   copyToTakeBack,
-  dropHandoverMark,
+  finishHandover,
   finishIndex,
   WorktreePool,
   type WorktreePoolOptions,
@@ -674,8 +674,8 @@ export class WorkspaceService {
       if (remote) await inheritWorktreeRemotes(repo, cwd, remote);
       await bindCloneRemote(cwd, remote, branch);
       await syncTaskClone(cwd);
-      // A quit between a warm copy's switch and the drop below leaves the pool's ref there.
-      if (own) await dropHandoverMark(cwd);
+      // A quit between a warm copy's switch and the drop below leaves the pool's ref there, and the log it clears.
+      if (own) await finishHandover(cwd);
       await markTaskBranch(repo, branch, taskId);
       return { taskId, cwd, branch, repoDir: repo };
     }
@@ -753,7 +753,7 @@ export class WorkspaceService {
           await git(repo, ["worktree", "prune"]);
         }
       }
-      if (switched) await dropHandoverMark(cwd);
+      if (switched) await finishHandover(cwd);
       else if (!cloned) await git(repo, ["worktree", "add", ...add]);
       if (remote) await inheritWorktreeRemotes(repo, cwd, remote);
       await markTaskBranch(repo, branch, taskId);
