@@ -227,6 +227,7 @@ Sign it in to a subscription in Settings → **Intelligence**, where each comput
 Then give it a project.
 
 In Settings → **Projects**, open a project and set **Runs on**: **Automatic**, **This computer**, which is the computer where your first mate lives, or one of **Your computers**.
+It can also be a **Cloud sandbox** at a provider you connected (see [Cloud sandboxes](/projects/#cloud-sandboxes)).
 While that computer is out of reach, the project's tasks wait, and never run on the computer where your first mate lives instead.
 
 A project that lives only on the computer where your first mate lives can run on your other computers too.

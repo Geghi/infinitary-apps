@@ -155,6 +155,9 @@
   "recordChangeRunsOnAutomaticParent": "S’exécute sur : Automatique (Tâche parente)",
   "recordChangeRunsOnAutomaticProject": "S’exécute sur : Automatique (Réglage du projet)",
   "recordChangeRunsOnAutomaticTask": "S’exécute sur : Automatique (Cette tâche)",
+  "recordChangeRunsOnCloudParent": "S’exécute sur : Sandbox cloud (Tâche parente)",
+  "recordChangeRunsOnCloudProject": "S’exécute sur : Sandbox cloud (Réglage du projet)",
+  "recordChangeRunsOnCloudTask": "S’exécute sur : Sandbox cloud (Cette tâche)",
   "recordChangeRunsOnHere": "S’exécute sur : Cet ordinateur",
   "recordChangeRunsOnHereParent": "S’exécute sur : Cet ordinateur (Tâche parente)",
   "recordChangeRunsOnHereProject": "S’exécute sur : Cet ordinateur (Réglage du projet)",
@@ -1066,6 +1069,8 @@
   "recordReviewSameFilesHere": "mêmes fichiers que cette version",
   "recordRunsOnAutomatic": "Automatique",
   "recordRunsOnAutomaticReason": "Votre second choisit un ordinateur au démarrage de cette tâche. Elle y reste.",
+  "recordRunsOnCloud": "Sandbox cloud",
+  "recordRunsOnCloudSpent": "Sandbox cloud\u2003{provider}, {spent} jusqu’ici",
   "recordRunsOnThisComputer": "Cet ordinateur",
   "recordShowCard": "Afficher la carte",
   "recordShowEarlier": {

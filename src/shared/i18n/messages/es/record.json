@@ -155,6 +155,9 @@
   "recordChangeRunsOnAutomaticParent": "Se ejecuta en: Automático (Tarea principal)",
   "recordChangeRunsOnAutomaticProject": "Se ejecuta en: Automático (Configuración del proyecto)",
   "recordChangeRunsOnAutomaticTask": "Se ejecuta en: Automático (Esta tarea)",
+  "recordChangeRunsOnCloudParent": "Se ejecuta en: Sandbox en la nube (Tarea principal)",
+  "recordChangeRunsOnCloudProject": "Se ejecuta en: Sandbox en la nube (Configuración del proyecto)",
+  "recordChangeRunsOnCloudTask": "Se ejecuta en: Sandbox en la nube (Esta tarea)",
   "recordChangeRunsOnHere": "Se ejecuta en: Esta computadora",
   "recordChangeRunsOnHereParent": "Se ejecuta en: Esta computadora (Tarea principal)",
   "recordChangeRunsOnHereProject": "Se ejecuta en: Esta computadora (Configuración del proyecto)",
@@ -1066,6 +1069,8 @@
   "recordReviewSameFilesHere": "mismos archivos que esta versión",
   "recordRunsOnAutomatic": "Automático",
   "recordRunsOnAutomaticReason": "Tu primer oficial elige una computadora cuando empieza esta tarea. La tarea se queda allí.",
+  "recordRunsOnCloud": "Sandbox en la nube",
+  "recordRunsOnCloudSpent": "Sandbox en la nube\u2003{provider}, {spent} hasta ahora",
   "recordRunsOnThisComputer": "Esta computadora",
   "recordShowCard": "Mostrar la tarjeta",
   "recordShowEarlier": {

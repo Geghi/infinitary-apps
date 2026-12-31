@@ -344,7 +344,7 @@ Infinitary 把应用的密钥保存在[机密](/zh-hans/secrets/)中，“**重�
 ## 云沙盒 {#cloud-sandboxes}
 
 E2B、boat.dev 和 Agent37 出租可以运行船员命令的电脑。
-在这里连接一次，然后为每个要使用它的项目选择“**云沙盒**”（请参阅[云沙盒](/zh-hans/projects/#cloud-sandboxes)）。
+在这里连接一次，然后为每个要使用它的项目在“**运行于**”中选择“**云沙盒**”，或者让你的大副在那里运行一个任务（请参阅[云沙盒](/zh-hans/projects/#cloud-sandboxes)）。
 
 1. 在“**连接**”下方，点击服务商的名称。
 2. 粘贴你在服务商网站上创建的 API 密钥。

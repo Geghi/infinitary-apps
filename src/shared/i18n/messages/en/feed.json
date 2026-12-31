@@ -312,6 +312,7 @@
   "feedRunTaskHereInstead": "To run it {here} instead, ask your first mate to run {task} on {computer}.",
   "feedRunbookUpdated": "Updated \"{title}\", a runbook by {author}, to {version}",
   "feedRunsOnAutomatic": "Infinitary chooses a computer for each new task in {name}. Started tasks stay where they started.",
+  "feedRunsOnCloud": "{name} runs in a cloud sandbox now. Its next task starts there; one already running finishes where it started.",
   "feedRunsOnFromHere": "{name} runs {where} now. Its next task starts there; the one running {here} finishes {here}.",
   "feedRunsOnHere": "{name} runs on {computer} now. Its next task starts {here}.",
   "feedRunsOnThere": "{name} runs {where} now. Its next task starts there; one already running finishes where it started.",

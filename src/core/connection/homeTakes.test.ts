@@ -21,6 +21,7 @@ const EXPECTED: Record<keyof typeof HOME_TAKES_BY_NAME, string> = {
   xIntegration: "x-integration",
   forgetClient: "integration-forget-client",
   homeUsageTaskSort: "usage-task-sort",
+  cloudRunsOn: "runs-on-cloud",
 };
 
 // The careful review of the browser door (its browser-page-reads-as-older-first-mate finding): a

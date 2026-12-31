@@ -147,6 +147,9 @@
   "recordChangeRunsOnAutomaticParent": "執行於：自動（上層任務）",
   "recordChangeRunsOnAutomaticProject": "執行於：自動（專案設定）",
   "recordChangeRunsOnAutomaticTask": "執行於：自動（這項任務）",
+  "recordChangeRunsOnCloudParent": "執行於：雲端沙盒（上層任務）",
+  "recordChangeRunsOnCloudProject": "執行於：雲端沙盒（專案設定）",
+  "recordChangeRunsOnCloudTask": "執行於：雲端沙盒（這項任務）",
   "recordChangeRunsOnHere": "執行於：這台電腦",
   "recordChangeRunsOnHereParent": "執行於：這台電腦（上層任務）",
   "recordChangeRunsOnHereProject": "執行於：這台電腦（專案設定）",
@@ -988,6 +991,8 @@
   "recordReviewSameFilesHere": "與此版本檔案相同",
   "recordRunsOnAutomatic": "自動",
   "recordRunsOnAutomaticReason": "這項任務開始時，你的大副會選一台電腦。任務會留在那裡。",
+  "recordRunsOnCloud": "雲端沙盒",
+  "recordRunsOnCloudSpent": "雲端沙盒\u2003{provider}，目前為 {spent}",
   "recordRunsOnThisComputer": "這台電腦",
   "recordShowCard": "顯示卡片",
   "recordShowEarlier": {

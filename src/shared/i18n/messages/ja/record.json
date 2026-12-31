@@ -147,6 +147,9 @@
   "recordChangeRunsOnAutomaticParent": "実行先：自動（親タスク）",
   "recordChangeRunsOnAutomaticProject": "実行先：自動（プロジェクトの設定）",
   "recordChangeRunsOnAutomaticTask": "実行先：自動（このタスク）",
+  "recordChangeRunsOnCloudParent": "実行先：クラウドサンドボックス（親タスク）",
+  "recordChangeRunsOnCloudProject": "実行先：クラウドサンドボックス（プロジェクトの設定）",
+  "recordChangeRunsOnCloudTask": "実行先：クラウドサンドボックス（このタスク）",
   "recordChangeRunsOnHere": "実行先：このコンピューター",
   "recordChangeRunsOnHereParent": "実行先：このコンピューター（親タスク）",
   "recordChangeRunsOnHereProject": "実行先：このコンピューター（プロジェクトの設定）",
@@ -988,6 +991,8 @@
   "recordReviewSameFilesHere": "このバージョンと同じファイル",
   "recordRunsOnAutomatic": "自動",
   "recordRunsOnAutomaticReason": "このタスクが始まるときに一等航海士がコンピューターを選びます。タスクはそこにとどまります。",
+  "recordRunsOnCloud": "クラウドサンドボックス",
+  "recordRunsOnCloudSpent": "クラウドサンドボックス\u2003{provider}、これまでに {spent}",
   "recordRunsOnThisComputer": "このコンピューター",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {

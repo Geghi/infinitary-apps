@@ -147,6 +147,9 @@
   "recordChangeRunsOnAutomaticParent": "실행 위치: 자동 (상위 작업)",
   "recordChangeRunsOnAutomaticProject": "실행 위치: 자동 (프로젝트 설정)",
   "recordChangeRunsOnAutomaticTask": "실행 위치: 자동 (이 작업)",
+  "recordChangeRunsOnCloudParent": "실행 위치: 클라우드 샌드박스 (상위 작업)",
+  "recordChangeRunsOnCloudProject": "실행 위치: 클라우드 샌드박스 (프로젝트 설정)",
+  "recordChangeRunsOnCloudTask": "실행 위치: 클라우드 샌드박스 (이 작업)",
   "recordChangeRunsOnHere": "실행 위치: 이 컴퓨터",
   "recordChangeRunsOnHereParent": "실행 위치: 이 컴퓨터 (상위 작업)",
   "recordChangeRunsOnHereProject": "실행 위치: 이 컴퓨터 (프로젝트 설정)",
@@ -988,6 +991,8 @@
   "recordReviewSameFilesHere": "이 버전과 파일이 같음",
   "recordRunsOnAutomatic": "자동",
   "recordRunsOnAutomaticReason": "이 작업이 시작될 때 일등항해사가 컴퓨터를 골라요. 작업은 그 컴퓨터에 남아요.",
+  "recordRunsOnCloud": "클라우드 샌드박스",
+  "recordRunsOnCloudSpent": "클라우드 샌드박스\u2003{provider}, 지금까지 {spent}",
   "recordRunsOnThisComputer": "이 컴퓨터",
   "recordShowCard": "카드 보기",
   "recordShowEarlier": {

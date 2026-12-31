@@ -142,7 +142,6 @@ import { startHomeLeftovers } from "./tasks/homeLeftovers";
 import { startHomeTaskFiles } from "./tasks/homeTaskFiles";
 import { attachCrewFacts, startHomeTaskProtocol } from "./tasks/homeTaskProtocol";
 import { startHomeWorkPresentation } from "./tasks/homeWorkPresentation";
-import { runsInOf } from "./tasks/taskRunsIn";
 import { TaskService } from "./tasks/taskService";
 import { HomeAdminSteps } from "./terminalStep/homeAdminSteps";
 import { startTerminalSteps } from "./terminalStep/startTerminalSteps";
@@ -503,10 +502,7 @@ async function buildServices(
     placedWork,
     ledger,
     tasks,
-    contained: (taskId) => {
-      const task = tasks.get(taskId);
-      return task ? runsInOf(task, task.repoId ? repos.get(task.repoId) : undefined) : null;
-    },
+    contained: (taskId) => tasks.placement.runsInOf(taskId),
     // A resume or pick on a computer that runs work narrows its last report once per run of reads.
     readFacts: (read) => tasks.readProjection(read),
     ticker,
@@ -741,6 +737,7 @@ async function buildServices(
     moveKeys: moveIntegrationKeys,
     offerPanels,
     onConnectionsChanged,
+    onRowsChanged,
   } = startHomeIntegrations({
     host,
     paths,
@@ -1040,6 +1037,7 @@ async function buildServices(
     loadLine,
     loadScheduler,
     environments,
+    cloud,
     files,
     availableModels,
     quota,
@@ -1068,6 +1066,8 @@ async function buildServices(
   });
   attachCrewFacts(taskFacts, supervisor, computerLoads);
   onConnectionsChanged(() => supervisor.integrationAsks.withdrawReplaced());
+  // An account, its pause, a yes or a limit changed: a task waiting for a cloud sandbox may start now.
+  onRowsChanged(() => supervisor.starts.cloud.recheck());
   closingResolutionOf = (taskId) => supervisor.cards.newestResolutionForTask(taskId);
   const { secrets, secretBrings } = startHomeSecrets({
     host,

@@ -344,7 +344,7 @@ Infinitary 會把 App 的用戶端密碼保存在 [機密](/zh-hant/secrets/) �
 ## 雲端沙盒 {#cloud-sandboxes}
 
 E2B、boat.dev 和 Agent37 出租可以執行船員指令的電腦。
-在這裡連結一次，然後為每個要使用它的專案選擇**雲端沙盒**（請參閱[雲端沙盒](/zh-hant/projects/#cloud-sandboxes)）。
+在這裡連結一次，然後為每個要使用它的專案在**執行於**中選擇**雲端沙盒**，或請你的大副在那裡執行一個任務（請參閱[雲端沙盒](/zh-hant/projects/#cloud-sandboxes)）。
 
 1. 在**連線**下方，按供應商的名稱。
 2. 貼上你在供應商網站上建立的 API 金鑰。

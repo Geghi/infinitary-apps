@@ -316,7 +316,10 @@ export type TaskServiceOptions = {
     ):
       | (PolicyRepo &
           Partial<
-            Pick<RepoView, "name" | "origin" | "kind" | "runsIn" | "batchBranch" | "batchNames">
+            Pick<
+              RepoView,
+              "name" | "origin" | "kind" | "runsIn" | "runsOn" | "batchBranch" | "batchNames"
+            >
           >)
       | undefined;
   };

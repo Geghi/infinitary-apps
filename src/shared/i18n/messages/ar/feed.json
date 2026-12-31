@@ -360,6 +360,7 @@
   "feedRunTaskHereInstead": "لتشغيلها {here} بدلًا من ذلك، اطلب من نائب القبطان تشغيل {task} على {computer}.",
   "feedRunbookUpdated": "حُدّث \"{title}\"، وهو دليل تشغيل من {author}، إلى {version}",
   "feedRunsOnAutomatic": "يختار Infinitary حاسوبًا لكل مهمة جديدة في {name}. تبقى المهام التي بدأت حيث بدأت.",
+  "feedRunsOnCloud": "يعمل {name} الآن في بيئة سحابية معزولة. تبدأ مهمته التالية هناك، والمهمة التي تعمل الآن تنتهي حيث بدأت.",
   "feedRunsOnFromHere": "يعمل {name} الآن {where}. تبدأ مهمته التالية هناك؛ والمهمة التي تعمل {here} تنتهي {here}.",
   "feedRunsOnHere": "يعمل {name} الآن على {computer}. تبدأ مهمته التالية {here}.",
   "feedRunsOnThere": "يعمل {name} الآن {where}. تبدأ مهمته التالية هناك؛ والمهمة التي بدأت بالفعل تنتهي حيث بدأت.",
