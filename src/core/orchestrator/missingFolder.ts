@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
-import { englishOf, said } from "@shared/i18n/said";
+import { saidPart } from "@shared/i18n/said";
+import { SaidError } from "@shared/i18n/saidError";
 import { isFolderRepair } from "@shared/routingPolicy";
 import type { TaskRecord } from "../storage/taskRecords";
 
@@ -34,17 +35,26 @@ export function folderGoneText(
   record: Pick<TaskRecord, "id" | "key" | "title">,
   audience: "tool" | "captain",
 ): string {
-  const task = `${record.key || record.id} "${record.title}"`;
   return audience === "tool"
-    ? englishOf(said("taskFolderGone", { task }))
-    : m.taskFolderGone({ task });
+    ? folderGoneError(record).message
+    : m.taskFolderGone({ task: named(record) });
 }
+
+/** The same words as a failure, for whichever caller tried to open its conversation. */
+export function folderGoneError(record: Pick<TaskRecord, "id" | "key" | "title">): SaidError {
+  return new SaidError(saidPart("taskFolderGone", { task: named(record) }));
+}
+
+const named = (record: Pick<TaskRecord, "id" | "key" | "title">) =>
+  `${record.key || record.id} "${record.title}"`;
 
 /**
  * Whether a local merge would find neither the task's folder nor its branch
  * in the project here, read without git since the click that asks waits on
- * it. A project whose branches git keeps another way than files is left to
- * the merge itself, which refuses in the same words.
+ * it. A project folder without git holds no branch, as a takeover leaves a
+ * project that had no remote; one that is missing has its own repair. A
+ * project whose branches git keeps another way than files is left to the
+ * merge itself, which refuses in the same words.
  */
 export function branchGone(
   record: Pick<TaskRecord, "deviceId" | "worktreeDir" | "repoDir" | "branch">,
@@ -53,7 +63,9 @@ export function branchGone(
   if (record.deviceId || !branch || !repoDir) return false;
   const git = join(repoDir, ".git");
   const holds = [worktreeDir, join(git, "reftable"), join(git, "refs", "heads", branch)];
-  if (holds.some((path) => path && isThere(path)) || !isThere(join(git, "HEAD"))) return false;
+  if (holds.some((path) => path && isThere(path))) return false;
+  if (!isThere(git)) return isThere(repoDir);
+  if (!isThere(join(git, "HEAD"))) return false;
   try {
     return !readFileSync(join(git, "packed-refs"), "utf8")
       .split("\n")

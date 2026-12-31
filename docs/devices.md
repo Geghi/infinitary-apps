@@ -2188,8 +2188,9 @@ What was never pushed is only on the old home:
   and the reading stays,
   so Merge stays held until a newer version is pushed (`docs/delivery-rigor.md`).
 - A task with nothing to bring back says why: no pushed branch was found, where it was pushed could not be read, its project was not cloned, or its working copy could not be made.
+  Its record then names a folder path where nothing stands, so files an earlier stay left are never taken for its own.
   A message or a Start on it is refused at once in the same words (`missingFolder.ts`), and nothing retries it.
-- The answer to Take over names each such task and each project that starts empty (`withLeft`, `src/core/standby/takeOver.ts`).
+- The answer to Take over names each such task and each project that could not be cloned again (`withLeft`, `src/core/standby/takeOver.ts`).
 
 Edits never committed there are in no record, so nothing counts them.
 Nothing tries again later: a sign-in added after the takeover does not bring back a task it was missing for.

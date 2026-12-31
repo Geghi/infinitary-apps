@@ -222,48 +222,54 @@ describe("CrewSupervisor", () => {
   });
 
   // #2613: after a takeover the merge failed in git's own words once the click had been taken.
-  it("refuses the click in plain words and keeps the card when neither the task's folder nor its branch is here", async () => {
-    const crewmate = fakeCrewmate();
-    const { supervisor, workspace, tasks, specs, cards } = setup(crewmate);
-    (workspace.taskWorkStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
-      dirty: false,
-      unlandedCommits: 1,
-    });
-    const { taskId } = await supervisor.intake.commission({
-      title: "Ship it",
-      intent: intentOf("done work"),
-      shape: { rigor_ask: "quick" },
-    });
-    await tick();
-    vi.spyOn(supervisor.facts, "taskAutonomy").mockReturnValue(false);
-    specs[0]?.onCard?.({
-      requiredActions: [],
-      title: "The meter fix is done",
-      body: completionBody("<p>The work is ready to land.</p>"),
-      actions: [
-        { id: "land", label: "Land locally", default: true, effect: SETTLE_MERGE },
-        { id: "discard", label: "Discard", danger: true, effect: SETTLE_DISCARD },
-      ],
-    });
-    crewmate.finishPrompt();
-    await tick();
-    const shown = cards().find((card) => card.title.includes("is done")) as Card;
-    const record = tasks.get(taskId);
-    const repo = record?.repoDir as string;
-    // The project as a takeover clones it: a repository with no branch of the task's.
-    mkdirSync(join(repo, ".git"), { recursive: true });
-    writeFileSync(join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
-    rmSync(record?.worktreeDir as string, { recursive: true });
+  it.each([
+    { project: "a clone with no branch of the task's", cloned: true },
+    // A project with no remote starts empty after a takeover, with no git in it.
+    { project: "an empty folder without git", cloned: false },
+  ])(
+    "refuses the click in plain words and keeps the card when the task's folder is gone and its project is $project",
+    async ({ cloned }) => {
+      const crewmate = fakeCrewmate();
+      const { supervisor, workspace, tasks, specs, cards } = setup(crewmate);
+      (workspace.taskWorkStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
+        dirty: false,
+        unlandedCommits: 1,
+      });
+      const { taskId } = await supervisor.intake.commission({
+        title: "Ship it",
+        intent: intentOf("done work"),
+        shape: { rigor_ask: "quick" },
+      });
+      await tick();
+      vi.spyOn(supervisor.facts, "taskAutonomy").mockReturnValue(false);
+      specs[0]?.onCard?.({
+        requiredActions: [],
+        title: "The meter fix is done",
+        body: completionBody("<p>The work is ready to land.</p>"),
+        actions: [
+          { id: "land", label: "Land locally", default: true, effect: SETTLE_MERGE },
+          { id: "discard", label: "Discard", danger: true, effect: SETTLE_DISCARD },
+        ],
+      });
+      crewmate.finishPrompt();
+      await tick();
+      const shown = cards().find((card) => card.title.includes("is done")) as Card;
+      const record = tasks.get(taskId);
+      const repo = record?.repoDir as string;
+      mkdirSync(cloned ? join(repo, ".git") : repo, { recursive: true });
+      if (cloned) writeFileSync(join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
+      rmSync(record?.worktreeDir as string, { recursive: true });
 
-    expect(() => supervisor.cardActions.act(shown.id, "merge")).toThrow(
-      m.mergeRefusedBranchGone({ branch: record?.branch as string }),
-    );
-    await tick();
+      expect(() => supervisor.cardActions.act(shown.id, "merge")).toThrow(
+        m.mergeRefusedBranchGone({ branch: record?.branch as string }),
+      );
+      await tick();
 
-    expect(workspace.landTaskWork).not.toHaveBeenCalled();
-    expect(cards().find((card) => card.id === shown.id)?.status).toBe("ready");
-    expect(tasks.get(taskId)?.status).toBe("active");
-  });
+      expect(workspace.landTaskWork).not.toHaveBeenCalled();
+      expect(cards().find((card) => card.id === shown.id)?.status).toBe("ready");
+      expect(tasks.get(taskId)?.status).toBe("active");
+    },
+  );
 
   it("merges a direct-PR card on GitHub without locally landing or steering", async () => {
     const crewmate = fakeCrewmate();

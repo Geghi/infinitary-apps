@@ -4,6 +4,7 @@ import { homeMoveManifestHeadSchema } from "@shared/homeMove";
 import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { folderGone } from "../orchestrator/missingFolder";
 import { appPathsFor } from "../paths";
 import { openDatabase } from "../storage/db";
 import { InboxStore } from "../storage/inboxStore";
@@ -53,7 +54,8 @@ function everyCase(): Case[] {
 /**
  * The rule (#2613), from the need alone: every started task the old home ran
  * is either at its pushed commit in a folder of its own again, or named with
- * why it is not; and one whose commits did not all arrive is named with how
+ * why it is not and refused at once, never opened in files an earlier stay
+ * left; and one whose commits did not all arrive is named with how
  * many, brought back or not.
  */
 const back = (c: Case) => c.project === "cloned" && c.pushed !== "nowhere";
@@ -184,7 +186,7 @@ describe("the work a takeover brings back", () => {
         );
         expect(await taskOfBranch(website, `inf/work-${index}`), label).toBe(id);
       } else {
-        expect(record?.worktreeDir, label).toBe(own);
+        expect(record && folderGone(record), label).toBe(true);
         expect(existsSync(join(own, ".git")), label).toBe(false);
       }
       expect(existsSync(join(own, "earlier.txt")), label).toBe(c.path === "taken");

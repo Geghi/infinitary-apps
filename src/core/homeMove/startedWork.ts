@@ -133,9 +133,14 @@ export async function bringBackStartedWork(input: BringBackInput): Promise<WorkL
               head: back.head.slice(0, 7),
             })
           : said("recordTakeoverBack", { computer: manifest.name, head: back.head.slice(0, 7) });
+      // Never the path of a folder an earlier stay left: its files would open as the task's own.
+      const dir = back?.dir ?? (await freeDir(homeData, record));
       writer.write(() => {
-        if (back)
-          writer.patch(id, { worktreeDir: back.dir, workspaceState: "present", updatedAt: at });
+        writer.patch(id, {
+          worktreeDir: dir,
+          ...(back ? { workspaceState: "present" as const } : {}),
+          updatedAt: at,
+        });
         const words = saidLine(line);
         writer.addEvent({
           taskId: id,

@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { mkdir, open, rm, writeFile } from "node:fs/promises";
 import { connect } from "node:net";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { LOCAL_DOOR_FOLDER } from "@shared/connection";
 import { PAIRING_LINK_ALSO_MAX } from "@shared/devices";
 import {
@@ -46,7 +46,7 @@ import { HOME_NUMBER_FILE, readHomeNumber, writeHomeNumber } from "../devices/ho
 import { writePrivate } from "../devices/identity";
 import { PairingAdded } from "../devices/pairingAdded";
 import { ADDED_ADDRESSES_FILE } from "../devices/pairingRecords";
-import { pathRulesOf } from "../folderMove/pathRules";
+import { movedPath, pathRulesOf } from "../folderMove/pathRules";
 import { rewriteDatabases } from "../folderMove/rewrite";
 import { hostEnv } from "../hostEnv";
 import { findProgram } from "../integrations/providers/mcp/program";
@@ -1408,7 +1408,12 @@ export class IncomingHomeMove {
         state.copying = { pid, at: Date.now() };
         keep();
       };
+      // Where the record just placed names each project: one in the old data folder reads as here.
+      const recorded = manifest.projects.map(
+        ({ path }) => movedPath(path, [manifest.from.userData], homeData, fromSep) ?? path,
+      );
       for (const [index, project] of manifest.projects.entries()) {
+        const at = recorded[index] as string;
         this.steps.set(order.move, {
           phase: "clone",
           done: index + 1,
@@ -1417,6 +1422,7 @@ export class IncomingHomeMove {
         const { to, cloned } = await this.cloneProject(
           project,
           manifest,
+          recorded.filter((_, other) => other !== index),
           files,
           made,
           copying,
@@ -1428,7 +1434,7 @@ export class IncomingHomeMove {
           cloned,
           remotes: project.remotes,
         });
-        if (to !== project.path) rewriteDatabases(homeData, [project.path], to, fromSep);
+        if (to !== at) rewriteDatabases(homeData, [at], to, at === project.path ? fromSep : sep);
       }
       if (this.fromCopy.has(order.move)) {
         state.left = await bringBackStartedWork({
@@ -1536,14 +1542,16 @@ export class IncomingHomeMove {
   private async cloneProject(
     project: HomeMoveManifestHead["projects"][number],
     manifest: HomeMoveManifestHead,
+    others: readonly string[],
     files: string,
     made: (clone: string) => void,
     copying: (pid: number) => void,
     fromRemotes = false,
   ): Promise<{ to: string; cloned: boolean }> {
     let to = this.landingOfProject(project.path, manifest);
-    // A folder already there is never written over: the project lands beside it.
-    for (let n = 2; existsSync(to); n++)
+    // A folder already there is never written over: the project lands beside it, and beside the
+    // path another project's record still names, whose own rewrite would take this one's tasks too.
+    for (let n = 2; existsSync(to) || others.includes(to); n++)
       to = `${this.landingOfProject(project.path, manifest)}-${n}`;
     made(to);
     mkdirSync(dirname(to), { recursive: true });

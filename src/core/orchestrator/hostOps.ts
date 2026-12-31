@@ -1036,7 +1036,8 @@ export class HostOps {
         ? m.taskStartWithFirstmate({ task: handle })
         : // i18n-exempt: served to the first mate's start tools, never shown to a person
           `${handle} is assigned to you and was handed to you already; no crewmate starts on it. ${inSeatCommands(FIRSTMATE_TASK_CLOSE_WORDS)}`;
-    if (this.startsUnsaved(record)) return undefined;
+    if (this.startsUnsaved(record))
+      return folderGone(record) ? folderGoneText(record, audience) : undefined;
     if (record.status !== "open" || record.kind !== "work") {
       return `Cannot start ${handle} now: it is ${describeStatus(record)}, not queued work.${record.status === "dropped" ? (audience === "tool" ? ` On the captain’s request, use ${seatTool("update_task")} start_again to create a replacement.` : " Use Start again on its record to create a replacement.") : ""}`;
     }

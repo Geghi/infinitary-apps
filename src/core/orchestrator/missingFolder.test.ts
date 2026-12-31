@@ -1,6 +1,8 @@
 import { rmSync } from "node:fs";
+import { join } from "node:path";
+import { setCurrentLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   endTurn,
   fakeCrewmate,
@@ -9,6 +11,8 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seedTask } from "../tasks/seedTask";
 
 /**
  * Intent: #2613. After a takeover that could not bring a started task's
@@ -17,6 +21,7 @@ import {
  * nothing is retried.
  */
 fakeCrewTimersEachTest();
+afterEach(() => setCurrentLanguage("en"));
 
 type Harness = ReturnType<typeof setup>;
 
@@ -76,6 +81,26 @@ describe("a started task whose folder is gone from the first mate's computer", (
     expect(feed(h, taskId)).toContain(said());
     expect(h.sessions.open.mock.calls).toHaveLength(opened);
     expect(h.tasks.get(taskId)?.backlogSince).toBe(since);
+  });
+
+  it("refuses the first mate's Start of a task with no conversation in English, whatever the captain's language", async () => {
+    const h = setup(fakeCrewmate());
+    const root = scratchDir("infinitary-missing-folder-");
+    seedTask(h.tasks, {
+      id: "unsaved",
+      title: "Count presses",
+      status: "idle",
+      sessionFile: null,
+      repoDir: root,
+      worktreeDir: join(root, "gone"),
+      branch: "inf/count-presses",
+    });
+    setCurrentLanguage("de");
+
+    const answered = await h.supervisor.starts.startQueuedNow("unsaved", { audience: "tool" });
+
+    expect(answered).toContain('"Count presses" cannot go on: its folder is missing');
+    expect(h.sessions.open).not.toHaveBeenCalled();
   });
 
   it("puts guidance already on its lane on its timeline, and no later look tries it again", async () => {
