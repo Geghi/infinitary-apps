@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import type { DeviceGrant, SteppedDown } from "@shared/devices";
@@ -26,6 +26,7 @@ import {
   type MovedProject,
 } from "@shared/homeMove";
 import { DeviceOutOfReachError } from "../connection/connection";
+import { removeTreeSync } from "../removeWhole";
 import { isHalfKey, isLockKey } from "../standby/sealedSecrets";
 import type { KeptJobs } from "../tasks/keptJobs";
 import { git } from "../workspace/git";
@@ -829,7 +830,7 @@ export class OutgoingHomeMove {
     this.host.moveSecrets?.drop(pending.move, pending.to);
     this.host.raiseHomeNumber(pending.homeNumber + 1);
     this.takeBackMovedHome(pending.movedHome.deviceId);
-    rmSync(this.host.stagingDir, { recursive: true, force: true });
+    removeTreeSync(this.host.stagingDir);
     running.steps.failed();
     this.say(running, "failed", HOME_MOVE_WORDS.startedHere(running.name));
     this.host.onStopped();
@@ -990,7 +991,7 @@ export class OutgoingHomeMove {
           ])
           .catch(() => {});
       if (movedHome) this.takeBackMovedHome(movedHome.deviceId);
-      rmSync(join(this.host.stagingDir, running.move), { recursive: true, force: true });
+      removeTreeSync(join(this.host.stagingDir, running.move));
       // A cancel before the stop ends the pass too, which nothing sealed with yet.
       this.host.moveSecrets?.drop(running.move, running.to);
       if (!cancelled) running.steps.failed();
@@ -1094,7 +1095,7 @@ export class OutgoingHomeMove {
     if (!arrived) {
       this.host.moveSecrets?.drop(pending.move, pending.to);
       this.takeBackMovedHome(pending.movedHome.deviceId);
-      rmSync(this.host.stagingDir, { recursive: true, force: true });
+      removeTreeSync(this.host.stagingDir);
       running.steps.failed();
       // The first mate stopped: it starts again whole, here.
       this.say(running, "failed", words.failedAfterStop(running.name, reason(refusal)));
@@ -1103,7 +1104,7 @@ export class OutgoingHomeMove {
     }
     // The first mate runs on the destination now: nothing here starts it
     // again, and the mark stays until this computer starts again as a Mac of it.
-    rmSync(join(this.host.stagingDir, running.move), { recursive: true, force: true });
+    removeTreeSync(join(this.host.stagingDir, running.move));
     // The addresses that answered before the stop go first, so every device dials one that answered.
     const addresses = answeredFirst(arrived.addresses, pending.reached ?? []);
     const [at, ...also] = addresses as [string, ...string[]];
