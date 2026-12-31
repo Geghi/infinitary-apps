@@ -2186,6 +2186,7 @@ Its crewmate hears once that the folder was made again, at which commit and what
 What was never pushed is only on the computer that made it, which is the old home unless an earlier takeover left it behind:
 
 - The commits last read as unpushed there (`TaskDelivery.unpushed`) that the version brought back does not hold are counted on the task's timeline,
+  a pushed branch with no pull request yet included (`recordUnpushedBeforeChange`, `src/core/orchestrator/checkedOutHead.ts`),
   with that computer's name and the folder there,
   and the reading stays,
   so Merge stays held until a newer version is pushed (`docs/delivery-rigor.md`).
@@ -2197,6 +2198,7 @@ What was never pushed is only on the computer that made it, which is the old hom
   and a computer that never had the work does not claim it in its own note when it steps down (`workOnlyHere`, `src/core/standby/stepDown.ts`).
 - The answer to Take over names each such task under the computer that has its work, and each project that could not be cloned again (`withLeft`, `src/core/standby/takeOver.ts`).
 
+Each turn's end takes that reading, so a commit made after it, as in a turn the old home never saw end, is not counted.
 Edits never committed there are in no record, so nothing counts them.
 Nothing tries again later: a sign-in added after the takeover does not bring back a task it was missing for.
 A task that ran on another computer keeps its working copy there and is left alone.

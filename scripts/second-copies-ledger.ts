@@ -64,7 +64,10 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/changeContext.ts": [stands("one record", BRANCH_HOME, 1)],
     "src/core/orchestrator/changePresentations.ts": [stands("owns", FILES_THERE, 1)],
     "src/core/orchestrator/changePublication.ts": [stands("one record", BRANCH_HOME, 5)],
-    "src/core/orchestrator/checkedOutHead.ts": [stands("one record", BRANCH_HOME, 2)],
+    "src/core/orchestrator/checkedOutHead.ts": [
+      stands("one record", BRANCH_HOME, 2),
+      stands("one record", OLD_HOME_RAN, 1),
+    ],
     "src/core/orchestrator/firstmateTools.ts": [stands("owns", FILES_THERE, 1)],
     "src/core/orchestrator/crewBrief.ts": [stands("owns", "the brief names the folders and files of the computer that runs the task", 8)],
     "src/core/orchestrator/computerMoveEligibility.ts": [stands("link", MOVES, 9)],

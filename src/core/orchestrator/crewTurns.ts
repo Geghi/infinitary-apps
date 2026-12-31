@@ -33,6 +33,7 @@ import type { DependencyInstall } from "../workspace/workspaceService";
 import { AccountRefusals } from "./accountRefusals";
 import { AccountTurnStops } from "./accountTurnStops";
 import { takeAppReport } from "./appTakenReports";
+import { recordUnpushedBeforeChange } from "./checkedOutHead";
 import { computerOfTask, openTasksOn, tellConnectionBack } from "./crewConnection";
 import type { CrewCore } from "./crewCore";
 import { servesDirections } from "./crewDirections";
@@ -1612,6 +1613,9 @@ export class CrewTurns {
       .catch((caught) =>
         console.warn(`[crew] the commits of ${taskId}'s clone did not come home:`, caught),
       );
+    void recordUnpushedBeforeChange(this.core.options.tasks, taskId).catch((caught) =>
+      console.warn(`[crew] could not read the unpushed commits of ${taskId}:`, caught),
+    );
   }
 
   /** Every idle boundary hands off its deferred work through this one exit. */

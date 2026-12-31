@@ -5,6 +5,7 @@ import type { CrewMachines } from "../placed/crewMachines";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { git, unpushedPast } from "../workspace/git";
+import { pushedTipOf } from "../workspace/taskBranches";
 import type { WorkspaceService } from "../workspace/workspaceService";
 
 /**
@@ -26,6 +27,12 @@ export async function checkedOutHead(
   if (record.deviceId) return (await options.machines?.checkedOut(record.id))?.head;
   if (!record.worktreeDir) return undefined;
   return (await options.workspace.branchHead(record.worktreeDir, "HEAD")) ?? undefined;
+}
+
+/** The task's working copy in this computer's own folder, or undefined when its checkout is missing. */
+function checkoutHere(record: TaskRecord): string | undefined {
+  const dir = record.worktreeDir;
+  return dir && existsSync(join(dir, ".git")) ? dir : undefined;
 }
 
 /** How many of a branch's unpushed commits the record keeps by id (`TaskDelivery.unpushed`). */
@@ -57,8 +64,8 @@ export async function unpushedCommits(
     const there = asked ? await asked.catch(() => null) : null;
     return there === null ? null : there && { pushed, ...there };
   }
-  const dir = record.worktreeDir;
-  if (!dir || !existsSync(join(dir, ".git"))) return null;
+  const dir = checkoutHere(record);
+  if (!dir) return null;
   const commitAt = (ref: string) =>
     git(dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).catch(() => "");
   const head = await commitAt("HEAD");
@@ -93,6 +100,37 @@ export async function recordUnpushed(
   if (!record || TaskService.isClosed(record)) return;
   const unpushed = await unpushedCommits(record, undefined, machines);
   if (unpushed === null || (!unpushed && !record.delivery?.unpushed)) return;
+  tasks.delivery.recordChangeEvidence(taskId, { unpushed });
+}
+
+/**
+ * Saves the unpushed commits of a task whose change the app has not read
+ * yet, as each turn ends: its crewmate pushed the branch and opened no pull
+ * request, so the check watch never looks at it. They count past the version
+ * its own remote-tracking branch holds. The task runs here: only such work
+ * is left behind by a takeover (docs/devices.md, "What the takeover brings
+ * back"). Once a version is on record the watch's reading is the only one,
+ * since a turn's end reads before a push that turn made is known.
+ */
+export async function recordUnpushedBeforeChange(
+  tasks: Pick<TaskService, "get" | "delivery">,
+  taskId: string,
+): Promise<void> {
+  const versionUnread = () => {
+    const record = tasks.get(taskId);
+    if (!record || TaskService.isClosed(record) || record.kind !== "work") return undefined;
+    if (record.deviceId || record.delivery?.headSha || record.delivery?.checkTarget)
+      return undefined;
+    return record;
+  };
+  const record = versionUnread();
+  const dir = record && checkoutHere(record);
+  if (!record?.branch || !dir) return;
+  const pushed = await pushedTipOf(dir, record.branch);
+  if (!pushed) return;
+  const unpushed = await unpushedCommits(record, pushed);
+  const now = versionUnread();
+  if (!now || unpushed === null || (!unpushed && !now.delivery?.unpushed)) return;
   tasks.delivery.recordChangeEvidence(taskId, { unpushed });
 }
 
@@ -132,10 +170,10 @@ export async function otherCheckedOutBranch(
   options: { machines?: Pick<CrewMachines, "checkedOut"> },
   record: TaskRecord,
 ): Promise<string | undefined> {
-  const dir = record.worktreeDir;
+  const dir = checkoutHere(record);
   const branch = record.deviceId
     ? (await options.machines?.checkedOut(record.id))?.branch
-    : dir && existsSync(join(dir, ".git"))
+    : dir
       ? await git(dir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => undefined)
       : undefined;
   return branch && branch !== record.branch ? branch : undefined;

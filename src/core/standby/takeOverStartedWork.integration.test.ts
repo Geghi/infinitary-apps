@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { destination, move, oldHome, sh } from "../../../tests/helpers/homeMoveHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { recordUnpushedBeforeChange } from "../orchestrator/checkedOutHead";
 import { branchGone } from "../orchestrator/missingFolder";
 import { openDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
@@ -111,6 +112,26 @@ it("a takeover brings a started task back at what it pushed, and its answer name
   expect(sh(record?.worktreeDir as string, "rev-parse", "HEAD")).toBe(pushed);
   // Merge stays held on the last reading the old home made.
   expect(record?.delivery?.unpushed?.commits).toEqual(commits);
+});
+
+/**
+ * Intent: #2613. A crewmate that pushed its branch and had opened no pull
+ * request was brought back with nothing said of the commits it made since:
+ * unpushed commits were read only past a pull request's version.
+ */
+it("a takeover names the commits past a pushed branch that has no pull request yet", async () => {
+  const { old, pushed } = partlyPushed();
+  const before = openDatabase(old.userData);
+  const tasks = new TaskService({ db: before });
+  tasks.delivery.recordChangeEvidence("task-1", { headSha: undefined, unpushed: undefined });
+  sh(old.project, "fetch", "-q", "origin");
+  sh(old.project, "update-ref", "refs/remotes/origin/fm/task-1", pushed);
+  await recordUnpushedBeforeChange(tasks, "task-1");
+  before.close();
+  const answer = await takesOver(old, destination());
+  expect(answer?.text).toContain(
+    `Some work is only on MacBook Pro: ${old.key} "Fix the footer" (2 unpushed commits).`,
+  );
 });
 
 /**
