@@ -162,12 +162,16 @@ class Mac {
    * brings the page's window out (outside issue #1925).
    */
   leaveQuestion(): void {
+    this.dialog("beforeunload");
+    setTimeout(() => this.bringOut(0), 100);
+  }
+
+  dialog(type: string): void {
     this.send({
       method: "Page.javascriptDialogOpening",
       sessionId: "session-0-first",
-      params: { type: "beforeunload", message: "", url: "https://asks.example/" },
+      params: { type, message: "", url: "https://asks.example/" },
     });
-    setTimeout(() => this.bringOut(0), 100);
   }
 
   passkey(at: number, shown: boolean): void {
@@ -335,6 +339,23 @@ it.each([100, 1_000, 1_400])(
     expect(mac.inDock()).toBe(true);
     await pass(STEP_MS);
     expect(mac.handed).toBe(0);
+    expect(mac.inDock()).toBe(true);
+  },
+);
+
+// Chrome brings no window out for these, so the click is the person's (outside
+// issue #1925 leaves a Dock click as it was).
+it.each(["alert", "confirm", "prompt"])(
+  "hands over once for a Dock click just after a page's %s",
+  async (type) => {
+    const mac = new Mac(join(scratchDir("chrome-dock-"), "0"), false, true);
+    await mac.open();
+    await pass(STEP_MS);
+    mac.dialog(type);
+    await pass(100);
+    mac.do("click");
+    await pass(STEP_MS);
+    expect(mac.handed).toBe(1);
     expect(mac.inDock()).toBe(true);
   },
 );

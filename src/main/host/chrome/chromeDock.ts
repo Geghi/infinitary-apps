@@ -16,11 +16,11 @@ const DOCK_WATCH_MS = 300;
  */
 const OPENING_QUIET_MS = 1_500;
 /**
- * How long after a page raises a dialog a window out of the Dock is that
- * dialog's: Chrome shows the window about 0.1 s after a leave question opens,
- * and only then hears that the page is let go.
+ * How long after a page raises its leave question a window out of the Dock is
+ * that question's: Chrome shows the window about 0.1 s after the question
+ * opens, and only then hears that the page is let go.
  */
-const DIALOG_MS = 1_500;
+const LEAVE_QUESTION_MS = 1_500;
 /** How long a window takes to reach the Dock at most: Stage Manager holds one that is still out. */
 const LANDING_MS = 1_000;
 /** How long after the person's own browser was handed something a reopen hands it nothing more. */
@@ -48,8 +48,8 @@ export type ChromeDock = {
   bringOut: (windowId: number) => Promise<void>;
   /** Whether the window is out of the Dock, or undefined once it is gone. */
   isOut: (windowId: number) => Promise<boolean | undefined>;
-  /** A page raised a dialog, which Chrome may bring its window out to draw. */
-  dialogRaised: () => void;
+  /** A page raised its leave question, which Chrome brings its window out to draw. */
+  leaveQuestionRaised: () => void;
   /** Run a page's opening, which brings its window out. */
   whileOpening: (open: () => Promise<void>) => Promise<void>;
   /** Hand the person's own browser a link, or with none a Dock click. */
@@ -82,8 +82,8 @@ export function createChromeDock(options: ChromeDockOptions): ChromeDock {
   let settling = 0;
   /** Until when a window out of the Dock is a page opening, in ms since the epoch. */
   let quietUntil = 0;
-  /** Until when a window out of the Dock is a dialog's, in ms since the epoch. */
-  let dialogUntil = 0;
+  /** Until when a window out of the Dock is a leave question's, in ms since the epoch. */
+  let questionUntil = 0;
   /** When the person's own browser was last handed something, in ms since the epoch. */
   let handedAt = 0;
 
@@ -161,10 +161,10 @@ export function createChromeDock(options: ChromeDockOptions): ChromeDock {
 
   /**
    * On a Mac, a task window out of the Dock that the host did not bring out
-   * and no page opening or dialog explains: the person's Dock click reached
-   * this browser's Chrome, which shows its last window. It goes back, and the
-   * person's own browser opens instead. One a dialog brought out goes back
-   * and opens nothing (outside issue #1925).
+   * and no page opening or leave question explains: the person's Dock click
+   * reached this browser's Chrome, which shows its last window. It goes back,
+   * and the person's own browser opens instead. One a leave question brought
+   * out goes back and opens nothing (outside issue #1925).
    *
    * Only a window seen in the Dock since the host last put it there can have
    * come out by a click: with Stage Manager on, macOS takes the ask and leaves
@@ -184,12 +184,12 @@ export function createChromeDock(options: ChromeDockOptions): ChromeDock {
         docking.landed = true;
         continue;
       }
-      // Chrome tells of a dialog before it shows the window for it, so no look sees that window out untold.
-      const forDialog = Date.now() < dialogUntil;
+      // Chrome tells of the question before it shows the window for it, so no look sees that window out untold.
+      const forQuestion = Date.now() < questionUntil;
       // The page opening brought it out, or a click the look after it counts.
-      if (opening() && !forDialog) return;
+      if (opening() && !forQuestion) return;
       if (docking.landed) {
-        if (!forDialog) clicked = true;
+        if (!forQuestion) clicked = true;
         await put(windowId);
       } else {
         await askIn(windowId);
@@ -213,8 +213,8 @@ export function createChromeDock(options: ChromeDockOptions): ChromeDock {
       await send("Browser.setWindowBounds", { windowId, bounds: { windowState: "normal" } });
     },
     isOut,
-    dialogRaised: () => {
-      dialogUntil = Date.now() + DIALOG_MS;
+    leaveQuestionRaised: () => {
+      questionUntil = Date.now() + LEAVE_QUESTION_MS;
     },
     whileOpening: async (open) => {
       settling += 1;

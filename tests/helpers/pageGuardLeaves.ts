@@ -1,21 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import type { BrowserContext } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import type { BrowserCommandContext } from "vitest/node";
 import { commandChromiumOptions } from "./browserChromiumTemp";
 import type { GuardLeaveCase, GuardLeaveReading, GuardLeaveWay } from "./browserProvided";
 
 /**
  * The task browser's page guard (`pickerGuard`, src/main/host/pageGuard.ts)
- * in a real Chromium page that asks before it is left, beside the same page
- * with no guard, which shows what Chromium does by itself. Each case is a
- * page that asks in the case's ways, in that order, and is left for the next
+ * in a real Chromium page that asks before it is left, or the same page with
+ * no guard, which shows what Chromium does by itself. Each case is a page
+ * that asks in the case's ways, in that order, and is left for the next
  * case's page. A reading says which of the page's own handlers ran, whether
  * Chromium raised its leave question, whether the guard told the host, and
  * how many listeners for leaving the page's window held.
  */
 export async function pageGuardLeaves(
   context: BrowserCommandContext,
+  guarded: boolean,
   cases: GuardLeaveCase[],
 ): Promise<GuardLeaveReading[]> {
   const { pickerGuard } = await context.project.import<
@@ -25,12 +26,15 @@ export async function pageGuardLeaves(
   if (!kind) throw new Error("The test's page has no browser to launch another of its kind from");
   const browser = await kind.launch(commandChromiumOptions({ headless: true }));
   try {
+    const binding = `b${randomUUID().replaceAll("-", "")}`;
+    const answerName = `a${randomUUID().replaceAll("-", "")}`;
+    const guard = guarded ? pickerGuard(binding, answerName, randomUUID()) : undefined;
     const share = Math.ceil(cases.length / PAGES);
     const shares = Array.from({ length: PAGES }, (_, at) =>
       cases.slice(at * share, (at + 1) * share),
     );
     const readings = await Promise.all(
-      shares.map(async (some) => leaveEach(await browser.newContext(), pickerGuard, some)),
+      shares.map(async (some) => leaveEach(await browser.newContext(), binding, guard, some)),
     );
     return readings.flat();
   } finally {
@@ -43,7 +47,8 @@ const PAGES = 4;
 
 async function leaveEach(
   own: BrowserContext,
-  pickerGuard: (binding: string, answer: string, key: string) => string,
+  binding: string,
+  guard: string | undefined,
   cases: GuardLeaveCase[],
 ): Promise<GuardLeaveReading[]> {
   const readings = cases.map(
@@ -62,44 +67,37 @@ async function leaveEach(
       body: each ? leavingPage(each) : "<!doctype html><title>Left</title>",
     });
   });
+  // In every window of the browser, one the page opens included, as in a task's browser.
+  if (guard) await own.addInitScript({ content: guard });
   const page = await own.newPage();
   const session = await own.newCDPSession(page);
-  const binding = `b${randomUUID().replaceAll("-", "")}`;
   let reading: GuardLeaveReading | undefined;
-  let frameLoaded = (): void => undefined;
+  let asked = (): void => undefined;
   session.on("Runtime.bindingCalled", ({ payload }) => {
     if (reading && payload === "leaving") reading.told = true;
   });
   session.on("Runtime.consoleAPICalled", ({ args }) => {
     if (args[0]?.value === "ran") reading?.ran.push(String(args[1]?.value));
-    if (args[0]?.value === "frame loaded") frameLoaded();
+    if (args[0]?.value === "asks now") asked();
   });
+  // A script that threw asks nothing more, and its reading says what it missed.
+  page.on("pageerror", () => asked());
   page.on("dialog", (dialog) => {
     if (reading && dialog.type() === "beforeunload") reading.drawn = true;
     void dialog.accept();
   });
   await session.send("Page.enable");
   await session.send("Runtime.enable");
-  let guard: string | undefined;
+  if (guard) await session.send("Runtime.addBinding", { name: binding });
   for (const [at, each] of cases.entries()) {
-    // The page left here is the last case's, so its guard is the last case's too.
-    if (each.guarded && !guard) {
-      await session.send("Runtime.addBinding", { name: binding });
-      const source = pickerGuard(binding, `a${randomUUID().replaceAll("-", "")}`, randomUUID());
-      const params = { source, runImmediately: true };
-      guard = (await session.send("Page.addScriptToEvaluateOnNewDocument", params)).identifier;
-    } else if (!each.guarded && guard) {
-      await session.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: guard });
-      guard = undefined;
-    }
-    // A page opened again is loaded before the frame it then adds.
-    const loaded = each.ways.includes("frame")
+    const late = each.ways.some((way) => ASKS_LATE.includes(way))
       ? new Promise<void>((resolve) => {
-          frameLoaded = resolve;
+          asked = resolve;
         })
       : undefined;
+    const closed = each.ways.some((way) => way.includes("window")) ? windowClosed(page) : undefined;
     await page.goto(`${SITE_ORIGIN}/${at}`);
-    await loaded;
+    await Promise.all([late, closed]);
     reading = readings[at];
     if (each.touched) await page.mouse.click(5, 5);
     // Read with the protocol: Playwright's own evaluate counts as the person's press.
@@ -113,11 +111,20 @@ async function leaveEach(
   return readings;
 }
 
+/** The window the page opens is gone, which is after its own `close()`. */
+async function windowClosed(page: Page): Promise<void> {
+  const opened = await page.waitForEvent("popup");
+  if (!opened.isClosed()) await opened.waitForEvent("close");
+}
+
 const SITE_ORIGIN = "https://leave.example";
 
 /** A frame the page adds, takes a function from and removes, as a script does that wants the browser's own. */
 const FROM_FRAME = `const frame = document.body.appendChild(document.createElement("iframe"));
   const theirs = frame.contentWindow;`;
+
+/** Ways that ask only once the page is loaded; its script says when. */
+const ASKS_LATE: GuardLeaveWay[] = ["frame", "listener from a closed window"];
 
 /** The page's script for each way to ask; `ran(way)` marks its handler. The tag is in the page's markup. */
 const ASKS: Record<Exclude<GuardLeaveWay, "tag">, string> = {
@@ -145,10 +152,51 @@ const ASKS: Record<Exclude<GuardLeaveWay, "tag">, string> = {
     frame.remove();
     set.call(window, () => { ran("property from a removed frame"); return "Stay"; });
   }`,
+  "wrapped listener from a removed frame": `{
+    ${FROM_FRAME}
+    const add = theirs.EventTarget.prototype.addEventListener;
+    frame.remove();
+    EventTarget.prototype.addEventListener = function (...args) { return add.apply(this, args); };
+    addEventListener("beforeunload", (event) => { ran("wrapped listener from a removed frame"); event.preventDefault(); });
+  }`,
+  "listener from a frame removed later": `{
+    ${FROM_FRAME}
+    theirs.EventTarget.prototype.addEventListener.call(window, "beforeunload", (event) => {
+      ran("listener from a frame removed later");
+      event.preventDefault();
+    });
+    frame.remove();
+  }`,
+  "property from a frame removed later": `{
+    ${FROM_FRAME}
+    Object.getOwnPropertyDescriptor(theirs, "onbeforeunload").set.call(window, () => { ran("property from a frame removed later"); return "Stay"; });
+    frame.remove();
+  }`,
+  "listener from a window closed later": `{
+    const opened = open("about:blank");
+    opened.EventTarget.prototype.addEventListener.call(window, "beforeunload", (event) => {
+      ran("listener from a window closed later");
+      event.preventDefault();
+    });
+    opened.close();
+  }`,
+  "listener from a closed window": `{
+    const opened = open("about:blank");
+    const add = opened.EventTarget.prototype.addEventListener;
+    const theirs = opened.document;
+    opened.close();
+    // The window goes a moment after its close.
+    const once = setInterval(() => {
+      if (theirs.defaultView) return;
+      clearInterval(once);
+      add.call(window, "beforeunload", (event) => { ran("listener from a closed window"); event.preventDefault(); });
+      console.log("asks now");
+    }, 1);
+  }`,
   frame: `{
     const frame = document.createElement("iframe");
     frame.srcdoc = "<body onbeforeunload=\\"parent.ran('frame'); return 1\\">";
-    frame.onload = () => console.log("frame loaded");
+    frame.onload = () => console.log("asks now");
     document.body.append(frame);
   }`,
 };

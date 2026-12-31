@@ -8,9 +8,9 @@ import type { GuardLeaveCase, GuardLeaveReading, GuardLeaveWay } from "../helper
  * took the person's typing (outside issue #1925).
  *
  * The rule, checked in a real Chromium page through `pageGuardLeaves`
- * (tests/helpers/pageGuardLeaves.ts) for every way to ask, alone and beside
- * every other in both orders, in a page written once or written again over
- * itself: Chromium never raises the question, the page's own handlers run as
+ * (tests/helpers/pageGuardLeaves.ts) for every way to ask, alone and, but for
+ * the last few, beside every other in both orders, in a page written once or
+ * written again over itself: Chromium never raises the question, the page's own handlers run as
  * they do with no guard, and the host is told exactly when Chromium would
  * have asked.
  */
@@ -28,11 +28,20 @@ const WAYS: GuardLeaveWay[] = [
   "frameset",
   "listener from a removed frame",
   "property from a removed frame",
+  "wrapped listener from a removed frame",
   "frame",
 ];
 
-function everyPage(): Omit<GuardLeaveCase, "guarded">[] {
-  const alone = WAYS.map((way) => [way]);
+/** Ways that end like one above once the window they borrow from is gone. */
+const ALONE: GuardLeaveWay[] = [
+  "listener from a frame removed later",
+  "property from a frame removed later",
+  "listener from a window closed later",
+  "listener from a closed window",
+];
+
+function everyPage(): GuardLeaveCase[] {
+  const alone = [...WAYS, ...ALONE].map((way) => [way]);
   const pairs = WAYS.flatMap((first) =>
     WAYS.filter((second) => second !== first).map((second) => [first, second]),
   );
@@ -49,13 +58,11 @@ function everyPage(): Omit<GuardLeaveCase, "guarded">[] {
 const named = ({ case: { ways, written, touched }, ...read }: GuardLeaveReading): string =>
   `${ways.join(" then ")}, written ${written}, ${touched ? "" : "never "}touched: ${JSON.stringify(read)}`;
 
-// Two browsers of its own and 390 page loads in each, four at a time.
+// Two browsers of its own, each loading every page, four at a time.
 test("no page's leave question is drawn, and its own leave code runs as it would have", async () => {
   const pages = everyPage();
   const [plain, guarded] = await Promise.all(
-    [false, true].map((on) =>
-      commands.pageGuardLeaves(pages.map((page) => ({ ...page, guarded: on }))),
-    ),
+    [false, true].map((guarded) => commands.pageGuardLeaves(guarded, pages)),
   );
   if (!plain || !guarded) throw new Error("no readings");
   // Each page does ask: with no guard, Chromium draws the question for every page a person touched.
@@ -72,8 +79,8 @@ test("no page's leave question is drawn, and its own leave code runs as it would
 // With any listener for leaving, Chromium waits for the page's answer, so a
 // page whose script never ends could no longer be left.
 test("a page that never asks gets no listener for leaving", async () => {
-  const [reading] = await commands.pageGuardLeaves([
-    { ways: [], written: "once", touched: true, guarded: true },
+  const [reading] = await commands.pageGuardLeaves(true, [
+    { ways: [], written: "once", touched: true },
   ]);
   expect(reading?.listeners).toBe(0);
 });

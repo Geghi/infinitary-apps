@@ -142,19 +142,22 @@ export type GuardLeaveWay =
   | "frameset"
   | "listener from a removed frame"
   | "property from a removed frame"
+  | "wrapped listener from a removed frame"
+  | "listener from a frame removed later"
+  | "property from a frame removed later"
+  | "listener from a window closed later"
+  | "listener from a closed window"
   | "frame";
 
 /**
  * One page left in `pageGuardLeaves`: the ways it asks, in order, whether its
  * script wrote it again over itself (with `document.open`, or with
- * `document.write` alone), whether a person pressed in it, and whether the
- * guard is in it.
+ * `document.write` alone), and whether a person pressed in it.
  */
 export type GuardLeaveCase = {
   ways: GuardLeaveWay[];
   written: "once" | "opened again" | "written again";
   touched: boolean;
-  guarded: boolean;
 };
 
 /** Which handlers of the page's ran, whether Chromium raised its question, whether the host was told, and the window's listeners for leaving. */
@@ -356,7 +359,7 @@ declare module "vitest/browser" {
     pressOnNewPicture(): Promise<string | null>;
     pageGuardCopies(held: string, cases: GuardCopyCase[]): Promise<GuardCopyReading[]>;
     pageGuardHolds(held: string, cases: GuardHoldCase[]): Promise<GuardHoldReading[]>;
-    pageGuardLeaves(cases: GuardLeaveCase[]): Promise<GuardLeaveReading[]>;
+    pageGuardLeaves(guarded: boolean, cases: GuardLeaveCase[]): Promise<GuardLeaveReading[]>;
     pageGuardReads(words: string, cases: GuardReadCase[]): Promise<GuardReadReading[]>;
     pageGuardMedia(cases: GuardMediaCase[]): Promise<GuardMediaReading[]>;
     pageGuardCaptures(cases: GuardCaptureCase[]): Promise<GuardCaptureReading[]>;

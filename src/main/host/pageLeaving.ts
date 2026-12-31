@@ -21,13 +21,23 @@ import type { ProtocolPage } from "./pageProtocol";
  * puts a handler in the body's tag in place, so that one is moved behind the
  * guard's.
  *
+ * A page may borrow these calls from another of its windows, a frame it made
+ * for that among them. The browser runs a handler only while the window whose
+ * script put it in place is there, and that script is the guard's here. So a
+ * call for something of another window is made by the guard of the window
+ * around the one it came from, its outermost parent or the one that opened it,
+ * which is there after it is gone.
+ *
  * Part of `pickerGuard`, whose `answerName`, `apply`, `define`, `dispatch`,
- * `documentOf`, `getter`, `replace` and `say` it uses, and which
- * calls `leaveFirst` for a call borrowed from another frame of the page.
+ * `documentOf`, `getter`, `replace` and `say` it uses, and which answers
+ * another window's guard with `leave`.
  */
 export function leaveGuard(answerName: string): string {
-  return `const leaveFirst = (() => {
+  return `const leave = (() => {
     const page = window;
+    const freeze = Object.freeze;
+    const targets = EventTarget.prototype;
+    const isUnder = Object.prototype.isPrototypeOf;
     const listen = EventTarget.prototype.addEventListener;
     const createEvent = Document.prototype.createEvent;
     const initEvent = Event.prototype.initEvent;
@@ -65,51 +75,52 @@ export function leaveGuard(answerName: string): string {
       if (early) apply(handler.set, page, [written]);
       behind = written;
     };
-    // A page may borrow these calls from another of its frames, which may be
-    // gone by the time the page is left, so the window named goes first by
-    // its own guard.
+    // The window named goes first by its own guard.
     const goFirstIn = (target) => {
-      try { (target || page)[${JSON.stringify(answerName)}]("leaving"); } catch { goFirst(); }
+      try { target[${JSON.stringify(answerName)}]("leaving").goFirst(); } catch { goFirst(); }
     };
-    // The browser runs no handler that a removed frame's script put in place,
-    // so a call borrowed from a frame since removed goes through the same call
-    // of the window around it.
-    const around = page.parent;
-    const lent = (name, use, ownerIn) => {
-      if (around === page || apply(viewOf, document, [])) return undefined;
-      try { return describe(ownerIn(around), name)[use]; } catch { return undefined; }
-    };
+    const framed = page.parent !== page;
+    let around;
+    // Another site's window answers nothing, and a window nobody opened has none around it.
+    try { around = (framed ? page.parent : page.opener)[${JSON.stringify(answerName)}]("leaving").outermost; } catch {}
+    // What this guard does for each call. Another window's guard uses these,
+    // never the call as it reads there now: a page may have put its own in
+    // place, one that calls the borrowed one.
+    const calls = { __proto__: null, isThere: () => apply(viewOf, document, []) !== null };
     // A proxy, so what a page reads of the call is the browser's own.
-    replace(EventTarget.prototype, "addEventListener", (own) => new Proxy(own, {
-      __proto__: null,
-      apply(_own, self, args) {
-        const theirs = lent("addEventListener", "value", (from) => from.EventTarget.prototype);
-        if (theirs) return apply(theirs, self, args);
-        // Read once, as the browser converts it.
-        if (args.length > 1 && typeof args[0] !== "string") args[0] = \`\${args[0]}\`;
-        if (args[0] === "beforeunload") goFirstIn(self);
-        return apply(own, self, args);
-      },
-    }));
-    const guardHandler = (ownerIn, windowOf) => {
-      const owner = ownerIn(page), own = describe(owner, "onbeforeunload");
-      const set = new Proxy(own.set, {
+    const guarded = (name, own, call) => {
+      calls[name] = call;
+      return new Proxy(own, {
         __proto__: null,
         apply(_own, self, args) {
-          const theirs = lent("onbeforeunload", "set", ownerIn);
-          if (theirs) return apply(theirs, self, args);
-          if (args[0]) goFirstIn(windowOf(self));
-          return apply(own.set, self, args);
+          // Called on nothing, the browser takes the window the call is from.
+          const target = self ?? page;
+          const lent = around && !apply(isUnder, targets, [target]) && around.isThere();
+          return (lent ? around : calls)[name](target, args);
         },
+      });
+    };
+    replace(targets, "addEventListener", (own) => guarded("listen", own, (target, args) => {
+      // Read once, as the browser converts it.
+      if (args.length > 1 && typeof args[0] !== "string") args[0] = \`\${args[0]}\`;
+      if (args[0] === "beforeunload") goFirstIn(target);
+      return apply(own, target, args);
+    }));
+    const guardHandler = (name, owner, windowOf) => {
+      const own = describe(owner, "onbeforeunload");
+      const set = guarded(name, own.set, (target, args) => {
+        if (args[0]) goFirstIn(windowOf(target));
+        return apply(own.set, target, args);
       });
       define(owner, "onbeforeunload", { __proto__: null, get: own.get, set, enumerable: own.enumerable, configurable: true });
     };
     const ownerWindow = (element) => {
       try { return apply(viewOf, apply(documentOf, element, []), []); } catch { return page; }
     };
-    guardHandler((from) => from, (self) => self);
-    guardHandler((from) => from.HTMLBodyElement.prototype, ownerWindow);
-    guardHandler((from) => from.HTMLFrameSetElement.prototype, ownerWindow);
+    guardHandler("window", page, (target) => target);
+    guardHandler("body", HTMLBodyElement.prototype, ownerWindow);
+    guardHandler("frameset", HTMLFrameSetElement.prototype, ownerWindow);
+    freeze(calls);
     const children = { __proto__: null, childList: true };
     const tag = { __proto__: null, attributes: true, attributeFilter: ["onbeforeunload"] };
     const watch = new MutationObserver(() => {
@@ -120,7 +131,8 @@ export function leaveGuard(answerName: string): string {
       if (apply(has, body, ["onbeforeunload"])) goFirst();
     });
     apply(observe, watch, [document, children]);
-    return goFirst;
+    // A frame goes with the window around it, a window the page opened does not.
+    return freeze({ __proto__: null, goFirst, outermost: (framed && around) || calls });
   })();`;
 }
 

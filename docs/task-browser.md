@@ -1472,7 +1472,7 @@ however it was added:
 a listener,
 the window's or the body's property,
 a handler in the body's tag,
-or a call borrowed from another frame.
+or a call borrowed from another frame or window of the page, one gone since included.
 When those handlers asked,
 and a person's or the crewmate's input had reached the page,
 the guard tells the host and the crewmate reads `beforeunload` among the dialogs,
@@ -2030,11 +2030,12 @@ On a Mac, the installed engine's Chrome or Edge is the person's own app run from
   which Chrome refuses for a window in the Dock and takes as no change for one on the screen (`isOut`),
   so a zoomed window in the Dock never opens the person's own copy.
   So a task's window a person brings out of the Dock themselves goes back too; the page stays in the task's Browser tab.
-- A window that comes out within 1.5 s of a page's dialog (`DIALOG_MS`) is that dialog's,
+- A window that comes out within 1.5 s of a page's leave question (`LEAVE_QUESTION_MS`) is that question's,
   and goes back to the Dock with nothing opened,
-  since Chrome tells the engine of a dialog before it raises a window to draw it (outside issue #1925).
-  A page's leave question is never drawn ("A page's dialog"), so this is only for a dialog that gets past that.
+  since Chrome tells the engine of the question before it raises a window to draw it (outside issue #1925).
+  The question is never drawn ("A page's dialog"), so this is only for one that gets past that.
   A Dock click in that time puts the window back and opens nothing either.
+  No other dialog of a page brings its window out, so a Dock click just after one still opens the person's own browser.
 - With Stage Manager on,
   macOS answers a minimize and leaves a window that came out in its side strip,
   reading `normal`,
@@ -2152,7 +2153,9 @@ It walks one order of each pair of the engine's moves that commute, a run and a 
 `tests/browser/page-guard-hold.test.ts` runs the same guard, never held, held, held and released, or told to hold by the page itself, across every combination of copy or cut command, its spelling, what is selected, what the page's copy handler does, and a write, through the page's own function, one from a window it opened, one from a window that window opened, or the browser's own command kept from before the guard ran, on a site holding the write grant; the clipboard changes only while the host holds the page, to exactly what Chromium's copy or write puts, and the page's call otherwise answers a refusal.
 `tests/browser/page-guard-leave.test.ts` runs the same guard beside the same page without it,
 across every way a page asks before it is left,
-alone and with every other in both orders,
+alone and,
+but for a few that borrow a call from a frame or window gone since,
+with every other in both orders,
 in a page written once,
 opened again or written over itself,
 touched by a person or not:
