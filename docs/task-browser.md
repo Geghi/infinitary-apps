@@ -1478,6 +1478,10 @@ and a person's or the crewmate's input had reached the page,
 the guard tells the host and the crewmate reads `beforeunload` among the dialogs,
 as if the browser had asked;
 each frame that asks is told once.
+A frame sandboxed without `allow-modals`,
+whose question the browser would never draw,
+is told too,
+since a page cannot read that flag.
 A page can tell the event is not the browser's own (`isTrusted`), and that gives it no way to raise the question.
 The guard adds its listener only with the page's first one,
 since a browser waits for the answer of any page that has one:
