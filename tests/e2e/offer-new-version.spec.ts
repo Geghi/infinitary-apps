@@ -24,7 +24,7 @@ import {
 import { cardTitles, shareItem } from "./scenarios/shareItem";
 import { startShareForge } from "./shareForge";
 import { crewCardReady, noteDone, showCard, shownCard, shownEntry } from "./stack";
-import { focusOn, pressKey, runFromSearch } from "./windowKeys";
+import { focusOn, pressKey, pressWindowKey, runFromSearch } from "./windowKeys";
 
 /**
  * Share new version on the card that shows a finished change
@@ -204,7 +204,8 @@ test("the note of a finished change offers a new version of each shared item it 
     await showCard(page, DATE_CHANGE.note);
     await expect(offer(page, RUNBOOK)).toHaveCount(0, { timeout: 30_000 });
     await expect(share(page, PANEL)).toBeEnabled();
-    await pressKey(noteDone(page), "Enter");
+    // The note's own key, which presses the card's first choice, beside an offer still open.
+    await pressWindowKey(app, "1", ["meta"]);
     await expect(shownCard(page, DATE_CHANGE.note)).toHaveCount(0);
     expect(await openShares()).toEqual([]);
   });
@@ -308,7 +309,7 @@ test("the note of a finished change offers a new version of each shared item it 
 
   await test.step("Got it closes the note as it always did, and leaves the shares running", async () => {
     await showCard(page, SECONDS_CHANGE.note);
-    await pressKey(noteDone(page), "Enter");
+    await pressWindowKey(app, "1", ["meta"]);
     await expect(shownCard(page, SECONDS_CHANGE.note)).toHaveCount(0);
     expect((await openShares()).sort()).toEqual(["reading-desk: share", "tokyo-clock: share"]);
     expect(hub.pulls).toHaveLength(0);

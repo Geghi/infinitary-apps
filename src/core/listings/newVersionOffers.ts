@@ -27,14 +27,24 @@ export type NewVersionOffersParts = {
   redraw: () => void;
 };
 
+const keyOf = ({ kind, id }: ShareItem) => `${kind}:${id}`;
+
 export class NewVersionOffers {
   private ahead: readonly AheadItem[] = [];
   /** Each task's own workspace commits, read once and again after its next one. */
   private readonly commits = new Map<string, ReadonlySet<string>>();
-  /** What each task's cards were last told, so a change that moves none of it redraws nothing. */
+  /**
+   * What each task's cards said when a redraw last went out, so a change that
+   * moves none of it redraws nothing. A later reading never replaces it: most
+   * readers of the cards send them to nobody.
+   */
   private readonly told = new Map<string, string>();
-  /** The items whose share task was open at the last look. */
-  private open: ReadonlySet<string> = new Set();
+  /**
+   * The items whose share task is open, or closed with the public list not
+   * read since: until that read an item just taken back still reads as shared.
+   */
+  private readonly open = new Map<string, ShareItem>();
+  private relisting = false;
   private reading: Promise<void> | undefined;
   private stale = false;
   private looking = false;
@@ -46,7 +56,7 @@ export class NewVersionOffers {
     if (card.author !== "crewmate" || !card.taskId || card.ended) return undefined;
     if (cardPresentation(card) !== "note") return undefined;
     const offers = this.offersOf(card.taskId);
-    this.told.set(card.taskId, JSON.stringify(offers));
+    if (!this.told.has(card.taskId)) this.told.set(card.taskId, JSON.stringify(offers));
     return offers.length > 0 ? offers : undefined;
   }
 
@@ -60,7 +70,7 @@ export class NewVersionOffers {
     return this.ahead.flatMap(({ commits, ...item }) => {
       if (!commits.some((commit) => own.has(commit))) return [];
       const open = openShareOf(this.parts.tasks, live, item);
-      if (open === "take-back") return [];
+      if (open === "take-back" || (!open && this.open.has(keyOf(item)))) return [];
       return [{ ...item, ...(open ? { preparing: true as const } : {}) }];
     });
   }
@@ -81,7 +91,7 @@ export class NewVersionOffers {
     return found;
   }
 
-  /** Hears every committed task change; it runs inside the write, so it only marks what to read next. */
+  /** Hears every task change, right after its commit; the writer waits, so it only marks what to read next. */
   heard({ taskIds, events, removed }: Pick<TaskChange, "taskIds" | "events" | "removed">): void {
     for (const id of removed) {
       this.commits.delete(id);
@@ -94,7 +104,10 @@ export class NewVersionOffers {
       committed = true;
     }
     if (committed) void this.refresh();
-    else if (this.ahead.length > 0 && (removed.length > 0 || taskIds.some((id) => this.minds(id))))
+    else if (
+      (this.ahead.length > 0 || this.open.size > 0) &&
+      (removed.length > 0 || taskIds.some((id) => this.minds(id)))
+    )
       this.look();
   }
 
@@ -114,7 +127,7 @@ export class NewVersionOffers {
   }
 
   private async read(): Promise<void> {
-    // A task's change is heard inside its write, which must land first.
+    // A link's write is heard inside its transaction (`SharedCopyStore`), which must land first.
     await Promise.resolve();
     while (this.stale) {
       this.stale = false;
@@ -127,18 +140,7 @@ export class NewVersionOffers {
     }
     // Cleared with no wait after the loop's last look, so no ask falls between the two.
     this.reading = undefined;
-    this.open = this.openNow();
-    this.redrawIfMoved();
-  }
-
-  private openNow(): Set<string> {
-    if (this.ahead.length === 0) return new Set();
-    const live = this.live();
-    return new Set(
-      this.ahead
-        .filter((item) => openShareOf(this.parts.tasks, live, item))
-        .map(({ kind, id }) => `${kind}:${id}`),
-    );
+    this.settle();
   }
 
   private look(): void {
@@ -146,20 +148,40 @@ export class NewVersionOffers {
     this.looking = true;
     setImmediate(() => {
       this.looking = false;
-      const open = this.openNow();
-      if ([...this.open].some((item) => !open.has(item))) {
-        // Until the list is read again an item just taken back still reads as shared.
-        void this.parts
-          .relist()
-          .catch((error: unknown) =>
-            console.warn("[listings] the shared list was not read after a share ended:", error),
-          )
-          .then(() => this.refresh());
-        return;
-      }
-      this.open = open;
-      this.redrawIfMoved();
+      this.settle();
     });
+  }
+
+  private settle(): void {
+    const live = this.live();
+    for (const { kind, id } of this.ahead)
+      if (openShareOf(this.parts.tasks, live, { kind, id }))
+        this.open.set(keyOf({ kind, id }), { kind, id });
+    if (!this.relisting && this.closed().length > 0) void this.relist();
+    this.redrawIfMoved();
+  }
+
+  /** The items still held in `open` whose share task has closed. */
+  private closed(): ShareItem[] {
+    const live = this.live();
+    return [...this.open.values()].filter((item) => !openShareOf(this.parts.tasks, live, item));
+  }
+
+  /** Reads the public list once for the shares that closed, and again for any that close meanwhile. */
+  private async relist(): Promise<void> {
+    this.relisting = true;
+    for (let ended = this.closed(); ended.length > 0; ended = this.closed()) {
+      try {
+        await this.parts.relist();
+      } catch (error) {
+        console.warn("[listings] the shared list was not read after a share ended:", error);
+      }
+      await this.refresh();
+      for (const item of ended) this.open.delete(keyOf(item));
+    }
+    this.relisting = false;
+    // Holds again an item shared anew meanwhile, and draws the ones let go of.
+    this.settle();
   }
 
   private redrawIfMoved(): void {
