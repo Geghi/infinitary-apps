@@ -67,3 +67,24 @@ it("sends a review where its builder is, whatever the project says by then, unle
       expect(placeOf(review(RUNS_ON_THIS_MAC), reads), about).toBe(null);
     }
 });
+
+it("sends a review whose builder still waits for the cloud there too, and to no other place", () => {
+  for (const own of ASKS)
+    for (const runsOn of PROJECTS) {
+      const builder: PlacedTask = {
+        repoId: "website",
+        shape: { kind: "fix", runs_on_ask: own as string },
+      };
+      const review: PlacedTask = {
+        repoId: "website",
+        parentId: "builder",
+        shape: { kind: "review" },
+      };
+      const reads = {
+        task: (id: string) => (id === "builder" ? builder : undefined),
+        repo: () => ({ kind: "project", runsOn }),
+      } as unknown as Parameters<typeof placeOf>[1];
+      const cloud = (own ?? runsOn) === CLOUD;
+      expect(placeOf(review, reads), JSON.stringify({ own, runsOn })).toBe(cloud ? CLOUD : null);
+    }
+});
