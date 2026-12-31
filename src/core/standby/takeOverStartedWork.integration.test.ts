@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { destination, move, oldHome, sh } from "../../../tests/helpers/homeMoveHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { recordUnpushedBeforeChange } from "../orchestrator/checkedOutHead";
+import { recordUnpushedUnwatched } from "../orchestrator/checkedOutHead";
 import { branchGone } from "../orchestrator/missingFolder";
 import { openDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
@@ -126,7 +126,7 @@ it("a takeover names the commits past a pushed branch that has no pull request y
   tasks.delivery.recordChangeEvidence("task-1", { headSha: undefined, unpushed: undefined });
   sh(old.project, "fetch", "-q", "origin");
   sh(old.project, "update-ref", "refs/remotes/origin/fm/task-1", pushed);
-  await recordUnpushedBeforeChange(tasks, "task-1");
+  await recordUnpushedUnwatched(tasks, "task-1", () => false);
   before.close();
   const answer = await takesOver(old, destination());
   expect(answer?.text).toContain(

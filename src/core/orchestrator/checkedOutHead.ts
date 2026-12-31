@@ -104,32 +104,33 @@ export async function recordUnpushed(
 }
 
 /**
- * Saves the unpushed commits of a task whose change the app has not read
- * yet, as each turn ends: its crewmate pushed the branch and opened no pull
- * request, so the check watch never looks at it. They count past the version
- * its own remote-tracking branch holds. The task runs here: only such work
- * is left behind by a takeover (docs/devices.md, "What the takeover brings
- * back"). Once a version is on record the watch's reading is the only one,
- * since a turn's end reads before a push that turn made is known.
+ * Saves the unpushed commits of a task whose change the check watch does
+ * not read (`CheckWatcher.readsPushed`), as each turn ends: one with no
+ * pull request yet, or on a plain Git host, which has none. They count past
+ * the version the branch's own remote-tracking copy holds. The task runs
+ * here: only such work is left behind by a takeover (docs/devices.md, "What
+ * the takeover brings back"). A change the watch does read keeps the
+ * watch's reading alone, which counts past the version it read there, since
+ * a hold on Merge compares the two.
  */
-export async function recordUnpushedBeforeChange(
+export async function recordUnpushedUnwatched(
   tasks: Pick<TaskService, "get" | "delivery">,
   taskId: string,
+  watched: (record: TaskRecord) => boolean,
 ): Promise<void> {
-  const versionUnread = () => {
+  const unwatched = () => {
     const record = tasks.get(taskId);
     if (!record || TaskService.isClosed(record) || record.kind !== "work") return undefined;
-    if (record.deviceId || record.delivery?.headSha || record.delivery?.checkTarget)
-      return undefined;
+    if (record.deviceId || record.delivery?.checkTarget || watched(record)) return undefined;
     return record;
   };
-  const record = versionUnread();
+  const record = unwatched();
   const dir = record && checkoutHere(record);
   if (!record?.branch || !dir) return;
   const pushed = await pushedTipOf(dir, record.branch);
   if (!pushed) return;
   const unpushed = await unpushedCommits(record, pushed);
-  const now = versionUnread();
+  const now = unwatched();
   if (!now || unpushed === null || (!unpushed && !now.delivery?.unpushed)) return;
   tasks.delivery.recordChangeEvidence(taskId, { unpushed });
 }

@@ -729,7 +729,7 @@ export type TaskDelivery = {
   headSha?: string;
   /**
    * Commits on the task's branch in its working copy that `pushed`, the
-   * `headSha` read beside it or, while no change was read, the branch's own
+   * `headSha` read beside it or, while the check watch reads none, the branch's own
    * remote-tracking copy, does not hold (INF-7438): `head` is the
    * checked-out tip, `commits` the newest of the commits it is ahead by (at
    * most `UNPUSHED_COMMITS_KEPT`). Read by the host after

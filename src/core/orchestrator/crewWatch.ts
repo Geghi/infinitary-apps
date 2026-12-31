@@ -1422,6 +1422,11 @@ export class CrewWatch {
     return this.checkWatch?.afterTurnReadOwed(record) === true;
   }
 
+  /** Whether the check watch reads the task's pushed change (`CheckWatcher.readsPushed`). */
+  readsPushed(record: TaskRecord): boolean {
+    return this.checkWatch?.readsPushed(record) === true;
+  }
+
   /**
    * Read the task's change now when its after-turn read is owed, then
    * return any merge card that read set free (INF-6241).
