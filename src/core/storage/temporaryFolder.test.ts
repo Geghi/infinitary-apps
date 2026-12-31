@@ -1,22 +1,12 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { scratchDir, socketScratchDir } from "../../../tests/helpers/scratchDirs";
 import { PRIVATE_TEMP_DIR } from "./ownerOnly";
 import { RETIRED_PROFILE_MARKER } from "./retiredProfile";
 import { keepTemporaryFolderUsable, pathFaultRefusal } from "./temporaryFolder";
-
-const removal = vi.hoisted(() => ({ refused: null as string | null }));
-vi.mock("node:fs/promises", async (original) => {
-  const real = await original<typeof import("node:fs/promises")>();
-  return {
-    ...real,
-    rm: async (...args: Parameters<typeof real.rm>) => {
-      if (removal.refused) throw Object.assign(new Error("busy"), { code: removal.refused });
-      return real.rm(...args);
-    },
-  };
-});
 
 /** INF-19546 points 3 to 5, for outside issue #2897: a start whose temporary folder does not work. */
 
@@ -52,13 +42,18 @@ describe("the temporary folder a start uses", () => {
       const temp = scratchDir("fm-temp-good-");
       const env: NodeJS.ProcessEnv = { TEMP: temp, TMP: temp };
       const dataDir = join(scratchDir("fm-temp-data-"), "infinitary");
-      removal.refused = code;
+      const remove = vi
+        .spyOn(fsPromises, "rm")
+        .mockRejectedValue(Object.assign(new Error("busy"), { code }));
+      syncBuiltinESMExports();
       try {
         expect(
           await keepTemporaryFolderUsable({ platform: "win32", dataDir, env, tempDir: temp }),
         ).toEqual({ own: null, failure: null });
+        expect(remove).toHaveBeenCalledOnce();
       } finally {
-        removal.refused = null;
+        remove.mockRestore();
+        syncBuiltinESMExports();
       }
       expect(env).toEqual({ TEMP: temp, TMP: temp });
     },
