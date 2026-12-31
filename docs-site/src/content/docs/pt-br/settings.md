@@ -192,10 +192,12 @@ Comunidade tem quatro abas e abre na última que você usou, até você fechar a
   A página também traz as versões, a licença, o repositório, **Denunciar** e mais da mesma pessoa; o botão de voltar ou Esc leva você de volta aonde estava na lista.
   **Adicionar** abre o mesmo cartão que um pedido ao seu imediato, e nada é adicionado até você pressionar **Adicionar** nele.
 - **Adicionados** lista cada manual e painel que você adicionou de outro lugar, com **Remover**, e com **Atualizar** quando há uma versão mais nova na lista.
+  O que a nova versão traz, nas palavras de quem a fez, aparece ao lado de **Atualizar** e na página do item.
 - **Meus** lista cada manual e painel que você criou, e se cada um está compartilhado.
   Um item compartilhado diz qual cópia mudou desde a última vez que você o compartilhou: a sua, a do GitHub ou as duas.
   **O que mudou** conta isso com as palavras dos relatórios da sua tripulação e das mudanças no GitHub, e **Guardar para mim** deixa uma mudança sua fora das próximas versões.
   **Compartilhar**, **Compartilhar nova versão** e **Retirar** colocam um tripulante para trabalhar, e nada fica público nem é retirado antes de você pressionar o botão no cartão dele.
+  Uma nova versão parte da cópia no GitHub como ela está agora e acrescenta o que mudou na sua, então não desfaz a mudança de ninguém; o cartão dela diz em palavras o que mudou, o que ela mantém do GitHub e o que deixa de fora.
 - **GitHub, Discord e X** reúne os lugares onde se encontra quem usa o Infinitary.
 
 Cada botão dessa última aba abre uma página no seu navegador.

@@ -1164,6 +1164,16 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a line of what changed keeps the first 240 characters of a task's headline or a commit's first line; the task or the commit the line opens holds the whole",
     ),
   },
+  "src/core/listings/shareCommand.ts": {
+    SAMPLES_MAX_CHARS: physical(
+      "made-up samples past 40,000 characters are not kept with the share; the crewmate makes some up again for the next version's pictures",
+    ),
+  },
+  "src/core/plugins/listingNotes.ts": {
+    CHANGES_BYTES_MAX: physical(
+      "a CHANGES.md past 256 KB is not read; the version shows without its note, and the item's repository, which its page links, holds the file",
+    ),
+  },
   "src/core/listings/shareGitHub.ts": {
     PAGES_MAX: physical(
       "GitHub holds at most 2,500 comments on a pull request, and the only other list read is one listing branch's own pull requests; a list past 5,000 entries is read no further",
