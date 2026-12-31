@@ -1705,7 +1705,8 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   so the core's heavy children (git,
   pnpm,
   crewmate bash jobs,
-  tree deletes) go through `atUtilityQos` (`src/core/utilityQos.ts`) - a separate Mac that only runs work draws no character and runs its crewmates' bash jobs at its own priority,
+  tree deletes) go through `atUtilityQos` (`src/core/utilityQos.ts`) - a separate Mac that only runs work draws no character and runs its crewmates' bash jobs and the app's own git at its own priority (`atWorkPriority`,
+  `src/core/workPriority.ts`),
   while another user's work on the home's own Mac keeps them below (`docs/helper.md`,
   "Holding a conversation") - and a retired worktree leaves its path by rename - into the warm pool when it can (`src/core/workspace/worktreePool.ts`:
   reset clean in the background with only `node_modules` kept,

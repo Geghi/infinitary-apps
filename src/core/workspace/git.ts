@@ -10,7 +10,7 @@ import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workC
 import { operationRefs } from "../forge/gitEndpoint/appOperation";
 import { bundledGit, gitOperationKey, gitRouteParameters, hostEnv, hostPath } from "../hostEnv";
 import { processRoots } from "../placed/processRoots";
-import { atUtilityQos } from "../utilityQos";
+import { atWorkPriority } from "../workPriority";
 import { asCloneCommand, stageAll, withInnerStatus } from "./cloneCommands";
 import {
   cloneAround,
@@ -632,8 +632,8 @@ async function startGit(
   const clone = options.cloneOwnSettings ? null : cloneAround(repoDir);
   if (clone && !READS.has(commandOf(args) ?? "")) await refuseLinksWithin(clone);
   const cloneEnv = clone ? await cloneGitEnvironment(repoDir) : undefined;
-  // Checkouts and removals can touch tens of thousands of files: below the UI.
-  const command = atUtilityQos(app?.binary ?? "git", ["-C", repoDir, ...args]);
+  // Checkouts and removals can touch tens of thousands of files: below the UI wherever one is drawn.
+  const command = atWorkPriority(app?.binary ?? "git", ["-C", repoDir, ...args]);
   // A push carries a key for itself alone; any other command fetches with the key every child carries.
   const key = gitOperationKey(operationRefs(args), args.join(" ").slice(0, 120));
   // Worktree/commit plumbing must not stall on user hooks or signing (a local
@@ -693,7 +693,7 @@ export async function cloneGitEnvironment(dir: string): Promise<NodeJS.ProcessEn
  */
 export async function writeGitBlob(repoDir: string, object: string, to: string): Promise<void> {
   const app = bundledGit();
-  const command = atUtilityQos(app?.binary ?? "git", ["-C", repoDir, "cat-file", "blob", object]);
+  const command = atWorkPriority(app?.binary ?? "git", ["-C", repoDir, "cat-file", "blob", object]);
   const child = spawn(command.file, command.args, {
     env: { ...hostEnv(), ...(await cloneGitEnvironment(repoDir)), ...app?.env },
     stdio: ["ignore", "pipe", "pipe"],
