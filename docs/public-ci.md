@@ -435,14 +435,15 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   `outside-review.yml` reviews each outside pull request's newest version before its checks run,
   and writes nothing while `GITHUB_REVIEWS` in `scripts/intake/sending.mjs` is false (`docs/outside-intake.md`,
   "Reviewed on GitHub").
-  It runs every 30 minutes and by hand, never on a pull request event, and every job checks out `main` alone: a list with no model writes the change as text from git.
-  Two readers run Claude Code with file reads inside that checkout,
+  While that is so it starts by hand alone, never on a pull request event, and every job checks out `main` alone: a list with no model writes the change as text from git.
+  A job with no key lays the change over `main` as data and runs `main`'s own checks there, loading none of it as code (`scripts/intake/review/load-guard.mjs`).
+  Five readers run Claude Code with file reads inside that checkout,
   or a trial's folder of `main` as it was,
   and no shell,
   web or write tool,
   on the plan token of the `intake-agents` environment,
-  which only their two steps read.
-  A script with no model decides from both answers.
+  which only their three steps read.
+  A script with no model decides from every answer.
   The posting job alone holds a write, to issues and pull requests, on `main` and with no key, and reads the setting on `main` before each write.
   A run starts at most 3 reviews and a day 60.
   A trial,
