@@ -197,6 +197,7 @@ Community has four tabs, and opens on the one you used last until you close the 
   A shared one says which copy changed since you last shared it: yours, the one on GitHub, or both.
   **What changed** tells it in the words of your crew's reports and of the changes on GitHub, and **Keep to myself** leaves a change of yours out of later versions.
   **Share**, **Share new version** and **Take back** each start a crewmate, and nothing is public or taken back before you press the button on its card.
+  When a crewmate finishes a change to one you shared, the card that tells you about it also has **Share new version**; its **Got it** works as before.
   A new version starts from the copy on GitHub as it is now and adds what changed in yours, so it undoes nobody's change there; its card says in words what changed, what it keeps from GitHub and what it leaves out.
 - **GitHub, Discord and X** has the places where people who use Infinitary meet.
 

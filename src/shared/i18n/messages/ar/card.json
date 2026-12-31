@@ -836,6 +836,8 @@
   "cardMoveBackStay": "البقاء على {provider}",
   "cardMoveBackStayHere": "البقاء على المزوّد الحالي",
   "cardMoveBackTitle": "هل تعيد نائب القبطان إلى {provider}؟",
+  "cardNewVersionChanged": "تغيّر {name} منذ أن شاركت النسخة {version}.",
+  "cardNewVersionSharing": "تجري مشاركة نسخة جديدة من {name}. ستسألك بطاقة قبل نشر أي شيء.",
   "cardNoteAnnotate": "إضافة ملاحظة",
   "cardNoteCancel": "إلغاء",
   "cardNoteCommentLabel": "تعليق على هذا الجزء",

@@ -704,6 +704,8 @@
   "cardMoveBackStay": "Stay on {provider}",
   "cardMoveBackStayHere": "Stay on current provider",
   "cardMoveBackTitle": "Move your first mate back to {provider}?",
+  "cardNewVersionChanged": "{name} has changed since you shared version {version}.",
+  "cardNewVersionSharing": "A new version of {name} is being shared. A card asks you before anything is public.",
   "cardNoteAnnotate": "Annotate",
   "cardNoteCancel": "Cancel",
   "cardNoteCommentLabel": "Comment on this part",

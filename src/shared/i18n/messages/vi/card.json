@@ -671,6 +671,8 @@
   "cardMoveBackStay": "Ở lại trên {provider}",
   "cardMoveBackStayHere": "Ở lại trên nhà cung cấp hiện tại",
   "cardMoveBackTitle": "Chuyển thuyền phó của bạn trở lại {provider}?",
+  "cardNewVersionChanged": "{name} đã thay đổi từ khi bạn chia sẻ phiên bản {version}.",
+  "cardNewVersionSharing": "Đang chia sẻ phiên bản mới của {name}. Một thẻ sẽ hỏi bạn trước khi có gì được công khai.",
   "cardNoteAnnotate": "Ghi chú",
   "cardNoteCancel": "Hủy",
   "cardNoteCommentLabel": "Nhận xét về phần này",

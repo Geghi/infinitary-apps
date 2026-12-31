@@ -199,6 +199,7 @@ Comunidad tiene cuatro pestañas y se abre en la última que usaste, hasta que c
   Uno compartido dice qué copia cambió desde la última vez que lo compartiste: la tuya, la de GitHub o las dos.
   **Qué cambió** lo cuenta con las palabras de los informes de tu tripulación y de los cambios en GitHub, y **Guardar para mí** deja un cambio tuyo fuera de las versiones siguientes.
   **Compartir**, **Compartir versión nueva** y **Retirar** ponen a trabajar a un tripulante, y nada se hace público ni se retira antes de que pulses el botón de su tarjeta.
+  Cuando un tripulante termina un cambio en algo que compartiste, la tarjeta que te lo cuenta también tiene **Compartir versión nueva**; su **Entendido** funciona como siempre.
   Una versión nueva parte de la copia de GitHub tal como está ahora y agrega lo que cambió en la tuya, así que no deshace el cambio de nadie; su tarjeta dice con palabras qué cambió, qué conserva de GitHub y qué deja fuera.
 - **GitHub, Discord y X** reúne los lugares donde se encuentran quienes usan Infinitary.
 

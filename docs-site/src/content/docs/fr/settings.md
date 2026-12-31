@@ -199,6 +199,7 @@ Communauté a quatre onglets et s’ouvre sur le dernier utilisé, jusqu’à la
   Un élément partagé dit quelle copie a changé depuis votre dernier partage : la vôtre, celle sur GitHub ou les deux.
   **Ce qui a changé** le raconte avec les mots des rapports de votre équipage et des modifications sur GitHub, et **Garder pour moi** laisse une de vos modifications hors des versions suivantes.
   **Partager**, **Partager une nouvelle version** et **Retirer** lancent chacun un équipier, et rien n’est rendu public ni retiré avant que vous appuyiez sur le bouton de sa carte.
+  Quand un équipier termine une modification de quelque chose que vous avez partagé, la carte qui vous l’annonce propose aussi **Partager une nouvelle version** ; son bouton **Compris** fonctionne comme avant.
   Une nouvelle version part de la copie sur GitHub telle qu’elle est maintenant et y ajoute ce qui a changé dans la vôtre, sans annuler la modification de personne ; sa carte dit en mots ce qui a changé, ce qu’elle garde de GitHub et ce qu’elle laisse de côté.
 - **GitHub, Discord et X** réunit les lieux où se retrouvent les personnes qui utilisent Infinitary.
 

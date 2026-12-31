@@ -199,6 +199,7 @@ Comunidade tem quatro abas e abre na última que você usou, até você fechar a
   Um item compartilhado diz qual cópia mudou desde a última vez que você o compartilhou: a sua, a do GitHub ou as duas.
   **O que mudou** conta isso com as palavras dos relatórios da sua tripulação e das mudanças no GitHub, e **Guardar para mim** deixa uma mudança sua fora das próximas versões.
   **Compartilhar**, **Compartilhar nova versão** e **Retirar** colocam um tripulante para trabalhar, e nada fica público nem é retirado antes de você pressionar o botão no cartão dele.
+  Quando um tripulante termina uma mudança em algo que você compartilhou, o cartão que conta isso também traz **Compartilhar nova versão**; o **Entendi** funciona como antes.
   Uma nova versão parte da cópia no GitHub como ela está agora e acrescenta o que mudou na sua, então não desfaz a mudança de ninguém; o cartão dela diz em palavras o que mudou, o que ela mantém do GitHub e o que deixa de fora.
 - **GitHub, Discord e X** reúne os lugares onde se encontra quem usa o Infinitary.
 

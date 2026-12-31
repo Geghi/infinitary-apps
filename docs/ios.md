@@ -1003,6 +1003,13 @@ then what sits on an earlier version.
 Use in my reply puts the quoted note after what is typed in the card's own reply field, or in the message box on a past card or one with no field; nothing is sent.
 A shared card's body is mounted with the author's vote drawing and draws the counts beside its options; a card shared while its body shows loads its page again to add it.
 The session keeps the open links and each shared card's counts, read when the computer comes in reach and followed through the `inf:card-links` and `inf:card-link-input` pushes; the words and rules are the kit's `PhoneCardLinks.swift`.
+A note about a finished change to something the person shared draws one row per item between the body and the buttons,
+its line and Share new version,
+as the Mac does (`PhoneCardNewVersions.swift`,
+words in the kit's `PhoneNewVersion.swift`;
+`docs/listing-share.md`,
+"Offered when a change is finished").
+On an iPad the View menu's Share a new version of what this card changed presses the shown note's button.
 On an iPad the View menu lists Share card as a link and Show what came in from the link with no key of their own (`docs/keyboard.md`).
 
 ### Files on a card
@@ -2765,6 +2772,7 @@ INF-5531),
 `cards-end` (a long note scrolled to its end slowly and by a fast swipe,
 with and without a focused project's row under the top bar,
 its button whole wherever the bars are back),
+`cards-new-version` (a tap on Share new version of a crewmate's note, then the line that takes the button's place),
 `cards-copy` (a tap on a card's Copy putting its whole block of text to take out on the clipboard,
 pasted into the card's reply field to read it,
 outside request #501),

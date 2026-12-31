@@ -770,6 +770,8 @@
   "cardMoveBackStay": "Zůstat u poskytovatele {provider}",
   "cardMoveBackStayHere": "Zůstat u současného poskytovatele",
   "cardMoveBackTitle": "Přesunout vašeho prvního důstojníka zpět k poskytovateli {provider}?",
+  "cardNewVersionChanged": "{name}: od sdílení verze {version} došlo ke změně.",
+  "cardNewVersionSharing": "{name}: sdílí se nová verze. Než se cokoli zveřejní, zeptá se vás karta.",
   "cardNoteAnnotate": "Připomínkovat",
   "cardNoteCancel": "Zrušit",
   "cardNoteCommentLabel": "Komentovat tuto část",

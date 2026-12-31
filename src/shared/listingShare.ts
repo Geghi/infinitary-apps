@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { type Listing, listedAddsSchema, listingSchema } from "./listings";
 import type { CopyChange } from "./sharedCopies";
+import { type ShareItem, shareItemSchema } from "./shareItem";
+
+export { type ShareItem, shareItemSchema };
 
 /**
  * Sharing a panel or runbook of the person's own from the app
@@ -23,19 +26,16 @@ export const SHARE_AGREEMENT_VALUE = "accept";
 export const SHARE_AGREEMENT_SENTENCE =
   "I agree that my submission is governed by the Contributor License Agreement";
 
-/** What the person can share: a panel or runbook in their own workspace, by its id. */
-export const shareItemSchema = z.strictObject({
-  kind: z.enum(["panel", "runbook"]),
-  id: z.string().min(1).max(64),
-});
-export type ShareItem = z.infer<typeof shareItemSchema>;
-
 /** What a press asks of the item's one share task: to share it, or a new version of it, or to take its listing back. */
 export const SHARE_ASKS = ["share", "take-back"] as const;
 export type ShareAskKind = (typeof SHARE_ASKS)[number];
 
 /** A press on an item of the person's own; one with no `ask` shares it. */
-export const shareRequestSchema = shareItemSchema.extend({ ask: z.enum(SHARE_ASKS).optional() });
+export const shareRequestSchema = shareItemSchema.extend({
+  ask: z.enum(SHARE_ASKS).optional(),
+  /** The card it was pressed on (`Card.newVersions`); absent for a press in Settings. */
+  card: z.string().max(128).optional(),
+});
 export type ShareRequest = z.infer<typeof shareRequestSchema>;
 
 /**
