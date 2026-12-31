@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "O trabalho da tripulação em {account} espera: o orçamento de {budget} acabou. Ele continua quando o orçamento for renovado ou assim que você o aumentar em Ajustes.",
   "feedAccountPausedCrewWaits": "O trabalho da tripulação em {account} espera enquanto a conta está pausada.",
   "feedAccountSpentCrewWaits": "O trabalho da tripulação em {account} espera a franquia ser renovada.",
   "feedAddListingMoved": "Não foi possível adicionar \"{title}\": a versão mostrada no cartão não está mais listada em Comunidade.",

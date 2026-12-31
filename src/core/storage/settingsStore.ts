@@ -5,6 +5,7 @@ import {
 } from "@shared/allowanceReader";
 import { ownStylesSchema } from "@shared/ambientOwn";
 import { type ApprovalMode, approvalModeSchema, DEFAULT_APPROVAL_MODE } from "@shared/approvalMode";
+import { accountBudgetSchema } from "@shared/budget";
 import { colorThemeSchema } from "@shared/colorThemes";
 import { type CostLimit, costLimitSchema, DEFAULT_COST_LIMIT } from "@shared/costLimit";
 import {
@@ -167,6 +168,8 @@ const firstmatePausedSchema = z.object({
   accountId: z.string(),
   class: z.enum(["signed_out", "no_headroom", "refused", "client", "unavailable"]),
   move: z.string().optional(),
+  /** The spending budget that is spent, so a changed one is a new pause (`SeatPause.budget`). */
+  budget: accountBudgetSchema.optional(),
 });
 export type FirstmatePaused = z.infer<typeof firstmatePausedSchema>;
 

@@ -258,12 +258,13 @@ export class CrewRenewals {
         ...(move === "off-refused" ? { offRefused: true as const } : {}),
       });
     }
+    const spent = this.core.facts.spentHold(taskId);
     if (!full && !this.core.options.inbox.holds.stuck(taskId))
       return {
         ok: false,
         // i18n-exempt: a tool answer served to the agent, not shown to a person
-        text: this.core.facts.spentHold(taskId)
-          ? `${handle} is held by a spent allowance, which a new conversation would meet too, so nothing changed. unstick move carries it on at its level.`
+        text: spent
+          ? `${handle} is held by a spent ${spent.budget ? "spending budget" : "allowance"}, which a new conversation would meet too, so nothing changed. unstick move carries it on at its level.`
           : `${handle} is not stuck at its provider, so nothing changed. ${unstickElse()}`,
       };
     const task = this.core.tasks.get(taskId);

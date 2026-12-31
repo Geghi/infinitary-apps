@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "عمل الطاقم على {account} ينتظر: نفدت ميزانيته البالغة {budget}. يستمر عندما تتجدد الميزانية أو ترفعها في الإعدادات.",
   "feedAccountPausedCrewWaits": "عمل الطاقم على {account} ينتظر ما دام الحساب متوقفًا مؤقتًا.",
   "feedAccountSpentCrewWaits": "عمل الطاقم على {account} ينتظر تجدّد رصيده.",
   "feedAddListingMoved": "تعذّرت إضافة \"{title}\": النسخة المعروضة في البطاقة لم تعد مُدرجة في المجتمع.",

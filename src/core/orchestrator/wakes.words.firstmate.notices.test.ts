@@ -1170,6 +1170,22 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         "[fm-op] Your seat moved on the captain's word: you now answer on Codex (gpt-5.5); before, you answered on Claude (claude-opus-5-5), which had used up its allowance. This conversation carried over.",
     },
     {
+      name: "moved off the captain's own spent budget (outside issue #3155)",
+      wake: {
+        facts: {
+          kind: "seat-moved",
+          from: { provider: "OpenRouter", model: "claude-opus-5-5" },
+          to: { provider: "Codex", model: "gpt-5.5" },
+          by: "captain",
+          reason: "budget_spent",
+          carried: true,
+          recent: [],
+        },
+      },
+      words:
+        "[fm-op] Your seat moved on the captain's word: you now answer on Codex (gpt-5.5); before, you answered on OpenRouter (claude-opus-5-5), which had spent the captain's spending budget on it. This conversation carried over.",
+    },
+    {
       name: "the app's own move off a provider that runs crewmates only (INF-11448)",
       wake: {
         facts: {

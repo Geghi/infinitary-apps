@@ -351,7 +351,8 @@ Set it from the account's menu with **Spending budget**, from a custom API's **B
 A day starts at midnight, a week on Monday and a month on the 1st, in the time of the computer where your first mate lives.
 Infinitary counts what the account spent in that period from each model's price, on any of your computers, and your crew weighs the account as it weighs a subscription's allowance.
 While spending is behind an even pace to the end of the period, the crew uses the account more; once it is ahead, the crew uses other accounts first.
-When the budget is spent, the account pauses until the next day, week or month starts.
+The reply that spends the budget stops the account: a crewmate working on it stops at its next safe point, and its work waits until the next day, week or month starts, or until you raise or remove the budget.
+Your first mate finishes the answer it is giving; a card then names the budget and offers to raise it.
 With two or more OpenRouter or Amazon Bedrock accounts, give each one a budget: until every one has one, they are all weighed as they are without a budget.
 A custom API needs a price or **Free** on every model first, and a custom API whose models are all **Free** has nothing to count.
 When replies had no price or no token counts, the row says its amount is at least what it shows; with no priced reply yet, the account is weighed as it is without a budget.
