@@ -101,6 +101,9 @@ export const PERSONAL_HOOKS = contractChange("personal-hooks");
 /** A computer that runs an organization's hooks as the home sends them, refusals included (`organization-hooks.md`). */
 export const ORGANIZATION_HOOKS = contractChange("organization-hooks");
 
+/** A computer that runs a hook's native program where it is installed (`hook-programs-in-place.md`). */
+export const HOOK_PROGRAMS_IN_PLACE = contractChange("hook-programs-in-place");
+
 /** The task's hooks a computer is sent now: the organization's, and the person's while Hooks is on. */
 export function hooksNow(spec: Pick<SessionSpec, "hooks">): HookRun[] | undefined {
   const runs = spec.hooks?.runs();
@@ -114,7 +117,10 @@ export function hooksNow(spec: Pick<SessionSpec, "hooks">): HookRun[] | undefine
  * hook the policy wrote wrong instead of stopping its calls, so no message
  * is sent there until it updates. A person's hook that stops its calls
  * (`refuse`) waits for `organization-hooks.md` too, which brought that
- * field. It holds only while such a hook is there, read again each time.
+ * field. One without `hook-programs-in-place.md` waits while a hook names a
+ * native program, since it would look for a kept copy the home does not send
+ * and stop every call. It holds only while such a hook is there, read again
+ * each time.
  */
 export function hooksRefusal(
   spec: Pick<SessionSpec, "hooks">,
@@ -127,6 +133,9 @@ export function hooksRefusal(
   const personal = () => hooksNow(spec) !== undefined && !lists(PERSONAL_HOOKS);
   const refusing = () =>
     (hooksNow(spec) ?? []).some((hook) => hook.refuse !== undefined) && !lists(ORGANIZATION_HOOKS);
+  const program = () =>
+    (hooksNow(spec) ?? []).some((hook) => hook.files.some((file) => file.program !== undefined)) &&
+    !lists(HOOK_PROGRAMS_IN_PLACE);
   if (organization())
     return new ComputerBehindError(
       // i18n-exempt: served to the first mate, which words it for the captain.
@@ -150,6 +159,14 @@ export function hooksRefusal(
       deviceId,
       ORGANIZATION_HOOKS,
       refusing,
+    );
+  if (program())
+    return new ComputerBehindError(
+      // i18n-exempt: served to the first mate, which words it for the captain.
+      "This computer must be updated before a crewmate can work on it while a hook turned on in Settings, General names a program in the captain's home or project folder.",
+      deviceId,
+      HOOK_PROGRAMS_IN_PLACE,
+      program,
     );
   return undefined;
 }
