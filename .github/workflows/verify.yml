@@ -20,8 +20,8 @@ name: verify
 # lane but the journeys, with only the tagged tests on the Mac; an alpha that
 # reuses main's checks runs the journeys part, every journey on Linux and the
 # Mac and nothing else; an outside contributor's two runs take the linux part
-# (contributors.yml) and the mac part (contributors-mac.yml); a request with mac_only runs the four Mac lanes and
-# no Linux job (INF-2850); a request with linux_only runs every Linux job the
+# (contributors.yml) and the mac part (contributors-mac.yml); a request with
+# mac_only runs the four Mac lanes and no Linux job (INF-2850); a request with linux_only runs every Linux job the
 # swept batch runs - the code checks, every test group, every journey and the
 # startup fixtures - and no Mac job (a change sent back from its batch,
 # docs/testing.md "What a task branch requests"); every other run is the

@@ -546,7 +546,7 @@ describe("the whole script over every order of events", () => {
   ])(
     "never breaks the rule and never leaves a version it may start, %s, %i events",
     async (_name, depths, start) => {
-      const events = start.beside ? [...EVENTS, bringing(THIRD)] : EVENTS;
+      const events = start.beside ? [...EVENTS, bringing(OTHER), bringing(THIRD)] : EVENTS;
       const wrong: string[] = [];
       let orders = 0;
       let started = 0;
