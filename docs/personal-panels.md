@@ -311,6 +311,8 @@ the first mate sets them with the `app_change` `panel` action's `projects` befor
 and never takes projects from what a panel shows (`docs/project-focus.md`,
 "Panels and the focus").
 The note stays on the captain's screen after the task closes; reading it acknowledges the already-completed build's message without ending work (`docs/card-authoring.md`, "Work that closed without the captain's click").
+When the build changed a panel or runbook the captain shared, that note also has Share new version (`docs/listing-share.md`,
+"Offered when a change is finished").
 A commit that fails closes nothing (`commitFailed`,
 `src/core/orchestrator/personalCommit.ts`):
 what the crewmate changed stays in the workspace uncommitted,

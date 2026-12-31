@@ -704,6 +704,8 @@
   "cardMoveBackStay": "Bei {provider} bleiben",
   "cardMoveBackStayHere": "Beim aktuellen Anbieter bleiben",
   "cardMoveBackTitle": "Deinen ersten Offizier zurück zu {provider} verschieben?",
+  "cardNewVersionChanged": "{name} hat sich geändert, seit du Version {version} geteilt hast.",
+  "cardNewVersionSharing": "Eine neue Version von {name} wird geteilt. Eine Karte fragt dich, bevor etwas öffentlich wird.",
   "cardNoteAnnotate": "Anmerken",
   "cardNoteCancel": "Abbrechen",
   "cardNoteCommentLabel": "Diesen Teil kommentieren",

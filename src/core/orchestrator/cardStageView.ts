@@ -87,11 +87,13 @@ export class CardStageView {
       };
       const about = this.askedAbout(shown, asked);
       const theirs = this.host.theirMark?.(shown);
+      const newVersions = this.host.newVersions?.(shown);
       return {
         ...shown,
         ...(about ? { asked: about } : {}),
         ...cardHostMarks(this.host.tasks, shown),
         ...(theirs ? { theirs } : {}),
+        ...(newVersions ? { newVersions } : {}),
       };
     });
   }

@@ -71,6 +71,8 @@ export type CardServiceHost = {
   settleFacts(taskId: string, part: TaskFactsPart, target?: SettleFactsTarget): string | undefined;
   /** Someone else's pull request a card is about, for the mark in its head (`SettleFacts.theirMark`). */
   theirMark?: (card: Card) => Card["theirs"];
+  /** The new versions a card offers of what its own work changed (`NewVersionOffers.of`). */
+  newVersions?: (card: Card) => Card["newVersions"];
   /** The card with its author's own story in a fold, for the views alone (`TheirStories.draw`). */
   withTheirStory?: (card: Card) => Card;
   /** The words a settle card's merge reads now, when the host names it; undefined leaves it. */

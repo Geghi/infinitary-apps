@@ -88,6 +88,10 @@ extension PhoneCardPane {
             if pick == nil, !card.isPast, let ask = PhoneSecretAsk.of(card) {
                 secretFields(ask).modifier(PhoneFaceOnly(angle: turnAngle))
             }
+            if pick == nil, !card.isPast {
+                let offers = PhoneNewVersion.list(card.value)
+                if !offers.isEmpty { newVersionRows(offers).modifier(PhoneFaceOnly(angle: turnAngle)) }
+            }
             if pick == nil { PhoneCarryLine(carry: carry).modifier(PhoneFaceOnly(angle: turnAngle)) }
             if pick == nil { PhoneCardChoices(pane: self, back: false).modifier(PhoneFaceOnly(angle: turnAngle)) }
         }

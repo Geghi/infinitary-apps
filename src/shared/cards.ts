@@ -34,6 +34,7 @@ import { reasoningSchema, reasoningWord } from "./reasoning.ts";
 import { requiredActionsSchema } from "./requiredActions.ts";
 import { rigorSchema } from "./rigor.ts";
 import { SETTLE_FACTS_OPEN } from "./settleFacts.ts";
+import { shareItemSchema } from "./shareItem.ts";
 
 export { CARD_WIDTHS, type CardWidth, cardWidthSchema, widerCardWidth } from "./cardWidth.ts";
 
@@ -875,6 +876,24 @@ export const cardSchema = z.strictObject({
    */
   projects: z
     .array(z.strictObject({ projectId: z.string(), key: z.string(), taskId: z.string() }))
+    .optional(),
+  /**
+   * The shared panels and runbooks this card's own finished work changed since
+   * they were last shared (docs/listing-share.md, "Offered when a change is
+   * finished"): the chrome offers Share new version for each, or says one is
+   * being prepared. Host-computed on the stage's snapshot (`NewVersionOffers`),
+   * never stored on the row and never an author's.
+   */
+  newVersions: z
+    .array(
+      z.strictObject({
+        ...shareItemSchema.shape,
+        name: z.string(),
+        /** The newest version listed. */
+        version: z.string(),
+        preparing: z.literal(true).optional(),
+      }),
+    )
     .optional(),
   /** Snapshot-only: the captain has seen an offer in this lifecycle, from card observations. */
   seen: z.boolean().optional(),
