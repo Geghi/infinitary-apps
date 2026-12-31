@@ -1607,7 +1607,13 @@ A computer can hold a working copy and a task folder for a task this Mac no long
 What it left goes by the rule this Mac's own leftover working copies follow (`docs/task-record.md`, fleet hygiene), except the copy a move off that computer left while it was out of reach, which is kept until the task moves back there or closes (below, "Moving a task off a computer that is out of reach"):
 
 - **When.**
-  Each time the home reads that computer's roster - it comes back in reach, or this Mac starts - and, while it is in reach, as soon as a record goes here (a start that failed, a purge), so nothing waits for the next contact.
+  Each time the home reads that computer's roster - it comes back in reach,
+  or this Mac starts - and,
+  while it is in reach,
+  as soon as a record goes here (a start that failed,
+  a purge),
+  so only a folder holding stops handed on to a task with no computer yet waits (docs/leftover-programs.md,
+  "On a computer that runs work").
 - **In order.**
   Its conversation there is closed for good.
   What its working copy holds that never merged is kept there as one commit, comes home as a bundle and is fetched onto the task's kept ref, `refs/infinitary/kept/<task>`, in the project here whose origin the copy was cloned from, the project kept on this Mac alone whose repository there it is in (`local`), or this Mac's own local workspace for one of that computer's own.
