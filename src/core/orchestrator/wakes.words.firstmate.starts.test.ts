@@ -929,11 +929,11 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         facts: {
           kind: "named-model-wait",
           task: { ...TASK, key: "INF-2696" },
-          model: "claude-fable-5-2",
+          model: "gemini-3.1-pro",
           cloud: true,
         },
       },
-      words: `[fm-op] queued task 479823ee INF-2696 "Restructure the wakes file" was asked to run in a cloud sandbox and on claude-fable-5-2, which does not work there, so it waits instead of starting on another model or on a computer. Ask the captain on a card whether to run it on another model in the cloud sandbox, or on claude-fable-5-2 on a computer: on their words, infinitary-task-axi update override_model_id names the model they choose, or clears it with an empty value so the app picks, or runs_on names the computer, this-mac alone for a review, with start_now.`,
+      words: `[fm-op] queued task 479823ee INF-2696 "Restructure the wakes file" was asked to run in a cloud sandbox and on gemini-3.1-pro, which does not work there, so it waits instead of starting on another model or on a computer. Ask the captain on a card whether to run it on another model in the cloud sandbox, or on gemini-3.1-pro on a computer: on their words, infinitary-task-axi update override_model_id names the model they choose, or clears it with an empty value so the app picks, or runs_on names the computer, this-mac alone for a review, with start_now.`,
     },
   ],
   "computer-left-out": [
