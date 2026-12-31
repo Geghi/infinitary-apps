@@ -310,7 +310,9 @@ Only a run on the person's own data folder gets it: a run on an isolated folder 
 The custody name is one per flavor (`SECRETS_CUSTODY_NAMES`): `Infinitary Secrets` for the release and for `pnpm dev` on the person's own data, and `Infinitary Secrets (development)` for the local dev bundle and every isolated run from source.
 Renaming one loses every secret that flavor kept, because its sealed files then sit beside no root.
 On macOS the app composes the Keychain custody on the account's own login keychain, LocalAuthentication and an Unlock gesture in two parts.
-First a silent Keychain process reads that file's lock, and when it is locked, or its lock cannot be read, a fresh one unlocks that same file by its path with macOS's own dialog: in the app's own process, what touched the store first decides whether that dialog can show ([architecture](architecture.md), "The latch").
+First a silent Keychain process reads that file's lock.
+When it is locked, or its lock cannot be read, a fresh one unlocks that same file by its path with macOS's own dialog.
+The app's own process never asks for that, because what touched the store first there decides whether that dialog can show ([architecture](architecture.md), "The latch").
 Unlock never searches for the store holding an item, so it opens the file custody uses even when another keychain holds an item of the same name.
 Then one read of each slot in the app's own process, with the Keychain's dialog allowed, lets the person trust the app with an item again, a dialog the latch does not cover.
 Only the dialog's Always Allow trusts the app from then on:
