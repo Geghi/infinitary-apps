@@ -900,12 +900,13 @@ const intakeAttempt: typeof approvalHost = async (test, dir, model, protectedDir
 };
 
 /**
- * A run card's row field names are drawn fresh for each offer and its title names the clock time
- * it was drawn, so the served choice differs between a run sheet and its live run unless both are
- * named apart from the turn's text (`normalizedTurn`).
+ * A run card's row field names are drawn fresh for each offer, its title names the clock time it
+ * was drawn, and the fences marking its words come from a secret each process draws, so the served
+ * choice differs between a run sheet and its live run unless each is named apart from the turn's
+ * text (`normalizedTurn`).
  */
 function runCardVolatile(turn: string): Record<string, string> {
-  const found = turn.match(/inf-run-[0-9a-f]+|\b\d{1,2}:\d\d [AP]M\b/g) ?? [];
+  const found = turn.match(/inf-run-[0-9a-f]+|\b\d{1,2}:\d\d [AP]M\b|(?<=\bfence=)[0-9a-f]{16}\b/g) ?? [];
   return Object.fromEntries([...new Set(found)].map((value, index) => [`RUN_CARD_${index + 1}`, value]));
 }
 
