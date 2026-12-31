@@ -28,6 +28,7 @@ export const facts = (more: Partial<Facts> = {}): Facts => ({
   lines: { [FILE]: [[30, 52]], "tests/reader.test.ts": [[1, 40]] },
   fresh: null,
   inGitHub: [],
+  code: 12,
   unlinked: [],
   words: [],
   ...more,

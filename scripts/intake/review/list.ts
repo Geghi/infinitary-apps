@@ -115,7 +115,7 @@ export async function prepare({ gh, objects, main, project, item, owed, pulls }:
     open: thread.open.map(({ id, stood, url }) => ({ id, stood, ...(url ? { url } : {}) })),
     asked: thread.asked,
     agreedIssues: agreedIssues(issues),
-    lines: change.lines, fresh: change.fresh, inGitHub: change.inGitHub.map(shown), unlinked,
+    lines: change.lines, fresh: change.fresh, inGitHub: change.inGitHub.map(shown), code: change.code, unlinked,
     words: thread.words.map(({ id, where }) => ({ id, where })),
   };
   return { facts, text };

@@ -34,6 +34,7 @@ export type Facts = {
   lines: Lines;
   fresh: Lines | null;
   inGitHub: string[];
+  code: number;
   /** Its commits GitHub credits to no account, which hold it back from a pass ("The review"). */
   unlinked: string[];
   /** The author's comments since the last answer, which a reply that needs no answer is marked on. */

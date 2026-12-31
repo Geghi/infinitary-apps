@@ -17,6 +17,11 @@ import { reviewMark } from "./thread.mjs";
 
 /** The most comments that ask one pull request's author for changes, the crew's and GitHub's together. */
 export const MOST_REQUESTS = 2;
+/**
+ * The most changed lines of code in a version GitHub passes. On versions people had reviewed, readers
+ * who cannot run anything passed larger ones whose faults showed only once `main`'s own code was tried.
+ */
+export const MOST_PASSED = 40;
 const MOST_FINDINGS = 12;
 const MOST_WORDS = 1_200;
 
@@ -311,8 +316,11 @@ export function decide({ facts, checks, review: reviewed, looks, second: checked
   }
   const held = holdsBack(facts, checks);
   if (held.length > 0) return ends("crew", held);
-  if (facts.inGitHub.length > 0) {
-    const why = [`nothing to change, and it changes ${facts.inGitHub.join(", ")}, whose checks a maintainer starts`];
+  const why = [
+    ...(facts.inGitHub.length > 0 ? [`nothing to change, and it changes ${facts.inGitHub.join(", ")}, whose checks a maintainer starts`] : []),
+    ...(facts.code > MOST_PASSED ? [`nothing to change, and it changes ${facts.code} lines of code, more than the ${MOST_PASSED} GitHub passes`] : []),
+  ];
+  if (why.length > 0) {
     return yes ? send({ kind: "accept", findings: [], stands: [], answer }, why) : ends("crew", why);
   }
   return send({ kind: "pass", findings: [], stands: [], answer });

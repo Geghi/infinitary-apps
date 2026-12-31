@@ -3403,7 +3403,10 @@ What it says:
 | A finding, or an earlier request still open after an update | one comment that lists them, marked `changes-requested` |
 | Nothing to change, on a pull request that is `accepted` | one comment that passes the version |
 | Nothing to change, and the need is agreed | the same comment, with the first yes: `accepted` |
-| The same, on a change under `.github/` | the first yes alone, since a maintainer starts those checks; the pass is the crew's |
+| The same, on a change under `.github/` or of more than 40 lines of code | the first yes alone; the pass is the crew's |
+
+Lines of code are those added and taken out, tests, pages, release notes and word catalogs left out.
+On versions the crew had reviewed, readers who can run nothing passed larger ones whose faults showed only once `main`'s own code was tried, so those passes stay the crew's.
 
 A need is agreed when the pull request does what an open issue labeled `accepted` or `pr-welcome` asks, or fixes a bug the reviewer and the last reader both see on `main`.
 A version whose need is not agreed is the crew's whatever its code is like.

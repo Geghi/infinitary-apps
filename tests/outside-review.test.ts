@@ -580,12 +580,16 @@ describe("one reading's material", () => {
     const head = commit(base, {
       [FILE]: withLine(40, "export const wait40 = 2;"),
       ".github/labels.yml": "a: 1\n",
+      "tests/reader.test.ts": "one\ntwo\nthree\n",
+      "docs/reader.md": "One page.\n",
     });
     const found = await prepared(head, [comment(1, AUTHOR, "Ready.")]);
     if (!found || !("facts" in found)) throw new Error("no material");
     expect(found.facts).toMatchObject({
       agreedIssues: [12],
       inGitHub: [".github/labels.yml"],
+      // One line replaced and one added: tests and pages are not code.
+      code: 3,
       words: [{ id: 1, where: "comment" }],
       open: [],
       asked: 0,
@@ -820,6 +824,11 @@ describe("what the script decides", () => {
     const inGitHub = need("issue", 12, { inGitHub: [".github/labels.yml"] });
     expect(inGitHub).toMatchObject({ outcome: "accept", firstYes: true });
     expect(inGitHub.body).not.toContain("infinitary-review-pass");
+    // The passes that were wrong in tuning were of larger changes, so those stay a person's.
+    expect(need("issue", 12, { code: 40 }).outcome).toBe("pass");
+    const large = need("issue", 12, { code: 41 });
+    expect(large).toMatchObject({ outcome: "accept", firstYes: true });
+    expect(large.body).not.toContain("infinitary-review-pass");
   });
 
   it("sends no comment holding a key's shape, a mention or a link a stranger chose", () => {

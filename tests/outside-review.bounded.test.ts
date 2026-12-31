@@ -8,12 +8,13 @@
  * setting is off", while each update or reply is answered "once". "At most 60 reviews a day, rereads
  * included, 3 at once" is counted beside them. By their answer of Dec 30, 2026, "several readers each
  * look for one kind of fault" beside the reviewer, and main's own checks and "who the commits belong
- * to" count too: what any of them holds against a version keeps it from passing. Each check runs the shipped scripts over every case up
+ * to" count too: what any of them holds against a version keeps it from passing. So does its size,
+ * above which readers who can run nothing passed faults. Each check runs the shipped scripts over every case up
  * to a bound and works out what may happen from those words.
  */
 
 import { describe, expect, it } from "vitest";
-import type { Look, Review, Second } from "../scripts/intake/review/decide";
+import { type Look, MOST_PASSED, type Review, type Second } from "../scripts/intake/review/decide";
 import { postReviews, savePulls } from "../scripts/intake/review/post.mjs";
 import { keepRead, owedReviews, type Read, roomFor } from "../scripts/intake/review/queue";
 import { type Comment, readThread, stateOf } from "../scripts/intake/review/thread.mjs";
@@ -309,6 +310,7 @@ describe("a decision", () => {
       main: Object.keys(MAIN_SAYS) as (keyof typeof MAIN_SAYS)[],
       unlinked: [false, true],
       accepted: [false, true],
+      large: [false, true],
     })) {
       cases++;
       const readers = [each.first, each.next, each.last].map((name) => LOOKED[name]!);
@@ -326,6 +328,7 @@ describe("a decision", () => {
           accepted: each.accepted,
           agreedIssues: [12],
           unlinked: each.unlinked ? ["d".repeat(40)] : [],
+          code: each.large ? MOST_PASSED + 1 : MOST_PASSED,
         }),
         checks: MAIN_SAYS[each.main],
         review: review({
@@ -357,18 +360,20 @@ describe("a decision", () => {
             ? "crew"
             : means.has("stands")
               ? "request"
-              : holds
+              : holds || (each.large && each.accepted)
                 ? "crew"
-                : "pass";
+                : each.large
+                  ? "accept"
+                  : "pass";
       if (said.outcome !== right)
         wrong.push(`${JSON.stringify(each)}: ${said.outcome}, not ${right}`);
       if ((said.body ?? "").includes("infinitary-review-pass") !== (right === "pass"))
         wrong.push(`${JSON.stringify(each)}: a mark of a pass`);
     }
     expect(wrong.slice(0, 5), `${wrong.length} of ${cases}`).toEqual([]);
-    // 8 answers for each of 3 readers, 5 of main's checks, linked or not, accepted or not.
-    expect(cases).toBe(8 ** 3 * 5 * 2 * 2);
-    for (const outcome of ["pass", "request", "crew", "unfinished"])
+    // 8 answers for each of 3 readers, 5 of main's checks, linked or not, accepted or not, small or not.
+    expect(cases).toBe(8 ** 3 * 5 * 2 * 2 * 2);
+    for (const outcome of ["pass", "accept", "request", "crew", "unfinished"])
       expect(seen[outcome], outcome).toBeGreaterThan(5);
   });
 });
