@@ -635,6 +635,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/electron-builder-tools.test.ts` | bash, tar, electron-builder's own tool downloader against a loopback stand-in | 5 s default |
 | `tests/pnpm-action.test.ts` | bash, tar, and twice the project's own pnpm against a loopback stand-in for npm's registry | 5 s default, 25 s on the case that runs pnpm (Linux fastest 4.3 s) |
 | `tests/demo-encoder-action.test.ts` | bash and node running the action's steps on two runners' folders, with a stand-in FFmpeg build | 5 s default |
+| `tests/window-recorder-action.test.ts` | bash and the project's own Playwright running the action's steps on two runners' folders, with a stand-in FFmpeg build and no reachable download host | 40 s (Mac, six Playwright starts at about 0.6 to 0.9 s each) |
 | `tests/linux-check-image-action.test.ts` | bash running the action's steps on two runners' folders, with a stand-in docker | 5 s default |
 | `tests/check-installed-packages.test.ts` | tar, and twice the project's own pnpm against a loopback stand-in for npm's registry, with the check as the project's `postinstall` | 20 s (Mac fastest 3.0 s) |
 | `tests/apply-skipped-patches.test.ts` | tar, git, and three times the project's own pnpm against a loopback stand-in for npm's registry, with the step as the project's `postinstall`, in each of two cases | 5 s default, 20 s on each case that installs (Mac fastest 1.1 s) |
