@@ -120,7 +120,7 @@ it("lets a kept merge read GitHub afresh, though the refresh that ran it did not
         name: PROJECT,
         prNumber: FIRST_PULL,
         branch: run.branch,
-        delivery: "queue-pr",
+        delivery: "direct-pr",
         method: "squash",
       },
       approvedHead: run.head,

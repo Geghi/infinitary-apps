@@ -79,6 +79,7 @@ export type {
   ForgeReadiness,
   ForgeRuleset,
   ForgeSkipMerge,
+  KeptAnswers,
   MergeAnswer,
   WatchedChecks,
   WatchedRun,
