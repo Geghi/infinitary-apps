@@ -1,8 +1,11 @@
 import type { CutOffClass } from "@shared/authFailure";
+import type { AccountBudget } from "@shared/budget";
+import { budgetWords } from "@shared/budgetWords";
 import type { GatewayRefusal } from "@shared/claudeAccess";
 import { HERE } from "@shared/deviceNames";
 import { FIRSTMATE_SESSION_ID } from "@shared/firstmateSession";
 import { gatewayRefusalText } from "@shared/gatewayRefusal";
+import { formatDateTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import { commandWaitedOn } from "@shared/plainProblem";
@@ -155,9 +158,20 @@ export type SeatPauseClass = CutOffClass | "client" | "unavailable";
 /**
  * A paused seat's class, with a spent allowance's reset when it is known,
  * and `model` when the allowance is held on the seat's model alone
- * (`AccountVault.modelHolds`).
+ * (`AccountVault.modelHolds`). `budget` is the person's own spending budget
+ * when that, never their provider's allowance, is what is spent.
  */
-export type SeatPause = { class: SeatPauseClass; resetsAt?: number; model?: string };
+export type SeatPause = {
+  class: SeatPauseClass;
+  resetsAt?: number;
+  model?: string;
+  budget?: AccountBudget;
+};
+
+/** Whether a turn may try a spent allowance again: no provider refuses one on the person's own budget. */
+export function takesAttempt(pause: SeatPause): boolean {
+  return pause.class === "no_headroom" && !pause.budget;
+}
 
 /**
  * The saved line for a captain message a paused seat keeps (FI3-592;
@@ -174,8 +188,10 @@ export function keptMessageWords(
   provider: string,
   access?: boolean,
   gateway?: GatewayRefusal,
+  budget = false,
 ): string {
   if (gateway) return m.cardGatewayKept({ refusal: gatewayRefusalText(gateway) });
+  if (budget) return m.cardBudgetSpentKept({ sentence });
   const wayBack: Record<SeatPauseClass, string> = {
     no_headroom: "Your first mate answers it when the allowance resets",
     signed_out: access
@@ -199,6 +215,30 @@ export function signedOutSentence(label: string): string {
  */
 export function allowanceSpentWords(label: string): string {
   return `${label} has used up its allowance`;
+}
+
+/** A spent spending budget, in `Flagship.pauseSentence`'s words: its amount and when it resets. */
+export function budgetSpentSentence(
+  account: string,
+  budget: AccountBudget,
+  resetsAt: number,
+): string {
+  return m.cardBudgetSpentSentence({
+    account,
+    budget: budgetWords(budget),
+    when: formatDateTime(resetsAt, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+  });
+}
+
+/** The pause card on a spent budget: `sentence`, what waits, and the move when another account can serve. */
+export function budgetSpentBody(sentence: string, moveTo: string | undefined): string {
+  const move = moveTo ? [m.cardBudgetSpentMove({ provider: moveTo })] : [];
+  return [sentence, m.cardBudgetSpentWaits(), ...move].join(" ");
 }
 
 /** A credits-only model's spent allowance: its account serves other models. */

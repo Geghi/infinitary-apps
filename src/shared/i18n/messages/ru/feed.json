@@ -1,4 +1,5 @@
 {
+  "feedAccountBudgetSpentCrewWaits": "Работа экипажа на {account} ждёт: бюджет {budget} исчерпан. Она продолжится, когда бюджет сбросится или вы увеличите его в настройках.",
   "feedAccountPausedCrewWaits": "Работа экипажа на {account} ждёт, пока аккаунт на паузе.",
   "feedAccountSpentCrewWaits": "Работа экипажа на {account} ждёт сброса лимита.",
   "feedAddListingMoved": "Не удалось добавить «{title}»: версии, показанной на карточке, больше нет в разделе «Сообщество».",

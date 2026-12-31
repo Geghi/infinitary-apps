@@ -1,5 +1,6 @@
 import type { AccountView } from "@shared/accounts";
 import { readerSheetAccount } from "@shared/allowanceReader";
+import { budgetSheetAccount } from "@shared/budget";
 import { FACT_GAP } from "@shared/factGap";
 import * as m from "@shared/i18n/messages.generated";
 import type { AuthNotice, AuthPromptView, ProviderView } from "@shared/providers";
@@ -34,6 +35,7 @@ import { openReaderSheet, useReaderSheet } from "./AllowanceReaderSheet";
 import { HOME_GROUP } from "./accountArrival";
 import { ACCOUNT_DRAWS } from "./accountPresses";
 import { clockOf, computerTabWhy, groupRowView, rowView } from "./accountRows";
+import { openBudgetSheet } from "./BudgetSheet";
 import { CostLimitRow } from "./CostLimitRow";
 import { ComputerAccountGroups } from "./DeviceSignIns";
 import { DECISIONS_ITEM } from "./decisionsLanding";
@@ -626,6 +628,18 @@ export function SubscriptionsTab() {
     useShellStore.getState().clearSettingsItem();
     if (useReaderSheet.getState().open !== readerArrival) openReaderSheet(readerArrival);
   }, [readerArrival]);
+
+  // An account's budget sheet a card named (`budget:<id>`), opened under its row.
+  const budgetArrival = useShellStore((s) =>
+    s.settingsItem?.section === "subscriptions"
+      ? budgetSheetAccount(s.settingsItem.item)
+      : undefined,
+  );
+  useEffect(() => {
+    if (budgetArrival === undefined) return;
+    useShellStore.getState().clearSettingsItem();
+    openBudgetSheet(budgetArrival);
+  }, [budgetArrival]);
 
   /** An edit made in a form of its own, which stays open and says why it was not made. */
   const editInForm = (

@@ -351,7 +351,8 @@ Configúralo desde el menú de la cuenta con **Presupuesto de gasto**, desde el 
 Un día empieza a medianoche, una semana el lunes y un mes el día 1, en la hora de la computadora donde vive tu primer oficial.
 Infinitary cuenta lo que la cuenta gastó en ese periodo a partir del precio de cada modelo, en cualquiera de tus computadoras, y tu tripulación pondera la cuenta como pondera la asignación de una suscripción.
 Mientras el gasto va por detrás de un ritmo parejo hasta el final del periodo, la tripulación usa más la cuenta; cuando va por delante, la tripulación usa antes otras cuentas.
-Cuando el presupuesto se agota, la cuenta se pausa hasta que empieza el siguiente día, semana o mes.
+La respuesta que agota el presupuesto detiene la cuenta: un tripulante que trabaja con ella se detiene en su siguiente punto seguro, y su trabajo espera hasta que empieza el siguiente día, semana o mes, o hasta que subes o quitas el presupuesto.
+Tu primer oficial termina la respuesta que está dando; después, una tarjeta nombra el presupuesto y ofrece subirlo.
 Con dos o más cuentas de OpenRouter o Amazon Bedrock, dale un presupuesto a cada una: hasta que todas tengan uno, todas se ponderan como sin presupuesto.
 Una API personalizada necesita primero un precio o **Gratis** en cada modelo, y una API personalizada cuyos modelos son todos **Gratis** no tiene nada que contar.
 Cuando hubo respuestas sin precio o sin recuento de tokens, la fila dice que su cantidad es al menos la que muestra; sin ninguna respuesta con precio todavía, la cuenta se pondera como sin presupuesto.

@@ -72,6 +72,19 @@ describe("the waiting line's words", () => {
     for (const line of [spent, refused]) expect(line).not.toMatch(/retry|try again/i);
   });
 
+  // Outside issue #3155: the person's own budget, never their plan's allowance.
+  it("names a spent budget and its amount", () => {
+    const hold = {
+      class: "no_headroom",
+      provider: "OpenRouter",
+      resetsAt: AT_1_10,
+      budget: { usd: 10, period: "week" },
+    } as const;
+    expect(words({ on: "account", hold })).toBe(
+      "Saved, not sent yet: your OpenRouter account has spent its budget of $10 a week. It goes to crewmate 7 on its own when the budget resets or once you raise it in Settings. To go on sooner, ask your first mate to move the work to another model.",
+    );
+  });
+
   // Outside issue #2612: a paused account travels as `refused` for a side that knows no pause.
   it("names a paused account as paused, never as a refused sign-in", () => {
     const hold = {

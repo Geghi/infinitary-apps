@@ -1,4 +1,5 @@
 import type { CutOffClass } from "@shared/authFailure";
+import type { AccountBudget } from "@shared/budget";
 import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
 import type { LeftoversReport } from "@shared/leftoverPrograms";
 import type { BrowserRuleValues } from "@shared/managedPolicy";
@@ -682,9 +683,15 @@ export type CrewMachines = {
    * waits until it serves again. Undefined when something there serves,
    * nothing would, or it has said nothing yet.
    */
-  signInWait(
-    machine: string,
-  ): { account: string; provider: string; class: CutOffClass; resetsAt?: number } | undefined;
+  signInWait(machine: string):
+    | {
+        account: string;
+        provider: string;
+        class: CutOffClass;
+        resetsAt?: number;
+        budget?: AccountBudget;
+      }
+    | undefined;
 };
 
 /** What a task's browser on a computer tells this Mac, by the computer that asked. */
