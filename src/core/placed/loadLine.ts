@@ -181,6 +181,15 @@ export {
   PEAK_WAIT_MS,
 };
 
+/** A running run's process group. `owner` is null where the group was not shown to be the task's. */
+export type RunningGroup = {
+  id: string;
+  group: number;
+  started: string;
+  owner: string | null;
+  declaredBytes: number;
+};
+
 /** The level of a task the line knows nothing about. */
 const NORMAL_LEVEL = lineLevel(NORMAL_PRIORITY, false);
 
@@ -310,6 +319,8 @@ export class LoadLine {
   private table: { rows: ProcessReading[]; at: number } | undefined;
   /** Held claims, each told when the line changes so it can see whether its run did. */
   private readonly listeners = new Set<LoadListener>();
+  /** Each told the runs that hold memory now, whenever the line changes (`followRunning`). */
+  private readonly runningListeners = new Set<(running: readonly RunningGroup[]) => void>();
   /** Runs that left the line, oldest first, until the home keeps them (`loadEnded.ts`). */
   private readonly unkept: EndedRuns;
   private readonly front: LoadFront;
@@ -525,6 +536,25 @@ export class LoadLine {
   /** The levels this line reads are now its home's (`LoadFront.levelsArrived`). */
   levelsArrived(): void {
     this.front.levelsArrived();
+  }
+
+  /** Hears the running runs' groups now and on each change of the line. */
+  followRunning(listener: (running: readonly RunningGroup[]) => void): () => void {
+    this.runningListeners.add(listener);
+    listener(this.runningGroups());
+    return () => this.runningListeners.delete(listener);
+  }
+
+  private runningGroups(): RunningGroup[] {
+    return this.held
+      .filter(({ state }) => state === "running")
+      .map((held) => ({
+        id: held.id,
+        group: held.pid,
+        started: held.started,
+        owner: shownTheTasks(held, this.options.owners) ? held.taskId : null,
+        declaredBytes: held.demand.memoryBytes,
+      }));
   }
 
   /** Whether the line has no reading recent enough to admit anything by. */
@@ -888,6 +918,10 @@ export class LoadLine {
    * with a hundred claims held (INF-16412).
    */
   private notify(): void {
+    if (this.runningListeners.size > 0) {
+      const running = this.runningGroups();
+      for (const listener of [...this.runningListeners]) listener(running);
+    }
     if (this.listeners.size === 0) return;
     let read: { snapshot: LoadSnapshot } | { error: unknown } | undefined;
     const shared = (): LoadSnapshot => {

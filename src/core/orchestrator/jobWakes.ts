@@ -13,11 +13,13 @@ import { formatDurationShort } from "@shared/durationWords";
 import { englishOf } from "@shared/i18n/said";
 import { LOAD_COMMAND, type LoadRun } from "@shared/load";
 import { isMacosQuestion, MACOS_QUESTIONS } from "@shared/macosQuestions";
+import { clockTime } from "@shared/quota";
 import { JOB_ID } from "../jobs/jobManager";
 import { capWithOverflow } from "../overflow";
 import type { CaptureStopFacts } from "../placed/captureStopNotices";
 import type { CrewMemoryFacts } from "../placed/crewMemoryNotices";
 import type { GraphicsRunFacts } from "../placed/graphicsRunNotice";
+import type { MemoryStopFacts } from "../placed/memoryStopNotices";
 import { ASK_TIMES, overMemoryBytes } from "../placed/overAsk";
 import type { OverAskFacts } from "../placed/overAskNotice";
 import type { QuestionEndedFacts } from "../placed/privacyWaitNotices";
@@ -46,6 +48,7 @@ export type JobFacts =
    * stopped one of them, on a Linux computer (#480); the app stopped nothing.
    */
   | CrewMemoryFacts
+  | MemoryStopFacts
   | CaptureStopFacts
   | QuestionEndedFacts
   | {
@@ -479,6 +482,7 @@ export const JOB_WORDS: KindWords<JobFacts> = {
   "heavy-run-over-ask": (facts) => renderOverAsk(facts),
   "heavy-run-graphics": (facts) => renderGraphicsRun(facts),
   "crew-memory": (facts) => renderCrewMemory(facts),
+  "memory-stopped": (facts) => renderMemoryStop(facts),
   "capture-stopped": (facts) => renderCaptureStop(facts),
   "question-ended": (facts) => renderQuestionEnded(facts),
 };
@@ -517,6 +521,28 @@ function renderCrewMemory(facts: CrewMemoryFacts): string {
     facts.program === undefined ? "one of your programs" : `your program \`${facts.program}\``;
   // i18n-exempt: a wake served to the crewmate, never shown to a person
   return `The system stopped ${which} on ${facts.label} when memory ran out: it last used ${gigabytes(facts.memoryBytes)}, under the ${ceiling}. Your other programs and the app keep running, and whatever started it sees it killed by a signal (status 137 in a shell). Decide whether to run it again with less running beside it or with a smaller job, and say what you did in your next report. The app stopped nothing itself.`;
+}
+
+/** A command or run the hard memory limit stopped, as whoever ran it hears it. */
+function renderMemoryStop({ label, stop, line, firstmate }: MemoryStopFacts): string {
+  const { run, most } = stop;
+  // i18n-exempt: a wake served to the model that ran the command, never shown to a person
+  const what = run ? `heavy run ${run.id}` : "command";
+  // i18n-exempt: a wake served to the model that ran the command, never shown to a person
+  const mostly = `most of it in ${most.count === 1 ? "one" : most.count} \`${most.name || "unnamed"}\` ${most.count === 1 ? "program" : "programs"}`;
+  // i18n-exempt: a wake served to the model that ran the command, never shown to a person
+  const held = run
+    ? `It held ${gigabytes(stop.heldBytes)}, ${mostly}, and you declared ${gigabytes(run.declaredBytes)}.`
+    : line
+      ? `It held ${gigabytes(stop.heldBytes)}, ${mostly}, and it was outside the heavy-run line.`
+      : `It held ${gigabytes(stop.heldBytes)}, ${mostly}.`;
+  // i18n-exempt: a wake served to the model that ran the command, never shown to a person
+  const again =
+    run || line
+      ? "through infinitary-load-axi run with the memory it needs"
+      : "or with a limit on the memory it may take";
+  // i18n-exempt: a wake served to the model that ran the command, never shown to a person
+  return `${firstmate ? "[fm-op] " : ""}Infinitary stopped your ${what} on ${label} at ${clockTime(stop.at)} because the computer was about to run out of memory. ${held} Your files, your session and your other commands were left alone. A file it was writing or a git lock may be half done, so check before you run it again. Run it again only in smaller parts${run || line ? "," : ""} ${again}.${firstmate ? "" : " Say in your next report what you changed."}`;
 }
 
 /** A program the app stopped for opening a device or asking macOS for it, as its crewmate hears it. */

@@ -231,6 +231,7 @@
   "feedMacosUnanswered": "Infinitary ended {program}: macOS on {computer} asked about {place}, and nobody answered there",
   "feedMacosUnansweredAny": "Infinitary ended {program}: macOS on {computer} asked for a permission, and nobody answered there",
   "feedMacosUnheard": "Infinitary can no longer tell whether macOS has an answer",
+  "feedMemoryLimitStopped": "Infinitary stopped {program} on {computer}: almost out of memory",
   "feedMerged": "Merged",
   "feedMergesOnItsOwn": "merges on its own",
   "feedMicrophoneStopped": "Infinitary stopped {program}: it tried to use the microphone",

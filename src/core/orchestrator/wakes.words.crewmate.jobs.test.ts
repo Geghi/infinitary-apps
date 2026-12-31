@@ -347,6 +347,80 @@ const CASES: WordsCases<CrewmateJobWakeKind> = {
         "Your program `powershell.exe -NoProfile -File hog.ps1` asked for more memory on Windows PC than the system allows your task's programs: together they use 9.57 GB, at the 9.60 GB memory ceiling that every task's programs share there. The system refused the request instead of letting it starve the app, so a program may now fail or end with an out-of-memory error. Your other programs and the app keep running. If a program is running away, end it; if the work needs this much memory, run less at once or wait for other programs to end, and say what you did in your next report. The app stopped nothing.",
     },
   ],
+  // INF-24056's approved plan, the message a stopped command's crewmate reads: the two esbuild
+  // programs that ended a Mac held 38.6 and 38.0 GB.
+  "memory-stopped": [
+    {
+      name: "a command outside the line",
+      wake: {
+        facts: {
+          kind: "memory-stopped",
+          label: "Studio Mac",
+          line: true,
+          stop: {
+            at: new Date(2026, 11, 30, 13, 36).getTime(),
+            heldBytes: 82248623718,
+            most: { name: "esbuild", count: 2 },
+          },
+        },
+      },
+      words:
+        "Infinitary stopped your command on Studio Mac at 1:36pm because the computer was about to run out of memory. It held 76.60 GB, most of it in 2 `esbuild` programs, and it was outside the heavy-run line. Your files, your session and your other commands were left alone. A file it was writing or a git lock may be half done, so check before you run it again. Run it again only in smaller parts, through infinitary-load-axi run with the memory it needs. Say in your next report what you changed.",
+    },
+    {
+      name: "a run at twice its declared memory",
+      wake: {
+        facts: {
+          kind: "memory-stopped",
+          label: "Studio Mac",
+          line: true,
+          stop: {
+            at: new Date(2026, 11, 30, 13, 36).getTime(),
+            heldBytes: 41446029722,
+            run: { id: "a6e8e1e1", declaredBytes: 8_589_934_592 },
+            most: { name: "esbuild", count: 1 },
+          },
+        },
+      },
+      words:
+        "Infinitary stopped your heavy run a6e8e1e1 on Studio Mac at 1:36pm because the computer was about to run out of memory. It held 38.60 GB, most of it in one `esbuild` program, and you declared 8.00 GB. Your files, your session and your other commands were left alone. A file it was writing or a git lock may be half done, so check before you run it again. Run it again only in smaller parts, through infinitary-load-axi run with the memory it needs. Say in your next report what you changed.",
+    },
+    {
+      name: "a command where the scheduler is off, which names no line",
+      wake: {
+        facts: {
+          kind: "memory-stopped",
+          label: "Studio Mac",
+          line: false,
+          stop: {
+            at: new Date(2026, 11, 30, 13, 36).getTime(),
+            heldBytes: 41446029722,
+            most: { name: "esbuild", count: 1 },
+          },
+        },
+      },
+      words:
+        "Infinitary stopped your command on Studio Mac at 1:36pm because the computer was about to run out of memory. It held 38.60 GB, most of it in one `esbuild` program. Your files, your session and your other commands were left alone. A file it was writing or a git lock may be half done, so check before you run it again. Run it again only in smaller parts or with a limit on the memory it may take. Say in your next report what you changed.",
+    },
+    {
+      name: "the first mate's own command",
+      wake: {
+        facts: {
+          kind: "memory-stopped",
+          label: "Studio Mac",
+          line: true,
+          firstmate: true,
+          stop: {
+            at: new Date(2026, 11, 30, 13, 36).getTime(),
+            heldBytes: 41446029722,
+            most: { name: "esbuild", count: 1 },
+          },
+        },
+      },
+      words:
+        "[fm-op] Infinitary stopped your command on Studio Mac at 1:36pm because the computer was about to run out of memory. It held 38.60 GB, most of it in one `esbuild` program, and it was outside the heavy-run line. Your files, your session and your other commands were left alone. A file it was writing or a git lock may be half done, so check before you run it again. Run it again only in smaller parts, through infinitary-load-axi run with the memory it needs.",
+    },
+  ],
   // INF-17679: the app names a program it stopped for opening the microphone.
   "capture-stopped": [
     {
