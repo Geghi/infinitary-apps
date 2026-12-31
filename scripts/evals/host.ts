@@ -35,7 +35,8 @@ import { ANTIGRAVITY_PROVIDER_ID } from "../../src/shared/antigravity.ts";
 import { catalogEntry, catalogServesRole } from "../../src/shared/providers.ts";
 import { crewmateSessionSpec } from "../../src/core/orchestrator/crewSession.ts";
 import { crewmateComputersNote } from "../../src/core/pi/piResources.ts";
-import { CREW_GUIDE_TOOL_NAME, crewmateFoldersNote } from "../../src/core/prompts/crewGuides.ts";
+import { builderCommandsNote } from "../../src/core/prompts/builderText.ts";
+import { CREW_GUIDE_TOOL_NAME, crewmateFoldersNote, withRadarMoment } from "../../src/core/prompts/crewGuides.ts";
 import { firstmateContractStamp, seatSessionSpec } from "../../src/core/orchestrator/seat.ts";
 import { renderBasisSection } from "../../src/core/orchestrator/intentBrief.ts";
 import { APP_READS, appReadList } from "../../src/core/pi/appReads.ts";
@@ -214,8 +215,9 @@ export async function approvalHost(
   const workspace = committed
     ? new WorkspaceService(paths, { pool: false })
     : isolatedWorkspace(paths);
+  // A builder's change is filed on a project, without which the app serves it the full text.
   const project =
-    committed || test.project
+    committed || test.project || test.role === "builder"
       ? (await repos.setup({ kind: "init", name: test.projectName ?? "meter" })).repo
     : undefined;
   if (project) aliases[project.id] = "PROJECT";
@@ -794,9 +796,18 @@ export async function approvalHost(
   if (Object.values(test.tasks).some((task) => task.availableOwner)) starts.length = 0;
   steered.length = 0;
   delivered.length = 0;
+  // A builder's short text leaves the radar guide to the directions it is told, as the app does
+  // (`directionsFor`).
+  const shortText = test.role === "builder" && spec.callbacks?.guides === "builder";
+  const crewNote = shortText ? builderCommandsNote : appCommandsNote;
+  const standing =
+    knowledge &&
+    renderDirections(knowledge.directions.standing({ kind: "firstmate", origin: "agent", canCreate: false }));
+  const told =
+    standing && shortText && test.runbooks?.care !== false ? withRadarMoment(standing) : standing;
   // Fictional aliases in the prompt map to fresh task ids; the host never resolves real records.
   const directionContext = knowledge
-    ? `\n${renderDirections(knowledge.directions.standing({ kind: "firstmate", origin: "agent", canCreate: false }))}\nDisposable app catalog line: ${JSON.stringify({ action: "direction", line: ACTIONS.direction.line, valueSchema: ACTIONS.direction.value.toJSONSchema() })}\nOnly direction app changes are connected; other settings and sign-ins are disconnected.`
+    ? `\n${told}\nDisposable app catalog line: ${JSON.stringify({ action: "direction", line: ACTIONS.direction.line, valueSchema: ACTIONS.direction.value.toJSONSchema() })}\nOnly direction app changes are connected; other settings and sign-ins are disconnected.`
     : "";
   // The quota fact reaches a real first mate in its saved context; the evaluated turn opens
   // a fresh session, so the turn carries it. The case's catalog lines are reached as in the
@@ -1137,7 +1148,8 @@ export async function approvalHost(
     commands: held.length
       ? {
           home: appHome,
-          note: test.role === "firstmate" ? seatCommandsNote(held) : appCommandsNote(held),
+          note: test.role === "firstmate" ? seatCommandsNote(held) : crewNote(held),
+          ...(test.role === "firstmate" ? {} : { noteFor: crewNote }),
         }
       : undefined,
     /** Set by a module whose own tools read card body files from a real folder (`servedAsCommands`). */
