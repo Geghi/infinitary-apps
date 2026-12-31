@@ -18,6 +18,7 @@ import { type LeftoversReport, reportsAnything } from "@shared/leftoverPrograms"
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
 import { agoWords, leftBehindSaid, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
+import { CLOUD } from "@shared/runsIn";
 import type { MoveAnswer, MoveDestination, MoveOptions, TaskView } from "@shared/tasks";
 import type { MoveEnding, StayHold } from "@shared/workStay";
 import { seatTool } from "../axi/appToolWords";
@@ -283,6 +284,12 @@ export class ComputerMoves {
     }
     if (to === AUTOMATIC_COMPUTER)
       return { ok: false, text: `Name the computer ${handle} moves to.` };
+    if (to === CLOUD)
+      return {
+        ok: false,
+        // i18n-exempt: served only to the first mate, whose text stays English
+        text: `${handle} has started, and only a task that has not started can go to a cloud sandbox. Name a computer instead.`,
+      };
     const from = this.computerOf(record);
     if (to === from)
       return refusalOf(

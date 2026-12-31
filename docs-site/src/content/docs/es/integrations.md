@@ -344,7 +344,7 @@ Lo que responde un servidor en una dirección llega a tu primer oficial y a tu t
 ## Sandboxes en la nube {#cloud-sandboxes}
 
 E2B, boat.dev y Agent37 alquilan computadoras que pueden ejecutar los comandos de tu tripulación.
-Conecta uno aquí una sola vez y luego elige **Sandbox en la nube** en cada proyecto que deba usarlo (consulta [Sandboxes en la nube](/es/projects/#cloud-sandboxes)).
+Conecta uno aquí una sola vez y luego elige **Sandbox en la nube** en **Se ejecuta en** para cada proyecto que deba usarlo, o pide a tu primer oficial que ejecute una tarea allí (consulta [Sandboxes en la nube](/es/projects/#cloud-sandboxes)).
 
 1. En **Conexiones**, presiona el nombre del proveedor.
 2. Pega una clave de API que creaste en el sitio del proveedor.

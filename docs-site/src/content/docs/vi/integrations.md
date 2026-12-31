@@ -344,7 +344,7 @@ Những gì một máy chủ tại một địa chỉ trả lời sẽ đến th
 ## Sandbox đám mây {#cloud-sandboxes}
 
 E2B, boat.dev và Agent37 cho thuê máy tính có thể chạy các lệnh của thủy thủ đoàn.
-Kết nối một nhà cung cấp ở đây một lần, rồi chọn **Sandbox đám mây** cho từng dự án cần dùng (xem [Sandbox đám mây](/vi/projects/#cloud-sandboxes)).
+Kết nối một nhà cung cấp ở đây một lần, rồi chọn **Sandbox đám mây** ở mục **Chạy trên** cho từng dự án cần dùng, hoặc bảo thuyền phó chạy một tác vụ ở đó (xem [Sandbox đám mây](/vi/projects/#cloud-sandboxes)).
 
 1. Bên dưới **Kết nối**, nhấn tên nhà cung cấp.
 2. Dán khóa API bạn đã tạo trên trang của nhà cung cấp.

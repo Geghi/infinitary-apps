@@ -293,7 +293,11 @@ filling the `MenuSplit` a review button uses).
 The host marks that action `builds` (`src/shared/buildMenu.ts`); an agent's card that sets it is refused, and no other button of the card carries the menu.
 Usual settings comes first, checked while nothing is picked, then up to five rows, each with its value now and, first in its submenu, what an approval with nothing picked does:
 
-- **Computer**: each computer every build may run on (`BuildMenus.read`, `src/core/orchestrator/buildMenus.ts`); the row is left out when there is only one.
+- **Computer**:
+  each computer every build may run on,
+  and Cloud sandbox last once an account at a provider is connected (`BuildMenus.read`,
+  `src/core/orchestrator/buildMenus.ts`);
+  the row is left out when there is only one.
 - **Start**: as soon as it can, or a clock time, read as the next moment the clock shows it where the person is.
 - **Model**: each model placed at a level, once, at its strongest level; one that cannot take the work now on the picked computer is dim with why.
 - **Priority**: Normal, Urgent, High or Low.

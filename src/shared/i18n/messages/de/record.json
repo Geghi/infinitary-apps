@@ -151,6 +151,9 @@
   "recordChangeRunsOnAutomaticParent": "Läuft auf: Automatisch (Übergeordnete Aufgabe)",
   "recordChangeRunsOnAutomaticProject": "Läuft auf: Automatisch (Projekteinstellung)",
   "recordChangeRunsOnAutomaticTask": "Läuft auf: Automatisch (Diese Aufgabe)",
+  "recordChangeRunsOnCloudParent": "Läuft auf: Cloud-Sandbox (Übergeordnete Aufgabe)",
+  "recordChangeRunsOnCloudProject": "Läuft auf: Cloud-Sandbox (Projekteinstellung)",
+  "recordChangeRunsOnCloudTask": "Läuft auf: Cloud-Sandbox (Diese Aufgabe)",
   "recordChangeRunsOnHere": "Läuft auf: Dieser Computer",
   "recordChangeRunsOnHereParent": "Läuft auf: Dieser Computer (Übergeordnete Aufgabe)",
   "recordChangeRunsOnHereProject": "Läuft auf: Dieser Computer (Projekteinstellung)",
@@ -1027,6 +1030,8 @@
   "recordReviewSameFilesHere": "gleiche Dateien wie diese Version",
   "recordRunsOnAutomatic": "Automatisch",
   "recordRunsOnAutomaticReason": "Dein erster Offizier wählt einen Computer, wenn diese Aufgabe startet. Sie bleibt dort.",
+  "recordRunsOnCloud": "Cloud-Sandbox",
+  "recordRunsOnCloudSpent": "Cloud-Sandbox\u2003{provider}, bisher {spent}",
   "recordRunsOnThisComputer": "Dieser Computer",
   "recordShowCard": "Karte anzeigen",
   "recordShowEarlier": {

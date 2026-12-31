@@ -127,6 +127,9 @@ it("refuses a begun cloud task a model that cannot work there and another comput
   const away = await h.supervisor.moves.requestComputerMove(taskId, "mini", "captain");
   expect(away.ok).toBe(false);
   expect(!away.ok && away.text).toContain("Its tasks run in a cloud sandbox, which only");
+  // INF-24121's approved plan leaves a move into a sandbox out: only a task that has not started goes there.
+  const into = await h.supervisor.moves.requestComputerMove(taskId, "cloud", "captain");
+  expect(!into.ok && into.text).toContain("only a task that has not started can go to a cloud");
   await tick();
   expect(task()?.model).toBe("openai-codex/gpt-6.1-sol");
   expect(h.sessionSpecs).toHaveLength(1);

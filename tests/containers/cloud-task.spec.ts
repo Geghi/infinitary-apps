@@ -5,9 +5,12 @@ import { expect, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { INTEGRATIONS_MCP_WORDS } from "../../src/shared/integrations";
 import * as accounts from "../e2e/cloudAccounts";
-import { pressRow, recordBar } from "../e2e/rails";
+import { promptInput } from "../e2e/prompt";
+import { openRecord, openRecordMore, pressRow, recordBar, recordFact } from "../e2e/rails";
+import { CLOUD_TASK_MARKER, cloudTask } from "../e2e/scenarios/cloudRunsOn";
 import { launchSecrets } from "../e2e/secretsHarness";
 import { settingsSection } from "../e2e/settings";
+import { shownCard } from "../e2e/stack";
 import { onPage } from "../e2e/taskBrowser";
 import { pressKey, runFromSearch } from "../e2e/windowKeys";
 import { cleanGitEnv } from "../helpers/gitHttpHost";
@@ -23,7 +26,7 @@ import {
   evidenceFolder,
   reading,
 } from "./containerCrew";
-import { allowCloud, reportedTask } from "./crewTask";
+import { awaitReport } from "./crewTask";
 import { containers, RUNTIME, searchInside } from "./runtime";
 
 /**
@@ -45,7 +48,7 @@ test("a crewmate works at a cloud provider after one yes, and its machine is gon
   const standIn = new CloudStandIn(RUNTIME);
   const address = await standIn.open(scratchDir("infinitary-cloud-ssh-"));
   const launched = await launchSecrets({
-    scenarios: [cloudCrew(answered)],
+    scenarios: [cloudTask, cloudCrew(answered)],
     env: { INFINITARY_CLOUD_SANDBOX_URL: address },
   });
   const { app, page, mockProvider } = launched;
@@ -59,12 +62,24 @@ test("a crewmate works at a cloud provider after one yes, and its machine is gon
         env: cleanGitEnv(),
       }).trim();
 
-    await test.step("the person connects the account, then allows this project's code there", async () => {
-      await allowCloud(app, page, repo.id);
-      expect(standIn.machines.size).toBe(0);
-    });
+    await accounts.typeE2bKey(await accounts.openE2bForm(app, page), KEY);
+    await expect(accounts.cloudRow(page, "e2b")).toBeVisible();
+    await page.keyboard.press("Escape");
 
-    const key = await reportedTask(page, CLOUD_TITLE, CLOUD_REPORT);
+    const input = promptInput(page);
+    await expect(input).toBeEnabled({ timeout: 30_000 });
+    await input.fill(`${CLOUD_TASK_MARKER} ${CLOUD_TITLE}`);
+    await input.press("Enter");
+
+    // INF-24121's approved plan: "Before a project's code first goes to a provider account, a card
+    // with a host-held Allow asks". Its project runs on this computer, and only this task names the cloud.
+    await test.step("the task waits, with no machine made, until the person allows its project there", async () => {
+      const ask = shownCard(page, m.cardCloudAskTitle({ project: "website", provider: "E2B" }));
+      await expect(ask).toBeVisible({ timeout: 60_000 });
+      expect(standIn.machines.size).toBe(0);
+      await ask.getByRole("button", { name: m.cardCloudAskAllow(), exact: true }).click();
+    });
+    const key = await awaitReport(page, CLOUD_TITLE, CLOUD_REPORT);
 
     const [machine, ...more] = [...standIn.machines.values()];
     if (!machine) throw new Error("No machine was made.");
@@ -99,6 +114,19 @@ test("a crewmate works at a cloud provider after one yes, and its machine is gon
       expect(tasks).toEqual([{ task: key, title: CLOUD_TITLE, running: true }]);
       expect(usedUsd).toBeGreaterThan(0);
       expect(usedUsd).toBeLessThan(limitUsd);
+    });
+
+    await test.step("Details names the provider beside Cloud sandbox and what the machine has cost", async () => {
+      const id = await page.evaluate(
+        async (key) =>
+          (await window.infinitary.tasks.board()).tasks.find((task) => task.key === key)?.id ?? "",
+        key,
+      );
+      await openRecord(page, key, id);
+      await openRecordMore(page);
+      const runsOn = recordFact(page, "runs-on");
+      // Seconds of work can cost under half a cent, which reads $0.
+      await expect(runsOn).toContainText(/^Cloud sandbox\u2003E2B, \$0(?:\.\d\d)? so far/);
     });
 
     // INF-23026's approved design: Remove "names the tasks and asks", and where the work cannot come

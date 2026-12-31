@@ -89,7 +89,6 @@ async function planUp(
       return { parts, required_actions: parts.length ? [] : [GOOGLE_REQUEST], ...fields };
     },
     {
-      ...extras,
       routedModel: GPT,
       // Grok is spent at home and serves on the other computer.
       placedModels: (where) => [
@@ -97,6 +96,7 @@ async function planUp(
         { ref: GPT, slots: ["medium", "high"] },
         { ref: GROK, slots: ["premium", "high"], ...(where === "here" ? { miss: "spent" } : {}) },
       ],
+      ...extras,
     },
   );
   paired = true;
@@ -138,6 +138,31 @@ describe("the settings menu on a plan's approval", () => {
     // The picked computer's own sign-ins say which models can take the builds.
     const there = await read(MINI);
     expect(there.ok && there.models).toEqual(models);
+  });
+
+  // INF-24121's approved plan: "The approval menu's Computer row offers it", and which models may
+  // enter a sandbox is as before.
+  it("offers a cloud sandbox last where an account is connected, with the models that work there", async () => {
+    const cloud = { offered: () => true } as unknown as ReturnType<
+      NonNullable<SetupExtras["cloud"]>
+    >;
+    const h = await planUp([BUILD], {
+      cloud: () => cloud,
+      placedModels: () => [
+        { ref: HAIKU, slots: ["low"] },
+        { ref: GPT, slots: ["medium"] },
+        { ref: { provider: "google-antigravity", id: "gemini-3.1-pro" }, slots: ["high"] },
+      ],
+    });
+    const menu = await h.supervisor.cardActions.buildMenus.read(h.plan.id, "build", "cloud", HOME);
+    expect(menu.ok && menu.computers).toEqual([
+      { id: "this-mac", name: HOME },
+      { id: "cloud", name: "Cloud sandbox" },
+    ]);
+    expect(menu.ok && menu.models.map(({ key }) => key)).toEqual([
+      "openai-codex/gpt-6",
+      "anthropic-claude/claude-haiku-5-5",
+    ]);
   });
 
   it("names no computers with only one to choose, and no merging where every part is an answer", async () => {

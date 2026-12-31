@@ -159,6 +159,9 @@
   "recordChangeRunsOnAutomaticParent": "Běží na: Automaticky (Nadřazený úkol)",
   "recordChangeRunsOnAutomaticProject": "Běží na: Automaticky (Nastavení projektu)",
   "recordChangeRunsOnAutomaticTask": "Běží na: Automaticky (Tento úkol)",
+  "recordChangeRunsOnCloudParent": "Běží na: Cloudový sandbox (Nadřazený úkol)",
+  "recordChangeRunsOnCloudProject": "Běží na: Cloudový sandbox (Nastavení projektu)",
+  "recordChangeRunsOnCloudTask": "Běží na: Cloudový sandbox (Tento úkol)",
   "recordChangeRunsOnHere": "Běží na: Tento počítač",
   "recordChangeRunsOnHereParent": "Běží na: Tento počítač (Nadřazený úkol)",
   "recordChangeRunsOnHereProject": "Běží na: Tento počítač (Nastavení projektu)",
@@ -1105,6 +1108,8 @@
   "recordReviewSameFilesHere": "stejné soubory jako tato verze",
   "recordRunsOnAutomatic": "Automaticky",
   "recordRunsOnAutomaticReason": "Váš první důstojník vybere počítač, až se tento úkol spustí. Úkol tam zůstane.",
+  "recordRunsOnCloud": "Cloudový sandbox",
+  "recordRunsOnCloudSpent": "Cloudový sandbox\u2003{provider}, zatím {spent}",
   "recordRunsOnThisComputer": "Tento počítač",
   "recordShowCard": "Zobrazit kartu",
   "recordShowEarlier": {
