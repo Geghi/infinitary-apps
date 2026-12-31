@@ -1450,6 +1450,7 @@
   "settingsIntegrationsConnectionsLead": "Mọi thứ khác thuyền phó và thủy thủ đoàn truy cập, từ mọi máy tính.",
   "settingsIntegrationsConnectionsTitle": "Kết nối",
   "settingsIntegrationsCopying": "Đang sao chép…",
+  "settingsIntegrationsCouldNotConnect": "không thể kết nối",
   "settingsIntegrationsData": "Dữ liệu",
   "settingsIntegrationsDestructive": "Phá hủy",
   "settingsIntegrationsDirectionYesCount": {
@@ -1516,7 +1517,6 @@
   "settingsIntegrationsTaskYesesNote": "Mỗi quyền có hiệu lực khi tác vụ đó còn mở, và chuyển sang tác vụ tiếp nhận công việc của nó.",
   "settingsIntegrationsThroughCli": "qua GitHub CLI",
   "settingsIntegrationsTitle": "Tích hợp",
-  "settingsIntegrationsUnreachable": "không thể liên lạc",
   "settingsIntegrationsUseOnUnread": "Không đọc được. Hãy chọn lại",
   "settingsIntegrationsYourPanel": "bảng của bạn",
   "settingsKeepHomeBoth": "Cả {home} và {other} đều báo đang chạy thuyền phó của bạn với cùng một số.",

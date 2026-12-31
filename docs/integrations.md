@@ -648,6 +648,18 @@ The library wraps a request that fails during an address's probe in an error of 
 so the binding words the refusal from the error beneath it (`wordsOf` in `mcpRefusals.ts`):
 an address that refuses the connection could not be reached,
 and a certificate the normal roots do not vouch for could not be verified (INF-10299).
+Revision 2026-07-28 asks a server to send `ttlMs` and `cacheScope` with each list of tools,
+prompts,
+resources and resource templates and with each resource read,
+and some servers leave them out (#2548).
+The library refuses such an answer,
+though it fills both in for `server/discover`,
+so `patches/@modelcontextprotocol__client@2.3.1.patch` gives the five the same defaults,
+`ttlMs` 0 and `cacheScope` `private`:
+nothing is kept from an answer that does not say it may be.
+Google's connections use the same client.
+A new version of the library needs the patch made again until the library reads these answers itself; `mcpIntegration.noHints.test.ts` fails without it.
+An answer that leaves out `resultType` is still refused.
 What it runs is read by no shell (`runs.ts`): quotes group words, leading `NAME=value` words set the program's environment, and a pipe, a redirect, a `$` or a backtick is refused in words.
 A backslash escapes the next character, as a shell's does, except on Windows, where it is part of the word inside quotes or out, so a path is written as Windows writes it and a `"` inside a word goes in single quotes.
 The form's hint says to put a path with spaces in quotes.
@@ -681,6 +693,15 @@ A saved server that breaks it stays listed with Remove, its row saying why (`hel
 The app's own loopback listeners - the sign-in's way back, the task channel and the tool server - are not MCP addresses and stay as they are.
 An administrator's `allowedMcpServers` and `deniedMcpTools` (`docs/managed-policy.md`, "MCP servers") hold every MCP connection - these servers, Slack's and Google's services - to the servers they allow and refuse the tools they deny: `add` and Edit command refuse a server they do not allow before connecting, a saved one is listed blocked (`held: "server-policy"`) and never starts, and a denied tool is marked and refused at the integrations service (`checked`, a kept ask's send) and the binding's `call`, a task's calls under that task's policy.
 Adding connects at once and keeps the server's own list (the captain's q7, "trust the server's list and show it after"): each tool is an action under the name it had when first seen, in snake case, with the server's own JSON Schema as its input, and a server that cannot connect is refused with why and leaves no row.
+The refusal says a program stopped only when its connection ended;
+a program still running did not answer as an MCP server,
+with what it wrote to stderr beside the reason,
+and a server that answered with an error is quoted (`wordsOf` in `mcpRefusals.ts`).
+A saved server that did not connect, or whose lists could not be read, says "could not connect" on its row, whether or not it was reached.
+A refused addition and a failed Check now each write one `[integrations]` warning to the app's log naming the server and the library's reason (`loggedWhy`):
+a server's error is its code alone,
+and a program's stderr is left out,
+since either can hold a key.
 A tool the server marks read-only (`readOnlyHint`) reads; every other tool changes.
 A server that declares resources gains one more read, `read_resource`, which reads one by its address, and keeps it while it lists none.
 Its description is fixed, "Read one of the server's resources by its address.", and the first 20 addresses the server offers, each with its title, ride beside it in the action's `offers`, which the crew reads after the description in `show` and no yes binds (`actionSignature`), so a resource the server adds or drops keeps the action's Always allow and a task's allowance.
@@ -1743,6 +1764,10 @@ and `ownApp.test.ts` closes the app while a sign-in is being revoked, by Sign in
 `src/core/secrets/programBroker.test.ts` starts nothing once the program changed after its use was prepared, still starts after its data file changed, and hides the key in a failed start's words.
 `tests/e2e/integrations-mcp.spec.ts` adds the stand-in by keyboard, reads through an Always allow card, refuses one change with Not now, runs another with Only this time, and changes the read’s state by keyboard; it also opens Edit command from the menu at the end of the row, verifies focus on Runs, and checks that Escape closes the editor and returns focus to the menu button.
 It then adds the stand-in that asks for a sign-in by keyboard, signs in through the stand-in's page, and sees the row open on its tools.
+`mcpIntegration.noHints.test.ts` and `tests/e2e/integrations-mcp-no-hints.spec.ts` add servers that leave `ttlMs` and `cacheScope` out,
+by address and as a program,
+and keep a saved one that moves to revision 2026-07-28 connected;
+the unit file also holds the refusal's words and the log lines.
 `src/core/integrations/providers/google/googleIntegration.test.ts` signs in to a stand-in Google (`tests/helpers/googleStandIn.ts`,
 its sign-in answering in Google's documented shapes,
 its revoke ending every lasting key one account gave the same client,
