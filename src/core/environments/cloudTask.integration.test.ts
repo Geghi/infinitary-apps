@@ -165,10 +165,10 @@ function environments(): TaskEnvironments {
           stateDir,
           execScript: resolve("worker-environments/drivers/cloud/exec.sh"),
           owner: "this-app",
-          withKey: async (use) => {
+          withKey: async (call) => {
             asked.push(connection);
             first = next ?? first;
-            const answer = await use(key);
+            const answer = await call(key);
             answers++;
             return answer;
           },

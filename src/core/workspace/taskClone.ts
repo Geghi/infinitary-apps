@@ -248,16 +248,16 @@ export async function strayCloneTips(cwd: string): Promise<string[]> {
 }
 
 /**
- * Runs `use` while the project's repository holds `tree`, one written in the
+ * Runs `work` while the project's repository holds `tree`, one written in the
  * working copy at `cwd` and on no commit yet; a worktree's is there already.
  */
-export async function withTree<T>(cwd: string, tree: string, use: () => Promise<T>): Promise<T> {
+export async function withTree<T>(cwd: string, tree: string, work: () => Promise<T>): Promise<T> {
   const clone = taskCloneAt(cwd);
-  if (!clone) return use();
+  if (!clone) return work();
   const ref = cloneTreeRefFor(clone.taskId);
   await localFetch(clone.repoDir, await cloneRepository(cwd), [`+${tree}:${ref}`]);
   try {
-    return await use();
+    return await work();
   } finally {
     await git(clone.repoDir, ["update-ref", "-d", ref]);
   }

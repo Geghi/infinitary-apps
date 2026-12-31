@@ -131,7 +131,7 @@ describe("INF-125 selected proof custody", () => {
         expect(result[0]?.text).toBe(transcript);
         expect(result[1]).toBe(media);
       }
-      expect(reads.mock.calls.map(([file]) => String(file))).toEqual(Array(3).fill(expected));
+      expect(reads.mock.calls.map(([file]) => String(file))).toEqual(new Array(3).fill(expected));
       expect(hashes).not.toHaveBeenCalled();
       const readPaths = reads.mock.calls.map(([file]) => String(file));
       console.log(
