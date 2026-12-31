@@ -963,6 +963,15 @@ Under a saved Vim or tmux preset (changed keys included), the cursor is the defa
 - Visual mode starts on a lit Point at part's first word, dragged words, the current find match selected whole, a click, or the first words at the top of the view; Enter or Tab opens the note popover, and after Queue, Cancel or Remove the cursor lands at the end of those words with focus on the card (`startCardCursorAtWordsEnd`).
 - Esc order, one press each: selected words to the cursor, the cursor hidden or left, close Find, leave the body for the card, restore a maximized card.
 - Leaving the card or body (the note popover, Find, command search, another card, tab or page, or a new revision) ends the mode; a pointer press ends the cursor and its click marks where the cursor starts next.
+- A body drawn again,
+  by a new revision,
+  theme or font,
+  ends the mode its earlier document was in (`onVisualGone`,
+  `frameController.ts`);
+  the frame's own `load`,
+  which waits for every picture and can come after the cursor,
+  ends nothing.
+  A start pressed while a body loads waits for the document that stays to lay out its words (`visual`), so the cursor and its strip show together, and leaving the card ends the wait.
 - The next-keys strip (`NextKeysHint.tsx`;
   "Where a hint stands") shows `Cursor` or `Visual` lit with the preset's keys (leading with `Space` Pick,
   `⏎` Pick and next and option numbers when the cursor rests on an option,

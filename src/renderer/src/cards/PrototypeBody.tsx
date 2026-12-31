@@ -1176,6 +1176,7 @@ function SrcdocCardBody(props: SrcdocProps) {
         privateSites,
       ),
       ...(markup !== undefined ? { markup } : {}),
+      superseded: !props.inPlace && shown !== srcdoc,
     },
     theme,
     shown,
