@@ -311,6 +311,16 @@ Usual settings,
 or Delete on the arrow,
 clears every pick.
 
+The menu opens at once on the rows it last had for that card and reads them again behind them (`useMenuRead` in `src/renderer/src/cards/useMenuRead.ts` over `src/renderer/src/app/menuReads.ts`,
+the one reader of every menu whose rows the first mate's computer lists):
+
+- Only a card's first opening waits for its rows; they leave with the card (`keptFor` in `src/renderer/src/app/predictedCards.ts`).
+- What changed since comes up in place, except that from the moment the pointer comes onto a row every row already drawn stands still until the menu closes; the next opening has the newer ones.
+- A reading that fails takes no row away.
+- The models are kept for each picked computer apart, so Model says it is reading rather than offer another computer's; picking a computer reads its models at once, before the menu opens again.
+
+[`menuReads.bounded.test.ts`](../src/renderer/src/app/menuReads.bounded.test.ts) runs every order of up to seven openings, picks, answers and failures against these rules.
+
 The press sends the picks as `buildSettings` on the action's value.
 `CardActions.act` keeps them on the card's answer only for the person's own press of the marked action, in a window or by voice; a card's script, an agent and an automatic decision carry none.
 `start_plan` reads them there,
