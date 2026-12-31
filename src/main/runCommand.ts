@@ -926,9 +926,9 @@ export function lockHolder(
 }
 
 /**
- * Whether another program holds the folder's lock, asked once this one was refused it. Chromium
- * writes the lock's link before it makes the lock's socket, so a lock that failed for lack of a
- * temporary folder is left naming this process.
+ * Whether another program holds the folder's lock. Asked before this one asks for the lock, or once
+ * it was refused: Chromium on Linux writes the lock's link before it makes the lock's socket, so a
+ * lock that failed for lack of a temporary folder is left naming this process, which holds nothing.
  */
 export function lockHeldByAnother(dataDir: string): boolean {
   const holder = lockHolder(dataDir);

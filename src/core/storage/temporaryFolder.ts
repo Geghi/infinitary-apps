@@ -102,7 +102,8 @@ async function folderFault(folder: string, platform: NodeJS.Platform): Promise<P
   } catch (error) {
     return pathFault("folder", folder, error);
   } finally {
-    if (made) await rm(made, { recursive: true, force: true });
+    // A try that cannot be removed, as while a scanner on Windows holds it, still showed that the folder works.
+    if (made) await rm(made, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }
 }
 
@@ -129,15 +130,20 @@ export async function keepTemporaryFolderUsable(options: {
   const { platform, dataDir, env, tempDir, privacy } = options;
   const failure = await folderFault(tempDir, platform);
   if (!failure) {
-    // Node reads TMP and TEMP too, and Chromium on Linux only TMPDIR, so both are given the folder tried.
+    // Chromium must use the folder tried. On Linux it reads only TMPDIR, and Node TMP and TEMP too.
     if (platform === "linux" && !env.TMPDIR && tempDir !== "/tmp") env.TMPDIR = tempDir;
+    if (platform === "darwin") env.MAC_CHROMIUM_TMPDIR = tempDir;
     return { own: null, failure: null };
   }
   const use = (folder: string) => {
     if (platform === "win32") {
       env.TEMP = folder;
       env.TMP = folder;
-    } else env.TMPDIR = folder;
+    } else {
+      env.TMPDIR = folder;
+      // Chromium on a Mac ignores TMPDIR and asks the system, except where this names a folder.
+      if (platform === "darwin") env.MAC_CHROMIUM_TMPDIR = folder;
+    }
   };
   const own = join(dataDir, PRIVATE_TEMP_DIR);
   if (!dataFolderRefusal(dataDir, privacy)) {

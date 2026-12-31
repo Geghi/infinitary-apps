@@ -40,7 +40,7 @@ Windows' own cleanup never reaches `private-temp`,
 so the launch that holds the data folder clears what earlier launches left there before it starts anything,
 except a folder holding a running app's single-instance socket (`clearPrivateTemp`);
 a window opened beside a run leaves it to the run,
-and a file still open elsewhere stays until a later launch.
+and on Windows a file still open elsewhere stays until a later launch, while a Mac and Linux remove it.
 
 ## How the lists are read and written
 

@@ -1,10 +1,15 @@
 import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordNewerMigration } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { assertSavedDataCompatible, openDatabase, openInMemoryDatabase } from "./db";
+import {
+  assertSavedDataCompatible,
+  openDatabase,
+  openInMemoryDatabase,
+  readDatabaseSnapshot,
+} from "./db";
 import { UnsupportedSavedDataError } from "./savedDataCompatibility";
 import { SavedDataCopyError } from "./temporaryFolder";
 
@@ -149,5 +154,26 @@ describe.runIf(process.getuid?.() !== 0)("a private copy that cannot be made", (
     else expect(thrown).toBeInstanceOf(UnsupportedSavedDataError);
     expect(snapshot(dir)).toEqual(before);
     if (at.temp === "works") expect(readdirSync(temp)).toEqual([]);
+  });
+
+  // INF-19546 point 2: an answer already read stands when the copy cannot be removed after it.
+  it("keeps the answer it read when the copy cannot be removed", () => {
+    const path = join(folder("healthy"), "firstmate.db");
+    const temp = scratchDir("fm-copy-temp-");
+    vi.stubEnv("TMPDIR", temp);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    let copy = "";
+    try {
+      const tasks = readDatabaseSnapshot(path, (db) => {
+        copy = dirname(db.name);
+        chmodSync(copy, 0o555);
+        return db.prepare("SELECT count(*) AS n FROM tasks").get();
+      });
+      expect(tasks).toEqual({ n: 0 });
+      expect(readdirSync(copy)).toContain("snapshot.db");
+    } finally {
+      if (copy) chmodSync(copy, 0o755);
+      vi.restoreAllMocks();
+    }
   });
 });

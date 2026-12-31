@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import Database from "better-sqlite3";
@@ -149,13 +149,16 @@ const VIEWS_VERSION = MIGRATIONS.indexOf(migratePublishedViews) + 1;
  * fails to open with, is about the data and reaches the caller. The copy goes
  * in the temporary folder, or, where that cannot take it, in a folder beside
  * the database; the error names the temporary folder when neither can. The
- * copy is removed either way.
+ * copy is removed either way, and one that cannot be removed is left, since
+ * that says nothing of the data.
  */
 export function readDatabaseSnapshot<T>(path: string, read: (db: AppDatabase) => T): T {
   const files: string[] = [];
   for (const file of [path, `${path}-wal`]) {
     try {
-      accessSync(file, constants.R_OK);
+      // Opened, not asked about: Windows answers a question about access without the file's access
+      // list or another program's hold on it.
+      closeSync(openSync(file, "r"));
       files.push(file);
     } catch (error) {
       // A database closed cleanly keeps no write-ahead log.
@@ -194,8 +197,14 @@ function readCopyIn<T>(place: string, files: readonly string[], read: (db: AppDa
       throw new SavedDataCopyError(pathFault("folder", place, error), { cause: error });
     }
   } finally {
-    db?.close();
-    if (snapshot) rmSync(snapshot, { recursive: true, force: true });
+    // Throwing here would replace the answer, and every caller reads a plain error as a verdict.
+    try {
+      db?.close();
+      // Tried again because a scanner on Windows may still hold the copy.
+      if (snapshot) rmSync(snapshot, { recursive: true, force: true, maxRetries: 3 });
+    } catch (error) {
+      console.warn(`[storage] could not remove a private copy: ${(error as Error).message}`);
+    }
   }
 }
 

@@ -1,10 +1,22 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { scratchDir, socketScratchDir } from "../../../tests/helpers/scratchDirs";
 import { PRIVATE_TEMP_DIR } from "./ownerOnly";
 import { RETIRED_PROFILE_MARKER } from "./retiredProfile";
 import { keepTemporaryFolderUsable, pathFaultRefusal } from "./temporaryFolder";
+
+const removal = vi.hoisted(() => ({ refused: null as string | null }));
+vi.mock("node:fs/promises", async (original) => {
+  const real = await original<typeof import("node:fs/promises")>();
+  return {
+    ...real,
+    rm: async (...args: Parameters<typeof real.rm>) => {
+      if (removal.refused) throw Object.assign(new Error("busy"), { code: removal.refused });
+      return real.rm(...args);
+    },
+  };
+});
 
 /** INF-19546 points 3 to 5, for outside issue #2897: a start whose temporary folder does not work. */
 
@@ -28,9 +40,43 @@ describe("the temporary folder a start uses", () => {
       own: null,
       failure: null,
     });
-    expect(env).toEqual({ TMPDIR: temp });
+    expect(env).toEqual({ TMPDIR: temp, MAC_CHROMIUM_TMPDIR: temp });
     expect(readdirSync(temp)).toEqual([]);
     expect(existsSync(dataDir)).toBe(false);
+  });
+
+  // INF-19546 point 4: the work opens. A scanner on Windows gives these while it holds a new file.
+  it.each(["EBUSY", "EPERM", "ENOTEMPTY"])(
+    "keeps one that works when its own try cannot be removed (%s)",
+    async (code) => {
+      const temp = scratchDir("fm-temp-good-");
+      const env: NodeJS.ProcessEnv = { TEMP: temp, TMP: temp };
+      const dataDir = join(scratchDir("fm-temp-data-"), "infinitary");
+      removal.refused = code;
+      try {
+        expect(
+          await keepTemporaryFolderUsable({ platform: "win32", dataDir, env, tempDir: temp }),
+        ).toEqual({ own: null, failure: null });
+      } finally {
+        removal.refused = null;
+      }
+      expect(env).toEqual({ TEMP: temp, TMP: temp });
+    },
+  );
+
+  // INF-19546 point 5. Measured on the shipped Electron on a Mac: the lock's socket follows
+  // MAC_CHROMIUM_TMPDIR and never TMPDIR, in folders of up to 90 bytes.
+  it("points Chromium on a Mac at the folder it moves to", async () => {
+    const dataDir = join(scratchDir("fm-temp-data-"), "infinitary");
+    const env: NodeJS.ProcessEnv = {};
+    const own = join(dataDir, PRIVATE_TEMP_DIR);
+    expect(
+      await keepTemporaryFolderUsable({
+        ...{ platform: "darwin", dataDir, env },
+        tempDir: broken("missing"),
+      }),
+    ).toEqual({ own, failure: null });
+    expect(env).toEqual({ TMPDIR: own, MAC_CHROMIUM_TMPDIR: own });
   });
 
   it.runIf(process.getuid?.() !== 0).each(["missing", "unwritable", "a file"] as const)(
