@@ -1303,14 +1303,12 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
    * earlier conversation's (INF-14979). Once an event is taken, a lower count
    * is only an answer older than that event.
    *
-   * A computer that numbers stays never sends an earlier conversation's
-   * count: each stay counts from its start there, and a place kept here of
-   * an ended stay is set aside when the stay ends (`loadPlaced`), so its
-   * count is never read as an earlier place's. Only a computer without the
-   * change is read so (docs/helper.md, "A task's stay").
+   * It holds within one stay too, so it is read of every computer: an earlier
+   * home gave a task that moved to another repository a new conversation in
+   * the same stay, and its place stays the old one's until this finds it
+   * (docs/helper.md, "A place of one conversation").
    */
   private earlierPlace(placed: Placed, counted: number): boolean {
-    if (this.listsChange(placed.deviceId, STAY_NUMBERS)) return false;
     return placed.placeFrom === "disk" && counted < placed.through;
   }
 

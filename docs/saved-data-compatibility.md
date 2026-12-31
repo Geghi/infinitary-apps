@@ -1522,8 +1522,14 @@ No published view reads the columns; undoing it drops both columns and removes t
 
 ## A task's stay
 
-`task_execution` has `stay`, an integer that is never null and defaults to 0, and `stay_on`, the computer the stay is on, null for the first mate's computer (docs/helper.md, "A task's stay").
-Only `TaskExecutionStore` writes them, through `advanceStay`, and no published view reads them.
+`task_execution` has `stay`,
+an integer that is never null and defaults to 0,
+and `stay_on`,
+the computer the stay is on,
+null for the first mate's computer and empty while it has none yet (docs/helper.md,
+"A task's stay";
+[the empty value](saved-data/stay-with-no-computer-yet.md)).
+Only `TaskExecutionStore` writes them, through `advanceStay` and `placeStay`, and no published view reads them.
 The migration that adds them numbers every task already there as in its first stay, on the computer it runs on now (`addTaskStays`, `src/core/storage/taskStayMigration.ts`); a task a record import brings in has 0, no number, until its next start.
 The home's place in a computer's events keeps its stay in a `stay` file in the task's `placed` folder; one kept before has none and reads as the first stay.
 A computer keeps the stay in the task's `state.json` as an optional `stay`; one written before has none, and the computer takes the first stay its home names as its own.
