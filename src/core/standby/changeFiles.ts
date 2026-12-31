@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, opendirSync, readdirSync, renameSync } from "node:fs";
+import { readdirSync, renameSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { removeTreeSync } from "../removeWhole";
 import { removeFiles, removeTree } from "./removeTree";
@@ -10,13 +10,22 @@ const GOING = "going-";
 /** The folder of kept changes. */
 const LOG = "log";
 
-/** Reads the first entry alone: a long queue's folder is slow to list. */
-function holdsAny(dir: string): boolean {
-  const folder = opendirSync(dir);
+function namesIn(dir: string): string[] {
   try {
-    return folder.readSync() !== null;
-  } finally {
-    folder.closeSync();
+    return readdirSync(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+/** Whether a folder holds anything; an empty one goes. Listing a long queue's folder instead takes a tenth of a second. */
+function holdsAny(dir: string): boolean {
+  try {
+    rmdirSync(dir);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ENOENT";
   }
 }
 
@@ -54,15 +63,15 @@ export class ChangeFiles {
    */
   clear(): void {
     this.attempt(() => {
-      const names = existsSync(this.dir) ? readdirSync(this.dir) : [];
+      const kept = holdsAny(join(this.dir, LOG));
+      const names = namesIn(this.dir);
       const going = names.filter((name) => name.startsWith(GOING));
-      const kept = names.includes(LOG) && holdsAny(join(this.dir, LOG));
       if (!kept && going.length === 0) {
         removeTreeSync(this.dir);
         return;
       }
       for (const name of names)
-        if (!name.startsWith(GOING) && !(kept && name === LOG))
+        if (!name.startsWith(GOING) && name !== LOG)
           this.attempt(() => removeTreeSync(join(this.dir, name)));
       for (const name of going) this.later(() => removeTree(join(this.dir, name)));
       if (kept) {

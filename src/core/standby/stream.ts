@@ -6,12 +6,11 @@ import {
   lstatSync,
   mkdirSync,
   readFileSync,
-  rmSync,
   statSync,
   watch,
   writeFileSync,
 } from "node:fs";
-import { open, readFile } from "node:fs/promises";
+import { open, readFile, rm } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import {
   STANDBY_APPLY_ORDER,
@@ -1454,7 +1453,7 @@ export class StandbyStream {
       } catch {
         return null;
       } finally {
-        rmSync(copy, { force: true });
+        await rm(copy, { force: true });
       }
     }
     try {
