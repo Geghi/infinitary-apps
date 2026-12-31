@@ -150,4 +150,41 @@ describe("the offer as a share opens and closes, with the cards read", () => {
     await listAnswers([]);
     expect(sent()).toBeUndefined();
   });
+
+  // The item had no unshared change while its task was open, so nothing but
+  // the close itself could ask for the list.
+  it.each([
+    ["taken back while level", true, false, [TAKE_BACK_MARKER]],
+    ["shared for the first time", false, true, []],
+  ] as const)("goes by the list as it is now for an item %s and then changed", async (...story) => {
+    const [, before, after, asked] = story;
+    const tasks = new TaskService({ db: freshDatabase() });
+    for (const id of ["changes", "shares"]) seedTask(tasks, { id, title: id, status: "idle" });
+    let held: boolean = before;
+    let changed = false;
+    let sent: Card["newVersions"];
+    const offers = new NewVersionOffers({
+      ahead: async () => (held && changed ? [CLOCK] : []),
+      tasks,
+      relist: async () => {
+        held = after;
+      },
+      redraw: () =>
+        setImmediate(() => {
+          sent = offers.of(NOTE);
+        }),
+    });
+    tasks.onChange((change) => offers.heard(change));
+    sent = offers.of(NOTE);
+    await offers.refresh();
+    tasks.replaceMarkers("shares", [shareMarker(CLOCK), ...asked], "host");
+    await ticks();
+    tasks.close("shares", { status: "done", reason: "finished", actor: "firstmate" });
+    await ticks();
+
+    changed = true;
+    tasks.note("changes", "Committed the clock.", { news: true, data: { commit: COMMIT } });
+    await ticks();
+    expect(sent).toEqual(after ? [OFFERED] : undefined);
+  });
 });

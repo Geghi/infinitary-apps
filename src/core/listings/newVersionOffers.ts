@@ -3,7 +3,7 @@ import type { ShareItem } from "@shared/listingShare";
 import type { TaskService } from "../tasks/taskService";
 import type { TaskChange } from "../tasks/taskWriter";
 import { openShareOf } from "./madeItems";
-import { SHARE_MARKER_PREFIX } from "./shareFromApp";
+import { SHARE_MARKER_PREFIX, shareMarker } from "./shareFromApp";
 
 /**
  * Share new version on the card that shows a finished change
@@ -27,8 +27,6 @@ export type NewVersionOffersParts = {
   redraw: () => void;
 };
 
-const keyOf = ({ kind, id }: ShareItem) => `${kind}:${id}`;
-
 export class NewVersionOffers {
   private ahead: readonly AheadItem[] = [];
   /** Each task's own workspace commits, read once and again after its next one. */
@@ -40,10 +38,12 @@ export class NewVersionOffers {
    */
   private readonly told = new Map<string, string>();
   /**
-   * The items whose share task is open, or closed with the public list not
-   * read since: until that read an item just taken back still reads as shared.
+   * The marker of each item whose share task is open, changed or not, or
+   * closed with the public list not asked for since: until then an item just
+   * taken back still reads as shared. A failed ask leaves the last list
+   * standing, as Community does.
    */
-  private readonly open = new Map<string, ShareItem>();
+  private readonly open = new Set<string>();
   private relisting = false;
   private reading: Promise<void> | undefined;
   private stale = false;
@@ -70,7 +70,7 @@ export class NewVersionOffers {
     return this.ahead.flatMap(({ commits, ...item }) => {
       if (!commits.some((commit) => own.has(commit))) return [];
       const open = openShareOf(this.parts.tasks, live, item);
-      if (open === "take-back" || (!open && this.open.has(keyOf(item)))) return [];
+      if (open === "take-back" || (!open && this.open.has(shareMarker(item)))) return [];
       return [{ ...item, ...(open ? { preparing: true as const } : {}) }];
     });
   }
@@ -104,19 +104,12 @@ export class NewVersionOffers {
       committed = true;
     }
     if (committed) void this.refresh();
-    else if (
-      (this.ahead.length > 0 || this.open.size > 0) &&
-      (removed.length > 0 || taskIds.some((id) => this.minds(id)))
-    )
-      this.look();
+    else if (removed.length > 0 || taskIds.some((id) => this.minds(id))) this.look();
   }
 
   /** Whether a task's change can move an offer: a card of its own was told one, or it is some item's share. */
   private minds(taskId: string): boolean {
-    return (
-      this.told.has(taskId) ||
-      this.parts.tasks.markersOf(taskId).some((marker) => marker.startsWith(SHARE_MARKER_PREFIX))
-    );
+    return this.told.has(taskId) || this.sharesOf([taskId]).size > 0;
   }
 
   /** Reads which items are ahead again; one asked for during a read runs once more after it. */
@@ -152,19 +145,22 @@ export class NewVersionOffers {
     });
   }
 
+  /** The share markers these tasks are found by. */
+  private sharesOf(tasks: readonly string[]): Set<string> {
+    const found = this.parts.tasks.markersFinding(tasks, { prefix: SHARE_MARKER_PREFIX });
+    return new Set([...found.values()].flatMap((markers) => markers.map(({ marker }) => marker)));
+  }
+
   private settle(): void {
-    const live = this.live();
-    for (const { kind, id } of this.ahead)
-      if (openShareOf(this.parts.tasks, live, { kind, id }))
-        this.open.set(keyOf({ kind, id }), { kind, id });
+    for (const marker of this.sharesOf(this.live())) this.open.add(marker);
     if (!this.relisting && this.closed().length > 0) void this.relist();
     this.redrawIfMoved();
   }
 
-  /** The items still held in `open` whose share task has closed. */
-  private closed(): ShareItem[] {
-    const live = this.live();
-    return [...this.open.values()].filter((item) => !openShareOf(this.parts.tasks, live, item));
+  /** The markers still held in `open` whose share task has closed. */
+  private closed(): string[] {
+    const now = this.sharesOf(this.live());
+    return [...this.open].filter((marker) => !now.has(marker));
   }
 
   /** Reads the public list once for the shares that closed, and again for any that close meanwhile. */
@@ -177,7 +173,7 @@ export class NewVersionOffers {
         console.warn("[listings] the shared list was not read after a share ended:", error);
       }
       await this.refresh();
-      for (const item of ended) this.open.delete(keyOf(item));
+      for (const marker of ended) this.open.delete(marker);
     }
     this.relisting = false;
     // Holds again an item shared anew meanwhile, and draws the ones let go of.

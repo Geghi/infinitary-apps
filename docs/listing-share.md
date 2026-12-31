@@ -136,7 +136,8 @@ A card offers an item only while all of this holds (`NewVersionOffers`, `src/cor
 
 A change kept to themself moves that state forward, so it is offered nowhere.
 While a share of the item is open, from whichever place it was started, the line says a card asks before anything is public and has no button.
-Once that task closes, the item is offered nowhere until the public list has been read again, so an item just taken back is not offered as shared.
+Once any share or take-back closes, the public list is asked for again, and the item is offered nowhere until that ask ends, so an item just taken back is not offered as shared.
+An ask that fails leaves the last list standing, which Mine goes by too.
 
 Whose change it was comes from the note a turn's commit leaves on its task (`data.commit`, `commitLiveTurn`), which the record keeps for good (`KEPT_KEYS`, `src/core/storage/keptLines.ts`).
 A closed task whose record was folded before that key was kept has no such note, so its card offers nothing and Mine still says the item changed.
