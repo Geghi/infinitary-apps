@@ -1424,6 +1424,7 @@
   "settingsHooksProblemMatcher": "Its matcher is not a pattern Infinitary can read, so it stops every call.",
   "settingsHooksProblemNoCommand": "It names no command, so it stops every call it covers.",
   "settingsHooksProblemNotAbsolute": "A program or script it runs is not an absolute path, so it stops every call it covers.",
+  "settingsHooksProblemShell": "Its shell field asks for a shell other than bash, which Infinitary does not use, so it stops every call it covers.",
   "settingsHooksProblemTimeout": "Its time limit is not between 1 second and 10 minutes, so it stops every call it covers.",
   "settingsHooksProblemWorkingCopy": "It runs a file from the project's folder, so it stops every call it covers.",
   "settingsHooksReadFile": "Read",
