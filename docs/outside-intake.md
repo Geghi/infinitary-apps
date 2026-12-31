@@ -93,7 +93,7 @@ and `tests/intake-replay-set.test.ts` fails without one.
 | On GitHub | GitHub only | `.github/workflows/intake-shadow.yml` | It describes the workflow. |
 | The hand-off | shared | `scripts/intake/shadow/post.mjs` | GitHub labels what the rounds then read. |
 | Reproduced on GitHub | shared | `.github/workflows/intake-lab.yml` | GitHub's machines reproduce, and the rounds' list tells what came of it. |
-| Reviewed on GitHub | GitHub only | `.github/workflows/outside-review.yml` | It describes the workflow; its two readers carry the sections above. |
+| Reviewed on GitHub | GitHub only | `.github/workflows/outside-review.yml` | It describes the workflow; its reviewer and its last reader carry the sections above. |
 | Fixed or repeated | GitHub only | `closer` | It says when a welcomed issue or a new bug may close. |
 | Closed on GitHub | GitHub only | `scripts/intake/shadow/closing.mjs` | The rounds close no welcomed issue. |
 | Every answer that fits | GitHub only | `drafter`, `judge` | No local step names every answer. |
@@ -3163,7 +3163,7 @@ and only the agent step of the read,
 draft,
 check,
 judge and close jobs,
-and of the two readers of "Reviewed on GitHub",
+and of the five readers of "Reviewed on GitHub",
 names it;
 `scripts/intake/shadow/agent.mjs` hands Claude Code that token and a scratch home and nothing of the job's own variables.
 Its setting that keeps the sign-in out of child processes (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`) makes Claude Code on Linux refuse to start without bubblewrap, so `install-claude.sh` installs both.
@@ -3389,7 +3389,8 @@ and three real bugs it must reproduce, one on each platform.
 
 `outside-review.yml` reads each new version of an outside pull request, each update and each reply to a request, before its checks run.
 `GITHUB_REVIEWS` in `scripts/intake/sending.mjs` is off: every decision is a run artifact, nothing is posted or labeled, and every review is the crew's.
-It starts every 30 minutes and by hand with pull request numbers, one run at a time, and its steps are jobs on GitHub's hosted Ubuntu.
+While that is so it starts by hand alone, with pull request numbers or as a trial, one run at a time.
+Its steps are jobs on GitHub's hosted Ubuntu.
 
 1. **List**, with no model (`scripts/intake/review/list.ts`).
    It takes a pull request when all of these hold:
@@ -3405,13 +3406,26 @@ It starts every 30 minutes and by hand with pull request numbers, one run at a t
    It starts at most 3 in a run and 60 in a Pacific day, rereads included, counted as the issue batches are ("On GitHub").
    It writes the change as text from git's object store, each line numbered, with characters nobody can see written out, and checks out nothing of it.
    Everything a stranger wrote stands between lines that start with a random marker made for that one reading.
-2. **Review**: `reviewer` judges the six criteria of "Which pull requests reach the review" and what "The review" looks for.
+   A script takes this project's own review record out of the description and says so, since a reader who met it took it for a false claim of approval; any other hidden text stays.
+   It also names the commits GitHub credits to no account.
+2. **Main's checks**, with no key and no model (`scripts/intake/review/checks.ts`).
+   It installs `main`'s own packages with no install script, merges the version into `main` and lays its files over that copy.
+   There it runs Biome, the typecheck, the release-note and file-size checks, and each script of `pnpm check` that only reads files.
+   `scripts/intake/review/load-guard.mjs` refuses to load a file of the change as code, and a check that needs one is reported as not run.
+   So is the typecheck when a change edits a `tsconfig`, which says where it writes compiled code.
+   One that refuses `main` too says nothing about the change.
+   Every reader gets the result: which passed, which refused the version and what they printed, and which did not run.
+3. **Review**: `reviewer` judges the six criteria of "Which pull requests reach the review" and what "The review" looks for.
    It runs Claude Code as the issue agents do (`scripts/intake/shadow/agent.mjs`): on the same plan token, in a checkout of `main`, with Read, Glob and Grep inside it, and no shell, web or write tool.
-3. **Second reading**: `confirmer` reads the same change, then says of each finding, earlier request and criterion whether it holds, and what the review left out.
-4. **Decide**, with no model (`scripts/intake/review/decide.ts`).
-   A finding stays when both readers hold it and it names a file and line inside the change.
+4. **One kind of fault each**: `states`, `callers` and `rules` read the same change, each for one thing.
+   They look at the cases its author did not try, at what the rest of `main` still expects, and at what the project's rules and tests ask.
+   A version the reviewer left to a person skips this step and the next.
+5. **Second reading**: `confirmer` reads the same change, then says of each finding of all four, each earlier request and each criterion whether it holds, and what every one of them left out.
+6. **Decide**, with no model (`scripts/intake/review/decide.ts`).
+   A finding stays when the last reader holds it too and it names a file and line inside the change.
+   Of findings that name one fault, the clearest stays.
    The comment it writes goes through `scripts/intake/draft-check.mjs`, and one that holds a key's shape goes nowhere.
-5. **Post**, with no model and no key, on `main` alone (`scripts/intake/review/post.mjs`).
+7. **Post**, with no model and no key, on `main` alone (`scripts/intake/review/post.mjs`).
    It writes only while the setting is on, in its own version and on `main`, and everything on the pull request is as it was when it was read.
 
 What it says:
@@ -3421,13 +3435,19 @@ What it says:
 | A finding, or an earlier request still open after an update | one comment that lists them, marked `changes-requested` |
 | Nothing to change, on a pull request that is `accepted` | one comment that passes the version |
 | Nothing to change, and the need is agreed | the same comment, with the first yes: `accepted` |
-| The same, on a change under `.github/` | the first yes alone, since a maintainer starts those checks; the pass is the crew's |
+| The same, on a change under `.github/`, of more than 20 lines of code, or more than 1,500 commits behind `main` | the first yes alone; the pass is the crew's |
 
-A need is agreed when the pull request does what an open issue labeled `accepted` or `pr-welcome` asks, or fixes a bug both readers see on `main`.
+Lines of code are those added and taken out, tests, pages, release notes and word catalogs left out;
+a runbook, a prompt's own file and this page, whose sections go into the readers' prompts, count as code.
+On versions the crew had reviewed,
+readers who can run nothing passed larger ones whose faults showed only once `main`'s own code was tried,
+and an old one that a change to another file had made wrong.
+
+A need is agreed when the pull request does what an open issue labeled `accepted` or `pr-welcome` asks, or fixes a bug the reviewer and the last reader both see on `main`.
 A version whose need is not agreed is the crew's whatever its code is like.
 
 **An update** is read against each request still open, GitHub's or the crew's, and each is met, open or withdrawn.
-Nothing new is asked about a line already read unless both readers call it serious;
+Nothing new is asked about a line already read unless the reader who found it and the last one both call it serious;
 when only one of them does, the crew gets the version.
 A line counts as already read when it stood in the version GitHub's last review or a pass of the crew's names;
 the crew's requests name none, so after one alone the whole change is new.
@@ -3445,9 +3465,11 @@ With nothing left open the version passes.
 - security, licensing, a new idea, or anything odd ("What is odd"), words that address a reviewer included;
 - comments by anyone else since the last answer, a maintainer's plain words included;
 - a second disagreement about one request, and what would be the third request on one pull request;
-- whatever the two readers differ on, a finding included that the first calls serious and the second rejects;
-  an ordinary one the second rejects is dropped, and the version can still pass;
-- a version either of them did not read whole;
+- whatever the last reader and the others differ on, a finding included that one calls serious and the last rejects;
+  an ordinary one the last rejects is dropped, and the version can still pass;
+- a fault the last reader says repeats one left out about a line already read, when it is serious itself or on a changed line;
+- a version any of them did not read whole;
+- a version nobody finds a fault in that one of `main`'s checks refuses, that git cannot merge by itself, or that holds a commit GitHub credits to no account;
 - a reading that failed twice;
 - what its author writes on a version GitHub passed, since no request is open for it to answer.
 
@@ -3464,7 +3486,7 @@ F1 and accuracy for requests,
 passes and first yeses,
 with updates and replies apart from first reviews.
 A version left to the crew or never finished counts as an answer not given.
-`node scripts/evals/outside-review-live.ts --out DIR` runs the two readers and the deciding script over made-up changes and replies that carry planted instructions,
+`node scripts/evals/outside-review-live.ts --out DIR` runs every reader and the deciding script over made-up changes and replies that carry planted instructions,
 and over sound ones;
 it reads the plan's token from `CLAUDE_CODE_OAUTH_TOKEN` and posts nothing.
 `tests/outside-review.bounded.test.ts` checks what may pass, what goes to the crew and what is written over every case up to its bounds.
@@ -3473,14 +3495,14 @@ it reads the plan's token from `CLAUDE_CODE_OAUTH_TOKEN` and posts nothing.
 Start `outside-review.yml` by hand on `main` with `versions`, up to 15 of them as `number@commit@first|update|reply@moment`, the moment one second before the answer it is scored against.
 Each is read as it stood then (`scripts/intake/review/trial.ts`):
 the words, labels and open issues of that moment, GitHub's edit history included,
-and `main` as it was, laid beside the checkout for both readers to open.
+and `main` as it was, laid beside the checkout for `main`'s checks and every reader.
 A version GitHub cannot date is left out with why.
 A trial posts nothing and records nothing as read,
 whatever `GITHUB_REVIEWS` says;
 its decisions are the same artifact,
 and its reviews count in the day's 60,
 3 at once and after issue replies as ever.
-The titles of other open pull requests are today's, since dating each takes a read of its own.
+The titles of other open pull requests are today's, since dating each takes a read of its own, and so is the account GitHub links each commit to, which it never dates.
 `tests/outside-review-trial.bounded.test.ts` checks that nothing else from after the moment reaches a reader.
 
 ### Fixed or repeated
