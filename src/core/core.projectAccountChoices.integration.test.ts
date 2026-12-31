@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { seedAccountRegistry, seedAccountRoot } from "../../tests/e2e/accountFixtures";
 import { fakeHost } from "../../tests/helpers/bootedCore";
@@ -80,6 +82,81 @@ test("INF-8793: only opted-in limited accounts gain access to the newly created 
     expect(existing.created).toBe(false);
     expect(await listed(a)).toEqual(expectedA);
     expect(await listed(b)).toEqual(expectedB);
+  } finally {
+    await core.dispose();
+    await core.services.workspace.poolSettled();
+    await core.services.workspace.deletionsSettled();
+    await catalogRefreshesSettled();
+    vi.unstubAllEnvs();
+  }
+}, 60_000);
+
+/**
+ * A project's Account through the real dispatcher (`project-account.md`): the
+ * choice is saved and read back by the board, and a new project in a folder of a project that fixed an account is told whether
+ * it took the account.
+ */
+/** A folder with a repository of its own, which the unit cohort may not make by running git. */
+function nestedRepository(path: string) {
+  mkdirSync(join(path, ".git", "objects"), { recursive: true });
+  mkdirSync(join(path, ".git", "refs", "heads"), { recursive: true });
+  writeFileSync(join(path, ".git", "HEAD"), "ref: refs/heads/main\n");
+}
+
+test("a fixed account is saved and proposed to a new project in its folder", async () => {
+  const home = scratchDir("infinitary-project-account-");
+  seedAccountRoot(home);
+  seedAccountRegistry(
+    home,
+    [
+      ["acct_a", "Work"],
+      ["acct_b", "Studio"],
+    ].map(([id, label], index) => ({
+      id: id as string,
+      providerId: "anthropic-claude",
+      kind: "subscription_oauth",
+      label: label as string,
+      enabled: true,
+      createdAt: index + 1,
+    })),
+  );
+  vi.stubEnv("HOME", home);
+  vi.stubEnv("CFFIXED_USER_HOME", home);
+  vi.stubEnv("INFINITARY_CLAUDE_CLI", "/nonexistent-test-claude");
+  vi.stubEnv("PI_OFFLINE", "1");
+  const core = await startCore(fakeHost(home).host);
+  try {
+    const workspace = scratchDir("infinitary-project-account-folders-");
+    mkdirSync(workspace, { recursive: true });
+    const parent = await core.dispatch("inf:repos:setup", [{ kind: "adopt", path: workspace }]);
+    const parentId = core.services.repos.projectOf(parent.repo.id)?.id ?? "";
+    const listed = async (id: string) =>
+      (await core.dispatch("inf:projects:list", [])).find((row) => row.id === id)?.account;
+
+    await expect(core.dispatch("inf:projects:account", [parentId, "acct_b"])).resolves.toEqual({
+      id: parentId,
+      account: "acct_b",
+      was: null,
+    });
+    expect(await listed(parentId)).toBe("acct_b");
+
+    // A new project in a folder of the project is told it took the account, which then shows on its page.
+    const inside = join(parent.repo.path, "dome");
+    nestedRepository(inside);
+    const taken = await core.dispatch("inf:repos:setup", [{ kind: "adopt", path: inside }]);
+    expect(taken.accountNote).toBe(
+      "This project uses only Claude Studio, like the project that holds its folder. Change it under Account on its page.",
+    );
+    expect(await listed(core.services.repos.projectOf(taken.repo.id)?.id ?? "")).toBe("acct_b");
+
+    // An account whose Use on leaves the next project out is refused, and the setup says so.
+    await core.dispatch("inf:accounts:use-on", ["acct_b", [parentId]]);
+    const left = join(parent.repo.path, "garden");
+    nestedRepository(left);
+    const refused = await core.dispatch("inf:repos:setup", [{ kind: "adopt", path: left }]);
+    expect(refused.created).toBe(true);
+    expect(refused.accountNote).toContain("did not take it");
+    expect(await listed(core.services.repos.projectOf(refused.repo.id)?.id ?? "")).toBeUndefined();
   } finally {
     await core.dispose();
     await core.services.workspace.poolSettled();

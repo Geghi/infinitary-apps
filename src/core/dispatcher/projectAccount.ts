@@ -16,14 +16,30 @@ import type { CoreServices } from "../coreServices";
  * page's Account row and the first mate's `project-account` line share it.
  */
 export async function setProjectAccount(
-  services: Pick<CoreServices, "repos" | "tasks" | "vault" | "deviceSignIns">,
+  services: Services,
   projectId: string,
   account: string | null,
 ): Promise<{ id: string; account: string | null; was: string | null }> {
+  return (await fixAccount(services, projectId, account)).changed;
+}
+
+type Services = Pick<CoreServices, "repos" | "tasks" | "vault" | "deviceSignIns">;
+
+/** `setProjectAccount`, with the account it validated, so a caller names it without reading the lists again. */
+async function fixAccount(
+  services: Services,
+  projectId: string,
+  account: string | null,
+): Promise<{
+  changed: { id: string; account: string | null; was: string | null };
+  chosen?: AccountChoice;
+}> {
+  let chosen: AccountChoice | undefined;
   if (account !== null) {
     const choices = await choicesOf(services);
     const offered = offeredForProject(choices, projectId);
-    if (!offered.some(({ key }) => key === account)) {
+    chosen = offered.find(({ key }) => key === account);
+    if (!chosen) {
       const names = offered.map(namedAccount);
       throw new Error(
         names.length > 0
@@ -37,7 +53,7 @@ export async function setProjectAccount(
   }
   const changed = services.repos.setProjectAccount(projectId, account);
   services.tasks.invalidatePresentation("projects");
-  return changed;
+  return { changed, ...(chosen ? { chosen } : {}) };
 }
 
 /**
@@ -48,21 +64,22 @@ export async function setProjectAccount(
  * happened, for the window that added it to show.
  */
 export async function proposeProjectAccount(
-  services: Parameters<typeof setProjectAccount>[0],
+  services: Services,
   projectId: string | undefined,
   path: string,
 ): Promise<string | undefined> {
   const proposed = projectId ? services.repos.proposedAccountFor(path) : undefined;
   if (!projectId || !proposed) return undefined;
+  let chosen: AccountChoice | undefined;
   try {
-    await setProjectAccount(services, projectId, proposed);
+    chosen = (await fixAccount(services, projectId, proposed)).chosen;
   } catch (caught) {
     return m.settingsAddProjectAccountNotTaken({
       reason: caught instanceof Error ? caught.message : String(caught),
     });
   }
   return m.settingsAddProjectAccountTaken({
-    account: nameOfKey(await choicesOf(services), proposed),
+    account: chosen ? namedAccount(chosen) : m.settingsProjectsAccountNameUnknown(),
   });
 }
 
@@ -73,10 +90,10 @@ async function choicesOf(
   return accountChoices(await services.vault.views(), await services.deviceSignIns.read());
 }
 
-/** An account's words as the project's Account row names it, or its key where no list holds it. */
+/** An account's words as the project's Account row names it, or the placeholder where no list holds it, never its key. */
 function nameOfKey(choices: readonly AccountChoice[], key: string): string {
   const choice = choices.find((one) => one.key === key);
-  return choice ? namedAccount(choice) : key;
+  return choice ? namedAccount(choice) : m.settingsProjectsAccountNameUnknown();
 }
 
 function namedAccount({ account, where }: AccountChoice): string {

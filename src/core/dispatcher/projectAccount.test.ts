@@ -115,6 +115,24 @@ describe("proposing a new project the account of the project holding its folder"
     expect(world.repos.projectAccount(world.childId)).toBeUndefined();
   });
 
+  it("reads the accounts once, so a read that fails afterwards cannot turn a created project into a failed setup", async () => {
+    const world = await child([account("acct_b", "Studio")], "acct_b");
+    const read = vi.spyOn(world.services.vault, "views");
+    await proposeProjectAccount(world.services, world.childId, world.inside);
+    expect(read).toHaveBeenCalledTimes(1);
+    read.mockRejectedValue(new Error("the accounts could not be read"));
+    await expect(
+      proposeProjectAccount(world.services, world.childId, world.inside),
+    ).resolves.toContain("the accounts could not be read");
+  });
+
+  it("names an account no list holds by the placeholder, never its key", async () => {
+    const world = await child([account("acct_b", "Studio")], "acct_gone@mini");
+    const note = await proposeProjectAccount(world.services, world.childId, world.inside);
+    expect(note).toContain("the account chosen for this project may not run");
+    expect(note).not.toContain("acct_gone");
+  });
+
   it("says nothing when the project holding the folder fixed none", async () => {
     const world = await child([account("acct_b", "Studio")], undefined);
     await expect(
