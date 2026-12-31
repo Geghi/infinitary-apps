@@ -81,6 +81,52 @@ describe("a started task in a cloud sandbox", () => {
     expect(h.tasks.get(TASK)?.runsIn).toBe(CLOUD);
   });
 
+  it("brings the ignored files the ask names", async () => {
+    const h = await inSandbox("task");
+    await endTurn(h.crewmate, TASK);
+    const { moves } = h.supervisor;
+    await moves.requestComputerMove(TASK, RUNS_ON_THIS_MAC, "firstmate", ["out/panel.bin"]);
+    await vi.waitFor(() => expect(h.left[0]).toBe(`${TASK} brought with out/panel.bin`));
+  });
+
+  // Found in review: nothing showed what a launch does with a move whose record already says the task runs here.
+  it.each(["left", "deleted"] as const)(
+    "is left and deleted once by the next launch, its work brought once, when the app quit before it was %s",
+    async (before) => {
+      const steps: string[] = [];
+      const h = await crewInSandbox(
+        TASK,
+        "task",
+        cloudCrew({
+          leftovers: {
+            begin: async () => {},
+            settled: async () => {},
+            stopInLeft: async (id) => void steps.push(`${id} stops after ${h.left.length}`),
+          },
+        }),
+      );
+      h.quits.before = before;
+      await endTurn(h.crewmate, TASK);
+      await h.supervisor.moves.requestComputerMove(TASK, RUNS_ON_THIS_MAC, "captain");
+      const done = [`${TASK} brought`, ...(before === "deleted" ? [`${TASK} left`] : [])];
+      await vi.waitFor(() => {
+        expect(h.tasks.get(TASK)?.shape?.computer_move?.phase).toBe("retiring");
+        expect(h.left).toEqual(done);
+      });
+      await tick();
+      expect(h.tasks.get(TASK)?.runsIn).toBeNull();
+
+      const next = h.relaunched();
+      await next.moves.driveComputerMoves();
+      await moved(h);
+      await vi.waitFor(() => expect(h.tasks.get(TASK)?.shape?.computer_move).toBeUndefined());
+      expect(steps).toEqual([`${TASK} stops after 2`]);
+      await next.moves.driveComputerMoves();
+      await tick();
+      expect(h.left).toHaveLength(3);
+    },
+  );
+
   it("moves by itself once its crewmate says what the sandbox Automatic picked is missing", async () => {
     const h = await inSandbox("automatic");
     expect(await says(h)).toContain("your task moves to the first mate's computer by itself");

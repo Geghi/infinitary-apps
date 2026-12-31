@@ -8,10 +8,18 @@ import {
   cloudTask,
 } from "../../src/core/environments/cloudSandboxes";
 import { cloudAskCardId } from "../../src/core/orchestrator/cloudHold";
+import type { Router } from "../../src/core/routing/router";
 import { CloudConnectionStore } from "../../src/core/storage/cloudConnectionStore";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { seedProject } from "../../src/core/workspace/seedProject";
-import { type FakeCrewmate, fakeCrewmate, type SetupExtras, setup, tick } from "./crewHarness";
+import {
+  type FakeCrewmate,
+  fakeCrewmate,
+  reboot,
+  type SetupExtras,
+  setup,
+  tick,
+} from "./crewHarness";
 import { scratchDir } from "./scratchDirs";
 
 export const CODEX = { provider: "openai-codex", id: "gpt-6.1-sol" };
@@ -24,7 +32,7 @@ export const BOAT = { id: "boat", provider: "boat", ref: "k" } as const;
  * code may not go there yet: the real choice of account, its real tables and
  * the real supervisor. The provider is never reached, so `opened` names each
  * task whose sandbox a start asked for, and nothing runs in one. `left` names
- * each step that took a task out of one, in turn.
+ * each step that took a task out of one, in turn, with the ignored files it was to bring.
  */
 export function cloudCrew(extras: SetupExtras = {}) {
   /** What the integrations' own settings say. */
@@ -35,6 +43,12 @@ export function cloudCrew(extras: SetupExtras = {}) {
   const left: string[] = [];
   /** Set, the work in a sandbox cannot come to the first mate's computer, for this reason. */
   const stuck: { why?: string } = {};
+  /** Set, the app quits as it comes to this step, which then never ends. */
+  const quits: { before?: "left" | "deleted" } = {};
+  const step = (name: "left" | "deleted") => async (taskId: string) => {
+    if (quits.before === name) await new Promise(() => {});
+    left.push(`${taskId} ${name}`);
+  };
   const crewmate: FakeCrewmate = fakeCrewmate({ model: CODEX });
   const dataDir = scratchDir("cloud-crew-");
   let cloud: CloudSandboxes | undefined;
@@ -42,12 +56,30 @@ export function cloudCrew(extras: SetupExtras = {}) {
     if (!cloud) throw new Error("The harness opened no account.");
     return cloud;
   };
+  const taskCommands: SetupExtras["taskCommands"] = {
+    grant: () => ({ env: {}, path: ["/app/axi-bin"] }),
+    grantAppTools: () => ({ env: {}, path: ["/app/axi-bin"] }),
+  };
+  const environments: SetupExtras["environments"] = {
+    refusal: async (_runtime, taskId) => {
+      await slow.answer;
+      return accounts().clouds.refusal(taskId);
+    },
+    open: async ({ taskId, runtime }) => {
+      if (runtime !== CLOUD) throw new Error(`A ${runtime} was opened.`);
+      opened.push(taskId);
+      return { name: "boat.dev", enter: "/enter", size: { cpus: 2, memoryMiB: 4096 } };
+    },
+    bringHome: async (taskId, keep = []) => {
+      if (stuck.why) throw new Error(stuck.why);
+      left.push([`${taskId} brought`, ...keep].join(" with "));
+    },
+    leaveCloud: step("left"),
+    deleteLeft: step("deleted"),
+  };
   const h = setup(crewmate, {
     routedModel: CODEX,
-    taskCommands: {
-      grant: () => ({ env: {}, path: ["/app/axi-bin"] }),
-      grantAppTools: () => ({ env: {}, path: ["/app/axi-bin"] }),
-    },
+    taskCommands,
     ...extras,
     cloud: (db) => {
       new CloudConnectionStore(db, () => Date.now()).add(BOAT);
@@ -65,23 +97,7 @@ export function cloudCrew(extras: SetupExtras = {}) {
       });
       return cloud;
     },
-    environments: {
-      refusal: async (_runtime, taskId) => {
-        await slow.answer;
-        return accounts().clouds.refusal(taskId);
-      },
-      open: async ({ taskId, runtime }) => {
-        if (runtime !== CLOUD) throw new Error(`A ${runtime} was opened.`);
-        opened.push(taskId);
-        return { name: "boat.dev", enter: "/enter", size: { cpus: 2, memoryMiB: 4096 } };
-      },
-      bringHome: async (taskId) => {
-        if (stuck.why) throw new Error(stuck.why);
-        left.push(`${taskId} brought`);
-      },
-      leaveCloud: async (taskId) => void left.push(`${taskId} left`),
-      deleteLeft: async (taskId) => void left.push(`${taskId} deleted`),
-    },
+    environments,
   });
   seedProject(h.db, {
     id: "tides",
@@ -99,6 +115,20 @@ export function cloudCrew(extras: SetupExtras = {}) {
     opened,
     left,
     stuck,
+    quits,
+    /** The app started again over the same record, with nothing of what the last one knew. */
+    relaunched: () => {
+      delete quits.before;
+      const next = reboot(h, async () => fakeCrewmate({ model: CODEX }), {
+        environments,
+        cloud: accounts(),
+        taskCommands,
+        ...(h.router ? { router: h.router as unknown as Router } : {}),
+        ...(extras.leftovers ? { leftovers: extras.leftovers } : {}),
+      });
+      next.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+      return next;
+    },
     crewmate,
     queue: (
       id: string,
