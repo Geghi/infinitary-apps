@@ -174,6 +174,9 @@ export const SETTINGS_CHANGE_PRESSES = {
   "inf:integrations:check": HOME_ASKS,
   "inf:integrations:secret": CHECKED_FIRST,
   "inf:integrations:client": CHECKED_FIRST,
+  "inf:integrations:forget-client": working(
+    "Only the first mate's computer can remove the file and its secret, and it refuses while Secrets is locked",
+  ),
   "inf:integrations:add": CHECKED_FIRST,
   "inf:integrations:inbox-link": HOME_ASKS,
   "inf:integrations:sign-in": SIGN_IN,

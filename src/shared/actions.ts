@@ -1028,6 +1028,7 @@ const actionLines = {
     [
       "inf:integrations:secret",
       "inf:integrations:client",
+      "inf:integrations:forget-client",
       "inf:integrations:discord",
       "inf:integrations:cloud",
     ],

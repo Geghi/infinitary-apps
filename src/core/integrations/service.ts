@@ -90,7 +90,14 @@ import { KEYS_NOT_READY_WORDS } from "./keysReady";
 import { mcpRefusal, mcpToolDenied } from "./mcpLimits";
 import { CONNECTION_REF, unknownName } from "./nameRefusals";
 import { keptOutsideKinds, legacyOutsideCalls } from "./outsideDataInventory";
-import { answerOtherAccount, keepClientFile, otherAccountOf } from "./ownAccounts";
+import {
+  answerOtherAccount,
+  forgetClient,
+  keepClientFile,
+  otherAccountOf,
+  signInAttempt,
+  signInRow,
+} from "./ownAccounts";
 import { PanelGrants } from "./panelGrants";
 import { panelReach } from "./panelReach";
 import { chooseAsks, placeAsks, reasonRefusal } from "./placeAsks";
@@ -1045,13 +1052,22 @@ Do not repeat this call; read ${name} to check what happened first.`
     return this.adds.signIn(...to);
   }
 
-  /** Keep one account's own client from its file (`keepClientFile`, `ownAccounts.ts`). */
+  /** Keep one account's client (`ownAccounts.ts`), then end its sign-in waiting with the old. */
   async keepClient(
     kind: IntegrationKind,
     file: string,
     target?: IntegrationSignInTarget,
   ): Promise<IntegrationsView> {
+    const row = signInRow(this.rows(), kind, target)?.connection.id;
     await keepClientFile(this.options.bindings, kind, file, target);
+    this.browserSignIn.cancel(signInAttempt(kind, row));
+    return this.changed();
+  }
+
+  /** End the next account's waiting sign-in, then forget its client (`ownAccounts.ts`). */
+  async forgetClient(kind: IntegrationKind): Promise<IntegrationsView> {
+    this.browserSignIn.cancel(signInAttempt(kind));
+    await forgetClient(this.options.bindings, kind);
     return this.changed();
   }
 

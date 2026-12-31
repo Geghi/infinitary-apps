@@ -24,6 +24,7 @@ export const HOME_TAKES_BY_NAME = {
   signInAttempts: "integration-sign-in-attempts",
   mcpOwnApps: "mcp-own-app",
   xIntegration: "x-integration",
+  forgetClient: "integration-forget-client",
   homeUsageTaskSort: "usage-task-sort",
 } as const satisfies Partial<Record<keyof ViewMac, string>>;
 
