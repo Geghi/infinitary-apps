@@ -126,7 +126,9 @@ A view without `browser-any-device` in its contract changes gets the list withou
 
 The door bounds what a stranger can use up: 256 connections at once from the internet (`ANY_DEVICE_SOCKETS_MAX`) and 10,000 unspent challenges (`CHALLENGES_MAX`), the oldest dropped first.
 A connection may have four requests unanswered (`UNANSWERED_MAX`), answered one at a time, and one that takes nothing of its answer for 30 seconds is ended.
-Every answer under way with one of the build's files shares one copy of it in memory, and one more where the door unpacks it, and sends it as fast as its caller reads (`src/core/connection/doorFiles.ts`).
+Every answer under way with one of the build's files shares one copy of it in memory,
+and one more where the door unpacks it,
+and sends it as fast as its caller reads (`src/core/connection/doorFiles.ts`).
 A flood can fill the public way, and the private one goes on beside it.
 Every answer says `noindex`, so search engines leave the page out.
 The page names the app's version, which a stranger can read.
