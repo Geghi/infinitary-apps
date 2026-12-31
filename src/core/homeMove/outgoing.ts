@@ -25,6 +25,7 @@ import {
   homeReachAnswerSchema,
   type MovedProject,
 } from "@shared/homeMove";
+import type { z } from "zod";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { removeTreeSync } from "../removeWhole";
 import { isHalfKey, isLockKey } from "../standby/sealedSecrets";
@@ -90,6 +91,7 @@ export type MoveSpaceLine = "space" | "space-here";
 
 /** What the destination answers once the first mate is in place there. */
 type Arrived = { addresses: string[] };
+type Abandoned = z.infer<(typeof homeMoveOrders)[typeof HOME_ABANDON_ORDER]["response"]>;
 
 /** How long the old home waits before asking a destination out of reach again, after the stop. */
 const ASK_AGAIN_MS = 2_000;
@@ -996,8 +998,8 @@ export class OutgoingHomeMove {
       this.host.moveSecrets?.drop(running.move, running.to);
       if (!cancelled) running.steps.failed();
       if (running.frozen) {
-        // The first mate stopped: it starts again whole, here.
-        this.say(running, "failed", words.failedAfterStop(running.name, reason(caught)));
+        // The first mate stopped: it starts again whole, here. None ran there: no arrive was asked.
+        this.say(running, "failed", words.failedAfterStop(running.name, reason(caught), null));
         this.host.onStopped();
         return;
       }
@@ -1063,9 +1065,10 @@ export class OutgoingHomeMove {
     const abandon = () =>
       this.untilAnswered(running, () =>
         this.host.ask(running.to, HOME_ABANDON_ORDER, [{ move: running.move }]),
-      ) as Promise<{ dropped: boolean }>;
+      ) as Promise<Abandoned>;
     let arrived: Arrived | null = null;
     let refusal: unknown = null;
+    let kept: Abandoned["kept"];
     const stopAsking = this.askArriveSteps(running);
     // Each refusal is followed by the abandon; one that did not drop the move
     // asks the arrive again, which answers the arrival once it is there.
@@ -1078,11 +1081,22 @@ export class OutgoingHomeMove {
           break;
         } catch (caught) {
           if (caught instanceof StartedHere) return;
-          refusal = caught;
+          // The first one is why the move failed; a later one only says the undo is not done.
+          refusal ??= caught;
         }
         try {
-          if ((await abandon()).dropped) break;
-          this.say(running, "arriving", words.waitingFor(running.name));
+          const abandoned = await abandon();
+          if (abandoned.dropped) {
+            kept = abandoned.kept;
+            break;
+          }
+          this.say(
+            running,
+            "arriving",
+            abandoned.held
+              ? words.undoHeld(running.name, abandoned.held.path)
+              : words.waitingFor(running.name),
+          );
         } catch (refused) {
           if (refused instanceof StartedHere) return;
           this.say(running, "arriving", words.notDropped(running.name, reason(refused)));
@@ -1098,7 +1112,7 @@ export class OutgoingHomeMove {
       removeTreeSync(this.host.stagingDir);
       running.steps.failed();
       // The first mate stopped: it starts again whole, here.
-      this.say(running, "failed", words.failedAfterStop(running.name, reason(refusal)));
+      this.say(running, "failed", words.failedAfterStop(running.name, reason(refusal), kept));
       this.host.onStopped();
       return;
     }
