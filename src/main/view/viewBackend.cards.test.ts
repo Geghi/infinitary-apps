@@ -369,10 +369,9 @@ it("redraws the newest cards heard when this computer's standing changes, in eve
   expect(wrong).toEqual([]);
 });
 
-// The rest is this change's own ask, docs/card-authoring.md, "Files for the captain": a Save, Save
-// all or View of a file whose kept copy is on the window's own computer reads that copy and sends
-// nothing to the first mate's computer. A 152.6 MB film saved on the computer that made it crossed
-// the network twice.
+// docs/card-authoring.md, "Files for the captain": a Save, Save all or View of a file whose kept
+// copy is on the window's own computer reads that copy and asks the first mate's computer for
+// nothing. A 152.6 MB film saved on the computer that made it used to cross the network twice.
 
 const TASK = "t1";
 const FILM_CARD = "card-t1";
