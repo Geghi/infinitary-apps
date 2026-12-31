@@ -3,7 +3,7 @@ import type { CoreInvokeChannel } from "@shared/ipc";
 import { sayHold } from "../orchestrator/commandHolds";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { ChangeTurn, duringChange } from "../storage/changeTurns";
-import { changeThere, deviceNamed } from "./accountHandlers";
+import { changeThere, requestTarget } from "./accountHandlers";
 
 /**
  * How long one change keeps its line from the next while it has no answer: a
@@ -18,7 +18,7 @@ const SAVES_NO_SETTING: ReadonlySet<string> = new Set<CoreInvokeChannel>([
   "inf:models:check",
 ]);
 
-/** Changes that wait on one computer, with the argument that names it (`deviceNamed`). */
+/** Changes that wait on one computer, with the argument that names it (`requestTarget`). */
 const WAITS_ON_DEVICE: Partial<Record<CoreInvokeChannel, number>> = {
   "inf:devices:remove": 0,
   "inf:devices:restart": 0,
@@ -46,7 +46,7 @@ function lineOf(channel: CoreInvokeChannel, rawArgs: unknown): string {
   if (RUNS_KEPT_JOB.has(channel)) return `kept-job:${String(args[0])}`;
   if (ASKS_EVERY_COMPUTER.has(channel)) return channel;
   const index = WAITS_ON_DEVICE[channel];
-  const device = index === undefined ? changeThere(channel, args) : deviceNamed(args[index]);
+  const device = index === undefined ? changeThere(channel, args) : requestTarget(args[index]);
   return device ?? LOCAL_MACHINE_ID;
 }
 

@@ -46,7 +46,7 @@ const CHANGES_THERE: Partial<Record<string, number>> = {
 };
 
 /** The computer a request's argument names: by its id, or as its options' `deviceId`. */
-export function deviceNamed(argument: unknown): string | undefined {
+export function requestTarget(argument: unknown): string | undefined {
   const named =
     typeof argument === "string"
       ? argument
@@ -57,7 +57,7 @@ export function deviceNamed(argument: unknown): string | undefined {
 /** The computer such a change is for. */
 export function changeThere(channel: string, args: readonly unknown[]): string | undefined {
   const index = CHANGES_THERE[channel];
-  return index === undefined ? undefined : deviceNamed(args[index]);
+  return index === undefined ? undefined : requestTarget(args[index]);
 }
 
 /**
