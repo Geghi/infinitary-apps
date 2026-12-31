@@ -15,6 +15,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isAuthFailureMessage } from "@shared/authFailure";
 import { afterEach, expect, it } from "vitest";
 import {
   answerText,
@@ -207,6 +208,8 @@ for (const [status, refusal] of [
   // The words #2815's reproduction recorded, "Summarization failed: 400 {...}".
   [400, { type: "invalid_request_error", message: "Not enough free memory to read this prompt." }],
   [404, { type: "not_found_error", message: "model: medium is not available on this plan" }],
+  // A filter's answer, in the words a refused sign-in's have too.
+  [403, { type: "permission_error", message: "Your input was flagged" }],
 ] as const) {
   it(`ends a conversation whose summary alone is refused with a ${status}, after one small request the model answered`, async () => {
     const w = await world();
@@ -233,40 +236,43 @@ for (const [status, refusal] of [
 }
 
 // The approved goal's open point: an account refused as a whole keeps its conversation.
-it("ends the turn with the provider's own failure, not the context limit, while the account is refused everything, and goes on once it is not", async () => {
-  const w = await world();
-  const { session, events } = await nearlyFull(w);
-  let refusing = true;
-  w.stub.answer((request, res) => {
-    // A refusal the provider client sends straight back: an overloaded answer would be retried
-    // with backoff first, past the unit time limit, and end the same way.
-    if (refusing)
-      writeAnthropicError(res, 404, {
-        type: "not_found_error",
-        message: "model: medium is not available on this plan",
-      });
-    else answerText(request, res, isSummary(request.raw) ? "The crew read three parts." : "Aye.");
-  });
-  const from = w.stub.requests.length;
-  await session.prompt(words("NEXT", 3_000));
-  await session.prompt(words("NEXT", 3_000));
-  // The refused summary is not sent again: the second prompt asks only the small question.
-  expect(sentFrom(w, from)).toEqual(["summary", SMALL_QUESTION, SMALL_QUESTION]);
-  const failed = failures(events);
-  expect(failed).toHaveLength(2);
-  for (const failure of failed) {
-    expect(failure).not.toHaveProperty("contextOverflow");
-    expect(failure).toEqual(
-      expect.objectContaining({ error: expect.stringContaining("not available on this plan") }),
-    );
-  }
+for (const [status, refusal] of [
+  [404, { type: "not_found_error", message: "model: medium is not available on this plan" }],
+  [403, { type: "permission_error", message: "Your account may not use this service" }],
+] as const) {
+  it(`ends the turn with the provider's own ${status}, not the context limit, while the account is refused everything, and goes on once it is not`, async () => {
+    const w = await world();
+    const { session, events } = await nearlyFull(w);
+    let refusing = true;
+    w.stub.answer((request, res) => {
+      // A refusal the provider client sends straight back: an overloaded answer would be retried
+      // with backoff first, past the unit time limit, and end the same way.
+      if (refusing) writeAnthropicError(res, status, refusal);
+      else answerText(request, res, isSummary(request.raw) ? "The crew read three parts." : "Aye.");
+    });
+    const from = w.stub.requests.length;
+    await session.prompt(words("NEXT", 3_000));
+    await session.prompt(words("NEXT", 3_000));
+    // The refused summary is not sent again: the second prompt asks only the small question.
+    expect(sentFrom(w, from)).toEqual(["summary", SMALL_QUESTION, SMALL_QUESTION]);
+    const failed = failures(events);
+    expect(failed).toHaveLength(2);
+    for (const failure of failed) {
+      expect(failure).not.toHaveProperty("contextOverflow");
+      expect(failure).toEqual(
+        expect.objectContaining({ error: expect.stringContaining(refusal.message) }),
+      );
+      // The crew reads a refused sign-in from these words, and asks for one.
+      expect(isAuthFailureMessage(failure.error)).toBe(status === 403);
+    }
 
-  refusing = false;
-  const back = w.stub.requests.length;
-  await session.prompt(words("NEXT", 3_000));
-  expect(sentFrom(w, back)).toEqual([SMALL_QUESTION, "summary", "prompt"]);
-  expect(failures(events)).toHaveLength(2);
-});
+    refusing = false;
+    const back = w.stub.requests.length;
+    await session.prompt(words("NEXT", 3_000));
+    expect(sentFrom(w, back)).toEqual([SMALL_QUESTION, "summary", "prompt"]);
+    expect(failures(events)).toHaveLength(2);
+  });
+}
 
 it("keeps a conversation whose summary was lost to an outage, and tries the summary again at the next prompt", async () => {
   const w = await world();

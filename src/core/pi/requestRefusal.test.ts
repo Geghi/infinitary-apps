@@ -113,6 +113,19 @@ const ANSWERS: Record<string, [Answer, refused: boolean]> = {
     json(404, { error: { type: "not_found_error", message: "No such model" } }),
     true,
   ],
+  // As OpenRouter documents a flagged input.
+  "a 403 from its moderation": [
+    json(403, { error: { code: 403, message: "Your input was flagged", metadata: {} } }),
+    true,
+  ],
+  "a firewall's block page (403)": [
+    { status: 403, body: "<html><h1>403 Forbidden</h1></html>", type: "text/html" },
+    true,
+  ],
+  "a 400 worded as forbidden": [
+    json(400, { error: { ...MEMORY, message: "access_denied: this prompt is forbidden" } }),
+    true,
+  ],
   "a key it does not accept (401)": [
     json(401, { error: { type: "authentication_error", message: "invalid x-api-key" } }),
     false,
@@ -177,6 +190,8 @@ describe("whether a failed request was refused", () => {
     };
     expect((await custom(400))?.refused).toBe(true);
     expect((await custom(404))?.refused).toBe(true);
+    expect((await custom(403))?.refused).toBe(true);
+    expect((await custom(401))?.refused).toBeUndefined();
     expect((await custom(503))?.refused).toBeUndefined();
   });
 });

@@ -8,6 +8,7 @@ import { expect, it, vi } from "vitest";
 import { fakeClockEachTest, tick } from "../../../tests/helpers/firstmateHarness";
 import { refusedInstall } from "../../../tests/helpers/firstmateRefusal";
 import { writesFeedLine } from "../../shared/feedRule";
+import { FIRSTMATE_FAILURE_CARD_ID } from "./hostCards";
 
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
@@ -15,8 +16,11 @@ vi.mock("../utilityQos", async (importOriginal) =>
 
 fakeClockEachTest();
 
-const REFUSED =
-  'The provider refused to summarize this conversation, so it ends here and the request was not sent. Summarization failed: 400 {"type":"error","error":{"type":"invalid_request_error","message":"Not enough free memory to read this prompt."}}';
+const ENDED =
+  "The provider refused to summarize this conversation, so it ends here and the request was not sent. Summarization failed: ";
+const REFUSED = `${ENDED}400 {"type":"error","error":{"type":"invalid_request_error","message":"Not enough free memory to read this prompt."}}`;
+/** The same where the provider's words are ones a refused sign-in has too, as OpenRouter documents a flagged input. */
+const FLAGGED = `${ENDED}403: {"error":{"code":403,"message":"Your input was flagged"}}`;
 
 type Install = ReturnType<typeof refusedInstall>;
 /** The feed's lines for the turn's failure and the conversation that takes over. */
@@ -61,4 +65,22 @@ it("says on its card that the conversation could not be summarized when the fres
   expect(t.card()?.body).toContain("The provider refused to summarize this conversation");
   expect(t.card()?.body).not.toContain("refused your first mate");
   expect(t.waitingWords()).toContain("which tasks are open?");
+});
+
+it("reads no refused sign-in in the provider's words for a refused summary", async () => {
+  const t = refusedInstall();
+  await t.agent.converse("which tasks are open?");
+  await tick();
+  await t.refuseSummary(FLAGGED);
+
+  expect(t.sessions).toHaveLength(2);
+  expect(told(t)).toEqual([
+    "Your first mate's conversation could not be summarized, so it carries on in a new conversation.",
+  ]);
+  expect(t.cards()).toEqual([]);
+
+  // Refused in the fresh one too: its ordinary failure card, never the sign-in's.
+  await t.refuseSummary(FLAGGED);
+  expect(t.cards().map((card) => card.id)).toEqual([FIRSTMATE_FAILURE_CARD_ID]);
+  expect(t.turns.map((turn) => turn.failed && turn.reason)).toEqual(["provider", "provider"]);
 });

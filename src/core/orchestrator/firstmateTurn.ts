@@ -199,7 +199,7 @@ export function endedTurn(
   return {
     kind: threw ? "broke" : "failed",
     failure: {
-      reason: turn.failureKind ?? turnFailureReason(turn.error, turn.failed),
+      reason: turn.failureKind ?? turnFailureReason(turn.error, turn.failed, turn.summaryRefused),
       error: turn.error,
       cutOff: turn.cutOff,
       refusal:
@@ -213,14 +213,18 @@ export function endedTurn(
 }
 
 /**
- * The coarse kind of a failed turn, for Diagnostics: a refused sign-in,
- * the provider's time limit, a provider-failed turn, or anything else that
- * threw. Only the kind leaves; the message never does.
+ * The coarse kind of a failed turn, for Diagnostics and the card it raises: a
+ * refused sign-in, the provider's time limit, a provider-failed turn, or
+ * anything else that threw. Only the kind leaves; the message never does. A
+ * refused summary is the provider's failure whatever its words say: the model
+ * answers on that sign-in.
  */
 export function turnFailureReason(
   error: string | undefined,
   providerFailed: boolean,
+  summaryRefused?: true,
 ): TurnFailureReason {
+  if (summaryRefused) return "provider";
   // Classified from the raw message: the model-labelled one moves a status
   // code out of the position the auth classifier reads.
   const message = error ?? "";

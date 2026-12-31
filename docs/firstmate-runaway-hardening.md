@@ -270,8 +270,12 @@ Whether a request was refused is read where it is sent (`readRefusal`, `src/core
 by the HTTP status its client names,
 else by the error code of a stream that had already answered 200 or by a stop reason that declines to answer,
 and only then by the words a turn's own failure is read with (`isProviderRefusal`).
-So neither Pi's "Summarization failed:" before the provider's words nor a body with no words hides one.
-A sign-in the provider did not accept, a spent allowance, a rate limit, an outage and a request over its size are no refusal: each keeps its own way back.
+So neither Pi's "Summarization failed:" before the provider's words nor a body with no words hides one,
+and a 400 is one even where its words read as a refused sign-in's.
+A 403 counts too, on a summary alone, since a moderation, a content filter and a firewall answer with it ([quota](quota.md)):
+whether the account is refused everything is the next request's to say.
+An ordinary turn's 403 stays a sign-in's (`isRefusedStatus`).
+A sign-in the provider did not accept (401), a spent allowance, a rate limit, an outage and a request over its size are no refusal: each keeps its own way back.
 
 An account or model that is refused everything fails its summary the same way, and its conversation is sound.
 The next ordinary request tells the two apart, never the ones before it, since a conversation reaches its summary by being answered (`SummaryRefusals`, `src/core/pi/summaryRefusals.ts`):
@@ -302,6 +306,10 @@ the digest and the feed line name that cause instead of the limit.
 So does one whose provider refused to summarize it (`summaryRefused`), which the person is told once:
 the feed's line for the new conversation says the last one could not be summarized,
 and the failed turn writes no line of its own (`writesFeedLine`) and no reply line under the kept message, which the new conversation answers.
+The provider's words ride that failed turn,
+and no reader takes them for a refused sign-in,
+for the first mate (`turnFailureReason`) or a crewmate (`CrewTurns.endTurn`),
+since the model answers on that sign-in.
 
 A crewmate's turn that fails with `contextOverflow` is no provider outage either (`CrewRenewals.recoverContext`).
 The first one lets the full conversation go, keeps its file, and opens a fresh one through the conversation restart path (`changed: "context"`), which tells the crewmate why, serves its brief, and names where the earlier transcript is kept.

@@ -1052,9 +1052,12 @@ export class CrewTurns {
     // and backs off, forever, so the guidance is delivered on the first
     // attempt after the provider answers. A sign-in failure is the
     // captain's to fix, so it spends the ladder as any refusal does. Every
-    // other cut-off class keeps the provider-failure path for now.
+    // other cut-off class keeps the provider-failure path for now. A refused
+    // summary is never one, though its words can be a refused sign-in's: the
+    // model answers on that sign-in.
     const signInFailure =
       !disconnecting &&
+      !summaryRefused &&
       providerError !== undefined &&
       isSignInFailure(task.session?.controlProfile, providerError, cutOff);
     const outage = this.core.options.inbox.holds.outage(task.id);

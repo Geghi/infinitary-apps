@@ -419,7 +419,7 @@ export type ObservedRequest = {
   timedOut?: true;
   /** Set when it failed as too large for the model's context window. */
   overflowed?: true;
-  /** Set when the provider or its model refused what it asked (`readRefusal`), not for its size. */
+  /** Set when a refusal, not its size or an outage, is why it failed, read as a summary's (`readRefusal`). */
   refused?: true;
   /** When it ended (epoch ms), once it did. */
   endedAt?: number;

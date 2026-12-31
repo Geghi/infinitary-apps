@@ -21,15 +21,22 @@ import { taskFeedLine } from "../tasks/taskFeed";
 
 fakeCrewTimersEachTest();
 
+const ENDED =
+  "The provider refused to summarize this conversation, so it ends here and the request was not sent. Summarization failed: ";
 /** The session's words for it, the provider's from the report's reproduction inside them. */
-const REFUSED =
-  'The provider refused to summarize this conversation, so it ends here and the request was not sent. Summarization failed: 400 {"type":"error","error":{"type":"invalid_request_error","message":"Not enough free memory to read this prompt."}}';
+const REFUSED = `${ENDED}400 {"type":"error","error":{"type":"invalid_request_error","message":"Not enough free memory to read this prompt."}}`;
+/** The same where the provider's words are ones a refused sign-in has too, as OpenRouter documents a flagged input. */
+const FLAGGED = `${ENDED}403: {"error":{"code":403,"message":"Your input was flagged"}}`;
 
-async function summaryRefused(crewmate: FakeCrewmate, taskId: string): Promise<void> {
+async function summaryRefused(
+  crewmate: FakeCrewmate,
+  taskId: string,
+  error = REFUSED,
+): Promise<void> {
   crewmate.emit({
     type: "turn_failed",
     taskId,
-    error: REFUSED,
+    error,
     contextOverflow: true,
     summaryRefused: true,
   });
@@ -94,6 +101,21 @@ it("goes on in a fresh conversation, told once that the last could not be summar
   expect(t.inbox.holds.outage(t.taskId).failures).toBe(0);
   expect(t.ops.filter((line) => line.includes(REFUSED))).toEqual([]);
   expect(legacyStateOf(t.tasks.get(t.taskId))).toBe("running");
+});
+
+it("reads no refused sign-in in the provider's words for a refused summary", async () => {
+  const t = await working();
+  await summaryRefused(t.first, t.taskId, FLAGGED);
+  await vi.waitFor(() => expect(t.fresh.promptCalls).toHaveLength(1));
+  expect(t.lines()).toEqual([
+    'The conversation of "Read the big logs" could not be summarized, so the task goes on in a new conversation.',
+  ]);
+  await summaryRefused(t.fresh, t.taskId, FLAGGED);
+  expect(t.lines()).toHaveLength(2);
+  expect(t.lines().at(-1)).toBe(
+    "Problem: the provider refused to summarize the conversation, so it stopped - a message or Nudge starts a new one",
+  );
+  expect(t.cards()).toEqual([]);
 });
 
 it("stops when the fresh conversation cannot be summarized either, says why, and opens another at its next wake", async () => {
