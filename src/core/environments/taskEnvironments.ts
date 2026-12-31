@@ -28,7 +28,12 @@ import { KeyedTurns } from "../keyedTurns";
 import type { TaskLoad } from "../placed/loadLine";
 import { hostPlatform } from "../platform";
 import type { LeftoverSweep } from "../tasks/leftoverPrograms";
-import { enterInside, forgetInside, type InsideCopy, takeOverInside } from "../workspace/insideCopy";
+import {
+  enterInside,
+  forgetInside,
+  type InsideCopy,
+  takeOverInside,
+} from "../workspace/insideCopy";
 import { syncTaskClone, withCloneTurn } from "../workspace/taskClone";
 import { pathExists } from "../workspace/worktreeLink";
 import type { CloudHosts, Hosts } from "./cloudDriver";
@@ -555,7 +560,7 @@ export class TaskEnvironments {
 
   /**
    * Brings the work of a task in a cloud sandbox to its working copy here,
-   * for a move off it (docs/helper.md, "Off a cloud sandbox"). The sandbox
+   * for a move off it (docs/helper/off-a-cloud-sandbox.md). The sandbox
    * stays as it is until `leaveCloud`. It throws when anything the sandbox
    * holds of the work did not arrive, for a merge or the like under way in it,
    * and for one that is gone with work in it: the task's next turn there opens
@@ -571,9 +576,8 @@ export class TaskEnvironments {
         const came = await this.#bringAll(taskId, whole, keep);
         if (came === "gone" && (kept.entered || keep.length)) throw new Error(WORDS.sandboxGone);
       }
-      const { workspace } = kept.spec;
-      if (kept.entered && workspace)
-        await withCloneTurn(workspace.path, () => takeOverInside(workspace.path));
+      const cwd = kept.entered && kept.spec.workspace?.path;
+      if (cwd) await withCloneTurn(cwd, () => takeOverInside(cwd));
     });
   }
 

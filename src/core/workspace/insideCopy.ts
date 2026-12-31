@@ -269,6 +269,7 @@ export async function bringOut(cwd: string, copy: InsideCopy): Promise<void> {
 export async function takeOverInside(cwd: string): Promise<void> {
   const at = (ref: string) => git(cwd, ["rev-parse", "--verify", "--quiet", ref]).catch(() => "");
   if (await at(UNDER_WAY_REF))
+    // i18n-exempt: the same reason as `packWork`'s, which reaches a person as what the system answered
     throw new UnsupportedWork("its working copy is in the middle of a merge, rebase or similar");
   const staged = await at(STAGED_REF);
   if (!staged) return;

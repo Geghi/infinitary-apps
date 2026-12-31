@@ -34,6 +34,7 @@ import type { AdvisedQuestion } from "@shared/reviewAdvice";
 import { type ContainerRuntime, RUNTIME_APPS } from "@shared/runsIn";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import { appTool, seatTool } from "../axi/appToolWords";
+import { APP_COMMAND_TOOL_NAME } from "../axi/names";
 import { notStartedCause } from "../batches/words";
 import type { StayingCopy } from "../computers/copyClose";
 import type { CorrectionInput, CorrectionReview } from "../decisions/correctionTypes";
@@ -1277,7 +1278,7 @@ function offCloudWords(computer: string, runsIn: ContainerRuntime | null): strin
   // i18n-exempt: a wake served to the crewmate, never shown to a person
   const where = runsIn
     ? `Your shell runs in ${RUNTIME_APPS[runsIn]} there now`
-    : "Your shell runs on that computer itself now";
+    : `Your shell runs on that computer itself now, and takes the app's commands unless you still hold ${APP_COMMAND_TOOL_NAME}`;
   // i18n-exempt: a wake served to the crewmate, never shown to a person
   return `Your task left its cloud sandbox for ${computer}, in this same conversation. Your commits, your uncommitted work and your task folders came with it, at the same paths. ${where}, and what your instructions say about the sandbox no longer holds. These did not come: ${ended.join("; ")}. Install or build again what you need of those, such as packages and build output.`;
 }

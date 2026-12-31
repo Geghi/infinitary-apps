@@ -499,10 +499,12 @@ describe.skipIf(process.platform === "win32")("a task that leaves its cloud sand
       const work = `echo ${at} >page.html; echo ${at} >staged.html; git add staged.html; echo ${at} >'${evidence}/shot.png'`;
       const make = `${work}; git commit -q --allow-empty -m 'step ${at}'\necho after >>page.html`;
       const inside = await run(enter, `${make}\n${held(evidence)}`, cwd);
+      /** What was here each time the app took the work to be home, just before the sandbox was left. */
+      const home: string[] = [];
       const move = async () => {
         if (existsSync(join(root, "tasks", TASK, "environment.json"))) {
           await app.bringHome(TASK);
-          expect(await here(cwd, evidence), `home after ${at}`).toBe(inside);
+          home.push(await here(cwd, evidence));
           await app.leaveCloud(TASK);
         }
         await app.deleteLeft(TASK);
@@ -510,10 +512,7 @@ describe.skipIf(process.platform === "win32")("a task that leaves its cloud sand
       writeFileSync(reach, `${at}\n`);
       cut = await move().then(
         () => false,
-        (error: Error) => {
-          if (error.name === "AssertionError") throw error;
-          return true;
-        },
+        () => true,
       );
       // Whatever was cut off, one of the two sides has all of it.
       if (standIn.machines.size === 0)
@@ -521,6 +520,7 @@ describe.skipIf(process.platform === "win32")("a task that leaves its cloud sand
       rmSync(reach);
       if (at % 2) app = environments();
       await move();
+      expect(new Set(home), `home after ${at}`).toEqual(new Set([inside]));
       expect(standIn.machines.size, `machines after ${at}`).toBe(0);
       expect(await here(cwd, evidence), `ended after ${at}`).toBe(inside);
     }

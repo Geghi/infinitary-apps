@@ -378,8 +378,7 @@ export class ComputerMoveEligibility {
   private notEnteredHere(record: TaskRecord): DestinationRefusal | undefined {
     const runsIn = this.landsIn(record);
     const model = this.modelOfTask(record);
-    if (!runsIn || !model || providerEnters(servedProviderOf(model.provider), runsIn))
-      return undefined;
+    if (!runsIn || !model || providerEnters(servedProviderOf(model.provider))) return undefined;
     return { kind: "placement", ...saidLine(notEntered(runsIn)) };
   }
 

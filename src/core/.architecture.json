@@ -3599,7 +3599,7 @@
     {
       "from": "orchestrator",
       "to": "environments",
-      "why": "opens a task's container, and refuses a start without one"
+      "why": "opens a task's container or cloud machine, refuses a start without one, and takes a started task off its cloud machine"
     },
     {
       "from": "placed",
@@ -3647,7 +3647,7 @@
         {
           "from": "running",
           "to": "destroyed",
-          "why": "its task closes, once what only it holds is home",
+          "why": "its task closes or leaves it for a computer, once what only it holds is home",
           "by": "environments"
         },
         {

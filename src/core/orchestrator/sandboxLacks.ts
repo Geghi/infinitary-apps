@@ -27,7 +27,7 @@ export function automaticSandbox(record: TaskRecord): boolean {
 
 /**
  * A crewmate's word that its cloud sandbox cannot do its task's work, naming
- * what is missing (docs/helper.md, "Off a cloud sandbox"). A task whose
+ * what is missing (docs/helper/off-a-cloud-sandbox.md). A task whose
  * sandbox Automatic picked then moves to this computer by itself. Any other
  * waits on one card, since a named sandbox is left only on the person's yes.
  */
