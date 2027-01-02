@@ -97,7 +97,7 @@ describe("the home's sets for each source, sent to the computers that use them",
     expect(computers.first.copy.held()?.version).toBe((await sets.home.current()).version.version);
   });
 
-  it("sends only the home's set to a computer that lists the sources change when the home, built as it is now, names no source", async () => {
+  it("sends only the home's set to a computer that lists the sources change when the home offers no source", async () => {
     const computers = { first: computer([PERSONAL_SYNC, PERSONAL_SOURCES]) };
     const home = folderWith("The home's rule.");
     const sync = new PersonalSync({
