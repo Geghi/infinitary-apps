@@ -53,11 +53,6 @@ async function servedOn(at: Awaited<ReturnType<typeof placed>>, turn: number): P
   return JSON.stringify(api.requests.at(-1)?.body?.system ?? "");
 }
 
-/**
- * The maintainers asked (issue 1938) that the app keep and send more than one
- * personal set before any account can choose one: the home's set and a
- * source's set reach a computer, and a conversation reads the set of its source.
- */
 describe("a personal set for each source on a computer that runs work", () => {
   it("keeps the home's set and a source's set apart and serves a conversation the one of its source", async () => {
     vi.stubEnv("HOME", scratchDir("infinitary-personal-computer-"));

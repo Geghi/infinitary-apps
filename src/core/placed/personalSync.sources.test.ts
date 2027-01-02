@@ -70,10 +70,6 @@ function syncing(
   });
 }
 
-/**
- * The maintainers of issue 1938 asked that the home keep and send more than
- * one personal set, each computer receiving the sets its accounts read.
- */
 describe("the home's sets for each source, sent to the computers that use them", () => {
   it("sends each computer the home's set and the sets of its own sources, once", async () => {
     const computers = {

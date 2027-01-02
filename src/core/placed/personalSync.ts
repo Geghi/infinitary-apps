@@ -12,7 +12,6 @@ import type { WorkDevices } from "./workDevices";
 /** The home sends its personal set, whole, when it changes (`personal-sync.md`). */
 export const PERSONAL_SYNC = contractChange("personal-sync");
 
-/** The home keeps a set for each source, and sends each to the computers whose accounts read it (`personal-sources.md`). */
 export const PERSONAL_SOURCES = contractChange("personal-sources");
 
 /** The set carries the skills of the person's Claude Code plugins (`personal-plugins.md`). */
