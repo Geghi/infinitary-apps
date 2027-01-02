@@ -64,7 +64,7 @@ describe("the personal set the home's placed sessions send", () => {
       { now: () => 7, home, plugins: async () => undefined, log: () => {} },
     );
 
-    startHomePlacedSessions({
+    const sessions = startHomePlacedSessions({
       tasks: new TaskService({ db: freshDatabase(), now: () => Date.now() }),
       paths,
       beforeAct: (async () => {}) as never,
@@ -99,7 +99,8 @@ describe("the personal set the home's placed sessions send", () => {
       changes: [PERSONAL_SYNC, PERSONAL_SOURCES],
     });
     contact({ deviceId: THERE, contact: "in-reach" });
-    for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+    await expect.poll(() => sent.length).toBeGreaterThan(0);
+    await sessions.bringPersonal();
 
     expect(sent).toEqual([undefined]);
     expect(copy.sources()).toEqual({});
