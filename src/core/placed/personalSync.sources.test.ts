@@ -97,6 +97,33 @@ describe("the home's sets for each source, sent to the computers that use them",
     expect(computers.first.copy.held()?.version).toBe((await sets.home.current()).version.version);
   });
 
+  it("sends only the home's set to a computer that lists the sources change when the home, built as it is now, names no source", async () => {
+    const computers = { first: computer([PERSONAL_SYNC, PERSONAL_SOURCES]) };
+    const home = folderWith("The home's rule.");
+    const sync = new PersonalSync({
+      devices: {
+        inReach: () => true,
+        version: () => ({
+          contract: "16.0.0",
+          takesWork: true,
+          changes: [PERSONAL_SYNC, PERSONAL_SOURCES],
+        }),
+        ask: (async (_id: string, _channel: string, [set]: [PersonalKeep]) => {
+          computers.first.asked.push(set.source);
+          return keepOrdered(computers.first.copy, [set]);
+        }) as never,
+      },
+      personal: home,
+      log: (line) => {
+        throw new Error(line);
+      },
+    });
+    sync.heard("first", undefined);
+    await sync.bring("first");
+    expect(computers.first.asked).toEqual([undefined]);
+    expect(computers.first.copy.sources()).toEqual({});
+  });
+
   it("sends a computer that does not list the sources change the home's set alone", async () => {
     const computers = { old: computer([PERSONAL_SYNC]) };
     const sets = {
